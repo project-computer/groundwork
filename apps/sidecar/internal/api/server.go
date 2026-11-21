@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	stdsync "sync"
 
 	"github.com/project-computer/groundwork/sidecar/internal/store"
 	"github.com/project-computer/groundwork/sidecar/internal/sync"
@@ -38,6 +39,11 @@ type Server struct {
 	secret     string
 	backupsDir string
 	logger     *log.Logger
+	// shutdown is closed exactly once when an authenticated client asks the
+	// process to stop — the shell's graceful-drop path (R-1). Windows has no
+	// usable SIGTERM, so the endpoint is the cross-platform stop signal.
+	shutdown     chan struct{}
+	shutdownOnce stdsync.Once
 }
 
 func New(st *store.Store, engine *sync.Engine, opts Options) *Server {
@@ -47,7 +53,13 @@ func New(st *store.Store, engine *sync.Engine, opts Options) *Server {
 		secret:     opts.Secret,
 		backupsDir: opts.BackupsDir,
 		logger:     opts.Logger,
+		shutdown:   make(chan struct{}),
 	}
+}
+
+// ShutdownChan is closed when an authenticated POST /shutdown arrives.
+func (s *Server) ShutdownChan() <-chan struct{} {
+	return s.shutdown
 }
 
 func (s *Server) Handler() http.Handler {
@@ -59,6 +71,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /backups", s.handleBackupSave)
 	mux.HandleFunc("GET /backups", s.handleBackupList)
 	mux.HandleFunc("GET /backups/{file}", s.handleBackupGet)
+	mux.HandleFunc("POST /shutdown", s.handleShutdown)
 	// CORS wraps the secret middleware so OPTIONS preflights short-circuit
 	// before authentication, like before.
 	return cors(requireSecret(mux, s.secret, s.logger))
@@ -200,6 +213,14 @@ func (s *Server) handleSyncStatus(w http.ResponseWriter, r *http.Request) {
 		"cursor":     cursorValue,
 		"hasCursor":  ok,
 	})
+}
+
+// handleShutdown answers the shell's graceful stop (R-1). The secret
+// middleware has already authenticated the request; the response is written
+// before the channel closes so it can flush before server.Shutdown drains.
+func (s *Server) handleShutdown(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusAccepted, map[string]any{"stopping": true})
+	s.shutdownOnce.Do(func() { close(s.shutdown) })
 }
 
 func readBody(r *http.Request) ([]byte, error) {

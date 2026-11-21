@@ -73,8 +73,9 @@ func main() {
 		logger.Fatalf("listen: %v", err)
 	}
 
+	apiHandler := api.New(st, engine, api.Options{Secret: secret, BackupsDir: backupDir(dataDir), Logger: logger})
 	server := &http.Server{
-		Handler:           api.New(st, engine, api.Options{Secret: secret, BackupsDir: backupDir(dataDir), Logger: logger}).Handler(),
+		Handler:           apiHandler.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
@@ -91,7 +92,13 @@ func main() {
 		}
 	}()
 
-	<-ctx.Done()
+	// Two ways to stop: a signal (development, service managers) or the
+	// shell's authenticated POST /shutdown (R-1) — the cross-platform
+	// graceful path, since Windows has no usable SIGTERM.
+	select {
+	case <-ctx.Done():
+	case <-apiHandler.ShutdownChan():
+	}
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	_ = server.Shutdown(shutdownCtx)

@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/project-computer/groundwork/sidecar/internal/db"
 	"github.com/project-computer/groundwork/sidecar/internal/store"
@@ -201,5 +202,77 @@ func TestEmptySecretFailsClosed(t *testing.T) {
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("an unconfigured secret must reject everything, got %d", resp.StatusCode)
+	}
+}
+
+// --- R-1: the shell's graceful-stop endpoint ---
+
+func TestShutdownEndpointSignalsGracefulStop(t *testing.T) {
+	database, err := db.OpenInMemory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { database.Close() })
+	st := store.New(database)
+	handler := New(st, sync.NewEngine(st, nil), Options{Secret: testSecret, BackupsDir: t.TempDir()})
+	server := httptest.NewServer(handler.Handler())
+	t.Cleanup(server.Close)
+
+	// Without the secret the endpoint must not signal a stop.
+	req, _ := http.NewRequest(http.MethodPost, server.URL+"/shutdown", nil)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("shutdown without secret: expected 401, got %d", resp.StatusCode)
+	}
+	select {
+	case <-handler.ShutdownChan():
+		t.Fatal("an unauthorized request must not trigger shutdown")
+	default:
+	}
+
+	// The route is POST-only — the method pattern rejects after the secret
+	// middleware has passed.
+	req, _ = http.NewRequest(http.MethodGet, server.URL+"/shutdown", nil)
+	req.Header.Set(LoopbackSecretHeader, testSecret)
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("GET /shutdown: expected 405, got %d", resp.StatusCode)
+	}
+
+	// The authenticated call answers 202 and closes the channel.
+	req, _ = http.NewRequest(http.MethodPost, server.URL+"/shutdown", nil)
+	req.Header.Set(LoopbackSecretHeader, testSecret)
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusAccepted {
+		t.Fatalf("shutdown with secret: expected 202, got %d", resp.StatusCode)
+	}
+	select {
+	case <-handler.ShutdownChan():
+	case <-time.After(2 * time.Second):
+		t.Fatal("authenticated shutdown never signalled the stop channel")
+	}
+
+	// A repeated call (respawn race) stays idempotent: 202, no panic.
+	req, _ = http.NewRequest(http.MethodPost, server.URL+"/shutdown", nil)
+	req.Header.Set(LoopbackSecretHeader, testSecret)
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusAccepted {
+		t.Fatalf("repeated shutdown: expected 202, got %d", resp.StatusCode)
 	}
 }
