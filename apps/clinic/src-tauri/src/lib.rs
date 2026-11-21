@@ -1,9 +1,10 @@
 use std::io::{BufRead, BufReader, Write};
+use std::net::{TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use chrono::Utc;
 use db::Db;
@@ -14,6 +15,19 @@ use uuid::Uuid;
 pub mod clinic;
 pub mod db;
 
+/// Longest wait for a service's stdout announcement. Generous enough for a
+/// slow first start (Windows AV scans), short enough that a broken binary
+/// degrades to the in-process path quickly. Expiry is fatal (R-1): the
+/// silent child is killed instead of being kept alive half-configured.
+const ANNOUNCE_TIMEOUT: Duration = Duration::from_secs(15);
+
+/// How long Drop waits after POST /shutdown before killing the child (R-1).
+const DRAIN_PERIOD: Duration = Duration::from_secs(3);
+
+/// Carries the per-launch secret (ADR 0020) — mirrors the sidecar's
+/// `LoopbackSecretHeader`.
+const LOOPBACK_SECRET_HEADER: &str = "X-VetCare-Loopback-Secret";
+
 /// Owns a spawned loopback service: the loopback URL it announced and the
 /// per-launch secret shared with it (ADR 0020). Two of these run side by
 /// side — `Sidecar` (clinic-core, the document store) and `Vetcare`
@@ -22,13 +36,45 @@ pub mod db;
 struct ManagedProcess {
     base_url: Arc<Mutex<Option<String>>>,
     /// Freshly generated for every launch and handed to the service through
-    /// the environment. `None` only when the service is unavailable.
+    /// the environment. Reused across watchdog respawns so the webview's
+    /// cached `*_secret` stays valid. `None` only when the service is
+    /// unavailable.
     secret: Option<String>,
-    child: Mutex<Option<Child>>,
+    /// Shared with the supervision thread so a respawn can replace the
+    /// child and Drop can coordinate shutdown with it.
+    child: Arc<Mutex<Option<Child>>>,
 }
 
 impl Drop for ManagedProcess {
     fn drop(&mut self) {
+        // Graceful first (R-1): POST /shutdown lets the service drain
+        // in-flight requests — the only cross-platform stop signal, since
+        // Windows has no usable SIGTERM. Anything that survives the drain
+        // period is killed below.
+        let url = self.base_url.lock().ok().and_then(|guard| guard.clone());
+        if let (Some(url), Some(secret)) = (url, self.secret.clone()) {
+            request_shutdown(&url, &secret);
+            let deadline = Instant::now() + DRAIN_PERIOD;
+            if let Ok(mut guard) = self.child.lock() {
+                loop {
+                    match guard.as_mut().map(|child| child.try_wait()) {
+                        None | Some(Ok(Some(_))) | Some(Err(_)) => break,
+                        Some(Ok(None)) if Instant::now() >= deadline => break,
+                        Some(Ok(None)) => std::thread::sleep(Duration::from_millis(50)),
+                    }
+                }
+                // A clean exit empties the cell, which also stops the
+                // supervision thread.
+                let exited = match guard.as_mut() {
+                    None => true,
+                    Some(child) => matches!(child.try_wait(), Ok(Some(_))),
+                };
+                if exited {
+                    guard.take();
+                }
+            }
+        }
+        // Fallback: kill whatever remains (no URL, drain timeout, poisoned).
         if let Ok(mut guard) = self.child.lock() {
             if let Some(mut child) = guard.take() {
                 let _ = child.kill();
@@ -148,50 +194,109 @@ fn append_shell_log(data_dir: &Path, message: &str) {
     }
 }
 
-fn spawn_service(app: &tauri::AppHandle, spec: &ServiceSpec) -> Option<ManagedProcess> {
-    let binary = resolve_binary(spec)?;
-    let data_dir = app.path().app_data_dir().ok()?;
-    let db_path = data_dir.join(spec.db_file);
-    let secret = generate_secret();
+/// Everything needed to launch one service instance — the initial spawn and
+/// a watchdog respawn use the exact same path so restart behaviour can never
+/// drift from startup behaviour (R-1).
+struct LaunchParams<'a> {
+    name: &'static str,
+    binary: &'a Path,
+    args: &'a [&'a str],
+    data_dir: &'a Path,
+    db_file: &'a str,
+    secret: &'a str,
+    base_url: &'a Arc<Mutex<Option<String>>>,
+    child_cell: &'a Arc<Mutex<Option<Child>>>,
+    announce_timeout: Duration,
+}
 
-    let mut command = Command::new(&binary);
+/// Spawns the service binary and wires its stdout announcement into
+/// `base_url`. The child is stored in `child_cell` before anything can
+/// fail, so no path can orphan it. On any failure the child (if started)
+/// is killed and the cell is left empty — callers and the supervision
+/// thread converge on "not running".
+fn start_process(params: LaunchParams<'_>) -> Result<(), String> {
+    let LaunchParams {
+        name,
+        binary,
+        args,
+        data_dir,
+        db_file,
+        secret,
+        base_url,
+        child_cell,
+        announce_timeout,
+    } = params;
+
+    let mut command = Command::new(binary);
     command
-        .env("VET_DB", &db_path)
+        .args(args)
+        .env("VET_DB", data_dir.join(db_file))
         .env("VET_PORT", "0")
-        .env("VETCARE_LOOPBACK_SECRET", &secret)
+        .env("VETCARE_LOOPBACK_SECRET", secret)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
-    let mut child = match command.spawn() {
+    // A windowed (non-console) app must not flash a console host for its
+    // sidecars (R-1).
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+
+    let child = match command.spawn() {
         Ok(child) => child,
         Err(error) => {
-            eprintln!("failed to spawn {}: {error}", spec.name);
-            append_shell_log(&data_dir, &format!("{} spawn failed: {error}", spec.name));
-            return None;
+            let message = format!("{name} spawn failed: {error}");
+            eprintln!("{message}");
+            append_shell_log(data_dir, &message);
+            return Err(message);
         }
     };
-    append_shell_log(&data_dir, &format!("spawned {}", spec.name));
+    append_shell_log(data_dir, &format!("spawned {name}"));
+    if let Ok(mut guard) = child_cell.lock() {
+        *guard = Some(child);
+    }
 
     // Service stderr goes to the shell log (and stderr) so support has a
     // persistent trail even when the webview never opens.
-    if let Some(stderr) = child.stderr.take() {
-        let log_dir = data_dir.clone();
-        let name = spec.name.to_string();
+    let stderr = child_cell
+        .lock()
+        .ok()
+        .and_then(|mut guard| guard.as_mut().map(|child| child.stderr.take()))
+        .flatten();
+    if let Some(stderr) = stderr {
+        let log_dir = data_dir.to_path_buf();
+        let drain_name = name;
         std::thread::spawn(move || {
             let reader = BufReader::new(stderr);
             for line in reader.lines().map_while(Result::ok) {
-                eprintln!("{name}: {line}");
-                append_shell_log(&log_dir, &format!("{name}: {line}"));
+                eprintln!("{drain_name}: {line}");
+                append_shell_log(&log_dir, &format!("{drain_name}: {line}"));
             }
         });
     }
 
-    let stdout = child.stdout.take()?;
-    let base_url = Arc::new(Mutex::new(None));
+    let stdout = child_cell
+        .lock()
+        .ok()
+        .and_then(|mut guard| guard.as_mut().map(|child| child.stdout.take()))
+        .flatten();
+    let Some(stdout) = stdout else {
+        // Never reachable with piped stdout, but if it ever happens the
+        // child must not be orphaned (R-1).
+        kill_child(child_cell);
+        let message = format!("{name} produced no stdout pipe");
+        eprintln!("{message}");
+        append_shell_log(data_dir, &message);
+        return Err(message);
+    };
+
     let (tx, rx) = mpsc::channel::<String>();
-    let shared = Arc::clone(&base_url);
-    let announce_dir = data_dir.clone();
-    let stdout_name = spec.name;
+    let shared = Arc::clone(base_url);
+    let announce_dir = data_dir.to_path_buf();
+    let stdout_name = name;
 
     std::thread::spawn(move || {
         let reader = BufReader::new(stdout);
@@ -208,22 +313,154 @@ fn spawn_service(app: &tauri::AppHandle, spec: &ServiceSpec) -> Option<ManagedPr
         }
     });
 
-    match rx.recv_timeout(Duration::from_secs(10)) {
-        Ok(url) => println!("{} listening at {url}", spec.name),
+    match rx.recv_timeout(announce_timeout) {
+        Ok(url) => {
+            println!("{name} listening at {url}");
+            Ok(())
+        }
         Err(_) => {
-            eprintln!("{} did not report a listening address", spec.name);
-            append_shell_log(
-                &data_dir,
-                &format!("{} did not report a listening address", spec.name),
-            );
+            let message = format!("{name} did not report a listening address");
+            eprintln!("{message}");
+            append_shell_log(data_dir, &message);
+            // Fatal (R-1): kill the silent child so nothing lingers
+            // half-configured; the shell takes its degraded path.
+            kill_child(child_cell);
+            Err(message)
         }
     }
+}
 
-    Some(ManagedProcess {
+/// Kills and reaps the child in `child_cell`, leaving the cell empty.
+fn kill_child(child_cell: &Mutex<Option<Child>>) {
+    if let Ok(mut guard) = child_cell.lock() {
+        if let Some(mut child) = guard.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+/// Best-effort POST /shutdown to a running service (R-1). Returns whether
+/// the request was written; the response is drained best-effort.
+fn request_shutdown(base_url: &str, secret: &str) -> bool {
+    let Some(host) = base_url.strip_prefix("http://") else {
+        return false;
+    };
+    let Some(addr) = host
+        .to_socket_addrs()
+        .ok()
+        .and_then(|mut addrs| addrs.next())
+    else {
+        return false;
+    };
+    let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_secs(1)) else {
+        return false;
+    };
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(1)));
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(500)));
+    let request = format!(
+        "POST /shutdown HTTP/1.1\r\nHost: {host}\r\n{LOOPBACK_SECRET_HEADER}: {secret}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+    );
+    stream.write_all(request.as_bytes()).is_ok()
+}
+
+impl ManagedProcess {
+    /// Watches the child and respawns it with bounded retries if it dies
+    /// mid-session (R-1). Exits when the cell is empty — Drop (or a failed
+    /// respawn) empties it, which is how shutdown reaches this thread.
+    fn supervise(
+        &self,
+        name: &'static str,
+        binary: PathBuf,
+        data_dir: PathBuf,
+        db_file: &'static str,
+    ) {
+        let base_url = Arc::clone(&self.base_url);
+        let child_cell = Arc::clone(&self.child);
+        let secret = self.secret.clone();
+        std::thread::spawn(move || {
+            let Some(secret) = secret.as_deref() else {
+                return;
+            };
+            loop {
+                std::thread::sleep(Duration::from_secs(5));
+                let exited = match child_cell.lock() {
+                    Ok(mut guard) => match guard.as_mut() {
+                        None => return,
+                        Some(child) => matches!(child.try_wait(), Ok(Some(_))),
+                    },
+                    Err(_) => return,
+                };
+                if !exited {
+                    continue;
+                }
+                let message = format!("{name} exited unexpectedly; respawning");
+                eprintln!("{message}");
+                append_shell_log(&data_dir, &message);
+                if let Ok(mut guard) = base_url.lock() {
+                    *guard = None;
+                }
+                let mut restarted = false;
+                for attempt in 1..=3u32 {
+                    std::thread::sleep(Duration::from_secs(u64::from(attempt) * 2));
+                    let params = LaunchParams {
+                        name,
+                        binary: &binary,
+                        args: &[],
+                        data_dir: &data_dir,
+                        db_file,
+                        secret,
+                        base_url: &base_url,
+                        child_cell: &child_cell,
+                        announce_timeout: ANNOUNCE_TIMEOUT,
+                    };
+                    if start_process(params).is_ok() {
+                        restarted = true;
+                        break;
+                    }
+                }
+                if !restarted {
+                    let message =
+                        format!("{name} respawn failed three times; giving up for this launch");
+                    eprintln!("{message}");
+                    append_shell_log(&data_dir, &message);
+                    if let Ok(mut guard) = base_url.lock() {
+                        *guard = None;
+                    }
+                    return;
+                }
+            }
+        });
+    }
+}
+
+fn spawn_service(app: &tauri::AppHandle, spec: &ServiceSpec) -> Option<ManagedProcess> {
+    let binary = resolve_binary(spec)?;
+    let data_dir = app.path().app_data_dir().ok()?;
+    let secret = generate_secret();
+    let base_url = Arc::new(Mutex::new(None));
+    let child_cell: Arc<Mutex<Option<Child>>> = Arc::new(Mutex::new(None));
+
+    let params = LaunchParams {
+        name: spec.name,
+        binary: &binary,
+        args: &[],
+        data_dir: &data_dir,
+        db_file: spec.db_file,
+        secret: &secret,
+        base_url: &base_url,
+        child_cell: &child_cell,
+        announce_timeout: ANNOUNCE_TIMEOUT,
+    };
+    start_process(params).ok()?;
+
+    let process = ManagedProcess {
         base_url,
         secret: Some(secret),
-        child: Mutex::new(Some(child)),
-    })
+        child: child_cell,
+    };
+    process.supervise(spec.name, binary, data_dir, spec.db_file);
+    Some(process)
 }
 
 #[tauri::command]
@@ -285,7 +522,7 @@ pub fn run() {
                     app.manage(Sidecar(ManagedProcess {
                         base_url: Arc::new(Mutex::new(None)),
                         secret: None,
-                        child: Mutex::new(None),
+                        child: Arc::new(Mutex::new(None)),
                     }));
                 }
             }
@@ -304,7 +541,7 @@ pub fn run() {
                     app.manage(Vetcare(ManagedProcess {
                         base_url: Arc::new(Mutex::new(None)),
                         secret: None,
-                        child: Mutex::new(None),
+                        child: Arc::new(Mutex::new(None)),
                     }));
                 }
             }
@@ -377,5 +614,146 @@ mod tests {
         };
         check(&CLINIC_CORE);
         check(&VETCARE);
+    }
+
+    #[cfg(unix)]
+    mod lifecycle {
+        use super::super::{kill_child, start_process, LaunchParams, ManagedProcess};
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        use std::process::{Command, Stdio};
+        use std::sync::{Arc, Mutex};
+        use std::time::{Duration, Instant};
+
+        fn temp_dir() -> std::path::PathBuf {
+            let dir = std::env::temp_dir().join(format!(
+                "vetcare-lifecycle-{}",
+                uuid::Uuid::new_v4().simple()
+            ));
+            std::fs::create_dir_all(&dir).expect("create temp dir");
+            dir
+        }
+
+        fn sh_child(script: &str) -> std::process::Child {
+            Command::new("sh")
+                .arg("-c")
+                .arg(script)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .expect("spawn sh child")
+        }
+
+        #[test]
+        fn graceful_drop_posts_shutdown_and_does_not_wait_for_the_child() {
+            let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+            let addr = listener.local_addr().expect("addr");
+            let server = std::thread::spawn(move || {
+                let (mut stream, _) = listener.accept().expect("accept");
+                let mut buffer = Vec::new();
+                let mut chunk = [0u8; 1024];
+                loop {
+                    let read = stream.read(&mut chunk).expect("read");
+                    buffer.extend_from_slice(&chunk[..read]);
+                    if buffer.windows(4).any(|window| window == b"\r\n\r\n") || read == 0 {
+                        break;
+                    }
+                }
+                let _ = stream.write_all(
+                    b"HTTP/1.1 202 Accepted\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                );
+                String::from_utf8_lossy(&buffer).to_string()
+            });
+
+            let child = sh_child("sleep 30");
+            let process = ManagedProcess {
+                base_url: Arc::new(Mutex::new(Some(format!("http://{addr}")))),
+                secret: Some("test-secret".to_string()),
+                child: Arc::new(Mutex::new(Some(child))),
+            };
+            let started = Instant::now();
+            drop(process);
+
+            let request = server.join().expect("listener thread");
+            assert!(
+                request.starts_with("POST /shutdown"),
+                "drop must request the graceful endpoint, got: {request}"
+            );
+            assert!(
+                request.contains("X-VetCare-Loopback-Secret: test-secret"),
+                "the shutdown request must carry the launch secret, got: {request}"
+            );
+            // The child was a 30 s sleep: graceful stop must not have waited
+            // for it — drain period + kill, well under the sleep.
+            assert!(
+                started.elapsed() < Duration::from_secs(10),
+                "drop waited {:?}; drain period is bounded",
+                started.elapsed()
+            );
+        }
+
+        #[test]
+        fn announcement_timeout_is_fatal_to_the_child() {
+            let data_dir = temp_dir();
+            let base_url = Arc::new(Mutex::new(None));
+            let child_cell: Arc<Mutex<Option<std::process::Child>>> = Arc::new(Mutex::new(None));
+            let params = LaunchParams {
+                name: "test-core",
+                binary: std::path::Path::new("sh"),
+                args: &["-c", "sleep 30"],
+                data_dir: &data_dir,
+                db_file: "test.db",
+                secret: "s",
+                base_url: &base_url,
+                child_cell: &child_cell,
+                announce_timeout: Duration::from_millis(400),
+            };
+            let result = start_process(params);
+            assert!(result.is_err(), "a silent child must fail the launch");
+            assert!(
+                child_cell.lock().expect("cell").is_none(),
+                "the timed-out child must be killed, not left half-configured"
+            );
+            assert!(
+                base_url.lock().expect("url").is_none(),
+                "no announcement means no base url"
+            );
+            std::fs::remove_dir_all(&data_dir).ok();
+        }
+
+        #[test]
+        fn announcement_within_timeout_publishes_the_url() {
+            let data_dir = temp_dir();
+            let base_url = Arc::new(Mutex::new(None));
+            let child_cell: Arc<Mutex<Option<std::process::Child>>> = Arc::new(Mutex::new(None));
+            let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+            let addr = listener.local_addr().expect("addr");
+            drop(listener); // just need a free port to announce
+            let params = LaunchParams {
+                name: "test-core",
+                binary: std::path::Path::new("sh"),
+                args: &[
+                    "-c",
+                    &format!("printf 'LISTENING http://{addr}\\n'; sleep 30"),
+                ],
+                data_dir: &data_dir,
+                db_file: "test.db",
+                secret: "s",
+                base_url: &base_url,
+                child_cell: &child_cell,
+                announce_timeout: Duration::from_secs(5),
+            };
+            let result = start_process(params);
+            assert!(result.is_ok(), "announcing child must start: {result:?}");
+            assert_eq!(
+                base_url.lock().expect("url").as_deref(),
+                Some(format!("http://{addr}").as_str())
+            );
+            // Kill the sleeper directly; no graceful URL means Drop's kill
+            // fallback handles a real ManagedProcess.
+            kill_child(&child_cell);
+            std::fs::remove_dir_all(&data_dir).ok();
+        }
     }
 }
