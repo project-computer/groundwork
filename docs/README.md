@@ -12,6 +12,7 @@ code.
 | `architecture.md` | System architecture: app/sidecar/server split, persistence, sync |
 | `data-model.md` | Clinic document shape, entities, migration history |
 | `RELEASE-READINESS.md` | Prioritized release-gap checklist (P0–P2) with acceptance criteria |
+| `testing/reliability-gap-report.md` | Code-level reliability audit vs the external hardening plan (R-1…R-17 backlog) |
 | `decisions/` | ADRs 0001–0025, the single decision series (append-only) |
 
 ## Historical records (do not update to match later code)
