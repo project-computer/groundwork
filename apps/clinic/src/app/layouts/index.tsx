@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CalendarMarkIcon } from '@solar-icons/react/linear/calendar-mark'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { HamburgerMenuIcon } from '@solar-icons/react/linear/hamburger-menu'
@@ -42,6 +42,22 @@ export const ClinicApp = () => {
   const { data, session, dispatch, hydrated } = useClinic()
   const { t, i18n } = useLingui()
   const [mobileNav, setMobileNav] = useState(false)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+
+  // The mobile drawer is a temporary surface: Escape closes it, focus moves
+  // into it on open and returns to the menu button on close.
+  useEffect(() => {
+    if (!mobileNav) return
+    closeButtonRef.current?.focus()
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setMobileNav(false)
+      menuButtonRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [mobileNav])
 
   // Never paint clinic data before the persisted document is restored.
   if (!hydrated) return <BootScreen />
@@ -68,9 +84,9 @@ export const ClinicApp = () => {
       >
         <Trans>Skip to content</Trans>
       </a>
-      <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
+      <aside id="clinic-sidebar" className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
         <div className="brand">
-          <div className="brand-mark">
+          <div className="brand-mark" aria-hidden>
             <PawPrintIcon size={19} />
           </div>
           <div>
@@ -79,21 +95,27 @@ export const ClinicApp = () => {
               <Trans>Clinic workspace</Trans>
             </span>
           </div>
-          <button className="icon-button mobile-close" onClick={() => setMobileNav(false)} aria-label={t`Close menu`}>
-            <CloseIcon size={18} />
+          <button ref={closeButtonRef} type="button" className="icon-button mobile-close" onClick={() => setMobileNav(false)} aria-label={t`Close menu`}>
+            <CloseIcon size={18} aria-hidden />
           </button>
         </div>
         <nav className="main-nav" aria-label={t`Main navigation`}>
           {nav.map(({ id, label, icon: Icon }) => (
-            <button key={id} onClick={() => setView(id)} className={`nav-item${session.view === id ? ' active' : ''}`}>
-              <Icon size={18} />
+            <button
+              key={id}
+              type="button"
+              onClick={() => setView(id)}
+              aria-current={session.view === id ? 'page' : undefined}
+              className={`nav-item${session.view === id ? ' active' : ''}`}
+            >
+              <Icon size={18} aria-hidden />
               <span>{i18n._(label)}</span>
             </button>
           ))}
         </nav>
         <div className="sidebar-foot">
           <div className="profile">
-            <div className="avatar">{initials(data.clinic.name)}</div>
+            <div className="avatar" aria-hidden>{initials(data.clinic.name)}</div>
             <div>
               <strong>{data.clinic.name}</strong>
               <span>
@@ -104,16 +126,24 @@ export const ClinicApp = () => {
         </div>
       </aside>
       {mobileNav && (
-        <button className="sidebar-backdrop" onClick={() => setMobileNav(false)} aria-label={t`Close navigation`} />
+        <button type="button" className="sidebar-backdrop" onClick={() => setMobileNav(false)} aria-label={t`Close navigation`} />
       )}
       <main id="main-content" tabIndex={-1} className="main-content">
         <header className="topbar">
-          <button className="icon-button menu-button" onClick={() => setMobileNav(true)} aria-label={t`Open menu`}>
-            <HamburgerMenuIcon size={20} />
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className="icon-button menu-button"
+            onClick={() => setMobileNav(true)}
+            aria-label={t`Open menu`}
+            aria-expanded={mobileNav}
+            aria-controls="clinic-sidebar"
+          >
+            <HamburgerMenuIcon size={20} aria-hidden />
           </button>
           <div className="breadcrumbs">
             <span>{data.clinic.name}</span>
-            <span>/</span>
+            <span aria-hidden>/</span>
             <strong>{i18n._(nav.find((item) => item.id === session.view)?.label ?? msg`Patients`)}</strong>
           </div>
           <div className="top-actions">

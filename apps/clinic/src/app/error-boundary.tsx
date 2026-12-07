@@ -32,13 +32,13 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div className="flex flex-col items-center justify-center gap-2.5 min-h-[60vh] p-8 text-center" role="alert">
         <strong className="text-[17px]">{i18n._(msg`Something went wrong while drawing the workspace`)}</strong>
-        <span className="font-mono text-muted-foreground text-[13px]">{this.state.error.message}</span>
+        <span className="font-mono text-muted-foreground text-[13px] [overflow-wrap:anywhere]">{this.state.error.message}</span>
         <span className="text-muted-foreground text-[13px]">{i18n._(msg`Your records are saved on this computer — nothing was lost.`)}</span>
         <div className="flex gap-2.5 mt-2">
-          <Button onClick={() => this.setState({ error: null })}>
+          <Button type="button" onClick={() => this.setState({ error: null })}>
             {i18n._(msg`Try again`)}
           </Button>
-          <Button variant="outline" onClick={() => window.location.reload()}>
+          <Button type="button" variant="outline" onClick={() => window.location.reload()}>
             {i18n._(msg`Reload the app`)}
           </Button>
         </div>

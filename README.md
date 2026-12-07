@@ -204,7 +204,7 @@ P0, and what comes next. The rest of the documentation is organised by kind:
 
 | Document | Read it for |
 |---|---|
-| [`docs/PLAN.md`](docs/PLAN.md) | The active plan: goal, P0 scope, milestones, next steps |
+| [`docs/PLAN.md`](docs/PLAN.md) | The active plan: goal, P0 scope, progress, next steps |
 | [`docs/HISTORY.md`](docs/HISTORY.md) | Why the scope was cut to P0 and what was removed (frozen) |
 | [`CONTEXT.md`](CONTEXT.md) | Domain language — the words to use in code and docs |
 | [`AGENT.md`](AGENT.md) | Rules for agents and contributors: style, layering, tests, commands |

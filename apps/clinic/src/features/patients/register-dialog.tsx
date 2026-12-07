@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Field, NativeSelect } from '@/shared/ui/patterns/fields'
 import { Modal } from '@/shared/ui/patterns/modal'
@@ -6,6 +6,7 @@ import { useClinic } from '@/app/store/store'
 import { SEXES, SPECIES, type Patient, type Species, type Sex } from '@/shared/domain/types'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
+import { DatePicker } from '@/shared/ui/patterns/date-picker'
 
 /**
  * Registration and editing for patients. Search-first per the design plan:
@@ -18,6 +19,13 @@ const listField = (value: string) =>
     .split(',')
     .map((item) => item.trim())
     .filter(Boolean)
+
+/** The label + input pair repeated across both forms. */
+const TextField = ({ label, id, ...input }: { label: string; id: string } & ComponentProps<typeof Input>) => (
+  <Field label={label} htmlFor={id}>
+    <Input id={id} {...input} />
+  </Field>
+)
 
 export interface PatientDraft {
   name: string
@@ -73,11 +81,9 @@ const PatientFields = ({ draft, setDraft }: { draft: PatientDraft; setDraft: (dr
   const set = (patch: Partial<PatientDraft>) => setDraft({ ...draft, ...patch })
   return (
     <div className="form-grid">
-      <Field label={t`Patient name`} htmlFor="patient-name">
-        <Input id="patient-name" name="patient-name" autoComplete="off" value={draft.name} onChange={(e) => set({ name: e.target.value })} required />
-      </Field>
+      <TextField label={t`Patient name`} id="patient-name" name="patient-name" autoComplete="off" value={draft.name} onChange={(e) => set({ name: e.target.value })} required />
       <Field label={t`Species`} htmlFor="patient-species">
-        <NativeSelect id="patient-species" value={draft.species} onChange={(e) => set({ species: e.target.value as Species })}>
+        <NativeSelect id="patient-species" name="species" value={draft.species} onChange={(e) => set({ species: e.target.value as Species })}>
           {SPECIES.map((species) => (
             <option key={species} value={species}>
               {species}
@@ -85,11 +91,9 @@ const PatientFields = ({ draft, setDraft }: { draft: PatientDraft; setDraft: (dr
           ))}
         </NativeSelect>
       </Field>
-      <Field label={t`Breed`} htmlFor="patient-breed">
-        <Input id="patient-breed" name="breed" autoComplete="off" value={draft.breed} onChange={(e) => set({ breed: e.target.value })} />
-      </Field>
+      <TextField label={t`Breed`} id="patient-breed" name="breed" autoComplete="off" value={draft.breed} onChange={(e) => set({ breed: e.target.value })} />
       <Field label={t`Sex`} htmlFor="patient-sex">
-        <NativeSelect id="patient-sex" value={draft.sex} onChange={(e) => set({ sex: e.target.value as Sex })}>
+        <NativeSelect id="patient-sex" name="sex" value={draft.sex} onChange={(e) => set({ sex: e.target.value as Sex })}>
           {SEXES.map((sex) => (
             <option key={sex} value={sex}>
               {sex}
@@ -98,20 +102,12 @@ const PatientFields = ({ draft, setDraft }: { draft: PatientDraft; setDraft: (dr
         </NativeSelect>
       </Field>
       <Field label={t`Birth date`} htmlFor="patient-birth">
-        <Input id="patient-birth" name="birthDate" type="date" value={draft.birthDate} onChange={(e) => set({ birthDate: e.target.value })} />
+        <DatePicker id="patient-birth" label={t`Birth date`} value={draft.birthDate} onChange={(birthDate) => set({ birthDate })} onClear={() => set({ birthDate: '' })} />
       </Field>
-      <Field label={t`Weight (kg)`} htmlFor="patient-weight">
-        <Input id="patient-weight" name="weight" inputMode="decimal" autoComplete="off" value={draft.weightKg} onChange={(e) => set({ weightKg: e.target.value })} />
-      </Field>
-      <Field label={t`Microchip`} htmlFor="patient-microchip">
-        <Input id="patient-microchip" name="microchip" autoComplete="off" spellCheck={false} value={draft.microchip} onChange={(e) => set({ microchip: e.target.value })} />
-      </Field>
-      <Field label={t`Allergies (comma-separated)`} htmlFor="patient-allergies">
-        <Input id="patient-allergies" name="allergies" autoComplete="off" value={draft.allergies} onChange={(e) => set({ allergies: e.target.value })} />
-      </Field>
-      <Field label={t`Medical alerts (comma-separated)`} htmlFor="patient-alerts">
-        <Input id="patient-alerts" name="medicalAlerts" autoComplete="off" value={draft.medicalAlerts} onChange={(e) => set({ medicalAlerts: e.target.value })} />
-      </Field>
+      <TextField label={t`Weight (kg)`} id="patient-weight" name="weight" inputMode="decimal" autoComplete="off" value={draft.weightKg} onChange={(e) => set({ weightKg: e.target.value })} />
+      <TextField label={t`Microchip`} id="patient-microchip" name="microchip" autoComplete="off" spellCheck={false} value={draft.microchip} onChange={(e) => set({ microchip: e.target.value })} />
+      <TextField label={t`Allergies (comma-separated)`} id="patient-allergies" name="allergies" autoComplete="off" value={draft.allergies} onChange={(e) => set({ allergies: e.target.value })} />
+      <TextField label={t`Medical alerts (comma-separated)`} id="patient-alerts" name="medicalAlerts" autoComplete="off" value={draft.medicalAlerts} onChange={(e) => set({ medicalAlerts: e.target.value })} />
     </div>
   )
 }
@@ -163,32 +159,30 @@ export const RegisterDialog = ({ onClose, onRegistered }: RegisterDialogProps) =
 
   return (
     <Modal title={<Trans>Register patient</Trans>} subtitle={<Trans>Owner and patient are recorded together.</Trans>} onClose={onClose} wide>
-      <div className="segmented" role="tablist" aria-label={t`Owner`}>
-        <button type="button" role="tab" aria-selected={mode === 'existing'} className={mode === 'existing' ? 'active' : ''} onClick={() => setMode('existing')} disabled={data.owners.length === 0}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          submit()
+        }}
+      >
+      <div className="segmented" role="group" aria-label={t`Owner`}>
+        <button type="button" aria-pressed={mode === 'existing'} className={mode === 'existing' ? 'active' : ''} onClick={() => setMode('existing')} disabled={data.owners.length === 0}>
           <Trans>Existing owner</Trans>
         </button>
-        <button type="button" role="tab" aria-selected={mode === 'new'} className={mode === 'new' ? 'active' : ''} onClick={() => setMode('new')}>
+        <button type="button" aria-pressed={mode === 'new'} className={mode === 'new' ? 'active' : ''} onClick={() => setMode('new')}>
           <Trans>New owner</Trans>
         </button>
       </div>
       {mode === 'new' ? (
         <div className="form-grid">
-          <Field label={t`Owner name`} htmlFor="owner-name">
-            <Input id="owner-name" name="owner-name" autoComplete="name" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} />
-          </Field>
-          <Field label={t`Owner phone`} htmlFor="owner-phone">
-            <Input id="owner-phone" name="owner-phone" type="tel" autoComplete="tel" value={ownerPhone} onChange={(e) => setOwnerPhone(e.target.value)} />
-          </Field>
-          <Field label={t`Owner email`} htmlFor="owner-email">
-            <Input id="owner-email" name="owner-email" type="email" autoComplete="email" spellCheck={false} value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} />
-          </Field>
-          <Field label={t`Owner address`} htmlFor="owner-address">
-            <Input id="owner-address" name="owner-address" autoComplete="street-address" value={ownerAddress} onChange={(e) => setOwnerAddress(e.target.value)} />
-          </Field>
+          <TextField label={t`Owner name`} id="owner-name" name="owner-name" autoComplete="name" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} />
+          <TextField label={t`Owner phone`} id="owner-phone" name="owner-phone" type="tel" autoComplete="tel" value={ownerPhone} onChange={(e) => setOwnerPhone(e.target.value)} />
+          <TextField label={t`Owner email`} id="owner-email" name="owner-email" type="email" autoComplete="email" spellCheck={false} value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} />
+          <TextField label={t`Owner address`} id="owner-address" name="owner-address" autoComplete="street-address" value={ownerAddress} onChange={(e) => setOwnerAddress(e.target.value)} />
         </div>
       ) : (
         <Field label={t`Owner`} htmlFor="owner-existing">
-          <NativeSelect id="owner-existing" value={existingOwnerId} onChange={(e) => setExistingOwnerId(e.target.value)}>
+          <NativeSelect id="owner-existing" name="owner-existing" value={existingOwnerId} onChange={(e) => setExistingOwnerId(e.target.value)}>
             {data.owners.map((owner) => (
               <option key={owner.id} value={owner.id}>
                 {owner.name} · {owner.phone}
@@ -208,10 +202,11 @@ export const RegisterDialog = ({ onClose, onRegistered }: RegisterDialogProps) =
         <Button variant="outline" type="button" onClick={onClose}>
           <Trans>Cancel</Trans>
         </Button>
-        <Button type="button" data-testid="register-submit" onClick={submit}>
+        <Button type="submit" data-testid="register-submit">
           <Trans>Register patient</Trans>
         </Button>
       </div>
+      </form>
     </Modal>
   )
 }
@@ -227,20 +222,23 @@ export const EditPatientDialog = ({ patient, onClose }: EditPatientDialogProps) 
   const [draft, setDraft] = useState<PatientDraft>(draftOfPatient(patient))
   return (
     <Modal title={<Trans>Edit patient</Trans>} subtitle={patient.mrn} onClose={onClose} wide>
-      <PatientFields draft={draft} setDraft={setDraft} />
-      <div className="panel-footer">
-        <Button variant="outline" type="button" onClick={onClose}>
-          <Trans>Cancel</Trans>
-        </Button>
-        <Button type="button"
-          onClick={() => {
-            dispatch({ type: 'patientUpdate', id: patient.id, patch: toPatient(draft) })
-            onClose()
-          }}
-        >
-          <Trans>Save changes</Trans>
-        </Button>
-      </div>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          dispatch({ type: 'patientUpdate', id: patient.id, patch: toPatient(draft) })
+          onClose()
+        }}
+      >
+        <PatientFields draft={draft} setDraft={setDraft} />
+        <div className="panel-footer">
+          <Button variant="outline" type="button" onClick={onClose}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button type="submit">
+            <Trans>Save changes</Trans>
+          </Button>
+        </div>
+      </form>
     </Modal>
   )
 }

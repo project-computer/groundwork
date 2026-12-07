@@ -32,12 +32,32 @@ const resolvedTheme = (choice: ThemeChoice = getTheme()): 'light' | 'dark' => {
   return choice === 'dark' || (choice === 'system' && systemPrefersDark()) ? 'dark' : 'light'
 }
 
+const THEME_EVENT = 'vetcare:theme'
+
+/** Page background per theme, mirrored in index.html's pre-paint metas. */
+const THEME_COLORS = { light: '#f7f8f7', dark: '#101310' }
+
+const syncThemeColor = (dark: boolean) => {
+  if (typeof document === 'undefined') return
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    meta.content = dark ? THEME_COLORS.dark : THEME_COLORS.light
+  }
+}
+
 /** Reflects the resolved theme on <html> as a `dark`/`light` class. */
 export const applyTheme = (choice: ThemeChoice = getTheme()) => {
   const effective = themeIsLocked() ? 'system' : choice
   const dark = resolvedTheme(effective) === 'dark'
   document.documentElement.classList.toggle('dark', dark)
   document.documentElement.classList.toggle('light', !dark)
+  syncThemeColor(dark)
+}
+
+/** Notifies same-window consumers (topbar toggle, Settings select) of a change. */
+export const subscribeTheme = (listener: () => void): (() => void) => {
+  if (typeof window === 'undefined') return () => {}
+  window.addEventListener(THEME_EVENT, listener)
+  return () => window.removeEventListener(THEME_EVENT, listener)
 }
 
 export const setTheme = (choice: ThemeChoice) => {
@@ -51,6 +71,7 @@ export const setTheme = (choice: ThemeChoice) => {
     // Choice stays session-only when persistence is unavailable.
   }
   applyTheme(choice)
+  window.dispatchEvent(new Event(THEME_EVENT))
 }
 
 /** Re-applies the theme when the OS preference changes while on "system". */

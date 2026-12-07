@@ -1,17 +1,15 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { AddIcon } from '@solar-icons/react/linear/add'
-import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { DataTable } from '@/shared/ui/patterns/data-table'
-import { PageHeader } from '@/shared/ui/patterns/fields'
+import { PageHeader, SearchField } from '@/shared/ui/patterns/fields'
 import { useClinic } from '@/app/store/store'
 import { formatAge, sexLabel, speciesLabel } from '@/shared/lib/format'
 import { SPECIES, type Patient, type Species } from '@/shared/domain/types'
 import { PatientProfile } from './profile'
 import { RegisterDialog } from './register-dialog'
 import { Button } from '@/shared/ui/button'
-import { Input } from '@/shared/ui/input'
 
 type SpeciesFilter = 'all' | Species
 type SortKey = 'name' | 'mrn' | 'age'
@@ -65,23 +63,21 @@ export const PatientsView = () => {
         description={t`Find a patient by name, MRN, owner name or phone — then start a visit from the profile.`}
         action={
           <Button type="button" data-testid="open-register" onClick={() => setRegistering(true)}>
-            <AddIcon size={16} /> <Trans>Register patient</Trans>
+            <AddIcon size={16} aria-hidden /> <Trans>Register patient</Trans>
           </Button>
         }
       />
 
       <div className="table-toolbar">
-        <div className="search-bar toolbar-search">
-          <MagnifierIcon size={16} aria-hidden />
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t`Search by patient, MRN, owner or phone`}
-            aria-label={t`Search patients`}
-            data-testid="patient-search"
-          />
-        </div>
-        <select className="input toolbar-select" value={species} onChange={(event) => setSpecies(event.target.value as SpeciesFilter)} aria-label={t`Filter by species`}>
+        <SearchField
+          className="toolbar-search"
+          value={query}
+          onValueChange={setQuery}
+          placeholder={t`Search by patient, MRN, owner or phone`}
+          aria-label={t`Search patients`}
+          data-testid="patient-search"
+        />
+        <select name="species-filter" className="input toolbar-select" value={species} onChange={(event) => setSpecies(event.target.value as SpeciesFilter)} aria-label={t`Filter by species`}>
           <option value="all">{t`All species`}</option>
           {SPECIES.map((option) => (
             <option key={option} value={option}>
@@ -89,7 +85,7 @@ export const PatientsView = () => {
             </option>
           ))}
         </select>
-        <select className="input toolbar-select" value={sort} onChange={(event) => setSort(event.target.value as SortKey)} aria-label={t`Sort by`}>
+        <select name="patient-sort" className="input toolbar-select" value={sort} onChange={(event) => setSort(event.target.value as SortKey)} aria-label={t`Sort by`}>
           <option value="name">{t`Name`}</option>
           <option value="mrn">MRN</option>
           <option value="age">{t`Age`}</option>

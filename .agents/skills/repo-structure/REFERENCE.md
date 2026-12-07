@@ -60,7 +60,7 @@ The fixture lives at the repo root and documentation under `docs/`:
 fixtures/clinic-document.json  the document-shape single source
 docs/
 ├── README.md                 docs map: plan / living reference / decisions / history
-├── PLAN.md                   the active P0 plan (goal, scope, milestones, next)
+├── PLAN.md                   the active P0 plan (goal, scope, progress, next)
 ├── HISTORY.md                frozen record of the move to P0 (never updated)
 ├── architecture.md           how the app is wired
 ├── data-model.md             clinic document + storage tables

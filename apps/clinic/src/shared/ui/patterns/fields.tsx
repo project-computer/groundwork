@@ -1,5 +1,9 @@
 import type { ComponentProps, ReactNode } from 'react'
+import { useLingui } from '@lingui/react/macro'
+import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
+import { CloseCircleIcon } from '@solar-icons/react/linear/close-circle'
 import { cn } from '@/shared/lib/utils'
+import { Input } from '@/shared/ui/input'
 
 export const Field = ({ label, htmlFor, children, className }: { label: string; htmlFor: string; children: ReactNode; className?: string }) => {
   return (
@@ -12,15 +16,31 @@ export const Field = ({ label, htmlFor, children, className }: { label: string; 
   )
 }
 
-export const NativeSelect = ({ className, ...props }: ComponentProps<'select'>) => {
+interface SearchFieldProps extends Omit<ComponentProps<'input'>, 'value' | 'onChange' | 'type'> {
+  value: string
+  onValueChange: (value: string) => void
+}
+
+/** Search input with a leading icon and a clear affordance. */
+export const SearchField = ({ value, onValueChange, className, ...props }: SearchFieldProps) => {
+  const { t } = useLingui()
   return (
-    <select
-      className={cn(
-        'w-full min-w-0 text-sm text-foreground outline-none transition-colors disabled:opacity-50',
-        className,
+    <div className={cn('search-bar', className)}>
+      <MagnifierIcon size={16} aria-hidden className="search-bar-icon" />
+      <Input
+        type="search"
+        value={value}
+        onChange={(event) => onValueChange(event.target.value)}
+        autoComplete="off"
+        spellCheck={false}
+        {...props}
+      />
+      {value && (
+        <button type="button" className="search-clear" aria-label={t`Clear search`} onClick={() => onValueChange('')}>
+          <CloseCircleIcon size={16} aria-hidden />
+        </button>
       )}
-      {...props}
-    />
+    </div>
   )
 }
 

@@ -41,19 +41,19 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
   return (
     <>
       <Button variant="ghost" type="button" onClick={onBack} data-testid="profile-back">
-        <ArrowLeftIcon size={15} /> <Trans>All patients</Trans>
+        <ArrowLeftIcon size={15} aria-hidden /> <Trans>All patients</Trans>
       </Button>
       <div className="profile-card">
         <div className="profile-card-main">
           <div className="profile-identity">
-            <strong className="profile-name" data-testid="profile-name">
+            <h1 className="profile-name" data-testid="profile-name">
               {patient.name}
-            </strong>
+            </h1>
             <span className="mono">{patient.mrn}</span>
             <Pill tone="info">{speciesLabel[patient.species]}</Pill>
             {patient.medicalAlerts.length > 0 && (
               <Pill tone="bad" dot>
-                <DangerTriangleIcon size={12} /> <Trans>alert</Trans>
+                <DangerTriangleIcon size={12} aria-hidden /> <Trans>alert</Trans>
               </Pill>
             )}
           </div>
@@ -66,7 +66,7 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
             <div className="alert-strip" role="note">
               {patient.medicalAlerts.length > 0 && (
                 <span className="alert-strip-item is-bad">
-                  <DangerTriangleIcon size={13} /> {patient.medicalAlerts.join(' · ')}
+                  <DangerTriangleIcon size={13} aria-hidden /> {patient.medicalAlerts.join(' · ')}
                 </span>
               )}
               {patient.allergies.length > 0 && (
@@ -79,15 +79,15 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
         </div>
         <div className="profile-card-actions">
           <Button variant="outline" type="button" onClick={() => setEditing(true)}>
-            <PenIcon size={15} /> <Trans>Edit</Trans>
+            <PenIcon size={15} aria-hidden /> <Trans>Edit</Trans>
           </Button>
           <Button type="button" data-testid="start-visit" onClick={startVisit}>
-            <StethoscopeIcon size={15} /> <Trans>Start visit</Trans>
+            <StethoscopeIcon size={15} aria-hidden /> <Trans>Start visit</Trans>
           </Button>
         </div>
       </div>
 
-      <div className="segmented" role="tablist" aria-label={t`Profile sections`}>
+      <div className="segmented" role="group" aria-label={t`Profile sections`}>
         {(
           [
             ['overview', t`Overview`],
@@ -95,7 +95,7 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
             ['files', t`Documents & photos`],
           ] as const
         ).map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} data-testid={`tab-${id}`} onClick={() => setTab(id)}>
+          <button key={id} type="button" aria-pressed={tab === id} className={tab === id ? 'active' : ''} data-testid={`tab-${id}`} onClick={() => setTab(id)}>
             {label}
           </button>
         ))}

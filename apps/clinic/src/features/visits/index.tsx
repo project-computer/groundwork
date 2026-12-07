@@ -1,17 +1,15 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { AddIcon } from '@solar-icons/react/linear/add'
-import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { StethoscopeIcon } from '@solar-icons/react/linear/stethoscope'
 import { DataTable } from '@/shared/ui/patterns/data-table'
 import { Modal } from '@/shared/ui/patterns/modal'
-import { PageHeader } from '@/shared/ui/patterns/fields'
+import { PageHeader, SearchField } from '@/shared/ui/patterns/fields'
 import { useClinic } from '@/app/store/store'
 import { formatDate } from '@/shared/lib/format'
 import { newVisit, type Patient, type Visit } from '@/shared/domain/types'
 import { Encounter } from './encounter'
 import { Button } from '@/shared/ui/button'
-import { Input } from '@/shared/ui/input'
 
 /** Draft and finalized visits alike sort by recency of `openedAt`. */
 const byRecency = (a: Visit, b: Visit) => Date.parse(b.openedAt) - Date.parse(a.openedAt)
@@ -66,7 +64,7 @@ const VisitPicker = () => {
         description={t`One encounter per visit — CC, Hx, PE, Assessment, TX, RX and Plan on a single page.`}
         action={
           <Button data-testid="new-visit" onClick={() => setStarting(true)} disabled={data.patients.length === 0}>
-            <AddIcon size={16} /> <Trans>New visit</Trans>
+            <AddIcon size={16} aria-hidden /> <Trans>New visit</Trans>
           </Button>
         }
       />
@@ -114,10 +112,7 @@ const PatientPicker = ({ onClose, onPick }: { onClose: () => void; onPick: (pati
 
   return (
     <Modal title={<Trans>New visit</Trans>} subtitle={<Trans>Pick the patient this encounter belongs to.</Trans>} onClose={onClose}>
-      <div className="search-bar">
-        <MagnifierIcon size={16} aria-hidden />
-        <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t`Search patients`} aria-label={t`Search patients`} autoFocus />
-      </div>
+      <SearchField value={query} onValueChange={setQuery} placeholder={t`Search patients`} aria-label={t`Search patients`} autoFocus />
       <DataTable
         className="pick-table"
         columns={[t`Patient`, t`MRN`, t`Last visit`, null]}
@@ -131,7 +126,7 @@ const PatientPicker = ({ onClose, onPick }: { onClose: () => void; onPick: (pati
             <span>{recentVisitDate(data.visits, patient.id)}</span>
             <span className="row-actions">
               <Button type="button" onClick={() => onPick(patient)}>
-                <StethoscopeIcon size={14} /> <Trans>Start</Trans>
+                <StethoscopeIcon size={14} aria-hidden /> <Trans>Start</Trans>
               </Button>
             </span>
           </div>

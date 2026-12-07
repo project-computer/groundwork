@@ -301,6 +301,14 @@ msgstr "เลือกวันที่"
 msgid "Choose an owner for this patient."
 msgstr "เลือกเจ้าของสำหรับผู้ป่วยตัวนี้"
 
+#: src/shared/ui/patterns/date-picker.tsx
+msgid "Clear"
+msgstr "ล้าง"
+
+#: src/shared/ui/patterns/fields.tsx
+msgid "Clear search"
+msgstr "ล้างการค้นหา"
+
 #: src/features/onboarding/index.tsx
 #: src/features/settings/index.tsx
 msgid "Clinic name"
@@ -330,6 +338,7 @@ msgstr "พื้นที่ทำงานคลินิก"
 msgid "Clinical notes"
 msgstr "บันทึกทางคลินิก"
 
+#: src/app/layouts/rejection-banner.tsx
 #: src/features/visits/review-dialog.tsx
 msgid "Close"
 msgstr "ปิด"
@@ -403,7 +412,7 @@ msgstr "เอกสารและรูปภาพ"
 
 #: src/shared/lib/format.ts
 msgid "Dog"
-msgstr "หมา"
+msgstr "สุนัข"
 
 #: src/features/visits/encounter.tsx
 msgid "Dose"

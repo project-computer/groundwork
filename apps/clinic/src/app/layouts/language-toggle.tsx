@@ -12,6 +12,7 @@ export const LanguageToggle = () => {
   const next = LOCALE_CYCLE[locale]
   return (
     <button
+      type="button"
       className="icon-button lang-button"
       disabled={busy}
       onClick={() => {

@@ -63,6 +63,17 @@ const locateSlot = (container: HTMLElement, clientY: number): { iso: string; hou
 /** Only appointments the reducer allows rescheduling are draggable. */
 const canDrag = (a: { status: string }) => a.status === 'booked' || a.status === 'no_show' || a.status === 'cancelled'
 
+/** The drag-to-create selection rendered inside one hour slot. */
+const SlotGhost = ({ draft, iso, hour }: { draft: SlotDraft | null; iso: string; hour: number }) => {
+  const ghost = ghostSegment(draft, iso, hour)
+  if (!ghost) return null
+  return (
+    <div className="cal-slot-ghost" aria-hidden="true" style={{ top: `${ghost.top}%`, height: `${ghost.height}%` }}>
+      {ghost.label && <span>{ghost.label}</span>}
+    </div>
+  )
+}
+
 export const ScheduleView = () => {
   const { t } = useLingui()
   const { data, dispatch } = useClinic()
@@ -97,24 +108,8 @@ export const ScheduleView = () => {
     setDropTarget((prev) => (prev === key ? null : prev))
   }
 
-  /** Drop on a day-view hour row: keep the minutes, change the hour. */
-  const dropOnHour = (e: DragEvent, hour: number) => {
-    e.preventDefault()
-    const id = dragId ?? e.dataTransfer.getData('text/plain')
-    const appt = data.appointments.find((a) => a.id === id)
-    if (appt) {
-      const minutes = appt.startsAt.slice(14, 16)
-      attemptReschedule(appt.id, {
-        vetName: appt.vetName,
-        startsAt: `${dayIso}T${pad(hour)}:${minutes}:00${CLINIC_TZ_SUFFIX}`,
-        durationMin: appt.durationMin,
-      })
-    }
-    endDrag()
-  }
-
-  /** Drop on a week-view hour slot: keep the minutes, change the day and hour. */
-  const dropOnWeekSlot = (e: DragEvent, iso: string, hour: number) => {
+  /** Drop on a slot: keep the appointment's minutes, change the day and hour. */
+  const dropOnSlot = (e: DragEvent, iso: string, hour: number) => {
     e.preventDefault()
     const id = dragId ?? e.dataTransfer.getData('text/plain')
     const appt = data.appointments.find((a) => a.id === id)
@@ -128,6 +123,19 @@ export const ScheduleView = () => {
     }
     endDrag()
   }
+
+  /** Drag and pointer wiring shared by the day rows and the week slots. */
+  const slotHandlers = (iso: string, hour: number) => ({
+    'data-slot-iso': iso,
+    'data-slot-hour': hour,
+    onDragOver: (e: DragEvent) => dragOver(e, `${iso}-${hour}`),
+    onDragLeave: () => dragLeave(`${iso}-${hour}`),
+    onDrop: (e: DragEvent) => dropOnSlot(e, iso, hour),
+    onPointerDown: (e: PointerEvent<HTMLDivElement>) => startSlot(e, iso, hour),
+    onPointerMove: moveSlot,
+    onPointerUp: finishSlot,
+    onPointerCancel: cancelSlot,
+  })
 
   const dayAppointments = useMemo(
     () =>
@@ -316,27 +324,11 @@ export const ScheduleView = () => {
               {HOURS.map((hour) => {
                 const slot = `${pad(hour)}:00`
                 const inSlot = dayAppointments.filter((a) => a.startsAt.slice(11, 13) === slot.slice(0, 2))
-                const ghost = ghostSegment(slotDraft, dayIso, hour)
                 return (
                   <div className="cal-row" key={hour}>
                     <time>{slot}</time>
-                    <div
-                      className={`cal-cells${dropTarget === `${dayIso}-${hour}` && dragId ? ' drop-target' : ''}`}
-                      data-slot-iso={dayIso}
-                      data-slot-hour={hour}
-                      onDragOver={(e) => dragOver(e, `${dayIso}-${hour}`)}
-                      onDragLeave={() => dragLeave(`${dayIso}-${hour}`)}
-                      onDrop={(e) => dropOnHour(e, hour)}
-                      onPointerDown={(e) => startSlot(e, dayIso, hour)}
-                      onPointerMove={moveSlot}
-                      onPointerUp={finishSlot}
-                      onPointerCancel={cancelSlot}
-                    >
-                      {ghost && (
-                        <div className="cal-slot-ghost" aria-hidden="true" style={{ top: `${ghost.top}%`, height: `${ghost.height}%` }}>
-                          {ghost.label && <span>{ghost.label}</span>}
-                        </div>
-                      )}
+                    <div className={`cal-cells${dropTarget === `${dayIso}-${hour}` && dragId ? ' drop-target' : ''}`} {...slotHandlers(dayIso, hour)}>
+                      <SlotGhost draft={slotDraft} iso={dayIso} hour={hour} />
                       {inSlot.map((a) => (
                         <AppointmentCard
                           key={a.id}
@@ -374,28 +366,14 @@ export const ScheduleView = () => {
                   <div className="week-cells" data-slot-container>
                     {HOURS.map((hour) => {
                       const inSlot = list.filter((a) => a.startsAt.slice(11, 13) === pad(hour))
-                      const dropKey = `${iso}-${hour}`
-                      const ghost = ghostSegment(slotDraft, iso, hour)
                       return (
                         <div
-                          className={`week-slot${dropTarget === dropKey && dragId ? ' drop-target' : ''}`}
+                          className={`week-slot${dropTarget === `${iso}-${hour}` && dragId ? ' drop-target' : ''}`}
                           key={hour}
-                          data-slot-iso={iso}
-                          data-slot-hour={hour}
                           data-hour-label={`${pad(hour)}:00`}
-                          onDragOver={(e) => dragOver(e, dropKey)}
-                          onDragLeave={() => dragLeave(dropKey)}
-                          onDrop={(e) => dropOnWeekSlot(e, iso, hour)}
-                          onPointerDown={(e) => startSlot(e, iso, hour)}
-                          onPointerMove={moveSlot}
-                          onPointerUp={finishSlot}
-                          onPointerCancel={cancelSlot}
+                          {...slotHandlers(iso, hour)}
                         >
-                          {ghost && (
-                            <div className="cal-slot-ghost" aria-hidden="true" style={{ top: `${ghost.top}%`, height: `${ghost.height}%` }}>
-                              {ghost.label && <span>{ghost.label}</span>}
-                            </div>
-                          )}
+                          <SlotGhost draft={slotDraft} iso={iso} hour={hour} />
                           {inSlot.map((a) => {
                             const patient = data.patients.find((p) => p.id === a.patientId)
                             const draggable = canDrag(a)

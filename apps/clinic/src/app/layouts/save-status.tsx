@@ -10,38 +10,36 @@ import { Pill } from '@/shared/ui/patterns/fields'
 /**
  * Honest persistence feedback in the topbar (design-plan §7): the label
  * tracks the real save lifecycle — nothing changed / saving / saved at time
- * / failed — and never claims a save that has not happened.
+ * / failed — and never claims a save that has not happened. It is a live
+ * region so the transitions are announced, not only drawn.
  */
 export const SaveStatus = () => {
   const { session } = useClinic()
-  if (session.saveStatus === 'failed') {
-    return (
+  const status =
+    session.saveStatus === 'failed' ? (
       <Pill tone="bad" dot>
-        <DangerTriangleIcon size={12} />
+        <DangerTriangleIcon size={12} aria-hidden />
         <Trans>Save failed</Trans>
       </Pill>
-    )
-  }
-  if (session.saveStatus === 'saving') {
-    return (
+    ) : session.saveStatus === 'saving' ? (
       <Pill tone="muted" dot>
-        <LoaderIcon size={12} className="animate-spin" />
+        <LoaderIcon size={12} className="animate-spin" aria-hidden />
         <Trans>Saving…</Trans>
       </Pill>
-    )
-  }
-  if (session.saveStatus === 'saved' && session.savedAt) {
-    return (
+    ) : session.saveStatus === 'saved' && session.savedAt ? (
       <Pill tone="ok" dot>
-        <CheckIcon size={12} />
+        <CheckIcon size={12} aria-hidden />
         <Trans>Saved {formatTime(session.savedAt)}</Trans>
       </Pill>
+    ) : (
+      <Pill tone="info" dot>
+        <CloudOffIcon size={12} aria-hidden />
+        <Trans>Local data</Trans>
+      </Pill>
     )
-  }
   return (
-    <Pill tone="info" dot>
-      <CloudOffIcon size={12} />
-      <Trans>Local data</Trans>
-    </Pill>
+    <span role="status" aria-live="polite" aria-atomic="true">
+      {status}
+    </span>
   )
 }

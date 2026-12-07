@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { isTauri } from '@/shared/lib/platform'
+import { formatMrn } from '@/shared/lib/format'
 import { CLINIC_STATE_COLLECTIONS, createEmptyClinicState, normalizeVisit, type ClinicState, type Patient } from '@/shared/domain/types'
 
 /**
@@ -16,13 +17,10 @@ const STORAGE_KEY = 'vetcare:state:v1'
  * never sees undefined arrays or section objects. */
 const backfillPatient = (patient: Patient, index: number): Patient => ({
   ...patient,
-  mrn: patient.mrn ?? formatLegacyMrn(index + 1),
+  mrn: patient.mrn ?? formatMrn(index + 1),
   allergies: patient.allergies ?? [],
   medicalAlerts: patient.medicalAlerts ?? [],
 })
-
-const formatLegacyMrn = (sequence: number, year = new Date().getFullYear()) =>
-  `PT-${year}-${String(sequence).padStart(4, '0')}`
 
 /**
  * Strict structural guard so a corrupt or foreign payload never reaches the

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ClipboardListIcon } from '@solar-icons/react/linear/clipboard-list'
 import { TrashBin2Icon } from '@solar-icons/react/linear/trash-bin-2'
+import { DatePicker } from '@/shared/ui/patterns/date-picker'
 import { Field, NativeSelect } from '@/shared/ui/patterns/fields'
 import { Modal } from '@/shared/ui/patterns/modal'
 import { useClinic } from '@/app/store/store'
@@ -63,7 +64,7 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
     <div className="encounter" data-layout={layout} data-testid="encounter">
       <div className="encounter-header" data-testid="encounter-header">
         <div className="encounter-context">
-          <strong data-testid="encounter-patient">{patient.name}</strong>
+          <h1 className="encounter-patient" data-testid="encounter-patient">{patient.name}</h1>
           <span className="mono">{patient.mrn}</span>
           <span>
             {speciesLabel[patient.species]} · {patient.breed || '—'} · {patient.weightKg ? `${patient.weightKg} kg` : t`no weight`}
@@ -98,7 +99,7 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
             <Trans>Discard visit</Trans>
           </Button>
           <Button type="button" data-testid="open-review" onClick={() => setReviewing(true)}>
-            <ClipboardListIcon size={15} /> <Trans>Review</Trans>
+            <ClipboardListIcon size={15} aria-hidden /> <Trans>Review</Trans>
           </Button>
         </div>
       </div>
@@ -217,7 +218,7 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
                 onCloseVisit()
               }}
             >
-              <TrashBin2Icon size={15} /> <Trans>Discard visit</Trans>
+              <TrashBin2Icon size={15} aria-hidden /> <Trans>Discard visit</Trans>
             </Button>
           </div>
         </Modal>
@@ -268,6 +269,7 @@ const SectionText = ({ layout, id, label, rows, value, placeholder, onChange, te
       value={value}
       aria-label={label}
       placeholder={placeholder}
+      autoComplete="off"
       data-testid={testId}
       onChange={(event) => onChange(event.target.value)}
     />
@@ -280,68 +282,105 @@ const SectionText = ({ layout, id, label, rows, value, placeholder, onChange, te
   )
 }
 
+/** The four PE measurements, rendered inline (sheet) or as a labelled grid (boxed). */
 const Vitals = ({ layout, pe, onChange }: { layout: EncounterLayout; pe: Visit['pe']; onChange: (pe: Visit['pe']) => void }) => {
   const { t } = useLingui()
+  const fields = [
+    { key: 'weightKg', label: t`Weight (kg)`, short: 'Wt', unit: 'kg', id: 'pe-weight' },
+    { key: 'tempC', label: t`Temp (°C)`, short: 'T', unit: '°C', id: 'pe-temp' },
+    { key: 'heartRate', label: t`Heart rate`, short: 'HR', unit: 'bpm', id: 'pe-hr' },
+    { key: 'respRate', label: t`Resp rate`, short: 'RR', unit: '/min', id: 'pe-rr' },
+  ] satisfies { key: keyof Visit['pe']; label: string; short: string; unit: string; id: string }[]
+  const set = (key: keyof Visit['pe'], value: string) => onChange({ ...pe, [key]: value })
   if (layout === 'sheet') {
     return (
       <div className="inline-vitals">
-        <InlineVital label="Wt" unit="kg" ariaLabel={t`Weight (kg)`} value={pe.weightKg} onChange={(weightKg) => onChange({ ...pe, weightKg })} />
-        <InlineVital label="T" unit="°C" ariaLabel={t`Temp (°C)`} value={pe.tempC} onChange={(tempC) => onChange({ ...pe, tempC })} />
-        <InlineVital label="HR" unit="bpm" ariaLabel={t`Heart rate`} value={pe.heartRate} onChange={(heartRate) => onChange({ ...pe, heartRate })} />
-        <InlineVital label="RR" unit="/min" ariaLabel={t`Resp rate`} value={pe.respRate} onChange={(respRate) => onChange({ ...pe, respRate })} />
+        {fields.map(({ key, label, short, unit }) => (
+          <label className="inline-vital" key={key}>
+            <span>{short}</span>
+            <input inputMode="decimal" autoComplete="off" aria-label={label} value={pe[key]} onChange={(event) => set(key, event.target.value)} />
+            <em>{unit}</em>
+          </label>
+        ))}
       </div>
     )
   }
   return (
     <div className="vitals-grid">
-      <VitalInput label={t`Weight (kg)`} id="pe-weight" value={pe.weightKg} onChange={(weightKg) => onChange({ ...pe, weightKg })} />
-      <VitalInput label={t`Temp (°C)`} id="pe-temp" value={pe.tempC} onChange={(tempC) => onChange({ ...pe, tempC })} />
-      <VitalInput label={t`Heart rate`} id="pe-hr" value={pe.heartRate} onChange={(heartRate) => onChange({ ...pe, heartRate })} />
-      <VitalInput label={t`Resp rate`} id="pe-rr" value={pe.respRate} onChange={(respRate) => onChange({ ...pe, respRate })} />
+      {fields.map(({ key, label, id }) => (
+        <Field label={label} htmlFor={id} key={key}>
+          <Input id={id} inputMode="decimal" value={pe[key]} onChange={(event) => set(key, event.target.value)} />
+        </Field>
+      ))}
     </div>
   )
 }
 
-const InlineVital = ({ label, unit, ariaLabel, value, onChange }: { label: string; unit: string; ariaLabel: string; value: string; onChange: (value: string) => void }) => (
-  <label className="inline-vital">
-    <span>{label}</span>
-    <input inputMode="decimal" aria-label={ariaLabel} value={value} onChange={(event) => onChange(event.target.value)} />
-    <em>{unit}</em>
-  </label>
-)
-
-const VitalInput = ({ label, id, value, onChange }: { label: string; id: string; value: string; onChange: (value: string) => void }) => (
-  <Field label={label} htmlFor={id}>
-    <Input id={id} inputMode="decimal" value={value} onChange={(event) => onChange(event.target.value)} />
-  </Field>
-)
-
 const FollowUpDate = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
   const { t } = useLingui()
-  const input = (
-    <input
+  const setDate = (followUpDate: string) => onPatch({ plan: { ...visit.plan, followUpDate: followUpDate || undefined } })
+  const picker = (
+    <DatePicker
       id="plan-followup"
-      type="date"
-      className={layout === 'sheet' ? 'inline-date-input' : 'input'}
+      className={layout === 'sheet' ? 'date-picker-compact' : undefined}
+      label={t`Follow-up date (optional)`}
       value={visit.plan.followUpDate ?? ''}
-      aria-label={t`Follow-up date (optional)`}
-      onChange={(event) => onPatch({ plan: { ...visit.plan, followUpDate: event.target.value || undefined } })}
+      onChange={setDate}
+      onClear={() => setDate('')}
     />
   )
   if (layout === 'sheet') {
     return (
-      <label className="inline-date">
-        <Trans>Follow-up</Trans>
-        {input}
-      </label>
+      <div className="inline-date">
+        <span>
+          <Trans>Follow-up</Trans>
+        </span>
+        {picker}
+      </div>
     )
   }
   return (
     <Field label={t`Follow-up date (optional)`} htmlFor="plan-followup">
-      {input}
+      {picker}
     </Field>
   )
 }
+
+/** The "type a line, press Add" row shared by the diagnosis, treatment and RX editors. */
+const AddRow = ({
+  layout,
+  value,
+  onChange,
+  onAdd,
+  placeholder,
+  ariaLabel,
+  label,
+  testId,
+}: {
+  layout: EncounterLayout
+  value: string
+  onChange: (value: string) => void
+  onAdd: () => void
+  placeholder: string
+  ariaLabel: string
+  label: ReactNode
+  testId?: string
+}) => (
+  <div className="inline-add">
+    <input
+      className={layout === 'sheet' ? 'inline-input' : 'input'}
+      value={value}
+      aria-label={ariaLabel}
+      placeholder={placeholder}
+      autoComplete="off"
+      onChange={(event) => onChange(event.target.value)}
+      onKeyDown={(event) => event.key === 'Enter' && onAdd()}
+    />
+    <button type="button" className={layout === 'sheet' ? 'inline-add-button' : 'button secondary'} data-testid={testId} onClick={onAdd}>
+      {label}
+    </button>
+  </div>
+)
 
 const DiagnosisEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
   const { t } = useLingui()
@@ -387,19 +426,15 @@ const DiagnosisEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; 
           ))}
         </ul>
       )}
-      <div className="inline-add">
-        <input
-          className={layout === 'sheet' ? 'inline-input' : 'input'}
-          value={description}
-          aria-label={t`New diagnosis`}
-          placeholder={t`e.g. Parasitic otitis externa`}
-          onChange={(event) => setDescription(event.target.value)}
-          onKeyDown={(event) => event.key === 'Enter' && add()}
-        />
-        <button type="button" className={layout === 'sheet' ? 'inline-add-button' : 'button secondary'} onClick={add}>
-          <Trans>Add diagnosis</Trans>
-        </button>
-      </div>
+      <AddRow
+        layout={layout}
+        value={description}
+        onChange={setDescription}
+        onAdd={add}
+        ariaLabel={t`New diagnosis`}
+        placeholder={t`e.g. Parasitic otitis externa`}
+        label={<Trans>Add diagnosis</Trans>}
+      />
     </>
   )
 }
@@ -421,35 +456,45 @@ const TxEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: 
             <li key={item.id}>
               <span>{item.description}</span>
               <button type="button" className="icon-button" aria-label={t`Remove`} onClick={() => onPatch({ tx: { items: items.filter((i) => i.id !== item.id) } })}>
-                <TrashBin2Icon size={14} />
+                <TrashBin2Icon size={14} aria-hidden />
               </button>
             </li>
           ))}
         </ul>
       )}
-      <div className="inline-add">
-        <input
-          className={layout === 'sheet' ? 'inline-input' : 'input'}
-          value={value}
-          aria-label={t`Treatment given at the clinic`}
-          placeholder={t`e.g. IV fluids 100 ml, wound dressing`}
-          onChange={(event) => setValue(event.target.value)}
-          onKeyDown={(event) => event.key === 'Enter' && add()}
-        />
-        <button type="button" className={layout === 'sheet' ? 'inline-add-button' : 'button secondary'} onClick={add}>
-          <Trans>Add</Trans>
-        </button>
-      </div>
+      <AddRow
+        layout={layout}
+        value={value}
+        onChange={setValue}
+        onAdd={add}
+        ariaLabel={t`Treatment given at the clinic`}
+        placeholder={t`e.g. IV fluids 100 ml, wound dressing`}
+        label={<Trans>Add</Trans>}
+      />
     </>
   )
 }
 
+type RxRow = Visit['rx']['items'][number]
+type RxKey = keyof RxRow
+
 const RxEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
   const { t } = useLingui()
   const rows = visit.rx.items
+  // One column list drives both presentations and the boxed header.
+  const columns = [
+    { key: 'medication', label: t`Medication` },
+    { key: 'dose', label: t`Dose` },
+    { key: 'route', label: t`Route` },
+    { key: 'frequency', label: t`Frequency` },
+    { key: 'duration', label: t`Duration` },
+    { key: 'quantity', label: t`Quantity`, compact: t`Qty` },
+    { key: 'instructions', label: t`Instructions` },
+  ] satisfies { key: RxKey; label: string; compact?: string }[]
+  const text = (column: (typeof columns)[number]) => column.compact ?? column.label
+  const patchRow = (id: string, key: RxKey, value: string) =>
+    onPatch({ rx: { items: rows.map((row) => (row.id === id ? { ...row, [key]: value } : row)) } })
   const remove = (id: string) => onPatch({ rx: { items: rows.filter((row) => row.id !== id) } })
-  const patchRow = (id: string, changes: Partial<Visit['rx']['items'][number]>) =>
-    onPatch({ rx: { items: rows.map((row) => (row.id === id ? { ...row, ...changes } : row)) } })
   const add = () =>
     onPatch({ rx: { items: [...rows, { id: crypto.randomUUID(), medication: '', dose: '', route: '', frequency: '', duration: '' }] } })
   const addButton = (
@@ -457,70 +502,55 @@ const RxEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: 
       <Trans>Add medication</Trans>
     </button>
   )
-
-  if (rows.length === 0) {
-    return (
-      <>
-        <p className="form-hint">
-          <Trans>No medication prescribed yet.</Trans>
-        </p>
-        {addButton}
-      </>
-    )
-  }
-
-  if (layout === 'sheet') {
-    return (
-      <>
-        <div className="rx-lines" data-testid="rx-table">
-          {rows.map((row) => (
-            <div key={row.id} className="rx-line">
-              <input className="inline-input" aria-label={t`Medication`} placeholder={t`Medication`} value={row.medication} onChange={(e) => patchRow(row.id, { medication: e.target.value })} />
-              <input className="inline-input" aria-label={t`Dose`} placeholder={t`Dose`} value={row.dose} onChange={(e) => patchRow(row.id, { dose: e.target.value })} />
-              <input className="inline-input" aria-label={t`Route`} placeholder={t`Route`} value={row.route} onChange={(e) => patchRow(row.id, { route: e.target.value })} />
-              <input className="inline-input" aria-label={t`Frequency`} placeholder={t`Frequency`} value={row.frequency} onChange={(e) => patchRow(row.id, { frequency: e.target.value })} />
-              <input className="inline-input" aria-label={t`Duration`} placeholder={t`Duration`} value={row.duration} onChange={(e) => patchRow(row.id, { duration: e.target.value })} />
-              <input className="inline-input" aria-label={t`Quantity`} placeholder={t`Qty`} value={row.quantity ?? ''} onChange={(e) => patchRow(row.id, { quantity: e.target.value })} />
-              <input className="inline-input" aria-label={t`Instructions`} placeholder={t`Instructions`} value={row.instructions ?? ''} onChange={(e) => patchRow(row.id, { instructions: e.target.value })} />
-              <button type="button" className="icon-button" aria-label={t`Remove medication`} onClick={() => remove(row.id)}>
-                <TrashBin2Icon size={14} />
-              </button>
-            </div>
-          ))}
-        </div>
-        {addButton}
-      </>
-    )
-  }
+  const removeButton = (id: string) => (
+    <button type="button" className="icon-button" aria-label={t`Remove medication`} onClick={() => remove(id)}>
+      <TrashBin2Icon size={14} />
+    </button>
+  )
 
   return (
     <>
-      <div className="rx-table" data-testid="rx-table">
-        <div className="table-head">
-          <span>{t`Medication`}</span>
-          <span>{t`Dose`}</span>
-          <span>{t`Route`}</span>
-          <span>{t`Frequency`}</span>
-          <span>{t`Duration`}</span>
-          <span>{t`Qty`}</span>
-          <span>{t`Instructions`}</span>
-          <span aria-hidden />
+      {rows.length === 0 && (
+        <p className="form-hint">
+          <Trans>No medication prescribed yet.</Trans>
+        </p>
+      )}
+      {rows.length > 0 && (
+        <div className={layout === 'sheet' ? 'rx-lines' : 'rx-table'} data-testid="rx-table">
+          {layout !== 'sheet' && (
+            <div className="table-head">
+              {columns.map((column) => (
+                <span key={column.key}>{text(column)}</span>
+              ))}
+              <span aria-hidden />
+            </div>
+          )}
+          {rows.map((row) => (
+            <div key={row.id} className={layout === 'sheet' ? 'rx-line' : 'table-row rx-row'}>
+              {columns.map((column) =>
+                layout === 'sheet' ? (
+                  <input
+                    key={column.key}
+                    className="inline-input"
+                    aria-label={column.label}
+                    placeholder={text(column)}
+                    value={row[column.key] ?? ''}
+                    onChange={(event) => patchRow(row.id, column.key, event.target.value)}
+                  />
+                ) : (
+                  <Input
+                    key={column.key}
+                    aria-label={column.label}
+                    value={row[column.key] ?? ''}
+                    onChange={(event) => patchRow(row.id, column.key, event.target.value)}
+                  />
+                ),
+              )}
+              {removeButton(row.id)}
+            </div>
+          ))}
         </div>
-        {rows.map((row) => (
-          <div key={row.id} className="table-row rx-row">
-            <Input aria-label={t`Medication`} value={row.medication} onChange={(e) => patchRow(row.id, { medication: e.target.value })} />
-            <Input aria-label={t`Dose`} value={row.dose} onChange={(e) => patchRow(row.id, { dose: e.target.value })} />
-            <Input aria-label={t`Route`} value={row.route} onChange={(e) => patchRow(row.id, { route: e.target.value })} />
-            <Input aria-label={t`Frequency`} value={row.frequency} onChange={(e) => patchRow(row.id, { frequency: e.target.value })} />
-            <Input aria-label={t`Duration`} value={row.duration} onChange={(e) => patchRow(row.id, { duration: e.target.value })} />
-            <Input aria-label={t`Quantity`} value={row.quantity ?? ''} onChange={(e) => patchRow(row.id, { quantity: e.target.value })} />
-            <Input aria-label={t`Instructions`} value={row.instructions ?? ''} onChange={(e) => patchRow(row.id, { instructions: e.target.value })} />
-            <button type="button" className="icon-button" aria-label={t`Remove medication`} onClick={() => remove(row.id)}>
-              <TrashBin2Icon size={14} />
-            </button>
-          </div>
-        ))}
-      </div>
+      )}
       {addButton}
     </>
   )

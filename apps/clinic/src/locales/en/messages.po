@@ -301,6 +301,14 @@ msgstr "Choose a date"
 msgid "Choose an owner for this patient."
 msgstr "Choose an owner for this patient."
 
+#: src/shared/ui/patterns/date-picker.tsx
+msgid "Clear"
+msgstr "Clear"
+
+#: src/shared/ui/patterns/fields.tsx
+msgid "Clear search"
+msgstr "Clear search"
+
 #: src/features/onboarding/index.tsx
 #: src/features/settings/index.tsx
 msgid "Clinic name"
@@ -330,6 +338,7 @@ msgstr "Clinic workspace"
 msgid "Clinical notes"
 msgstr "Clinical notes"
 
+#: src/app/layouts/rejection-banner.tsx
 #: src/features/visits/review-dialog.tsx
 msgid "Close"
 msgstr "Close"

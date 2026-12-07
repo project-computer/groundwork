@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { DatabaseIcon } from '@solar-icons/react/linear/database'
 import { DownloadIcon } from '@solar-icons/react/linear/download'
@@ -6,8 +6,8 @@ import { Field, NativeSelect, PageHeader, Panel } from '@/shared/ui/patterns/fie
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { useClinic } from '@/app/store/store'
-import { todayKey } from '@/shared/lib/format'
-import { getTheme, setTheme, THEME_CHOICES, type ThemeChoice } from '@/shared/lib/theme'
+import { formatTime, todayKey } from '@/shared/lib/format'
+import { getTheme, setTheme, subscribeTheme, THEME_CHOICES, type ThemeChoice } from '@/shared/lib/theme'
 import { LOCALES, localeLabel, useLocale, type Locale } from '@/shared/lib/i18n'
 
 /**
@@ -25,6 +25,9 @@ export const SettingsView = () => {
   const [email, setEmail] = useState(data.clinic.email ?? '')
   const [address, setAddress] = useState(data.clinic.address ?? '')
   const [notice, setNotice] = useState<string | null>(null)
+  const [theme, setThemeChoice] = useState<ThemeChoice>(getTheme)
+  // The topbar toggle edits the same preference; mirror its changes here.
+  useEffect(() => subscribeTheme(() => setThemeChoice(getTheme())), [])
 
   const saveClinic = () => {
     if (!name.trim()) {
@@ -46,8 +49,10 @@ export const SettingsView = () => {
     const anchor = document.createElement('a')
     anchor.href = url
     anchor.download = `vetcare-export-${todayKey()}.json`
+    document.body.append(anchor)
     anchor.click()
-    URL.revokeObjectURL(url)
+    anchor.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 0)
     dispatch({
       type: 'auditRecord',
       action: 'data.export',
@@ -65,16 +70,16 @@ export const SettingsView = () => {
         <Panel title={t`Clinic profile`} description={t`Shown across the workspace and in exports.`}>
           <div className="form-grid">
             <Field label={t`Clinic name`} htmlFor="clinic-name">
-              <Input id="clinic-name" value={name} onChange={(event) => setName(event.target.value)} data-testid="clinic-name" />
+              <Input id="clinic-name" name="clinic-name" autoComplete="organization" value={name} onChange={(event) => setName(event.target.value)} data-testid="clinic-name" />
             </Field>
             <Field label={t`Phone`} htmlFor="clinic-phone">
-              <Input id="clinic-phone" value={phone} onChange={(event) => setPhone(event.target.value)} />
+              <Input id="clinic-phone" name="clinic-phone" type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
             </Field>
             <Field label={t`Email`} htmlFor="clinic-email">
-              <Input id="clinic-email" value={email} onChange={(event) => setEmail(event.target.value)} />
+              <Input id="clinic-email" name="clinic-email" type="email" autoComplete="email" spellCheck={false} value={email} onChange={(event) => setEmail(event.target.value)} />
             </Field>
             <Field label={t`Address`} htmlFor="clinic-address">
-              <Input id="clinic-address" value={address} onChange={(event) => setAddress(event.target.value)} />
+              <Input id="clinic-address" name="clinic-address" autoComplete="street-address" value={address} onChange={(event) => setAddress(event.target.value)} />
             </Field>
           </div>
           <div className="data-actions">
@@ -83,7 +88,7 @@ export const SettingsView = () => {
             </Button>
             {session.savedAt && (
               <span className="form-hint">
-                <Trans>Last saved {new Date(session.savedAt).toLocaleTimeString()}</Trans>
+                <Trans>Last saved {formatTime(session.savedAt)}</Trans>
               </span>
             )}
           </div>
@@ -94,6 +99,7 @@ export const SettingsView = () => {
             <Field label={t`Language`} htmlFor="pref-language">
               <NativeSelect
                 id="pref-language"
+                name="language"
                 value={locale}
                 onChange={(event) => setLocale(event.target.value as Locale)}
                 aria-label={t`Language`}
@@ -108,8 +114,13 @@ export const SettingsView = () => {
             <Field label={t`Theme`} htmlFor="pref-theme">
               <NativeSelect
                 id="pref-theme"
-                value={getTheme()}
-                onChange={(event) => setTheme(event.target.value as ThemeChoice)}
+                name="theme"
+                value={theme}
+                onChange={(event) => {
+                  const next = event.target.value as ThemeChoice
+                  setThemeChoice(next)
+                  setTheme(next)
+                }}
                 aria-label={t`Theme`}
               >
                 {THEME_CHOICES.map((choice) => (
@@ -129,7 +140,7 @@ export const SettingsView = () => {
             </p>
           )}
           <div className="export-card">
-            <div className="export-icon">
+            <div className="export-icon" aria-hidden>
               <DatabaseIcon size={20} />
             </div>
             <div>
@@ -141,7 +152,7 @@ export const SettingsView = () => {
               </span>
             </div>
             <Button type="button" data-testid="export-data" onClick={exportData}>
-              <DownloadIcon size={15} /> <Trans>Export</Trans>
+              <DownloadIcon size={15} aria-hidden /> <Trans>Export</Trans>
             </Button>
           </div>
           <p className="form-hint">

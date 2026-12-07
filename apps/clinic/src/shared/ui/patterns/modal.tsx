@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { useLingui } from '@lingui/react/macro'
 import { cn } from '@/shared/lib/utils'
@@ -50,6 +50,8 @@ const dialogStack: HTMLDivElement[] = []
 export const Modal = ({ label, title, subtitle, onClose, wide, className, closeLabel, closeOnEscape = true, children }: ModalProps) => {
   const { t } = useLingui()
   const boxRef = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  const subtitleId = useId()
 
   // Focus enters the dialog with it and returns to the opener when it leaves.
   useEffect(() => {
@@ -117,16 +119,18 @@ export const Modal = ({ label, title, subtitle, onClose, wide, className, closeL
         role="dialog"
         aria-modal="true"
         aria-label={accessibleName}
+        aria-labelledby={accessibleName === undefined ? titleId : undefined}
+        aria-describedby={subtitle !== undefined ? subtitleId : undefined}
         tabIndex={-1}
       >
         {title !== undefined && (
           <div className="form-heading">
             <div>
-              <strong>{title}</strong>
-              {subtitle !== undefined && <span>{subtitle}</span>}
+              <strong id={titleId}>{title}</strong>
+              {subtitle !== undefined && <span id={subtitleId}>{subtitle}</span>}
             </div>
-            <button className="icon-button" onClick={onClose} aria-label={closeLabel ?? t`Close dialog`}>
-              <CloseIcon size={17} />
+            <button type="button" className="icon-button" onClick={onClose} aria-label={closeLabel ?? t`Close dialog`}>
+              <CloseIcon size={17} aria-hidden />
             </button>
           </div>
         )}

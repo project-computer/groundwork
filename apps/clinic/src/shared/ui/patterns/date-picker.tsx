@@ -12,6 +12,7 @@ const CHOOSE_DATE = msg`Choose a date`
 const PREVIOUS_MONTH = msg`Previous month`
 const NEXT_MONTH = msg`Next month`
 const TODAY = msg`Today`
+const CLEAR = msg`Clear`
 
 const monthLabel = (iso: string) =>
   new Date(`${iso.slice(0, 7)}-01T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
@@ -31,6 +32,8 @@ export interface DatePickerProps {
   label?: string
   /** Extra class on the root, e.g. `date-picker-inline` for toolbar use. */
   className?: string
+  /** When given, the calendar footer offers a Clear action for the selected date. */
+  onClear?: () => void
 }
 
 /**
@@ -38,7 +41,7 @@ export interface DatePickerProps {
  * Grid math comes from the shared `monthGrid` helper, the same one the
  * appointments month view uses, so the two surfaces cannot drift apart.
  */
-export const DatePicker = ({ id, value, onChange, disabled, label, className }: DatePickerProps) => {
+export const DatePicker = ({ id, value, onChange, disabled, label, className, onClear }: DatePickerProps) => {
   const { i18n } = useLingui()
   const [open, setOpen] = useState(false)
   const [viewIso, setViewIso] = useState(value || todayKey())
@@ -94,12 +97,12 @@ export const DatePicker = ({ id, value, onChange, disabled, label, className }: 
     if (!open) return
     const grid = gridRef.current
     if (!grid) return
-    const selected = grid.querySelector<HTMLButtonElement>('[data-selected]')
-    const firstInMonth = grid.querySelector<HTMLButtonElement>(`[data-iso^="${viewIso.slice(0, 7)}"]`)
-    ;(selected ?? firstInMonth)?.focus()
+    grid.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus()
   }, [open, viewIso])
 
   const days = useMemo(() => monthGrid(viewIso), [viewIso])
+  const weeks = useMemo(() => Array.from({ length: 6 }, (_, index) => days.slice(index * 7, index * 7 + 7)), [days])
+  const focusIso = days.includes(value) ? value : (days.find((iso) => iso.slice(0, 7) === viewIso.slice(0, 7)) ?? days[0])
   const today = todayKey()
 
   const choose = (iso: string) => {
@@ -109,13 +112,15 @@ export const DatePicker = ({ id, value, onChange, disabled, label, className }: 
   }
 
   const onGridKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const delta = ARROW_DAYS[e.key]
-    if (delta === undefined || !gridRef.current) return
+    if (!gridRef.current) return
     const cells = [...gridRef.current.querySelectorAll<HTMLButtonElement>('button')]
     const activeIndex = cells.indexOf(document.activeElement as HTMLButtonElement)
     if (activeIndex === -1) return
+    const delta = ARROW_DAYS[e.key]
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? cells.length - 1 : delta === undefined ? activeIndex : activeIndex + delta
+    if (next === activeIndex) return
     e.preventDefault()
-    cells[Math.min(cells.length - 1, Math.max(0, activeIndex + delta))]?.focus()
+    cells[Math.min(cells.length - 1, Math.max(0, next))]?.focus()
   }
 
   return (
@@ -146,11 +151,11 @@ export const DatePicker = ({ id, value, onChange, disabled, label, className }: 
           >
             <div className="date-picker-head">
               <button type="button" className="icon-button" aria-label={i18n._(PREVIOUS_MONTH)} onClick={() => setViewIso(shiftMonth(viewIso, -1))}>
-                <AltArrowLeftIcon size={15} />
+                <AltArrowLeftIcon size={15} aria-hidden />
               </button>
               <strong>{monthLabel(viewIso)}</strong>
               <button type="button" className="icon-button" aria-label={i18n._(NEXT_MONTH)} onClick={() => setViewIso(shiftMonth(viewIso, 1))}>
-                <AltArrowRightIcon size={15} />
+                <AltArrowRightIcon size={15} aria-hidden />
               </button>
             </div>
             <div className="date-picker-weekdays" aria-hidden="true">
@@ -158,27 +163,44 @@ export const DatePicker = ({ id, value, onChange, disabled, label, className }: 
                 <span key={day.id}>{i18n._(day)}</span>
               ))}
             </div>
-            <div className="date-picker-grid" role="grid" ref={gridRef} onKeyDown={onGridKeyDown}>
-              {days.map((iso) => (
-                <button
-                  type="button"
-                  role="gridcell"
-                  key={iso}
-                  tabIndex={iso === value ? 0 : -1}
-                  data-iso={iso}
-                  data-selected={iso === value || undefined}
-                  data-today={iso === today || undefined}
-                  data-outside={iso.slice(0, 7) === viewIso.slice(0, 7) ? undefined : ''}
-                  aria-selected={iso === value}
-                  aria-current={iso === today ? 'date' : undefined}
-                  aria-label={clinicDate(iso)}
-                  onClick={() => choose(iso)}
-                >
-                  {Number(iso.slice(8))}
-                </button>
+            <div className="date-picker-grid" role="grid" aria-label={monthLabel(viewIso)} ref={gridRef} onKeyDown={onGridKeyDown}>
+              {weeks.map((week) => (
+                <div role="row" className="date-picker-week" key={week[0]}>
+                  {week.map((iso) => (
+                    <button
+                      type="button"
+                      role="gridcell"
+                      key={iso}
+                      tabIndex={iso === focusIso ? 0 : -1}
+                      data-iso={iso}
+                      data-selected={iso === value || undefined}
+                      data-today={iso === today || undefined}
+                      data-outside={iso.slice(0, 7) === viewIso.slice(0, 7) ? undefined : ''}
+                      aria-selected={iso === value}
+                      aria-current={iso === today ? 'date' : undefined}
+                      aria-label={clinicDate(iso)}
+                      onClick={() => choose(iso)}
+                    >
+                      {Number(iso.slice(8))}
+                    </button>
+                  ))}
+                </div>
               ))}
             </div>
             <div className="date-picker-foot">
+              {onClear && value && (
+                <button
+                  type="button"
+                  className="text-button date-picker-clear"
+                  onClick={() => {
+                    onClear()
+                    setOpen(false)
+                    triggerRef.current?.focus()
+                  }}
+                >
+                  {i18n._(CLEAR)}
+                </button>
+              )}
               <button type="button" className="text-button" onClick={() => choose(today)}>
                 {i18n._(TODAY)}
               </button>

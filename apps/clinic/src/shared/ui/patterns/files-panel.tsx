@@ -5,13 +5,14 @@ import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
 import { LoaderIcon } from '@solar-icons/react/linear/loader'
 import { TrashBinTrashIcon } from '@solar-icons/react/linear/trash-bin-trash'
 import { Modal } from '@/shared/ui/patterns/modal'
-import { Field, NativeSelect, Pill } from '@/shared/ui/patterns/fields'
+import { Field, Pill } from '@/shared/ui/patterns/fields'
 import { useClinic } from '@/app/store/store'
 import { formatBytes, formatDate } from '@/shared/lib/format'
 import { deletePhoto, downscaleImage, loadPhotoUrl, PhotoError, putPhoto } from '@/shared/api/photos'
 import type { Attachment, Patient, Visit } from '@/shared/domain/types'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
+import { Select } from '@/shared/ui/select'
 
 
 /**
@@ -135,7 +136,7 @@ const AttachmentTile = ({ attachment, visits, onDelete }: { attachment: Attachme
           </span>
         </figcaption>
         <button type="button" className="icon-button attachment-delete" onClick={onDelete} aria-label={t`Remove ${attachment.caption || 'attachment'}`}>
-          <TrashBinTrashIcon size={14} />
+          <TrashBinTrashIcon size={14} aria-hidden />
         </button>
       </figure>
       {previewing && url && <PreviewModal attachment={attachment} url={url} onClose={() => setPreviewing(false)} />}
@@ -145,7 +146,11 @@ const AttachmentTile = ({ attachment, visits, onDelete }: { attachment: Attachme
 
 const PreviewModal = ({ attachment, url, onClose }: { attachment: Attachment; url: string; onClose: () => void }) => (
   <Modal title={attachment.caption || attachment.kind} subtitle={`${formatDate(attachment.createdAt)} · ${formatBytes(attachment.bytes)}`} onClose={onClose} wide>
-    {attachment.kind === 'photo' ? <img src={url} alt={attachment.caption || ''} className="attachment-full" decoding="async" /> : <embed src={url} type={attachment.mime} className="attachment-full" />}
+    {attachment.kind === 'photo' ? (
+      <img src={url} alt={attachment.caption || attachment.kind} className="attachment-full" decoding="async" />
+    ) : (
+      <embed src={url} type={attachment.mime} title={attachment.caption || attachment.kind} className="attachment-full" />
+    )}
   </Modal>
 )
 
@@ -219,19 +224,18 @@ const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: Att
         </p>
       )}
       <Field label={t`Caption (optional)`} htmlFor="attach-caption">
-        <Input id="attach-caption" value={caption} onChange={(event) => setCaption(event.target.value)} />
+        <Input id="attach-caption" name="caption" autoComplete="off" value={caption} onChange={(event) => setCaption(event.target.value)} />
       </Field>
       <Field label={t`Link to visit (optional)`} htmlFor="attach-visit">
-        <NativeSelect id="attach-visit" value={visitId} onChange={(event) => setVisitId(event.target.value)}>
-          <option value="">
-            <Trans>Not visit-specific</Trans>
-          </option>
-          {visits.map((visit) => (
-            <option key={visit.id} value={visit.id}>
-              {formatDate(visit.openedAt)} · {visit.cc || t`untitled`}
-            </option>
-          ))}
-        </NativeSelect>
+        <Select
+          id="attach-visit"
+          value={visitId}
+          onValueChange={setVisitId}
+          options={[
+            { value: '', label: <Trans>Not visit-specific</Trans> },
+            ...visits.map((visit) => ({ value: visit.id, label: `${formatDate(visit.openedAt)} · ${visit.cc || t`untitled`}` })),
+          ]}
+        />
       </Field>
       {error && (
         <p className="form-hint is-bad" role="alert">
@@ -240,9 +244,9 @@ const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: Att
       )}
       <div className="panel-footer">
         {busy && (
-          <Pill tone="muted" dot>
-            <LoaderIcon size={12} className="animate-spin" /> <Trans>Storing…</Trans>
-          </Pill>
+            <Pill tone="muted" dot>
+              <LoaderIcon size={12} className="animate-spin" aria-hidden /> <Trans>Storing…</Trans>
+            </Pill>
         )}
         <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
           <Trans>Cancel</Trans>

@@ -70,7 +70,7 @@ export const Onboarding = () => {
             {error}
           </p>
         )}
-        <Button type="submit" data-testid="onboarding-start" onClick={start}>
+        <Button type="submit" data-testid="onboarding-start">
           <Trans>Open workspace</Trans>
         </Button>
       </form>
