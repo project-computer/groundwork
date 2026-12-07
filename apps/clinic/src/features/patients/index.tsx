@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
-import { ChevronRight } from 'lucide-react'
+import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { DataTable } from '@/shared/ui/patterns/data-table'
 import { PageHeader } from '@/shared/ui/patterns/fields'
 import { useClinic } from '@/app/store/store'
@@ -125,7 +125,7 @@ export const PatientsView = () => {
               </span>
               <span className="row-actions">
                 <span className="row-icon" aria-hidden>
-                  <ChevronRight size={16} />
+                  <AltArrowRightIcon size={16} />
                 </span>
               </span>
             </button>

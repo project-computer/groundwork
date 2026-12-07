@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ClipboardList, Trash2 } from 'lucide-react'
+import { ClipboardListIcon } from '@solar-icons/react/linear/clipboard-list'
+import { TrashBin2Icon } from '@solar-icons/react/linear/trash-bin-2'
 import { Field, NativeSelect } from '@/shared/ui/patterns/fields'
 import { Modal } from '@/shared/ui/patterns/modal'
 import { useClinic } from '@/app/store/store'
@@ -95,7 +96,7 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
             <Trans>Discard visit</Trans>
           </button>
           <button type="button" className="button primary" data-testid="open-review" onClick={() => setReviewing(true)}>
-            <ClipboardList size={15} /> <Trans>Review</Trans>
+            <ClipboardListIcon size={15} /> <Trans>Review</Trans>
           </button>
         </div>
       </div>
@@ -216,7 +217,7 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
                 onCloseVisit()
               }}
             >
-              <Trash2 size={15} /> <Trans>Discard visit</Trans>
+              <TrashBin2Icon size={15} /> <Trans>Discard visit</Trans>
             </button>
           </div>
         </Modal>
@@ -420,7 +421,7 @@ const TxEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: 
             <li key={item.id}>
               <span>{item.description}</span>
               <button type="button" className="icon-button" aria-label={t`Remove`} onClick={() => onPatch({ tx: { items: items.filter((i) => i.id !== item.id) } })}>
-                <Trash2 size={14} />
+                <TrashBin2Icon size={14} />
               </button>
             </li>
           ))}
@@ -482,7 +483,7 @@ const RxEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: 
               <input className="inline-input" aria-label={t`Quantity`} placeholder={t`Qty`} value={row.quantity ?? ''} onChange={(e) => patchRow(row.id, { quantity: e.target.value })} />
               <input className="inline-input" aria-label={t`Instructions`} placeholder={t`Instructions`} value={row.instructions ?? ''} onChange={(e) => patchRow(row.id, { instructions: e.target.value })} />
               <button type="button" className="icon-button" aria-label={t`Remove medication`} onClick={() => remove(row.id)}>
-                <Trash2 size={14} />
+                <TrashBin2Icon size={14} />
               </button>
             </div>
           ))}
@@ -515,7 +516,7 @@ const RxEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: 
             <input className="input" aria-label={t`Quantity`} value={row.quantity ?? ''} onChange={(e) => patchRow(row.id, { quantity: e.target.value })} />
             <input className="input" aria-label={t`Instructions`} value={row.instructions ?? ''} onChange={(e) => patchRow(row.id, { instructions: e.target.value })} />
             <button type="button" className="icon-button" aria-label={t`Remove medication`} onClick={() => remove(row.id)}>
-              <Trash2 size={14} />
+              <TrashBin2Icon size={14} />
             </button>
           </div>
         ))}

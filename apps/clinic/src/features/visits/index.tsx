@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Plus, Search, Stethoscope } from 'lucide-react'
+import { AddIcon } from '@solar-icons/react/linear/add'
+import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
+import { StethoscopeIcon } from '@solar-icons/react/linear/stethoscope'
 import { DataTable } from '@/shared/ui/patterns/data-table'
 import { Modal } from '@/shared/ui/patterns/modal'
 import { PageHeader } from '@/shared/ui/patterns/fields'
@@ -62,7 +64,7 @@ const VisitPicker = () => {
         description={t`One encounter per visit — CC, Hx, PE, Assessment, TX, RX and Plan on a single page.`}
         action={
           <button className="button primary" data-testid="new-visit" onClick={() => setStarting(true)} disabled={data.patients.length === 0}>
-            <Plus size={16} /> <Trans>New visit</Trans>
+            <AddIcon size={16} /> <Trans>New visit</Trans>
           </button>
         }
       />
@@ -111,7 +113,7 @@ const PatientPicker = ({ onClose, onPick }: { onClose: () => void; onPick: (pati
   return (
     <Modal title={<Trans>New visit</Trans>} subtitle={<Trans>Pick the patient this encounter belongs to.</Trans>} onClose={onClose}>
       <div className="search-bar">
-        <Search size={16} aria-hidden />
+        <MagnifierIcon size={16} aria-hidden />
         <input className="input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t`Search patients`} aria-label={t`Search patients`} autoFocus />
       </div>
       <DataTable
@@ -127,7 +129,7 @@ const PatientPicker = ({ onClose, onPick }: { onClose: () => void; onPick: (pati
             <span>{recentVisitDate(data.visits, patient.id)}</span>
             <span className="row-actions">
               <button type="button" className="button primary" onClick={() => onPick(patient)}>
-                <Stethoscope size={14} /> <Trans>Start</Trans>
+                <StethoscopeIcon size={14} /> <Trans>Start</Trans>
               </button>
             </span>
           </div>
