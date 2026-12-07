@@ -1,0 +1,43 @@
+# Decisions
+
+Technical decisions that still bind the code, in the order they were made.
+This file is the index; each ADR is a separate file.
+
+## Rules
+
+- **Append-only numbering.** A new decision gets the next free number. Never
+  reuse, renumber or rewrite an old ADR.
+- **Pruned, not renumbered.** The P0 reset (2026-12-07) removed ADRs that
+  described retired systems. The gaps in the sequence are intentional. See
+  [`../HISTORY.md`](../HISTORY.md) for what was removed.
+- **Supersede in place.** If a decision changes, write a new ADR that says it
+  supersedes the old one (e.g. 0012 amends 0010).
+- Cite decisions as `ADR-NNNN` using the number in this folder.
+
+## Governing ADRs
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-tauri-local-first.md) | Tauri 2 local-first app | active |
+| [0002](0002-single-app-no-packages.md) | Single app, no workspace packages | active |
+| [0003](0003-sqlite-via-rust.md) | SQLite in Rust behind Tauri commands | active |
+| [0004](0004-domain-purity.md) | Domain purity by convention | active |
+| [0005](0005-money-and-time.md) | Integer minor-unit money, UTC timestamps, UUID ids | active |
+| [0007](0007-migrations.md) | Hand-rolled versioned SQL migrations | active |
+| [0008](0008-ui-primitives.md) | UI primitives + semantic design tokens | active |
+| [0012](0012-clinic-document-persistence.md) | The clinic document is the source of truth | active (amends 0010) |
+| [0013](0013-appointment-clash-policy.md) | Appointment clashes warn, explicit override | active |
+| [0015](0015-dispatch-rejection-channel.md) | Reducer rejects via `session.lastRejection` | active |
+| [0016](0016-owner-as-first-class-entity.md) | Owner is a first-class entity | active |
+
+## Retired in the P0 reset
+
+Removed because the system they describe no longer exists: 0006 (Zod),
+0009 (VetDesk model), 0010 (Go sidecar sync), 0011 (staff PIN auth), 0014
+(backup/restore), 0017 (vaccine protocols), 0018 (inventory ledger), 0019
+(multi-tenancy), 0020 (sidecar secret), 0021 (scheduled backups), 0022
+(weight history), 0023 (normalized REST architecture), 0024 (REST
+credentials), 0025 (REST-first writes).
+
+If a topic returns as a validated layer (e.g. staff accounts with the cloud
+tier), write a **new** ADR with the next free number (0026+).

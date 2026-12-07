@@ -52,8 +52,7 @@ apps/clinic/                  Tauri 2 + React + TS desktop app
 
 fixtures/clinic-document.json  the document-shape single source
 docs/                          architecture.md · data-model.md
-├── decisions/                 ADRs (single, append-only series)
-└── plans/                     point-in-time plans (historical record)
+├── decisions/                 ADRs (governing series, append-only)
 ```
 
 ## Store seams

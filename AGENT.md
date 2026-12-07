@@ -115,10 +115,10 @@ make ci         # exactly what CI runs — run before handing back
 - `docs/decisions/` is the **single, append-only** ADR series. New decisions
   append a new number; never edit or renumber old ADRs. Cite the
   `decisions/` number.
-- Docs split living vs historical (`docs/README.md`): update
-  `architecture.md` / `data-model.md` with the code; **never** update
-  `PLAN.md`, `docs/plans/`, or `docs/agents/` to match later code. A plan
-  marks its delta **done** in the same PR that lands it.
+- `docs/PLAN.md` is the one active plan; `docs/HISTORY.md` is frozen and is
+  **never** updated to match later code. Living docs (`architecture.md`,
+  `data-model.md`) change with the code. The full rule set is in
+  `docs/README.md`.
 
 ## Commits
 

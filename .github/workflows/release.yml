@@ -22,7 +22,7 @@
 #
 # Both Linux runners are pinned to the same 24.04 base so the x64 and
 # ARM64 bundles share one glibc floor. The desktop bundles are unsigned —
-# signing certificates are not configured yet (docs/RELEASE-READINESS.md).
+# signing certificates are not configured yet (see docs/PLAN.md §5).
 #
 # Triggered by pushed `v*` tags (draft GitHub release with bundle assets)
 # or manually (artifacts-only). beforeBuildCommand in tauri.conf.json is

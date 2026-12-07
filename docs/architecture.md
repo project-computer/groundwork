@@ -32,7 +32,7 @@ Store (src/lib/vet/store.tsx — reducer owns every invariant; debounced
 - UI components import from `@/lib/vet/store` and `@/lib/vet/types` only —
   never `invoke`, never SQL, never the persistence/photos seams directly.
 - All mutations go through the reducer; each commit writes the record and
-  its audit event in one state transition. Draft visit section edits are the
+  its audit event in one state transition. Encounter section edits are the
   documented exception (no per-keystroke audit entries).
 - The clinic document is a single JSON blob in `clinic_state`; the encounter
   sections (CC, Hx, PE vitals, assessment, TX rows, RX rows, plan) live
@@ -42,10 +42,11 @@ Store (src/lib/vet/store.tsx — reducer owns every invariant; debounced
   `isClinicState` (TS) and `validate_state` (Rust) are pinned to it by
   tests — add a collection to `CLINIC_STATE_COLLECTIONS`, the fixture and
   the Rust list in the same change or CI fails.
-- The visit lifecycle is reducer-enforced: drafts patch freely; finalized
-  visits are read-only (`visit.finalized_readonly` rejection) and completing
-  one completes its appointment; discarding a draft sends its appointment
-  back to the waiting queue.
+- The visit lifecycle is reducer-enforced: encounters stay editable
+  (corrections happen in place); discarding a visit removes it and sends a
+  linked in-consult appointment back to the waiting queue. Appointment
+  completion is an explicit day-board action, never a side effect of the
+  record.
 - Appointment conflicts (same veterinarian, overlapping time, active
   statuses) are surfaced as a warning the user must acknowledge — a clash is
   only saved once explicitly overridden. An empty veterinarian name never

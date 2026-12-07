@@ -16,7 +16,7 @@ foundation is **VetCare** (`apps/clinic`): local-first management software for
 veterinary clinics — patients, clinical visits (CC, Hx, PE, Assessment, TX,
 RX, Plan), appointments, documents & photos, and clinic settings. New
 industry applications share this foundation as real use cases justify it —
-not before (see docs below).
+not before (see [Docs](#docs) below).
 
 ## Principles
 
@@ -37,21 +37,23 @@ not before (see docs below).
 
 Agents (and humans) working in this repo: read [`AGENT.md`](AGENT.md) first —
 it sets the code, structure, and workflow standard and links the canonical
-sources (`CONTEXT.md`, `.agents/skills/`, `docs/decisions/`).
+sources (`CONTEXT.md`, `.agents/skills/`, `docs/decisions/`). The current plan
+is [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Layout
 
 | Path | Purpose |
 |---|---|
 | `apps/clinic` | VetCare — Tauri 2 + React app: React UI, Rust local backend (SQLite document store + photo files) |
-| `docs/` | Architecture, data model, ADRs, design system |
+| `docs/` | Plan, history, architecture, data model, ADRs, design system |
 | `docs/assets/groundwork-mark.jpeg` | Foundation mark (concept) |
 
-The scope is the P0 validation build (see `docs/design-plan` context in
-`docs/`): Patients, Visits, Appointments, Settings. Cloud sync, inventory,
-billing and RBAC return as validated layers — the cloud tier is planned as
-Rust + Axum + PostgreSQL with a transactional outbox, replacing the retired
-Go modules.
+The scope is the **P0 validation build**: Patients, Visits, Appointments and
+Settings. Cloud sync, inventory, billing and RBAC return as validated layers
+once a pilot proves the core loop; the cloud tier is planned as Rust + Axum +
+PostgreSQL with a transactional outbox, replacing the retired Go modules.
+The full plan and the reasoning behind the reset live in
+[`docs/PLAN.md`](docs/PLAN.md) and [`docs/HISTORY.md`](docs/HISTORY.md).
 
 ## Prerequisites
 
@@ -195,9 +197,22 @@ and a `photos/` directory with the attachment files, e.g. on Windows
 localStorage and attachment bytes in IndexedDB. Settings → Data exports the
 records as JSON.
 
-## Decisions
+## Docs
 
-See `docs/decisions/` (ADRs), `docs/architecture.md`, `docs/data-model.md`.
+Start with [`docs/PLAN.md`](docs/PLAN.md) — what we are building, what is in
+P0, and what comes next. The rest of the documentation is organised by kind:
+
+| Document | Read it for |
+|---|---|
+| [`docs/PLAN.md`](docs/PLAN.md) | The active plan: goal, P0 scope, milestones, next steps |
+| [`docs/HISTORY.md`](docs/HISTORY.md) | Why the scope was cut to P0 and what was removed (frozen) |
+| [`CONTEXT.md`](CONTEXT.md) | Domain language — the words to use in code and docs |
+| [`AGENT.md`](AGENT.md) | Rules for agents and contributors: style, layering, tests, commands |
+| [`docs/architecture.md`](docs/architecture.md) | How the app is wired: UI → store → persistence → SQLite/localStorage |
+| [`docs/data-model.md`](docs/data-model.md) | Clinic document shape and storage tables |
+| [`docs/decisions/`](docs/decisions/) | ADRs that still bind the code (index in `docs/decisions/README.md`) |
+| [`docs/design-system/`](docs/design-system/) | Design tokens and UI inventory |
+| [`docs/README.md`](docs/README.md) | The map of all documentation |
 
 ## License
 
