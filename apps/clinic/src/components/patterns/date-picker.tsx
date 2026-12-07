@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
+import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
+import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
+import { CalendarIcon } from '@solar-icons/react/linear/calendar'
 import { formatDate, monthGrid, shiftMonth, todayKey } from '@/lib/vet/format'
 
 const WEEKDAY_HEADERS = [msg`Mon`, msg`Tue`, msg`Wed`, msg`Thu`, msg`Fri`, msg`Sat`, msg`Sun`]
@@ -130,7 +132,7 @@ export const DatePicker = ({ id, value, onChange, disabled, label, className }: 
         disabled={disabled}
         onClick={toggleOpen}
       >
-        <Calendar size={14} aria-hidden />
+        <CalendarIcon size={14} aria-hidden />
         <span>{value ? clinicDate(value) : '—'}</span>
       </button>
       {open &&
@@ -144,11 +146,11 @@ export const DatePicker = ({ id, value, onChange, disabled, label, className }: 
           >
             <div className="date-picker-head">
               <button type="button" className="icon-button" aria-label={i18n._(PREVIOUS_MONTH)} onClick={() => setViewIso(shiftMonth(viewIso, -1))}>
-                <ChevronLeft size={15} />
+                <AltArrowLeftIcon size={15} />
               </button>
               <strong>{monthLabel(viewIso)}</strong>
               <button type="button" className="icon-button" aria-label={i18n._(NEXT_MONTH)} onClick={() => setViewIso(shiftMonth(viewIso, 1))}>
-                <ChevronRight size={15} />
+                <AltArrowRightIcon size={15} />
               </button>
             </div>
             <div className="date-picker-weekdays" aria-hidden="true">

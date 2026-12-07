@@ -15,6 +15,7 @@ it("Button renders the default, outline, and destructive variants", async () => 
   );
 
   await expect.element(screen.getByRole("button", { name: "Save visit" })).toBeVisible();
+  await document.fonts.ready;
   await expect.element(screen.getByTestId("variants")).toMatchScreenshot("button-variants.png");
 });
 
@@ -31,6 +32,7 @@ it("Button renders dark theme variants", async () => {
   );
 
   await expect.element(screen.getByRole("button", { name: "Save visit" })).toBeVisible();
+  await document.fonts.ready;
   await expect
     .element(screen.getByTestId("variants-dark"))
     .toMatchScreenshot("button-variants-dark.png");

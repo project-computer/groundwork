@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Database, Download } from 'lucide-react'
+import { DatabaseIcon } from '@solar-icons/react/linear/database'
+import { DownloadIcon } from '@solar-icons/react/linear/download'
 import { Field, NativeSelect, PageHeader, Panel } from '@/components/patterns/fields'
 import { useClinic } from '@/lib/vet/store'
 import { todayKey } from '@/lib/vet/format'
@@ -127,7 +128,7 @@ export const SettingsView = () => {
           )}
           <div className="export-card">
             <div className="export-icon">
-              <Database size={20} />
+              <DatabaseIcon size={20} />
             </div>
             <div>
               <strong>
@@ -138,13 +139,12 @@ export const SettingsView = () => {
               </span>
             </div>
             <button type="button" className="button primary" data-testid="export-data" onClick={exportData}>
-              <Download size={15} /> <Trans>Export</Trans>
+              <DownloadIcon size={15} /> <Trans>Export</Trans>
             </button>
           </div>
           <p className="form-hint">
             <Trans>
-              {data.patients.length} patients · {data.visits.length} visits ({data.visits.filter((v) => v.status === 'draft').length} draft) ·{' '}
-              {data.attachments.length} attachments stored locally.
+              {data.patients.length} patients · {data.visits.length} visits · {data.attachments.length} attachments stored locally.
             </Trans>
           </p>
         </Panel>

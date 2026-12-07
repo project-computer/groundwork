@@ -50,11 +50,10 @@ msgstr "{0} นาที"
 
 #. placeholder {0}: data.patients.length
 #. placeholder {1}: data.visits.length
-#. placeholder {2}: data.visits.filter((v) => v.status === 'draft').length
-#. placeholder {3}: data.attachments.length
+#. placeholder {2}: data.attachments.length
 #: src/features/vet/settings/index.tsx
-msgid "{0} patients · {1} visits ({2} draft) · {3} attachments stored locally."
-msgstr "{0} ผู้ป่วย · {1} การรักษา ({2} ฉบับร่าง) · {3} ไฟล์แนบเก็บในเครื่องนี้"
+msgid "{0} patients · {1} visits · {2} attachments stored locally."
+msgstr "{0} ผู้ป่วย · {1} การรักษา · {2} ไฟล์แนบเก็บในเครื่องนี้"
 
 #. placeholder {0}: a.durationMin
 #: src/features/vet/schedule/components/appointment-card.tsx
@@ -115,6 +114,10 @@ msgstr "แจ้งเตือน"
 #: src/features/vet/patients/profile.tsx
 msgid "All patients"
 msgstr "ผู้ป่วยทั้งหมด"
+
+#: src/features/vet/visits/index.tsx
+msgid "All visits"
+msgstr "การรักษาทั้งหมด"
 
 #: src/features/vet/patients/register-dialog.tsx
 msgid "Allergies (comma-separated)"
@@ -271,10 +274,6 @@ msgstr "ผู้ป่วยที่เช็คอินแล้วกำล
 msgid "Chief complaint"
 msgstr "อาการหลัก"
 
-#: src/features/vet/visits/index.tsx
-msgid "Chief complaint so far"
-msgstr "อาการหลัก (ระหว่างบันทึก)"
-
 #: src/features/vet/patients/profile.tsx
 msgid "chip"
 msgstr "ไมโครชิป"
@@ -316,6 +315,10 @@ msgstr "พื้นที่ทำงานคลินิก"
 msgid "Clinical notes"
 msgstr "บันทึกทางคลินิก"
 
+#: src/features/vet/visits/review-dialog.tsx
+msgid "Close"
+msgstr "ปิด"
+
 #: src/components/patterns/modal.tsx
 msgid "Close dialog"
 msgstr "ปิดหน้าต่าง"
@@ -327,6 +330,10 @@ msgstr "ปิดเมนู"
 #: src/features/vet/shell/index.tsx
 msgid "Close navigation"
 msgstr "ปิดเมนูนำทาง"
+
+#: src/features/vet/schedule/components/appointment-card.tsx
+msgid "Complete"
+msgstr "เสร็จสิ้น"
 
 #: src/lib/vet/format.ts
 msgid "completed"
@@ -364,12 +371,8 @@ msgid "Diagnosis status"
 msgstr "สถานะการวินิจฉัย"
 
 #: src/features/vet/visits/encounter.tsx
-msgid "Discard draft"
-msgstr "ลบฉบับร่าง"
-
-#: src/features/vet/visits/encounter.tsx
-msgid "Discard draft visit"
-msgstr "ลบฉบับร่างการรักษา"
+msgid "Discard visit"
+msgstr "ลบการรักษา"
 
 #: src/components/patterns/save-error-banner.tsx
 msgid "Dismiss saving warning"
@@ -390,12 +393,6 @@ msgstr "หมา"
 #: src/features/vet/visits/encounter.tsx
 msgid "Dose"
 msgstr "ขนาดยา"
-
-#: src/features/vet/patients/files-panel.tsx
-#: src/features/vet/patients/profile.tsx
-#: src/lib/vet/format.ts
-msgid "draft"
-msgstr "ฉบับร่าง"
 
 #: src/features/vet/schedule/components/appointment-card.tsx
 msgid "Drag to another hour to reschedule"
@@ -462,24 +459,6 @@ msgstr "เมีย"
 msgid "Female (spayed)"
 msgstr "เมีย (ทำหมันแล้ว)"
 
-#: src/features/vet/visits/review-dialog.tsx
-msgid "Finalize now"
-msgstr "ยืนยันปิดบันทึก"
-
-#: src/features/vet/visits/review-dialog.tsx
-msgid "Finalize visit…"
-msgstr "ปิดบันทึกการรักษา…"
-
-#: src/features/vet/patients/files-panel.tsx
-#: src/features/vet/patients/profile.tsx
-#: src/lib/vet/format.ts
-msgid "finalized"
-msgstr "ปิดบันทึกแล้ว"
-
-#: src/features/vet/visits/review-dialog.tsx
-msgid "Finalizing makes this record read-only on this computer. It cannot be edited or discarded afterwards — corrections would go into a new visit."
-msgstr "การปิดบันทึกจะทำให้บันทึกนี้แก้ไขไม่ได้บนคอมพิวเตอร์นี้ และไม่สามารถแก้ไขหรือลบได้หลังจากนี้ — การแก้ไขต้องทำผ่านการรักษาครั้งใหม่"
-
 #: src/features/vet/patients/index.tsx
 msgid "Find a patient by name, MRN, owner name or phone — then start a visit from the profile."
 msgstr "ค้นหาผู้ป่วยด้วยชื่อ, MRN, ชื่อเจ้าของ หรือเบอร์โทร — แล้วเริ่มการรักษาจากหน้าข้อมูลผู้ป่วย"
@@ -488,18 +467,19 @@ msgstr "ค้นหาผู้ป่วยด้วยชื่อ, MRN, ช�
 msgid "Findings"
 msgstr "ผลการตรวจ"
 
+#: src/features/vet/patients/profile.tsx
 #: src/features/vet/visits/review-dialog.tsx
 msgid "follow-up"
+msgstr "นัดติดตาม"
+
+#: src/features/vet/patients/profile.tsx
+#: src/features/vet/visits/index.tsx
+msgid "Follow-up"
 msgstr "นัดติดตาม"
 
 #: src/features/vet/visits/encounter.tsx
 msgid "Follow-up date (optional)"
 msgstr "วันนัดติดตาม (ไม่บังคับ)"
-
-#. placeholder {0}: formatDate(visit.plan.followUpDate)
-#: src/features/vet/visits/encounter.tsx
-msgid "Follow-up: {0}"
-msgstr "นัดติดตามอาการ: {0}"
 
 #: src/features/vet/visits/encounter.tsx
 msgid "Frequency"
@@ -662,25 +642,13 @@ msgstr "ขั้นตอนต่อไป คำแนะนำสำหร�
 msgid "No appointments scheduled for this day."
 msgstr "ไม่มีนัดหมายในวันนี้"
 
-#: src/features/vet/visits/index.tsx
-msgid "No finalized visits yet."
-msgstr "ยังไม่มีการรักษาที่ปิดบันทึก"
-
 #: src/features/vet/visits/encounter.tsx
 msgid "No medication prescribed yet."
 msgstr "ยังไม่มีการสั่งยา"
 
-#: src/features/vet/visits/encounter.tsx
-msgid "No medication prescribed."
-msgstr "ไม่มีการสั่งยา"
-
 #: src/features/vet/schedule/components/waiting-queue.tsx
 msgid "No one waiting right now."
 msgstr "ตอนนี้ไม่มีผู้ป่วยรอคิว"
-
-#: src/features/vet/visits/index.tsx
-msgid "No open drafts — finished encounters live below."
-msgstr "ไม่มีฉบับร่าง — การตรวจรักษาที่เสร็จแล้วอยู่ด้านล่าง"
 
 #: src/features/vet/visits/index.tsx
 msgid "No patient matches — register them under Patients first."
@@ -702,6 +670,10 @@ msgstr "ยังไม่มีรูปภาพหรือเอกสาร
 msgid "no show"
 msgstr "ไม่มาตามนัด"
 
+#: src/features/vet/visits/index.tsx
+msgid "No visits yet — start one from a patient profile or the New visit button."
+msgstr "ยังไม่มีการรักษา — เริ่มได้จากหน้าข้อมูลผู้ป่วยหรือปุ่มการรักษาใหม่"
+
 #: src/features/vet/patients/profile.tsx
 msgid "No visits yet — this profile is where the first one starts."
 msgstr "ยังไม่มีการรักษา — เริ่มครั้งแรกได้จากหน้านี้"
@@ -718,10 +690,6 @@ msgstr "ยังไม่มีน้ำหนัก"
 msgid "No-show"
 msgstr "ไม่มาตามนัด"
 
-#: src/features/vet/visits/review-dialog.tsx
-msgid "No, keep it as a draft"
-msgstr "ไม่ เก็บไว้เป็นฉบับร่าง"
-
 #: src/features/vet/patients/files-panel.tsx
 msgid "Not visit-specific"
 msgstr "ไม่ผูกกับการรักษา"
@@ -734,10 +702,6 @@ msgstr "ยังไม่มีนัดหมายล่วงหน้า"
 msgid "One encounter per visit — CC, Hx, PE, Assessment, TX, RX and Plan on a single page."
 msgstr "หนึ่งการรักษา หนึ่งการตรวจ — CC, Hx, PE, Assessment, TX, RX และ Plan อยู่บนหน้าเดียว"
 
-#: src/features/vet/visits/index.tsx
-msgid "Open drafts"
-msgstr "ฉบับร่างที่เปิดอยู่"
-
 #: src/features/vet/shell/index.tsx
 msgid "Open menu"
 msgstr "เปิดเมนู"
@@ -745,10 +709,6 @@ msgstr "เปิดเมนู"
 #: src/features/vet/first-run/index.tsx
 msgid "Open workspace"
 msgstr "เปิดพื้นที่ทำงาน"
-
-#: src/features/vet/visits/index.tsx
-msgid "Opened"
-msgstr "เปิดเมื่อ"
 
 #: src/features/vet/shell/boot-screen.tsx
 msgid "Opening clinic…"
@@ -882,7 +842,6 @@ msgid "Reason"
 msgstr "เหตุผล"
 
 #: src/features/vet/patients/profile.tsx
-#: src/features/vet/visits/index.tsx
 msgid "Recent visits"
 msgstr "การรักษาล่าสุด"
 
@@ -948,12 +907,12 @@ msgid "Return to edit"
 msgstr "กลับไปแก้ไข"
 
 #: src/features/vet/visits/encounter.tsx
-msgid "Review & finalize"
-msgstr "ตรวจทานและปิดบันทึก"
+msgid "Review"
+msgstr "ตรวจทาน"
 
 #: src/features/vet/visits/review-dialog.tsx
-msgid "Review encounter"
-msgstr "ตรวจทานการตรวจรักษา"
+msgid "Review visit"
+msgstr "ตรวจทานการรักษา"
 
 #: src/features/vet/visits/encounter.tsx
 msgid "Route"
@@ -1059,11 +1018,6 @@ msgstr "เริ่ม"
 msgid "Start visit"
 msgstr "เริ่มการรักษา"
 
-#: src/features/vet/patients/profile.tsx
-#: src/features/vet/visits/index.tsx
-msgid "Status"
-msgstr "สถานะ"
-
 #: src/features/vet/patients/files-panel.tsx
 msgid "Stored on this computer — nothing is uploaded anywhere."
 msgstr "เก็บบนคอมพิวเตอร์นี้ — ไม่มีการอัปโหลดไปที่ใด"
@@ -1098,13 +1052,13 @@ msgstr "อุณหภูมิ (°C)"
 msgid "The clinic name cannot be empty."
 msgstr "ชื่อคลินิกห้ามว่าง"
 
-#: src/features/vet/visits/encounter.tsx
-msgid "The draft and its linked attachments are removed from this computer."
-msgstr "ฉบับร่างและไฟล์แนบที่เกี่ยวข้องจะถูกลบออกจากเครื่องนี้"
-
 #: src/features/vet/patients/profile.tsx
 msgid "The owner record is missing."
 msgstr "ไม่พบข้อมูลเจ้าของ"
+
+#: src/features/vet/visits/encounter.tsx
+msgid "The visit and its linked attachments are removed from this computer."
+msgstr "การรักษาและไฟล์แนบที่เกี่ยวข้องจะถูกลบออกจากเครื่องนี้"
 
 #: src/features/vet/settings/index.tsx
 msgid "Theme"
@@ -1119,11 +1073,6 @@ msgstr "ธีม: {0} — สลับเป็น {1}"
 #: src/features/vet/schedule/components/booking-dialog.tsx
 msgid "This appointment starts in the past. Saving is allowed for record-keeping."
 msgstr "นัดหมายนี้เวลาเริ่มอยู่ในอดีต บันทึกได้เพื่อเก็บไว้เป็นหลักฐาน"
-
-#. placeholder {0}: visit.finalizedAt ? formatDate(visit.finalizedAt) : ''
-#: src/features/vet/visits/encounter.tsx
-msgid "This record was finalized on {0} and is read-only. Corrections go in a new visit — the amendment policy is pending validation."
-msgstr "บันทึกนี้ปิดบันทึกเมื่อ {0} และแก้ไขไม่ได้ การแก้ไขต้องทำผ่านการรักษาครั้งใหม่ — นโยบายการแก้ไขบันทึกอยู่ระหว่างพิจารณา"
 
 #: src/features/vet/schedule/components/booking-dialog.tsx
 msgid "This veterinarian"

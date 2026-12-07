@@ -14,6 +14,7 @@ it("Switch renders unchecked, checked, and small sizes", async () => {
   );
 
   await expect.element(screen.getByRole("switch", { name: "Clinic open" })).toBeVisible();
+  await document.fonts.ready;
   await expect.element(screen.getByTestId("switches")).toMatchScreenshot("switch-states.png");
 });
 
@@ -27,6 +28,7 @@ it("Switch renders in dark theme", async () => {
   );
 
   await expect.element(screen.getByRole("switch", { name: "Clinic open" })).toBeVisible();
+  await document.fonts.ready;
   await expect.element(screen.getByTestId("switches-dark")).toMatchScreenshot("switch-states-dark.png");
   document.documentElement.classList.remove("dark");
 });

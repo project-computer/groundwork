@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ArrowLeft, Pencil, Stethoscope, TriangleAlert } from 'lucide-react'
+import { ArrowLeftIcon } from '@solar-icons/react/linear/arrow-left'
+import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
+import { PenIcon } from '@solar-icons/react/linear/pen'
+import { StethoscopeIcon } from '@solar-icons/react/linear/stethoscope'
 import { DataTable } from '@/components/patterns/data-table'
 import { Pill } from '@/components/patterns/fields'
 import { useClinic } from '@/lib/vet/store'
@@ -37,7 +40,7 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
   return (
     <>
       <button type="button" className="button ghost back-button" onClick={onBack} data-testid="profile-back">
-        <ArrowLeft size={15} /> <Trans>All patients</Trans>
+        <ArrowLeftIcon size={15} /> <Trans>All patients</Trans>
       </button>
       <div className="profile-card">
         <div className="profile-card-main">
@@ -49,7 +52,7 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
             <Pill tone="info">{speciesLabel[patient.species]}</Pill>
             {patient.medicalAlerts.length > 0 && (
               <Pill tone="bad" dot>
-                <TriangleAlert size={12} /> <Trans>alert</Trans>
+                <DangerTriangleIcon size={12} /> <Trans>alert</Trans>
               </Pill>
             )}
           </div>
@@ -62,7 +65,7 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
             <div className="alert-strip" role="note">
               {patient.medicalAlerts.length > 0 && (
                 <span className="alert-strip-item is-bad">
-                  <TriangleAlert size={13} /> {patient.medicalAlerts.join(' · ')}
+                  <DangerTriangleIcon size={13} /> {patient.medicalAlerts.join(' · ')}
                 </span>
               )}
               {patient.allergies.length > 0 && (
@@ -75,10 +78,10 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
         </div>
         <div className="profile-card-actions">
           <button type="button" className="button secondary" onClick={() => setEditing(true)}>
-            <Pencil size={15} /> <Trans>Edit</Trans>
+            <PenIcon size={15} /> <Trans>Edit</Trans>
           </button>
           <button type="button" className="button primary" data-testid="start-visit" onClick={startVisit}>
-            <Stethoscope size={15} /> <Trans>Start visit</Trans>
+            <StethoscopeIcon size={15} /> <Trans>Start visit</Trans>
           </button>
         </div>
       </div>
@@ -141,7 +144,11 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
                       <strong>{formatDate(visit.openedAt)}</strong>
                       <span>{visit.cc || <Trans>(no chief complaint recorded)</Trans>}</span>
                     </div>
-                    <VisitStatusPill visit={visit} />
+                    {visit.plan.followUpDate && (
+                      <Pill tone="info">
+                        <Trans>follow-up</Trans> {formatDate(visit.plan.followUpDate)}
+                      </Pill>
+                    )}
                   </button>
                 ))}
               </div>
@@ -153,7 +160,7 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
       {tab === 'history' && (
         <DataTable
           className="visits-table"
-          columns={[t`Date`, t`Chief complaint`, t`Assessment`, t`RX`, t`Status`, null]}
+          columns={[t`Date`, t`Chief complaint`, t`Assessment`, t`RX`, t`Follow-up`, null]}
           isEmpty={visits.length === 0}
           empty={<Trans>No visits yet.</Trans>}
         >
@@ -163,7 +170,7 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
               <span>{visit.cc || '—'}</span>
               <span>{visit.assessment.diagnoses.map((d) => d.description).join(', ') || visit.assessment.notes || '—'}</span>
               <span>{visit.rx.items.length}</span>
-              <VisitStatusPill visit={visit} />
+              <span>{visit.plan.followUpDate ? formatDate(visit.plan.followUpDate) : '—'}</span>
               <span className="row-actions" aria-hidden>
                 ›
               </span>
@@ -176,14 +183,5 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
 
       {editing && <EditPatientDialog patient={patient} onClose={() => setEditing(false)} />}
     </>
-  )
-}
-
-export const VisitStatusPill = ({ visit }: { visit: Visit }) => {
-  const { t } = useLingui()
-  return (
-    <Pill tone={visit.status === 'finalized' ? 'ok' : 'warn'} dot>
-      {visit.status === 'finalized' ? t`finalized` : t`draft`}
-    </Pill>
   )
 }

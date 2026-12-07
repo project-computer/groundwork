@@ -32,11 +32,11 @@ source, the source wins — this file must not drift from it.
    `.oxlintrc.json` — don't work around it.
 4. **All mutations go through the store reducer.** No component writes state,
    SQL, or files directly. A `commit` writes the record and its audit event
-   in one state transition — never split those. (Draft visit section edits
-   are the documented exception: no per-keystroke audit entries.)
+   in one state transition — never split those. (Encounter section edits are
+   the documented exception: no per-keystroke audit entries.)
 5. **Invariants live in the reducer, not the UI.** New business rules
-   (finalize immutability, MRN sequencing, appointment transitions) go in the
-   reducer; disabled buttons are presentation only. When the reducer refuses
+   (MRN sequencing, appointment transitions) go in the reducer; disabled
+   buttons are presentation only. When the reducer refuses
    an action it records `session.lastRejection` with a stable `code`
    (ADR-0015) — never add a silent-return guard.
 6. **Single-source fixture is pinned — update every copy in the same change:**

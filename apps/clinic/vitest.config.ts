@@ -22,7 +22,6 @@ export default defineConfig({
       "react/jsx-runtime",
       "cn",
       "class-variance-authority",
-      "lucide-react",
       "vitest-browser-react",
     ],
   },

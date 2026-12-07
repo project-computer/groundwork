@@ -90,7 +90,7 @@ describe("App shell", () => {
 
     click(findButton("Visits"));
     await flush();
-    expect(document.body.textContent).toContain("Open drafts");
+    expect(document.body.textContent).toContain("All visits");
   });
 
   it("a persisted document skips first run", async () => {

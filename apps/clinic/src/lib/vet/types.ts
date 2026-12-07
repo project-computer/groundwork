@@ -111,22 +111,20 @@ export interface Diagnosis {
   status: 'provisional' | 'confirmed'
 }
 
-type VisitStatus = 'draft' | 'finalized'
-
 /**
  * A single clinical encounter (see CONTEXT.md). One page, seven labelled
- * sections — CC, Hx, PE, Assessment, TX, RX, Plan. A draft saves freely and
- * is recoverable; finalization is deliberate and makes the record read-only
- * (corrections await the amendment policy, an open design decision).
+ * sections — CC, Hx, PE, Assessment, TX, RX, Plan. The encounter saves
+ * continuously and stays editable: corrections happen in place (the
+ * immutable-records policy returns with the amendment feature, if clinics
+ * need one). A review dialog offers a readable summary; the appointment
+ * lifecycle (not the record) tracks whether the day's work is finished.
  */
 export interface Visit {
   id: string
   patientId: string
   /** Set when the visit was opened from an appointment. */
   appointmentId?: string
-  status: VisitStatus
   openedAt: string
-  finalizedAt?: string
   /** Chief complaint — the main reason for the visit. */
   cc: string
   /** History — present illness and relevant background. */
@@ -219,12 +217,11 @@ export const createEmptyClinicState = (): ClinicState => ({
   audit: [],
 })
 
-/** A blank draft visit with every section present — the reducer never
- * sees undefined section objects on documents saved by older builds. */
+/** A blank visit with every section present — the reducer never sees
+ * undefined section objects on documents saved by older builds. */
 export const newVisit = (id: string, patientId: string, openedAt: string): Visit => ({
   id,
   patientId,
-  status: 'draft',
   openedAt,
   cc: '',
   hx: '',
@@ -236,12 +233,14 @@ export const newVisit = (id: string, patientId: string, openedAt: string): Visit
   version: 1,
 })
 
-/** Backfills sections a document saved by an older build may be missing. */
+/** Backfills sections a document saved by an older build may be missing and
+ * strips fields the editable-visit model retired (status, finalizedAt). */
 export const normalizeVisit = (visit: Visit): Visit => {
-  const blank = newVisit(visit.id, visit.patientId, visit.openedAt)
+  const { status: _status, finalizedAt: _finalizedAt, ...rest } = visit as Visit & Record<string, unknown>
+  const blank = newVisit(rest.id, rest.patientId, rest.openedAt)
   return {
     ...blank,
-    ...visit,
+    ...rest,
     pe: { ...blank.pe, ...visit.pe },
     assessment: { ...blank.assessment, ...visit.assessment },
     tx: { items: visit.tx?.items ?? [] },

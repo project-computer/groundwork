@@ -8,9 +8,10 @@ import { expect, test } from '@playwright/test'
 // clicking the sidebar nav buttons. No imports from src/ here: the dev
 // server serves the compiled app, and src/ modules carry build-time macros.
 
+const pad = (n: number) => String(n).padStart(2, '0')
+
 const today = (() => {
   const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 })()
 

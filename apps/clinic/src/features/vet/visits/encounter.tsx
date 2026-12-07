@@ -1,20 +1,20 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ClipboardList, Trash2 } from 'lucide-react'
-import { Field, NativeSelect, Pill, ReadOnlyNote } from '@/components/patterns/fields'
+import { Field, NativeSelect } from '@/components/patterns/fields'
 import { useClinic } from '@/lib/vet/store'
 import { formatDate, speciesLabel } from '@/lib/vet/format'
 import type { Diagnosis, Patient, Visit } from '@/lib/vet/types'
 import { FilesPanel } from '../patients/files-panel'
-import { VisitStatusPill } from '../patients/profile'
 import { ReviewDialog } from './review-dialog'
 
 /**
  * The clinical encounter (design-plan §6.3): one page, seven clearly
  * labelled sections — CC, Hx, PE, Assessment, TX, RX, Plan — with the
- * patient context visible and a section navigator for moving around. Drafts
- * save continuously; finalization is a deliberate act from the review
- * dialog and makes the record read-only.
+ * patient context visible and a section navigator for moving around. The
+ * encounter saves continuously and stays editable; the review dialog is a
+ * readable summary, and finishing the day's work is tracked on the
+ * appointment (Complete), not by locking the record.
  */
 
 const SECTION_ANCHORS = [
@@ -40,7 +40,6 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
   const { t } = useLingui()
   const [reviewing, setReviewing] = useState(false)
   const [discarding, setDiscarding] = useState(false)
-  const readonly = visit.status === 'finalized'
 
   const patch = (part: Partial<Visit>) => dispatch({ type: 'visitPatch', visitId: visit.id, patch: part })
 
@@ -54,57 +53,42 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
             {speciesLabel[patient.species]} · {patient.breed || '—'} · {patient.weightKg ? `${patient.weightKg} kg` : t`no weight`}
           </span>
           <span>{formatDate(visit.openedAt)}</span>
-          <VisitStatusPill visit={visit} />
         </div>
         <div className="encounter-actions">
           <button type="button" className="button ghost" onClick={onBackToProfile}>
             <Trans>Patient profile</Trans>
           </button>
-          {!readonly && (
-            <>
-              <button type="button" className="button secondary" onClick={() => setDiscarding(true)}>
-                <Trans>Discard draft</Trans>
-              </button>
-              <button type="button" className="button primary" data-testid="open-review" onClick={() => setReviewing(true)}>
-                <ClipboardList size={15} /> <Trans>Review & finalize</Trans>
-              </button>
-            </>
-          )}
+          <button type="button" className="button secondary" onClick={() => setDiscarding(true)}>
+            <Trans>Discard visit</Trans>
+          </button>
+          <button type="button" className="button primary" data-testid="open-review" onClick={() => setReviewing(true)}>
+            <ClipboardList size={15} /> <Trans>Review</Trans>
+          </button>
         </div>
       </div>
 
-      {!readonly && (
-        <nav className="section-nav" aria-label={t`Encounter sections`}>
-          {SECTION_ANCHORS.map(([id, label]) => (
-            <a key={id} href={`#section-${id}`}>
-              {label}
-            </a>
-          ))}
-        </nav>
-      )}
-
-      {readonly && (
-        <ReadOnlyNote
-          reason={t`This record was finalized on ${visit.finalizedAt ? formatDate(visit.finalizedAt) : ''} and is read-only. Corrections go in a new visit — the amendment policy is pending validation.`}
-        />
-      )}
+      <nav className="section-nav" aria-label={t`Encounter sections`}>
+        {SECTION_ANCHORS.map(([id, label]) => (
+          <a key={id} href={`#section-${id}`}>
+            {label}
+          </a>
+        ))}
+      </nav>
 
       {/* CC — chief complaint */}
       <section id="section-cc" className="panel encounter-section">
         <h2>
           <Trans>CC — Chief complaint</Trans>
         </h2>
-        {readonly ? <ReadText value={visit.cc} /> : (
-          <textarea
-            className="input"
-            rows={2}
-            value={visit.cc}
-            aria-label={t`Chief complaint`}
-            data-testid="cc-input"
-            placeholder={t`Main reason for this visit`}
-            onChange={(event) => patch({ cc: event.target.value })}
-          />
-        )}
+        <textarea
+          className="input"
+          rows={2}
+          value={visit.cc}
+          aria-label={t`Chief complaint`}
+          data-testid="cc-input"
+          placeholder={t`Main reason for this visit`}
+          onChange={(event) => patch({ cc: event.target.value })}
+        />
       </section>
 
       {/* Hx — history */}
@@ -112,17 +96,15 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
         <h2>
           <Trans>Hx — History</Trans>
         </h2>
-        {readonly ? <ReadText value={visit.hx} /> : (
-          <textarea
-            className="input"
-            rows={4}
-            value={visit.hx}
-            aria-label={t`History`}
-            data-testid="hx-input"
-            placeholder={t`Present illness, onset, relevant background`}
-            onChange={(event) => patch({ hx: event.target.value })}
-          />
-        )}
+        <textarea
+          className="input"
+          rows={4}
+          value={visit.hx}
+          aria-label={t`History`}
+          data-testid="hx-input"
+          placeholder={t`Present illness, onset, relevant background`}
+          onChange={(event) => patch({ hx: event.target.value })}
+        />
       </section>
 
       {/* PE — physical examination */}
@@ -130,29 +112,15 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
         <h2>
           <Trans>PE — Physical examination</Trans>
         </h2>
-        {readonly ? (
-          <>
-            <div className="vitals-grid">
-              <Vital label={t`Weight (kg)`} value={visit.pe.weightKg} />
-              <Vital label={t`Temp (°C)`} value={visit.pe.tempC} />
-              <Vital label={t`Heart rate`} value={visit.pe.heartRate} />
-              <Vital label={t`Resp rate`} value={visit.pe.respRate} />
-            </div>
-            <ReadText value={visit.pe.notes} />
-          </>
-        ) : (
-          <>
-            <div className="vitals-grid">
-              <VitalInput label={t`Weight (kg)`} id="pe-weight" value={visit.pe.weightKg} onChange={(weightKg) => patch({ pe: { ...visit.pe, weightKg } })} />
-              <VitalInput label={t`Temp (°C)`} id="pe-temp" value={visit.pe.tempC} onChange={(tempC) => patch({ pe: { ...visit.pe, tempC } })} />
-              <VitalInput label={t`Heart rate`} id="pe-hr" value={visit.pe.heartRate} onChange={(heartRate) => patch({ pe: { ...visit.pe, heartRate } })} />
-              <VitalInput label={t`Resp rate`} id="pe-rr" value={visit.pe.respRate} onChange={(respRate) => patch({ pe: { ...visit.pe, respRate } })} />
-            </div>
-            <Field label={t`Findings`} htmlFor="pe-notes">
-              <textarea id="pe-notes" className="input" rows={3} value={visit.pe.notes} onChange={(event) => patch({ pe: { ...visit.pe, notes: event.target.value } })} />
-            </Field>
-          </>
-        )}
+        <div className="vitals-grid">
+          <VitalInput label={t`Weight (kg)`} id="pe-weight" value={visit.pe.weightKg} onChange={(weightKg) => patch({ pe: { ...visit.pe, weightKg } })} />
+          <VitalInput label={t`Temp (°C)`} id="pe-temp" value={visit.pe.tempC} onChange={(tempC) => patch({ pe: { ...visit.pe, tempC } })} />
+          <VitalInput label={t`Heart rate`} id="pe-hr" value={visit.pe.heartRate} onChange={(heartRate) => patch({ pe: { ...visit.pe, heartRate } })} />
+          <VitalInput label={t`Resp rate`} id="pe-rr" value={visit.pe.respRate} onChange={(respRate) => patch({ pe: { ...visit.pe, respRate } })} />
+        </div>
+        <Field label={t`Findings`} htmlFor="pe-notes">
+          <textarea id="pe-notes" className="input" rows={3} value={visit.pe.notes} onChange={(event) => patch({ pe: { ...visit.pe, notes: event.target.value } })} />
+        </Field>
       </section>
 
       {/* Assessment */}
@@ -160,31 +128,16 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
         <h2>
           <Trans>Assessment</Trans>
         </h2>
-        {readonly ? (
-          <>
-            <ul className="diagnosis-list">
-              {visit.assessment.diagnoses.map((diagnosis) => (
-                <li key={diagnosis.id}>
-                  <Pill tone={diagnosis.status === 'confirmed' ? 'ok' : 'info'}>{diagnosis.status === 'confirmed' ? t`confirmed` : t`provisional`}</Pill> {diagnosis.description}
-                </li>
-              ))}
-            </ul>
-            <ReadText value={visit.assessment.notes} />
-          </>
-        ) : (
-          <>
-            <DiagnosisEditor visit={visit} onPatch={patch} />
-            <Field label={t`Clinical notes`} htmlFor="assessment-notes">
-              <textarea
-                id="assessment-notes"
-                className="input"
-                rows={3}
-                value={visit.assessment.notes}
-                onChange={(event) => patch({ assessment: { ...visit.assessment, notes: event.target.value } })}
-              />
-            </Field>
-          </>
-        )}
+        <DiagnosisEditor visit={visit} onPatch={patch} />
+        <Field label={t`Clinical notes`} htmlFor="assessment-notes">
+          <textarea
+            id="assessment-notes"
+            className="input"
+            rows={3}
+            value={visit.assessment.notes}
+            onChange={(event) => patch({ assessment: { ...visit.assessment, notes: event.target.value } })}
+          />
+        </Field>
       </section>
 
       {/* TX — treatment performed */}
@@ -192,19 +145,13 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
         <h2>
           <Trans>TX — Treatment performed</Trans>
         </h2>
-        {readonly ? (
-          <ul className="item-list">
-            {visit.tx.items.length === 0 ? <li>—</li> : visit.tx.items.map((item) => <li key={item.id}>{item.description}</li>)}
-          </ul>
-        ) : (
-          <RowEditor
-            label={t`Treatment given at the clinic`}
-            items={visit.tx.items.map((item) => ({ id: item.id, primary: item.description }))}
-            placeholder={t`e.g. IV fluids 100 ml, wound dressing`}
-            onAdd={(description) => patch({ tx: { items: [...visit.tx.items, { id: crypto.randomUUID(), description }] } })}
-            onRemove={(id) => patch({ tx: { items: visit.tx.items.filter((item) => item.id !== id) } })}
-          />
-        )}
+        <RowEditor
+          label={t`Treatment given at the clinic`}
+          items={visit.tx.items.map((item) => ({ id: item.id, primary: item.description }))}
+          placeholder={t`e.g. IV fluids 100 ml, wound dressing`}
+          onAdd={(description) => patch({ tx: { items: [...visit.tx.items, { id: crypto.randomUUID(), description }] } })}
+          onRemove={(id) => patch({ tx: { items: visit.tx.items.filter((item) => item.id !== id) } })}
+        />
       </section>
 
       {/* RX — prescription */}
@@ -213,7 +160,9 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
           <Trans>RX — Prescription</Trans>
         </h2>
         {visit.rx.items.length === 0 ? (
-          <p className="form-hint">{readonly ? <Trans>No medication prescribed.</Trans> : <Trans>No medication prescribed yet.</Trans>}</p>
+          <p className="form-hint">
+            <Trans>No medication prescribed yet.</Trans>
+          </p>
         ) : (
           <div className="rx-table" data-testid="rx-table">
             <div className="table-head">
@@ -224,43 +173,27 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
               <span>{t`Duration`}</span>
               <span>{t`Qty`}</span>
               <span>{t`Instructions`}</span>
-              {!readonly && <span aria-hidden />}
+              <span aria-hidden />
             </div>
             {visit.rx.items.map((row) => (
               <div key={row.id} className="table-row rx-row">
-                {readonly ? (
-                  <>
-                    <strong>{row.medication}</strong>
-                    <span>{row.dose || '—'}</span>
-                    <span>{row.route || '—'}</span>
-                    <span>{row.frequency || '—'}</span>
-                    <span>{row.duration || '—'}</span>
-                    <span>{row.quantity || '—'}</span>
-                    <span>{row.instructions || '—'}</span>
-                  </>
-                ) : (
-                  <>
-                    <input className="input" aria-label={t`Medication`} value={row.medication} onChange={(e) => patchRxRow(visit, row.id, { medication: e.target.value }, patch)} />
-                    <input className="input" aria-label={t`Dose`} value={row.dose} onChange={(e) => patchRxRow(visit, row.id, { dose: e.target.value }, patch)} />
-                    <input className="input" aria-label={t`Route`} value={row.route} onChange={(e) => patchRxRow(visit, row.id, { route: e.target.value }, patch)} />
-                    <input className="input" aria-label={t`Frequency`} value={row.frequency} onChange={(e) => patchRxRow(visit, row.id, { frequency: e.target.value }, patch)} />
-                    <input className="input" aria-label={t`Duration`} value={row.duration} onChange={(e) => patchRxRow(visit, row.id, { duration: e.target.value }, patch)} />
-                    <input className="input" aria-label={t`Quantity`} value={row.quantity ?? ''} onChange={(e) => patchRxRow(visit, row.id, { quantity: e.target.value }, patch)} />
-                    <input className="input" aria-label={t`Instructions`} value={row.instructions ?? ''} onChange={(e) => patchRxRow(visit, row.id, { instructions: e.target.value }, patch)} />
-                    <button type="button" className="icon-button" aria-label={t`Remove medication`} onClick={() => patch({ rx: { items: visit.rx.items.filter((item) => item.id !== row.id) } })}>
-                      <Trash2 size={14} />
-                    </button>
-                  </>
-                )}
+                <input className="input" aria-label={t`Medication`} value={row.medication} onChange={(e) => patchRxRow(visit, row.id, { medication: e.target.value }, patch)} />
+                <input className="input" aria-label={t`Dose`} value={row.dose} onChange={(e) => patchRxRow(visit, row.id, { dose: e.target.value }, patch)} />
+                <input className="input" aria-label={t`Route`} value={row.route} onChange={(e) => patchRxRow(visit, row.id, { route: e.target.value }, patch)} />
+                <input className="input" aria-label={t`Frequency`} value={row.frequency} onChange={(e) => patchRxRow(visit, row.id, { frequency: e.target.value }, patch)} />
+                <input className="input" aria-label={t`Duration`} value={row.duration} onChange={(e) => patchRxRow(visit, row.id, { duration: e.target.value }, patch)} />
+                <input className="input" aria-label={t`Quantity`} value={row.quantity ?? ''} onChange={(e) => patchRxRow(visit, row.id, { quantity: e.target.value }, patch)} />
+                <input className="input" aria-label={t`Instructions`} value={row.instructions ?? ''} onChange={(e) => patchRxRow(visit, row.id, { instructions: e.target.value }, patch)} />
+                <button type="button" className="icon-button" aria-label={t`Remove medication`} onClick={() => patch({ rx: { items: visit.rx.items.filter((item) => item.id !== row.id) } })}>
+                  <Trash2 size={14} />
+                </button>
               </div>
             ))}
           </div>
         )}
-        {!readonly && (
-          <button type="button" className="button secondary" data-testid="add-rx" onClick={() => patch({ rx: { items: [...visit.rx.items, { id: crypto.randomUUID(), medication: '', dose: '', route: '', frequency: '', duration: '' }] } })}>
-            <Trans>Add medication</Trans>
-          </button>
-        )}
+        <button type="button" className="button secondary" data-testid="add-rx" onClick={() => patch({ rx: { items: [...visit.rx.items, { id: crypto.randomUUID(), medication: '', dose: '', route: '', frequency: '', duration: '' }] } })}>
+          <Trans>Add medication</Trans>
+        </button>
       </section>
 
       {/* Plan */}
@@ -268,31 +201,18 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
         <h2>
           <Trans>Plan</Trans>
         </h2>
-        {readonly ? (
-          <>
-            <ReadText value={visit.plan.text} />
-            {visit.plan.followUpDate && (
-              <p className="form-hint">
-                <Trans>Follow-up: {formatDate(visit.plan.followUpDate)}</Trans>
-              </p>
-            )}
-          </>
-        ) : (
-          <>
-            <Field label={t`Next steps, owner instructions`} htmlFor="plan-text">
-              <textarea id="plan-text" className="input" rows={3} value={visit.plan.text} data-testid="plan-input" onChange={(event) => patch({ plan: { ...visit.plan, text: event.target.value } })} />
-            </Field>
-            <Field label={t`Follow-up date (optional)`} htmlFor="plan-followup">
-              <input
-                id="plan-followup"
-                type="date"
-                className="input"
-                value={visit.plan.followUpDate ?? ''}
-                onChange={(event) => patch({ plan: { ...visit.plan, followUpDate: event.target.value || undefined } })}
-              />
-            </Field>
-          </>
-        )}
+        <Field label={t`Next steps, owner instructions`} htmlFor="plan-text">
+          <textarea id="plan-text" className="input" rows={3} value={visit.plan.text} data-testid="plan-input" onChange={(event) => patch({ plan: { ...visit.plan, text: event.target.value } })} />
+        </Field>
+        <Field label={t`Follow-up date (optional)`} htmlFor="plan-followup">
+          <input
+            id="plan-followup"
+            type="date"
+            className="input"
+            value={visit.plan.followUpDate ?? ''}
+            onChange={(event) => patch({ plan: { ...visit.plan, followUpDate: event.target.value || undefined } })}
+          />
+        </Field>
       </section>
 
       {/* Photos attached to this patient / visit */}
@@ -303,17 +223,17 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
         <FilesPanel patient={patient} visits={[visit]} defaultVisitId={visit.id} />
       </section>
 
-      {reviewing && <ReviewDialog visit={visit} patient={patient} onClose={() => setReviewing(false)} onFinalized={onCloseVisit} />}
+      {reviewing && <ReviewDialog visit={visit} patient={patient} onClose={() => setReviewing(false)} />}
       {discarding && (
         <div className="modal-backdrop" onClick={(event) => event.target === event.currentTarget && setDiscarding(false)}>
-          <div className="modal" role="dialog" aria-modal="true" aria-label={t`Discard draft visit`}>
+          <div className="modal" role="dialog" aria-modal="true" aria-label={t`Discard visit`}>
             <div className="form-heading">
               <div>
                 <strong>
-                  <Trans>Discard draft visit</Trans>
+                  <Trans>Discard visit</Trans>
                 </strong>
                 <span>
-                  <Trans>The draft and its linked attachments are removed from this computer.</Trans>
+                  <Trans>The visit and its linked attachments are removed from this computer.</Trans>
                 </span>
               </div>
             </div>
@@ -329,7 +249,7 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
                   onCloseVisit()
                 }}
               >
-                <Trash2 size={15} /> <Trans>Discard draft</Trans>
+                <Trash2 size={15} /> <Trans>Discard visit</Trans>
               </button>
             </div>
           </div>
@@ -343,22 +263,11 @@ const patchRxRow = (visit: Visit, id: string, changes: Partial<Visit['rx']['item
   patch({ rx: { items: visit.rx.items.map((row) => (row.id === id ? { ...row, ...changes } : row)) } })
 }
 
-const Vital = ({ label, value }: { label: string; value: string }) => (
-  <div className="vital">
-    <small>{label}</small>
-    <strong>{value || '—'}</strong>
-  </div>
-)
-
 const VitalInput = ({ label, id, value, onChange }: { label: string; id: string; value: string; onChange: (value: string) => void }) => (
   <Field label={label} htmlFor={id}>
     <input id={id} className="input" inputMode="decimal" value={value} onChange={(event) => onChange(event.target.value)} />
   </Field>
 )
-
-/** Read-only text that shows a dash instead of an empty gap. */
-const ReadText = ({ value }: { value: string }) =>
-  value ? <p className="read-text">{value}</p> : <p className="read-text is-empty">—</p>
 
 const DiagnosisEditor = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
   const { t } = useLingui()

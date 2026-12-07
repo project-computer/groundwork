@@ -1,7 +1,9 @@
 import { useMemo, useRef, useState, type DragEvent, type PointerEvent } from 'react'
 import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { CalendarPlus, ChevronLeft, ChevronRight } from 'lucide-react'
+import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
+import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
+import { CalendarPlusIcon } from '@solar-icons/react/linear/calendar-plus'
 import { Panel, PageHeader } from '@/components/patterns/fields'
 import { useClinic } from '@/lib/vet/store'
 import { compareTime, formatTime, shiftDays, shiftMonth, todayKey } from '@/lib/vet/format'
@@ -272,7 +274,7 @@ export const ScheduleView = () => {
         description={t`Book, check in and run the day. Walk-ins land in the waiting queue.`}
         action={
           <button className="button primary" onClick={openBooking}>
-            <CalendarPlus size={16} /> <Trans>Book appointment</Trans>
+            <CalendarPlusIcon size={16} /> <Trans>Book appointment</Trans>
           </button>
         }
       />
@@ -283,7 +285,7 @@ export const ScheduleView = () => {
             onClick={() => setDayIso(mode === 'week' ? shiftDays(dayIso, -7) : mode === 'month' ? shiftMonth(dayIso, -1) : shiftDays(dayIso, -1))}
             aria-label={t`Previous day`}
           >
-            <ChevronLeft size={17} />
+            <AltArrowLeftIcon size={17} />
           </button>
           <strong>{mode === 'day' ? dayLabel(dayIso) : mode === 'week' ? <Trans>Week of {dayLabel(weekDays(dayIso)[0])}</Trans> : monthLabel(dayIso)}</strong>
           <button
@@ -291,7 +293,7 @@ export const ScheduleView = () => {
             onClick={() => setDayIso(mode === 'week' ? shiftDays(dayIso, 7) : mode === 'month' ? shiftMonth(dayIso, 1) : shiftDays(dayIso, 1))}
             aria-label={t`Next day`}
           >
-            <ChevronRight size={17} />
+            <AltArrowRightIcon size={17} />
           </button>
           <button className="small-button today-button" onClick={() => setDayIso(todayKey())}>
             <Trans>Today</Trans>

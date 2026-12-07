@@ -1,4 +1,5 @@
-import { AlertTriangle, X } from 'lucide-react'
+import { CloseIcon } from '@solar-icons/react/linear/close'
+import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useClinic } from '@/lib/vet/store'
 
@@ -17,7 +18,7 @@ export const SaveErrorBanner = () => {
       role="alert"
     >
       <span className="inline-flex mt-0.5 text-red-600">
-        <AlertTriangle size={16} />
+        <DangerTriangleIcon size={16} />
       </span>
       <div>
         <strong className="block text-[13px] font-bold"><Trans>Changes are not being saved to this computer</Trans></strong>
@@ -30,7 +31,7 @@ export const SaveErrorBanner = () => {
         onClick={() => dispatch({ type: 'session', patch: { saveError: undefined } })}
         aria-label={t`Dismiss saving warning`}
       >
-        <X size={15} />
+        <CloseIcon size={15} />
       </button>
     </div>
   )

@@ -1,4 +1,5 @@
-import { ShieldAlert, X } from 'lucide-react'
+import { CloseIcon } from '@solar-icons/react/linear/close'
+import { ShieldWarningIcon } from '@solar-icons/react/linear/shield-warning'
 import { useClinic } from '@/lib/vet/store'
 
 /**
@@ -15,7 +16,7 @@ export const RejectionBanner = () => {
       role="alert"
     >
       <span className="inline-flex mt-0.5 text-amber-600">
-        <ShieldAlert size={16} />
+        <ShieldWarningIcon size={16} />
       </span>
       <span className="text-[13px]">{session.lastRejection.message}</span>
       <button
@@ -23,7 +24,7 @@ export const RejectionBanner = () => {
         onClick={() => dispatch({ type: 'session', patch: { lastRejection: undefined } })}
         aria-label="Dismiss"
       >
-        <X size={15} />
+        <CloseIcon size={15} />
       </button>
     </div>
   )

@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import { CalendarDays, Menu, PawPrint, Settings2, Stethoscope, X } from 'lucide-react'
+import { CalendarMarkIcon } from '@solar-icons/react/linear/calendar-mark'
+import { CloseIcon } from '@solar-icons/react/linear/close'
+import { HamburgerMenuIcon } from '@solar-icons/react/linear/hamburger-menu'
+import { PawPrintIcon } from '@solar-icons/react/linear/paw-print'
+import { StethoscopeIcon } from '@solar-icons/react/linear/stethoscope'
+import { TuningIcon } from '@solar-icons/react/linear/tuning'
 import { msg } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -20,15 +25,15 @@ import { SettingsView } from '../settings'
 interface NavEntry {
   id: View
   label: MessageDescriptor
-  icon: typeof PawPrint
+  icon: typeof PawPrintIcon
 }
 
 /** Navigation stays shallow — the main task is completing a visit. */
 const nav: readonly NavEntry[] = [
-  { id: 'patients', label: msg`Patients`, icon: PawPrint },
-  { id: 'visits', label: msg`Visits`, icon: Stethoscope },
-  { id: 'appointments', label: msg`Appointments`, icon: CalendarDays },
-  { id: 'settings', label: msg`Settings`, icon: Settings2 },
+  { id: 'patients', label: msg`Patients`, icon: PawPrintIcon },
+  { id: 'visits', label: msg`Visits`, icon: StethoscopeIcon },
+  { id: 'appointments', label: msg`Appointments`, icon: CalendarMarkIcon },
+  { id: 'settings', label: msg`Settings`, icon: TuningIcon },
 ]
 
 type SetView = (view: View) => void
@@ -60,7 +65,7 @@ export const ClinicApp = () => {
       <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
         <div className="brand">
           <div className="brand-mark">
-            <PawPrint size={19} />
+            <PawPrintIcon size={19} />
           </div>
           <div>
             <strong>VetCare</strong>
@@ -69,7 +74,7 @@ export const ClinicApp = () => {
             </span>
           </div>
           <button className="icon-button mobile-close" onClick={() => setMobileNav(false)} aria-label={t`Close menu`}>
-            <X size={18} />
+            <CloseIcon size={18} />
           </button>
         </div>
         <nav className="main-nav" aria-label={t`Main navigation`}>
@@ -98,7 +103,7 @@ export const ClinicApp = () => {
       <main className="main-content">
         <header className="topbar">
           <button className="icon-button menu-button" onClick={() => setMobileNav(true)} aria-label={t`Open menu`}>
-            <Menu size={20} />
+            <HamburgerMenuIcon size={20} />
           </button>
           <div className="breadcrumbs">
             <span>{data.clinic.name}</span>

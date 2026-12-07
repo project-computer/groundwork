@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Plus, Search } from 'lucide-react'
+import { AddIcon } from '@solar-icons/react/linear/add'
+import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { DataTable } from '@/components/patterns/data-table'
 import { PageHeader, Pill } from '@/components/patterns/fields'
 import { useClinic } from '@/lib/vet/store'
@@ -48,12 +49,12 @@ export const PatientsView = () => {
         description={t`Find a patient by name, MRN, owner name or phone — then start a visit from the profile.`}
         action={
           <button className="button primary" data-testid="open-register" onClick={() => setRegistering(true)}>
-            <Plus size={16} /> <Trans>Register patient</Trans>
+            <AddIcon size={16} /> <Trans>Register patient</Trans>
           </button>
         }
       />
       <div className="search-bar">
-        <Search size={16} aria-hidden />
+        <MagnifierIcon size={16} aria-hidden />
         <input
           className="input"
           value={query}

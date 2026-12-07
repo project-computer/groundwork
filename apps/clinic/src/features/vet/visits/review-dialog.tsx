@@ -1,6 +1,4 @@
-import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { CheckCircle2 } from 'lucide-react'
 import { Modal } from '@/components/patterns/modal'
 import { useClinic } from '@/lib/vet/store'
 import { formatDate } from '@/lib/vet/format'
@@ -10,36 +8,20 @@ interface ReviewDialogProps {
   visit: Visit
   patient: Patient
   onClose: () => void
-  /** Called after a successful finalize so the view can fall back. */
-  onFinalized: () => void
 }
 
 /**
- * Review and finalize (design-plan §6.5): a readable summary of every
- * section before the deliberate act of finalizing. Drafts are already
- * saved continuously — finalization is what makes the record read-only,
- * so it gets its own confirmation step here, not a hidden side effect.
+ * Review (design-plan §6.5): a readable summary of every section. The
+ * encounter stays editable — this is a reading aid, not a gate; the record
+ * is saved continuously either way.
  */
-export const ReviewDialog = ({ visit, patient, onClose, onFinalized }: ReviewDialogProps) => {
-  const { data, dispatch } = useClinic()
+export const ReviewDialog = ({ visit, patient, onClose }: ReviewDialogProps) => {
+  const { data } = useClinic()
   const { t } = useLingui()
-  const [confirming, setConfirming] = useState(false)
   const photos = data.attachments.filter((attachment) => attachment.patientId === patient.id).length
 
-  const finalize = () => {
-    dispatch({ type: 'visitFinalize', visitId: visit.id })
-    onClose()
-    onFinalized()
-  }
-
   return (
-    <Modal
-      label={t`Review encounter`}
-      title={<Trans>Review encounter</Trans>}
-      subtitle={`${patient.name} · ${formatDate(visit.openedAt)}`}
-      onClose={onClose}
-      wide
-    >
+    <Modal label={t`Review visit`} title={<Trans>Review visit</Trans>} subtitle={`${patient.name} · ${formatDate(visit.openedAt)}`} onClose={onClose} wide>
       <div className="review-summary" data-testid="review-summary">
         <SummaryRow label={t`CC — Chief complaint`} value={visit.cc} />
         <SummaryRow label={t`Hx — History`} value={visit.hx} />
@@ -70,33 +52,14 @@ export const ReviewDialog = ({ visit, patient, onClose, onFinalized }: ReviewDia
         />
         <SummaryRow label={t`Photos & documents`} value={`${photos}`} plainCount />
       </div>
-      {!confirming ? (
-        <div className="panel-footer">
-          <button type="button" className="button secondary" onClick={onClose} data-testid="review-back">
-            <Trans>Return to edit</Trans>
-          </button>
-          <button type="button" className="button primary" onClick={() => setConfirming(true)}>
-            <Trans>Finalize visit…</Trans>
-          </button>
-        </div>
-      ) : (
-        <>
-          <p className="form-hint is-bad" role="alert">
-            <Trans>
-              Finalizing makes this record read-only on this computer. It cannot be edited or discarded afterwards — corrections
-              would go into a new visit.
-            </Trans>
-          </p>
-          <div className="panel-footer">
-            <button type="button" className="button secondary" onClick={() => setConfirming(false)}>
-              <Trans>No, keep it as a draft</Trans>
-            </button>
-            <button type="button" className="button primary" data-testid="confirm-finalize" onClick={finalize}>
-              <CheckCircle2 size={15} /> <Trans>Finalize now</Trans>
-            </button>
-          </div>
-        </>
-      )}
+      <div className="panel-footer">
+        <button type="button" className="button secondary" onClick={onClose} data-testid="review-back">
+          <Trans>Return to edit</Trans>
+        </button>
+        <button type="button" className="button primary" onClick={onClose}>
+          <Trans>Close</Trans>
+        </button>
+      </div>
     </Modal>
   )
 }

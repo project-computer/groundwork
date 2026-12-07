@@ -8,15 +8,14 @@ import { useClinic } from '@/lib/vet/store'
 import { formatDate } from '@/lib/vet/format'
 import { newVisit, type Patient, type Visit } from '@/lib/vet/types'
 import { Encounter } from './encounter'
-import { VisitStatusPill } from '../patients/profile'
 
-/** Draft and finalized lists sort by recency of `openedAt`. */
+/** Draft and finalized visits alike sort by recency of `openedAt`. */
 const byRecency = (a: Visit, b: Visit) => Date.parse(b.openedAt) - Date.parse(a.openedAt)
 
 /**
  * Visits (design-plan IA): the clinical encounter is the main task, so the
- * picker stays minimal — open a draft, reopen a finalized visit, or start a
- * new one by picking the patient.
+ * picker stays minimal — reopen a visit or start a new one by picking the
+ * patient. Every visit stays editable.
  */
 export const VisitsView = () => {
   const { data, session, dispatch } = useClinic()
@@ -45,8 +44,7 @@ const VisitPicker = () => {
   const [starting, setStarting] = useState(false)
 
   const patientById = new Map(data.patients.map((patient) => [patient.id, patient]))
-  const drafts = data.visits.filter((visit) => visit.status === 'draft').toSorted(byRecency)
-  const finalized = data.visits.filter((visit) => visit.status === 'finalized').toSorted(byRecency)
+  const visits = data.visits.toSorted(byRecency)
 
   const open = (visit: Visit) => dispatch({ type: 'session', patch: { visitId: visit.id } })
 
@@ -75,42 +73,20 @@ const VisitPicker = () => {
       )}
 
       <h2 className="list-heading">
-        <Trans>Open drafts</Trans>
+        <Trans>All visits</Trans>
       </h2>
       <DataTable
         className="visits-table"
-        columns={[t`Patient`, t`Opened`, t`Chief complaint so far`, t`Status`, null]}
-        isEmpty={drafts.length === 0}
-        empty={<Trans>No open drafts — finished encounters live below.</Trans>}
+        columns={[t`Patient`, t`Date`, t`Chief complaint`, t`Follow-up`, null]}
+        isEmpty={visits.length === 0}
+        empty={<Trans>No visits yet — start one from a patient profile or the New visit button.</Trans>}
       >
-        {drafts.map((visit) => (
-          <button key={visit.id} type="button" className="table-row" data-testid="draft-row" onClick={() => open(visit)}>
+        {visits.map((visit) => (
+          <button key={visit.id} type="button" className="table-row" data-testid="visit-row" onClick={() => open(visit)}>
             <strong>{patientById.get(visit.patientId)?.name ?? '—'}</strong>
             <span>{formatDate(visit.openedAt)}</span>
             <span>{visit.cc || '—'}</span>
-            <VisitStatusPill visit={visit} />
-            <span className="row-actions" aria-hidden>
-              ›
-            </span>
-          </button>
-        ))}
-      </DataTable>
-
-      <h2 className="list-heading">
-        <Trans>Recent visits</Trans>
-      </h2>
-      <DataTable
-        className="visits-table"
-        columns={[t`Patient`, t`Date`, t`Chief complaint`, t`Status`, null]}
-        isEmpty={finalized.length === 0}
-        empty={<Trans>No finalized visits yet.</Trans>}
-      >
-        {finalized.map((visit) => (
-          <button key={visit.id} type="button" className="table-row" data-testid="finalized-row" onClick={() => open(visit)}>
-            <strong>{patientById.get(visit.patientId)?.name ?? '—'}</strong>
-            <span>{formatDate(visit.openedAt)}</span>
-            <span>{visit.cc || '—'}</span>
-            <VisitStatusPill visit={visit} />
+            <span>{visit.plan.followUpDate ? formatDate(visit.plan.followUpDate) : '—'}</span>
             <span className="row-actions" aria-hidden>
               ›
             </span>
@@ -139,7 +115,7 @@ const PatientPicker = ({ onClose, onPick }: { onClose: () => void; onPick: (pati
         <input className="input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t`Search patients`} aria-label={t`Search patients`} autoFocus />
       </div>
       <DataTable
-        className="visits-table"
+        className="pick-table"
         columns={[t`Patient`, t`MRN`, t`Last visit`, null]}
         isEmpty={results.length === 0}
         empty={<Trans>No patient matches — register them under Patients first.</Trans>}

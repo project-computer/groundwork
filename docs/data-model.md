@@ -29,8 +29,7 @@ Patient       id, ownerId, mrn (PT-<year>-NNNN), name, species, breed, sex,
 Appointment   id, patientId, startsAt, durationMin, reason, vetName,
               status (booked | checked_in | in_consult | completed |
               cancelled | no_show)
-Visit         id, patientId, appointmentId?, status (draft | finalized),
-              openedAt, finalizedAt?,
+Visit         id, patientId, appointmentId?, openedAt,
               cc, hx,
               pe { weightKg, tempC, heartRate, respRate, notes },
               assessment { notes, diagnoses[] },
@@ -42,10 +41,11 @@ Attachment    id, patientId, visitId?, kind (photo | document), caption,
 AuditEvent    id, action, entityType, entityId, summary, occurredAt
 ```
 
-Key invariants live in the reducer: MRNs sequence per year; drafts patch
-freely; finalized visits are read-only; finalizing completes the linked
-appointment; discarding a draft reverts it to checked_in; identical
-attachment content hashes never duplicate.
+Key invariants live in the reducer: MRNs sequence per year; encounters stay
+editable (corrections happen in place); discarding a visit removes it and
+reverts a linked in-consult appointment to checked_in; identical attachment
+content hashes never duplicate. Appointment completion is an explicit day-board
+action, not a side effect of the record.
 
 ## Export format
 

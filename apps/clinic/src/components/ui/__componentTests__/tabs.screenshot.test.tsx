@@ -25,6 +25,7 @@ it("Tabs render the line and default variants with an active tab", async () => {
   );
 
   await expect.element(screen.getByText("Patients panel")).toBeVisible();
+  await document.fonts.ready;
   await expect.element(screen.getByTestId("tabs")).toMatchScreenshot("tabs-variants.png");
 });
 
@@ -43,6 +44,7 @@ it("Tabs render in dark theme", async () => {
   );
 
   await expect.element(screen.getByText("Patients panel")).toBeVisible();
+  await document.fonts.ready;
   await expect.element(screen.getByTestId("tabs-dark")).toMatchScreenshot("tabs-variants-dark.png");
   document.documentElement.classList.remove("dark");
 });

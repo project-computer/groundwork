@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PawPrint } from 'lucide-react'
+import { PawPrintIcon } from '@solar-icons/react/linear/paw-print'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Field } from '@/components/patterns/fields'
 import { useClinic } from '@/lib/vet/store'
@@ -38,7 +38,7 @@ export const FirstRun = () => {
         }}
       >
         <div className="brand-mark" aria-hidden>
-          <PawPrint size={20} />
+          <PawPrintIcon size={20} />
         </div>
         <h1 className="text-lg font-semibold">
           <Trans>Welcome to VetCare</Trans>

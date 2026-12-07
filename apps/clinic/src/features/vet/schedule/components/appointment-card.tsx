@@ -1,6 +1,8 @@
 import type { DragEvent } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Stethoscope, UserX } from 'lucide-react'
+import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
+import { StethoscopeIcon } from '@solar-icons/react/linear/stethoscope'
+import { UserCrossIcon } from '@solar-icons/react/linear/user-cross'
 import { Pill } from '@/components/patterns/fields'
 import { useClinic } from '@/lib/vet/store'
 import { formatTime, statusLabel, statusTone } from '@/lib/vet/format'
@@ -58,7 +60,12 @@ export const AppointmentCard = ({
         )}
         {(a.status === 'booked' || a.status === 'checked_in') && (
           <button className="small-button" data-testid="start-visit-appt" onClick={() => dispatch({ type: 'startEncounter', appointmentId: a.id })}>
-            <Stethoscope size={13} /> <Trans>Start</Trans>
+            <StethoscopeIcon size={13} /> <Trans>Start</Trans>
+          </button>
+        )}
+        {a.status === 'in_consult' && (
+          <button className="small-button" data-testid="complete-appt" onClick={() => dispatch({ type: 'setAppointmentStatus', id: a.id, status: 'completed' })}>
+            <CheckCircleIcon size={13} /> <Trans>Complete</Trans>
           </button>
         )}
         {a.status === 'booked' && (
@@ -67,7 +74,7 @@ export const AppointmentCard = ({
               <Trans>Reschedule</Trans>
             </button>
             <button className="text-button" onClick={() => dispatch({ type: 'setAppointmentStatus', id: a.id, status: 'no_show' })} title={t`Mark no-show`}>
-              <UserX size={13} /> <Trans>No-show</Trans>
+              <UserCrossIcon size={13} /> <Trans>No-show</Trans>
             </button>
             <button className="text-button" onClick={() => dispatch({ type: 'setAppointmentStatus', id: a.id, status: 'cancelled' })}>
               <Trans>Cancel</Trans>

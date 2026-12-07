@@ -29,7 +29,7 @@ _Avoid_: Account (overloaded).
 ### Clinical Records
 
 **Visit**:
-A single clinical encounter with a Patient (draft or finalized). The atomic unit of medical history. One page, seven labelled sections: CC (chief complaint), Hx (history), PE (physical examination — structured vitals + findings), Assessment (diagnoses + notes), TX (treatment performed), RX (prescriptions), Plan (next steps + follow-up date). A draft saves continuously and is recoverable; finalization is deliberate and makes the record read-only.
+A single clinical encounter with a Patient. The atomic unit of medical history. One page, seven labelled sections: CC (chief complaint), Hx (history), PE (physical examination — structured vitals + findings), Assessment (diagnoses + notes), TX (treatment performed), RX (prescriptions), Plan (next steps + follow-up date). The encounter saves continuously and stays editable — corrections happen in place; completion is tracked on the Appointment, never by locking the record.
 _Avoid_: Medical record, encounter, consultation, appointment.
 
 **Medical Record**:
@@ -47,7 +47,7 @@ _Avoid_: Photo record, upload, media.
 ### Scheduling & Workflow
 
 **Appointment**:
-A scheduled future encounter between a Patient and a veterinarian. Statuses: booked → checked_in → in_consult → completed, with cancelled / no_show exits. Starting the encounter opens a draft Visit linked to the appointment; finalizing the visit completes the appointment.
+A scheduled future encounter between a Patient and a veterinarian. Statuses: booked → checked_in → in_consult → completed, with cancelled / no_show exits. Starting the encounter opens a Visit linked to the appointment; the day board's Complete action closes it.
 _Avoid_: Booking, reservation, slot.
 
 **Waiting queue**:

@@ -1,5 +1,8 @@
 import { Trans } from '@lingui/react/macro'
-import { CloudOff, Check, LoaderCircle, TriangleAlert } from 'lucide-react'
+import { CheckIcon } from '@solar-icons/react/linear/check'
+import { CloudOffIcon } from '@solar-icons/react/linear/cloud-off'
+import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
+import { LoaderIcon } from '@solar-icons/react/linear/loader'
 import { useClinic } from '@/lib/vet/store'
 import { formatTime } from '@/lib/vet/format'
 import { Pill } from '@/components/patterns/fields'
@@ -14,7 +17,7 @@ export const SaveStatus = () => {
   if (session.saveStatus === 'failed') {
     return (
       <Pill tone="bad" dot>
-        <TriangleAlert size={12} />
+        <DangerTriangleIcon size={12} />
         <Trans>Save failed</Trans>
       </Pill>
     )
@@ -22,7 +25,7 @@ export const SaveStatus = () => {
   if (session.saveStatus === 'saving') {
     return (
       <Pill tone="muted" dot>
-        <LoaderCircle size={12} className="animate-spin" />
+        <LoaderIcon size={12} className="animate-spin" />
         <Trans>Saving…</Trans>
       </Pill>
     )
@@ -30,14 +33,14 @@ export const SaveStatus = () => {
   if (session.saveStatus === 'saved' && session.savedAt) {
     return (
       <Pill tone="ok" dot>
-        <Check size={12} />
+        <CheckIcon size={12} />
         <Trans>Saved {formatTime(session.savedAt)}</Trans>
       </Pill>
     )
   }
   return (
     <Pill tone="info" dot>
-      <CloudOff size={12} />
+      <CloudOffIcon size={12} />
       <Trans>Local data</Trans>
     </Pill>
   )

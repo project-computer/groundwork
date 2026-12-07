@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { X } from 'lucide-react'
+import { CloseIcon } from '@solar-icons/react/linear/close'
 import { NativeSelect } from '@/components/patterns/fields'
 
 /** Inline walk-in form under the waiting queue (moved verbatim from index). */
@@ -30,7 +30,7 @@ export const WalkInForm = ({
         <Trans>Add</Trans>
       </button>
       <button className="icon-button" onClick={onCancel} aria-label={t`Cancel walk-in`}>
-        <X size={15} />
+        <CloseIcon size={15} />
       </button>
     </div>
   )

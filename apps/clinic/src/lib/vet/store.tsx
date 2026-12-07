@@ -67,8 +67,7 @@ export type Action =
   | { type: 'walkIn'; patientId: string; reason: string }
   | { type: 'startEncounter'; appointmentId: string }
   | { type: 'visitStart'; visit: Visit }
-  | { type: 'visitPatch'; visitId: string; patch: Partial<Omit<Visit, 'id' | 'patientId' | 'status' | 'openedAt' | 'finalizedAt' | 'version'>> }
-  | { type: 'visitFinalize'; visitId: string }
+  | { type: 'visitPatch'; visitId: string; patch: Partial<Omit<Visit, 'id' | 'patientId' | 'openedAt' | 'version'>> }
   | { type: 'visitDiscard'; visitId: string }
   | { type: 'attachmentAdd'; attachment: Attachment }
   | { type: 'attachmentRemove'; id: string }
@@ -117,9 +116,10 @@ const mapVisit = (data: ClinicState, id: string, fn: (visit: Visit) => Visit): C
 
 /**
  * The reducer is the only writer of the clinic document and the place where
- * every invariant lives: finalized visits are read-only, drafts are freely
- * editable, MRNs are unique per year. Disabled buttons are presentation
- * only; enforcement happens here and is explained via `lastRejection`.
+ * every invariant lives: encounters stay editable, MRNs are unique per year,
+ * appointments move through their lifecycle. Disabled buttons are
+ * presentation only; enforcement happens here and is explained via
+ * `lastRejection`.
  */
 export const reducer = (store: Store, action: Action): Store => {
   const { data, session } = store
@@ -281,50 +281,20 @@ export const reducer = (store: Store, action: Action): Store => {
       action: 'visit.start',
       entityType: 'visit',
       entityId: action.visit.id,
-      summary: 'Opened a new visit (draft).',
+      summary: 'Opened a new visit.',
     })
   }
   if (action.type === 'visitPatch') {
     const visit = data.visits.find((v) => v.id === action.visitId)
     if (!visit) return reject(store, 'visit.not_found', 'That visit no longer exists.')
-    if (visit.status === 'finalized') {
-      return reject(store, 'visit.finalized_readonly', 'This visit is finalized and read-only — record a correction in a new visit.')
-    }
-    // Draft section edits are not audited (every keystroke would flood the
-    // trail); visit.start and visit.finalize are the recorded events.
+    // Encounters stay editable — corrections happen in place. Draft section
+    // edits are not audited (every keystroke would flood the trail);
+    // visit.start is the recorded event.
     return { ...store, session: { ...store.session, lastRejection: undefined }, data: mapVisit(data, action.visitId, (v) => ({ ...v, ...action.patch })) }
-  }
-  if (action.type === 'visitFinalize') {
-    const visit = data.visits.find((v) => v.id === action.visitId)
-    if (!visit) return reject(store, 'visit.not_found', 'That visit no longer exists.')
-    if (visit.status === 'finalized') {
-      return reject(store, 'visit.already_finalized', 'This visit is already finalized.')
-    }
-    return commit(
-      store,
-      {
-        ...data,
-        // Finalizing the encounter completes its appointment too — the day
-        // board and the medical record agree without a second step.
-        visits: mapVisit(data, action.visitId, (v) => ({ ...v, status: 'finalized', finalizedAt: now() })).visits,
-        appointments: visit.appointmentId
-          ? data.appointments.map((a) => (a.id === visit.appointmentId && a.status === 'in_consult' ? { ...a, status: 'completed', version: a.version + 1 } : a))
-          : data.appointments,
-      },
-      {
-        action: 'visit.finalize',
-        entityType: 'visit',
-        entityId: action.visitId,
-        summary: 'Finalized the clinical encounter.',
-      },
-    )
   }
   if (action.type === 'visitDiscard') {
     const visit = data.visits.find((v) => v.id === action.visitId)
     if (!visit) return reject(store, 'visit.not_found', 'That visit no longer exists.')
-    if (visit.status === 'finalized') {
-      return reject(store, 'visit.finalized_readonly', 'A finalized record cannot be discarded — it is part of the medical history.')
-    }
     return commit(
       store,
       {
@@ -336,7 +306,7 @@ export const reducer = (store: Store, action: Action): Store => {
           ? data.appointments.map((a) => (a.id === visit.appointmentId && a.status === 'in_consult' ? { ...a, status: 'checked_in', version: a.version + 1 } : a))
           : data.appointments,
       },
-      { action: 'visit.discard', entityType: 'visit', entityId: action.visitId, summary: 'Discarded a draft visit.' },
+      { action: 'visit.discard', entityType: 'visit', entityId: action.visitId, summary: 'Discarded a visit.' },
     )
   }
   if (action.type === 'attachmentAdd') {
@@ -390,9 +360,12 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
   const [store, dispatch] = useReducer(reducer, { data: initialDocument(), session: initialSession })
   const [hydrated, setHydrated] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // Latest data + save status for the page-hide flush (kept out of effect deps).
+  // Latest data + save status for the page-hide flush (kept out of effect
+  // deps; synced after every render rather than during it).
   const latest = useRef<{ data: ClinicState; status: Session['saveStatus'] }>({ data: store.data, status: initialSession.saveStatus })
-  latest.current = { data: store.data, status: store.session.saveStatus }
+  useEffect(() => {
+    latest.current = { data: store.data, status: store.session.saveStatus }
+  })
 
   // Restore the persisted document before the first paint of clinic data —
   // the boot screen holds until this resolves (ADR 0012).

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { FileText, ImagePlus, LoaderCircle, Trash2 } from 'lucide-react'
+import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
+import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
+import { LoaderIcon } from '@solar-icons/react/linear/loader'
+import { TrashBinTrashIcon } from '@solar-icons/react/linear/trash-bin-trash'
 import { Modal } from '@/components/patterns/modal'
 import { Field, NativeSelect, Pill } from '@/components/patterns/fields'
 import { useClinic } from '@/lib/vet/store'
@@ -37,11 +40,11 @@ export const FilesPanel = ({ patient, visits, defaultVisitId }: { patient: Patie
     <>
       <div className="files-actions">
         <label className="button primary">
-          <ImagePlus size={15} /> <Trans>Add photo</Trans>
+          <GalleryAddIcon size={15} /> <Trans>Add photo</Trans>
           <input type="file" accept="image/*" className="sr-only" data-testid="photo-input" onChange={choose('photo')} />
         </label>
         <label className="button secondary">
-          <FileText size={15} /> <Trans>Add document</Trans>
+          <DocumentTextIcon size={15} /> <Trans>Add document</Trans>
           <input type="file" accept="application/pdf,image/*" className="sr-only" data-testid="document-input" onChange={choose('document')} />
         </label>
         <span className="form-hint">
@@ -80,7 +83,7 @@ export const FilesPanel = ({ patient, visits, defaultVisitId }: { patient: Patie
                 setDeleting(null)
               }}
             >
-              <Trash2 size={15} /> <Trans>Remove</Trans>
+              <TrashBinTrashIcon size={15} /> <Trans>Remove</Trans>
             </button>
           </div>
         </Modal>
@@ -120,7 +123,7 @@ const AttachmentTile = ({ attachment, visits, onDelete }: { attachment: Attachme
     <>
       <figure className="attachment-tile">
         <button type="button" className="attachment-thumb" onClick={() => setPreviewing(true)} aria-label={t`Preview ${attachment.caption || 'attachment'}`}>
-          {url && attachment.kind === 'photo' ? <img src={url} alt={attachment.caption || ''} /> : <FileText size={26} aria-hidden />}
+          {url && attachment.kind === 'photo' ? <img src={url} alt={attachment.caption || ''} /> : <DocumentTextIcon size={26} aria-hidden />}
         </button>
         <figcaption>
           <strong>{attachment.caption || t`untitled`}</strong>
@@ -130,7 +133,7 @@ const AttachmentTile = ({ attachment, visits, onDelete }: { attachment: Attachme
           </span>
         </figcaption>
         <button type="button" className="icon-button attachment-delete" onClick={onDelete} aria-label={t`Remove ${attachment.caption || 'attachment'}`}>
-          <Trash2 size={14} />
+          <TrashBinTrashIcon size={14} />
         </button>
       </figure>
       {previewing && url && <PreviewModal attachment={attachment} url={url} onClose={() => setPreviewing(false)} />}
@@ -223,7 +226,7 @@ const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: Att
           </option>
           {visits.map((visit) => (
             <option key={visit.id} value={visit.id}>
-              {formatDate(visit.openedAt)} · {visit.status === 'draft' ? t`draft` : t`finalized`}
+              {formatDate(visit.openedAt)} · {visit.cc || t`untitled`}
             </option>
           ))}
         </NativeSelect>
@@ -236,7 +239,7 @@ const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: Att
       <div className="panel-footer">
         {busy && (
           <Pill tone="muted" dot>
-            <LoaderCircle size={12} className="animate-spin" /> <Trans>Storing…</Trans>
+            <LoaderIcon size={12} className="animate-spin" /> <Trans>Storing…</Trans>
           </Pill>
         )}
         <button type="button" className="button secondary" onClick={onClose} disabled={busy}>

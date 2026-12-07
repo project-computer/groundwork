@@ -36,18 +36,16 @@ describe('todayKey', () => {
 })
 
 describe('statusLabel / statusTone', () => {
-  it('maps appointment and visit statuses', () => {
+  it('maps appointment statuses', () => {
     expect(statusTone('completed')).toBe('ok')
     expect(statusTone('booked')).toBe('info')
     expect(statusTone('cancelled')).toBe('bad')
-    expect(statusTone('finalized')).toBe('ok')
-    expect(statusTone('draft')).toBe('info')
     expect(statusTone('checked_in')).toBe('warn')
+    expect(statusTone('in_consult')).toBe('warn')
     // The source locale resolves to the English source text (test setup
     // activates `en` without compiled catalogs).
     expect(statusLabel('checked_in')).toBe('checked in')
     expect(statusLabel('no_show')).toBe('no show')
-    expect(statusLabel('finalized')).toBe('finalized')
     expect(statusLabel('mystery')).toBe('mystery')
   })
 })

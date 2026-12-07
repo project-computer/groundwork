@@ -18,6 +18,7 @@ it("Card renders its anatomy", async () => {
   );
 
   await expect.element(screen.getByText("Next appointment")).toBeVisible();
+  await document.fonts.ready;
   await expect.element(screen.getByTestId("card")).toMatchScreenshot("card.png");
 });
 
@@ -37,6 +38,7 @@ it("Card renders in dark theme", async () => {
   );
 
   await expect.element(screen.getByText("Next appointment")).toBeVisible();
+  await document.fonts.ready;
   await expect.element(screen.getByTestId("card-dark")).toMatchScreenshot("card-dark.png");
   document.documentElement.classList.remove("dark");
 });

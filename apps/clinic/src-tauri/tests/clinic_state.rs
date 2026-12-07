@@ -17,7 +17,7 @@ fn sample_state() -> serde_json::Value {
             { "id": "a-1", "patientId": "p-1", "startsAt": "2026-12-08T10:00:00+07:00", "durationMin": 30, "reason": "Check-up", "vetName": "Dr. Pim", "status": "booked", "version": 1 }
         ],
         "visits": [
-            { "id": "v-1", "patientId": "p-1", "status": "draft", "openedAt": "2026-12-07T09:00:00Z",
+            { "id": "v-1", "patientId": "p-1", "openedAt": "2026-12-07T09:00:00Z",
               "cc": "Vomiting", "hx": "", "pe": { "weightKg": "12", "tempC": "", "heartRate": "", "respRate": "", "notes": "" },
               "assessment": { "notes": "", "diagnoses": [] }, "tx": { "items": [] }, "rx": { "items": [] }, "plan": { "text": "" }, "version": 1 }
         ],

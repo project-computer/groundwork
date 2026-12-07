@@ -16,7 +16,8 @@ it("Input and Label render in default, focus, and invalid states", async () => {
     </div>,
   );
 
-  await expect.element(screen.getByPlaceholderText("e.g. Momo")).toBeVisible();
+  await expect.element(screen.getByLabelText("Patient name")).toBeVisible();
+  await document.fonts.ready;
   await expect.element(screen.getByTestId("fields")).toMatchScreenshot("input-label.png");
 });
 
@@ -32,7 +33,8 @@ it("Input and Label render in dark theme", async () => {
     </div>,
   );
 
-  await expect.element(screen.getByPlaceholderText("e.g. Momo")).toBeVisible();
+  await expect.element(screen.getByLabelText("Patient name")).toBeVisible();
+  await document.fonts.ready;
   await expect.element(screen.getByTestId("fields-dark")).toMatchScreenshot("input-label-dark.png");
   document.documentElement.classList.remove("dark");
 });

@@ -35,9 +35,9 @@ src/lib/vet/persistence.ts                       src/lib/vet/photos.ts
 - **All mutations go through the store reducer.** No component writes state,
   SQL, or HTTP directly.
 - `commit` writes the record and its audit event in one state transition —
-  never split those writes. (Draft visit section edits are the documented
-  exception: no per-keystroke audit entries — `visit.start` and
-  `visit.finalize` are the recorded events.)
+  never split those writes. (Encounter section edits are the documented
+  exception: no per-keystroke audit entries — `visit.start` is the recorded
+  event for the encounter; appointment status changes commit their own.)
 
 ## The clinic document
 

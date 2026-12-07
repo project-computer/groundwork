@@ -95,8 +95,6 @@ export const sexLabel = translatedMap<Sex>({
 })
 
 const statusMessages: Record<string, MessageDescriptor> = {
-  draft: msg`draft`,
-  finalized: msg`finalized`,
   provisional: msg`provisional`,
   confirmed: msg`confirmed`,
   photo: msg`photo`,
@@ -117,8 +115,8 @@ export const statusLabel = (status: string): string => {
 
 /** Shared pill tone mapping for statuses across views. */
 export const statusTone = (status: string): 'ok' | 'warn' | 'bad' | 'muted' | 'info' => {
-  if (status === 'completed' || status === 'finalized') return 'ok'
-  if (status === 'booked' || status === 'draft' || status === 'provisional') return 'info'
+  if (status === 'completed') return 'ok'
+  if (status === 'booked' || status === 'provisional') return 'info'
   if (status === 'cancelled' || status === 'no_show') return 'bad'
   return 'warn'
 }

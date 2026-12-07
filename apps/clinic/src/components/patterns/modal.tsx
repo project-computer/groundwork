@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { CloseIcon } from '@solar-icons/react/linear/close'
 import { useLingui } from '@lingui/react/macro'
 import { cn } from '@/lib/utils'
 
@@ -126,7 +126,7 @@ export const Modal = ({ label, title, subtitle, onClose, wide, className, closeL
               {subtitle !== undefined && <span>{subtitle}</span>}
             </div>
             <button className="icon-button" onClick={onClose} aria-label={closeLabel ?? t`Close dialog`}>
-              <X size={17} />
+              <CloseIcon size={17} />
             </button>
           </div>
         )}

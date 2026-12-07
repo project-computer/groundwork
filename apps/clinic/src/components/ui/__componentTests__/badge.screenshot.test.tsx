@@ -14,6 +14,7 @@ it("Badge renders its variants", async () => {
   );
 
   await expect.element(screen.getByText("Confirmed")).toBeVisible();
+  await document.fonts.ready;
   await expect.element(screen.getByTestId("badges")).toMatchScreenshot("badge-variants.png");
 });
 
@@ -29,6 +30,7 @@ it("Badge renders its variants in dark theme", async () => {
   );
 
   await expect.element(screen.getByText("Confirmed")).toBeVisible();
+  await document.fonts.ready;
   await expect.element(screen.getByTestId("badges-dark")).toMatchScreenshot("badge-variants-dark.png");
   document.documentElement.classList.remove("dark");
 });

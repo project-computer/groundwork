@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { DoorOpen, Stethoscope } from 'lucide-react'
+import { Login2Icon } from '@solar-icons/react/linear/login-2'
+import { StethoscopeIcon } from '@solar-icons/react/linear/stethoscope'
 import { Panel } from '@/components/patterns/fields'
 import { useClinic } from '@/lib/vet/store'
 import { formatTime } from '@/lib/vet/format'
@@ -36,7 +37,7 @@ export const WaitingQueue = ({ waiting }: { waiting: Appointment[] }) => {
                 <span><Trans>Since {formatTime(a.startsAt)}</Trans></span>
               </div>
               <button className="small-button" onClick={() => dispatch({ type: 'startEncounter', appointmentId: a.id })}>
-                <Stethoscope size={13} /> <Trans>Start</Trans>
+                <StethoscopeIcon size={13} /> <Trans>Start</Trans>
               </button>
             </div>
           )
@@ -47,7 +48,7 @@ export const WaitingQueue = ({ waiting }: { waiting: Appointment[] }) => {
           <WalkInForm patients={data.patients} onCancel={() => setWalkInOpen(false)} onSubmit={submitWalkIn} />
         ) : (
           <button className="button secondary" onClick={() => setWalkInOpen(true)}>
-            <DoorOpen size={16} /> <Trans>Add walk-in</Trans>
+            <Login2Icon size={16} /> <Trans>Add walk-in</Trans>
           </button>
         )}
       </div>

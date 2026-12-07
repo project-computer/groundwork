@@ -50,11 +50,10 @@ msgstr "{0} min"
 
 #. placeholder {0}: data.patients.length
 #. placeholder {1}: data.visits.length
-#. placeholder {2}: data.visits.filter((v) => v.status === 'draft').length
-#. placeholder {3}: data.attachments.length
+#. placeholder {2}: data.attachments.length
 #: src/features/vet/settings/index.tsx
-msgid "{0} patients · {1} visits ({2} draft) · {3} attachments stored locally."
-msgstr "{0} patients · {1} visits ({2} draft) · {3} attachments stored locally."
+msgid "{0} patients · {1} visits · {2} attachments stored locally."
+msgstr "{0} patients · {1} visits · {2} attachments stored locally."
 
 #. placeholder {0}: a.durationMin
 #: src/features/vet/schedule/components/appointment-card.tsx
@@ -115,6 +114,10 @@ msgstr "alert"
 #: src/features/vet/patients/profile.tsx
 msgid "All patients"
 msgstr "All patients"
+
+#: src/features/vet/visits/index.tsx
+msgid "All visits"
+msgstr "All visits"
 
 #: src/features/vet/patients/register-dialog.tsx
 msgid "Allergies (comma-separated)"
@@ -271,10 +274,6 @@ msgstr "Checked-in patients waiting for the vet"
 msgid "Chief complaint"
 msgstr "Chief complaint"
 
-#: src/features/vet/visits/index.tsx
-msgid "Chief complaint so far"
-msgstr "Chief complaint so far"
-
 #: src/features/vet/patients/profile.tsx
 msgid "chip"
 msgstr "chip"
@@ -316,6 +315,10 @@ msgstr "Clinic workspace"
 msgid "Clinical notes"
 msgstr "Clinical notes"
 
+#: src/features/vet/visits/review-dialog.tsx
+msgid "Close"
+msgstr "Close"
+
 #: src/components/patterns/modal.tsx
 msgid "Close dialog"
 msgstr "Close dialog"
@@ -327,6 +330,10 @@ msgstr "Close menu"
 #: src/features/vet/shell/index.tsx
 msgid "Close navigation"
 msgstr "Close navigation"
+
+#: src/features/vet/schedule/components/appointment-card.tsx
+msgid "Complete"
+msgstr "Complete"
 
 #: src/lib/vet/format.ts
 msgid "completed"
@@ -364,12 +371,8 @@ msgid "Diagnosis status"
 msgstr "Diagnosis status"
 
 #: src/features/vet/visits/encounter.tsx
-msgid "Discard draft"
-msgstr "Discard draft"
-
-#: src/features/vet/visits/encounter.tsx
-msgid "Discard draft visit"
-msgstr "Discard draft visit"
+msgid "Discard visit"
+msgstr "Discard visit"
 
 #: src/components/patterns/save-error-banner.tsx
 msgid "Dismiss saving warning"
@@ -390,12 +393,6 @@ msgstr "Dog"
 #: src/features/vet/visits/encounter.tsx
 msgid "Dose"
 msgstr "Dose"
-
-#: src/features/vet/patients/files-panel.tsx
-#: src/features/vet/patients/profile.tsx
-#: src/lib/vet/format.ts
-msgid "draft"
-msgstr "draft"
 
 #: src/features/vet/schedule/components/appointment-card.tsx
 msgid "Drag to another hour to reschedule"
@@ -462,24 +459,6 @@ msgstr "Female"
 msgid "Female (spayed)"
 msgstr "Female (spayed)"
 
-#: src/features/vet/visits/review-dialog.tsx
-msgid "Finalize now"
-msgstr "Finalize now"
-
-#: src/features/vet/visits/review-dialog.tsx
-msgid "Finalize visit…"
-msgstr "Finalize visit…"
-
-#: src/features/vet/patients/files-panel.tsx
-#: src/features/vet/patients/profile.tsx
-#: src/lib/vet/format.ts
-msgid "finalized"
-msgstr "finalized"
-
-#: src/features/vet/visits/review-dialog.tsx
-msgid "Finalizing makes this record read-only on this computer. It cannot be edited or discarded afterwards — corrections would go into a new visit."
-msgstr "Finalizing makes this record read-only on this computer. It cannot be edited or discarded afterwards — corrections would go into a new visit."
-
 #: src/features/vet/patients/index.tsx
 msgid "Find a patient by name, MRN, owner name or phone — then start a visit from the profile."
 msgstr "Find a patient by name, MRN, owner name or phone — then start a visit from the profile."
@@ -488,18 +467,19 @@ msgstr "Find a patient by name, MRN, owner name or phone — then start a visit 
 msgid "Findings"
 msgstr "Findings"
 
+#: src/features/vet/patients/profile.tsx
 #: src/features/vet/visits/review-dialog.tsx
 msgid "follow-up"
 msgstr "follow-up"
 
+#: src/features/vet/patients/profile.tsx
+#: src/features/vet/visits/index.tsx
+msgid "Follow-up"
+msgstr "Follow-up"
+
 #: src/features/vet/visits/encounter.tsx
 msgid "Follow-up date (optional)"
 msgstr "Follow-up date (optional)"
-
-#. placeholder {0}: formatDate(visit.plan.followUpDate)
-#: src/features/vet/visits/encounter.tsx
-msgid "Follow-up: {0}"
-msgstr "Follow-up: {0}"
 
 #: src/features/vet/visits/encounter.tsx
 msgid "Frequency"
@@ -662,25 +642,13 @@ msgstr "Next steps, owner instructions"
 msgid "No appointments scheduled for this day."
 msgstr "No appointments scheduled for this day."
 
-#: src/features/vet/visits/index.tsx
-msgid "No finalized visits yet."
-msgstr "No finalized visits yet."
-
 #: src/features/vet/visits/encounter.tsx
 msgid "No medication prescribed yet."
 msgstr "No medication prescribed yet."
 
-#: src/features/vet/visits/encounter.tsx
-msgid "No medication prescribed."
-msgstr "No medication prescribed."
-
 #: src/features/vet/schedule/components/waiting-queue.tsx
 msgid "No one waiting right now."
 msgstr "No one waiting right now."
-
-#: src/features/vet/visits/index.tsx
-msgid "No open drafts — finished encounters live below."
-msgstr "No open drafts — finished encounters live below."
 
 #: src/features/vet/visits/index.tsx
 msgid "No patient matches — register them under Patients first."
@@ -702,6 +670,10 @@ msgstr "No photos or documents yet."
 msgid "no show"
 msgstr "no show"
 
+#: src/features/vet/visits/index.tsx
+msgid "No visits yet — start one from a patient profile or the New visit button."
+msgstr "No visits yet — start one from a patient profile or the New visit button."
+
 #: src/features/vet/patients/profile.tsx
 msgid "No visits yet — this profile is where the first one starts."
 msgstr "No visits yet — this profile is where the first one starts."
@@ -718,10 +690,6 @@ msgstr "no weight"
 msgid "No-show"
 msgstr "No-show"
 
-#: src/features/vet/visits/review-dialog.tsx
-msgid "No, keep it as a draft"
-msgstr "No, keep it as a draft"
-
 #: src/features/vet/patients/files-panel.tsx
 msgid "Not visit-specific"
 msgstr "Not visit-specific"
@@ -734,10 +702,6 @@ msgstr "Nothing booked ahead."
 msgid "One encounter per visit — CC, Hx, PE, Assessment, TX, RX and Plan on a single page."
 msgstr "One encounter per visit — CC, Hx, PE, Assessment, TX, RX and Plan on a single page."
 
-#: src/features/vet/visits/index.tsx
-msgid "Open drafts"
-msgstr "Open drafts"
-
 #: src/features/vet/shell/index.tsx
 msgid "Open menu"
 msgstr "Open menu"
@@ -745,10 +709,6 @@ msgstr "Open menu"
 #: src/features/vet/first-run/index.tsx
 msgid "Open workspace"
 msgstr "Open workspace"
-
-#: src/features/vet/visits/index.tsx
-msgid "Opened"
-msgstr "Opened"
 
 #: src/features/vet/shell/boot-screen.tsx
 msgid "Opening clinic…"
@@ -882,7 +842,6 @@ msgid "Reason"
 msgstr "Reason"
 
 #: src/features/vet/patients/profile.tsx
-#: src/features/vet/visits/index.tsx
 msgid "Recent visits"
 msgstr "Recent visits"
 
@@ -948,12 +907,12 @@ msgid "Return to edit"
 msgstr "Return to edit"
 
 #: src/features/vet/visits/encounter.tsx
-msgid "Review & finalize"
-msgstr "Review & finalize"
+msgid "Review"
+msgstr "Review"
 
 #: src/features/vet/visits/review-dialog.tsx
-msgid "Review encounter"
-msgstr "Review encounter"
+msgid "Review visit"
+msgstr "Review visit"
 
 #: src/features/vet/visits/encounter.tsx
 msgid "Route"
@@ -1059,11 +1018,6 @@ msgstr "Start"
 msgid "Start visit"
 msgstr "Start visit"
 
-#: src/features/vet/patients/profile.tsx
-#: src/features/vet/visits/index.tsx
-msgid "Status"
-msgstr "Status"
-
 #: src/features/vet/patients/files-panel.tsx
 msgid "Stored on this computer — nothing is uploaded anywhere."
 msgstr "Stored on this computer — nothing is uploaded anywhere."
@@ -1098,13 +1052,13 @@ msgstr "Temp (°C)"
 msgid "The clinic name cannot be empty."
 msgstr "The clinic name cannot be empty."
 
-#: src/features/vet/visits/encounter.tsx
-msgid "The draft and its linked attachments are removed from this computer."
-msgstr "The draft and its linked attachments are removed from this computer."
-
 #: src/features/vet/patients/profile.tsx
 msgid "The owner record is missing."
 msgstr "The owner record is missing."
+
+#: src/features/vet/visits/encounter.tsx
+msgid "The visit and its linked attachments are removed from this computer."
+msgstr "The visit and its linked attachments are removed from this computer."
 
 #: src/features/vet/settings/index.tsx
 msgid "Theme"
@@ -1119,11 +1073,6 @@ msgstr "Theme: {0} — switch to {1}"
 #: src/features/vet/schedule/components/booking-dialog.tsx
 msgid "This appointment starts in the past. Saving is allowed for record-keeping."
 msgstr "This appointment starts in the past. Saving is allowed for record-keeping."
-
-#. placeholder {0}: visit.finalizedAt ? formatDate(visit.finalizedAt) : ''
-#: src/features/vet/visits/encounter.tsx
-msgid "This record was finalized on {0} and is read-only. Corrections go in a new visit — the amendment policy is pending validation."
-msgstr "This record was finalized on {0} and is read-only. Corrections go in a new visit — the amendment policy is pending validation."
 
 #: src/features/vet/schedule/components/booking-dialog.tsx
 msgid "This veterinarian"

@@ -1,5 +1,5 @@
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
-import { AlertTriangle } from 'lucide-react'
+import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { Field, NativeSelect } from '@/components/patterns/fields'
 import { DatePicker } from '@/components/patterns/date-picker'
 import { Modal } from '@/components/patterns/modal'
@@ -136,7 +136,7 @@ export const BookingDialog = ({
       </div>
       {conflict && (
         <div className="form-warning" role="alert">
-          <AlertTriangle size={15} />
+          <DangerTriangleIcon size={15} />
           <div>
             <strong>
               {t`${conflictVetName} is already booked at ${formatTime(conflict.startsAt)}`}

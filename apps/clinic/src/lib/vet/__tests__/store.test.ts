@@ -54,7 +54,7 @@ describe('clinicUpdate', () => {
   })
 
   it('audits the change and clears a pending rejection', () => {
-    const store = reducer(baseStore(), { type: 'visitFinalize', visitId: 'missing' })
+    const store = reducer(baseStore(), { type: 'visitPatch', visitId: 'missing', patch: { cc: 'x' } })
     expect(store.session.lastRejection).toBeDefined()
     const next = reducer(store, { type: 'clinicUpdate', patch: { phone: '02' } })
     expect(next.session.lastRejection).toBeUndefined()
@@ -83,41 +83,37 @@ describe('patientCreate', () => {
 })
 
 describe('visit lifecycle', () => {
-  it('starts a draft, patches sections, and never touches finalized records', () => {
+  it('starts an encounter, patches sections, and stays editable', () => {
     const store = withPatient()
     const visit = newVisit('v-1', 'p-1', '2026-12-07T09:00:00Z')
     let next = reducer(store, { type: 'visitStart', visit })
-    expect(next.data.visits[0].status).toBe('draft')
+    expect(next.data.visits[0].openedAt).toBe(visit.openedAt)
 
     next = reducer(next, { type: 'visitPatch', visitId: 'v-1', patch: { cc: 'Vomiting for 2 days' } })
     expect(next.data.visits[0].cc).toBe('Vomiting for 2 days')
 
-    next = reducer(next, { type: 'visitFinalize', visitId: 'v-1' })
-    expect(next.data.visits[0].status).toBe('finalized')
-    expect(next.data.visits[0].finalizedAt).toBeDefined()
-
-    const blocked = reducer(next, { type: 'visitPatch', visitId: 'v-1', patch: { cc: 'rewrite history' } })
-    expect(blocked.data.visits[0].cc).toBe('Vomiting for 2 days')
-    expect(blocked.session.lastRejection).toMatchObject({ code: 'visit.finalized_readonly' })
-
-    const secondFinalize = reducer(next, { type: 'visitFinalize', visitId: 'v-1' })
-    expect(secondFinalize.session.lastRejection).toMatchObject({ code: 'visit.already_finalized' })
-
-    const discarded = reducer(next, { type: 'visitDiscard', visitId: 'v-1' })
-    expect(discarded.data.visits).toHaveLength(1)
-    expect(discarded.session.lastRejection).toMatchObject({ code: 'visit.finalized_readonly' })
+    // Corrections happen in place — no locked state exists.
+    next = reducer(next, { type: 'visitPatch', visitId: 'v-1', patch: { cc: 'Vomiting for 3 days' } })
+    expect(next.data.visits[0].cc).toBe('Vomiting for 3 days')
+    expect(next.session.lastRejection).toBeUndefined()
   })
 
-  it('removes a draft and its attachments on discard', () => {
+  it('removes a visit and its attachments on discard, sending the patient back to the queue', () => {
     let store = withPatient()
-    store = reducer(store, { type: 'visitStart', visit: newVisit('v-1', 'p-1', '2026-12-07T09:00:00Z') })
+    store = reducer(store, {
+      type: 'bookAppointment',
+      appointment: { patientId: 'p-1', startsAt: '2026-12-08T10:00:00+07:00', durationMin: 30, reason: 'Check-up', vetName: 'Dr. Pim' },
+    })
+    const appointmentId = store.data.appointments[0].id
+    store = reducer(store, { type: 'startEncounter', appointmentId })
     store = reducer(store, {
       type: 'attachmentAdd',
-      attachment: { id: 'att-1', patientId: 'p-1', visitId: 'v-1', kind: 'photo', caption: '', mime: 'image/jpeg', bytes: 10, storage: 'local-idb', createdAt: '2026-12-07T09:00:00Z' },
+      attachment: { id: 'att-1', patientId: 'p-1', visitId: store.session.visitId!, kind: 'photo', caption: '', mime: 'image/jpeg', bytes: 10, storage: 'local-idb', createdAt: '2026-12-07T09:00:00Z' },
     })
-    const next = reducer(store, { type: 'visitDiscard', visitId: 'v-1' })
+    const next = reducer(store, { type: 'visitDiscard', visitId: store.session.visitId! })
     expect(next.data.visits).toHaveLength(0)
     expect(next.data.attachments).toHaveLength(0)
+    expect(next.data.appointments.find((a) => a.id === appointmentId)?.status).toBe('checked_in')
   })
 
   it('dedupes attachments by content hash per patient', () => {
@@ -153,7 +149,6 @@ describe('appointment flow', () => {
     store = reducer(store, { type: 'startEncounter', appointmentId: store.data.appointments[0].id })
 
     const visit = store.data.visits[0]
-    expect(visit.status).toBe('draft')
     expect(visit.appointmentId).toBe(store.data.appointments[0].id)
     expect(store.data.appointments[0].status).toBe('in_consult')
     // The calendar's Start lands the clinic in the encounter page.
@@ -161,7 +156,7 @@ describe('appointment flow', () => {
     expect(store.session.visitId).toBe(visit.id)
   })
 
-  it('completes the appointment when the visit is finalized', () => {
+  it('lets the day board complete an in-consult appointment', () => {
     let store = withPatient()
     store = reducer(store, {
       type: 'bookAppointment',
@@ -169,11 +164,14 @@ describe('appointment flow', () => {
     })
     const appointmentId = store.data.appointments[0].id
     store = reducer(store, { type: 'startEncounter', appointmentId })
-    store = reducer(store, { type: 'visitFinalize', visitId: store.session.visitId! })
+    store = reducer(store, { type: 'setAppointmentStatus', id: appointmentId, status: 'completed' })
     expect(store.data.appointments.find((a) => a.id === appointmentId)?.status).toBe('completed')
+    // The encounter record itself stays editable.
+    const edited = reducer(store, { type: 'visitPatch', visitId: store.session.visitId!, patch: { cc: 'Late note' } })
+    expect(edited.data.visits[0].cc).toBe('Late note')
   })
 
-  it('sends the patient back to the queue when a draft is discarded', () => {
+  it('sends the patient back to the queue when a visit is discarded', () => {
     let store = withPatient()
     store = reducer(store, {
       type: 'bookAppointment',

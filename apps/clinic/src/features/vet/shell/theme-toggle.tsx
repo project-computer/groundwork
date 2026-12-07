@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { Monitor, Moon, Sun } from 'lucide-react'
+import { MonitorIcon } from '@solar-icons/react/linear/monitor'
+import { MoonIcon } from '@solar-icons/react/linear/moon'
+import { SunIcon } from '@solar-icons/react/linear/sun'
 import { getTheme, setTheme, THEME_CHOICES, themeIsLocked, watchSystemTheme, type ThemeChoice } from '@/lib/theme'
 
-const themeIcon: Record<ThemeChoice, typeof Sun> = {
-  light: Sun,
-  dark: Moon,
-  system: Monitor,
+const themeIcon: Record<ThemeChoice, typeof SunIcon> = {
+  light: SunIcon,
+  dark: MoonIcon,
+  system: MonitorIcon,
 }
 
 const themeName = {
