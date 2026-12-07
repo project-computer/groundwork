@@ -39,9 +39,11 @@ Intended Tauri E2E workflow test (Phase 2):
 3. Check in and start the visit from the queue.
 4. Fill CC/Hx/PE/Assessment, add one TX and one RX, write the plan.
 5. Attach a photo.
-6. Review and finalize the encounter.
-7. Close and restart the application.
-8. Verify the finalized record, appointment completion and photo remain.
+6. Review the encounter (a read-only summary), then correct one section.
+7. Mark the appointment complete from the day board.
+8. Close and restart the application.
+9. Verify the visit (with the correction), the completed appointment and
+   the photo remain.
 
 Unit/integration layers that already exist:
 

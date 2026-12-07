@@ -119,7 +119,7 @@ fmt-rust: ## rustfmt the Tauri shell
 test: test-ts test-rust ## every test suite
 
 # Screenshot baselines are pixel-exact against the dev machine's fonts, so
-# they only pass where they were generated — keep them out of CI (issue 0018).
+# they only pass where they were generated — keep them out of CI.
 test-ts: ## vitest in apps/clinic (unit + component; screenshots are local-only)
 	pnpm -C $(CLINIC) test:ci
 

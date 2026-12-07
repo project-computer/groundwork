@@ -72,26 +72,17 @@
               },
               {
                 "group": [
-                  "../billing/*",
-                  "../consultations/*",
-                  "../dashboard/*",
-                  "../inventory/*",
-                  "../owners/*",
-                  "../records/*",
-                  "../reports/*",
+                  "../first-run/*",
                   "../schedule/*",
                   "../settings/*",
                   "../shell/*",
-                  "../staff/*",
-                  "../workspace/*"
+                  "../visits/*"
                 ],
                 "message": "Import the View's public API ('../<view>'), not its internals."
               },
               {
                 "group": [
-                  "@/lib/vet/backend",
-                  "@/lib/vet/persistence",
-                  "@/lib/vet/seed"
+                  "@/lib/vet/persistence"
                 ],
                 "message": "UI reads and writes through @/lib/vet/store only."
               },
@@ -135,10 +126,9 @@
               },
               {
                 "group": [
-                  "@/lib/vet/backend",
                   "@/lib/vet/persistence"
                 ],
-                "message": "Tests drive the app through the store; only seed data is allowed."
+                "message": "Tests drive the app through the store."
               },
               {
                 "group": [
@@ -178,7 +168,7 @@
               {
                 "group": [
                   "@tauri-apps/*",
-                  "@/platform"
+                  "@/lib/platform"
                 ],
                 "message": "Persistence adapters live in @/lib/vet/persistence and @/lib/vet/photos."
               }

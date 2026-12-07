@@ -31,7 +31,10 @@ pnpm test:browser             # component + screenshot
 npx vitest run src/components/ui/switch.component.test.tsx
 ```
 
-From the repo root: `make test-ts` runs the clinic app's full test suite.
+From the repo root: `make test-ts` runs the clinic app's unit + component
+suites (`pnpm test:ci`); screenshot baselines are local-only
+(`make test-screenshots`) because they are pixel-exact to the dev machine's
+fonts. Playwright page tests are separate (`make test-pages`).
 
 ## Writing a component test (browser project)
 
