@@ -5,8 +5,9 @@ import { loadPlanPref, loadState, parseClinicState, restCreateOwnerAndPatient, r
 import { runAutoBackup } from './backup'
 import { useSyncWorker } from './sync'
 import { can, formatMoney, formatMrn, invoiceTotals, roleLabel } from './format'
-import { createPinCredential, verifyPin } from './auth'
-import { seedState } from './seed'
+import { SESSION_TTL_MS, createPinCredential, verifyPin } from './auth'
+import { createEmptyClinicState, seedState } from './seed'
+import { isMobilePlatform, isTauri } from '@/lib/platform'
 import type {
   Appointment,
   AppointmentStatus,
@@ -59,6 +60,10 @@ interface Rejection {
   at: string
 }
 
+/** Which shell the webview is running in. Exposed through the store so views
+ * never import `@/lib/platform` themselves (AGENT.md layering). */
+type Device = 'desktop' | 'mobile' | 'web'
+
 /** Ephemeral UI/session state; never persisted as part of the document. */
 export interface Session {
   currentUserId: string
@@ -69,6 +74,10 @@ export interface Session {
   internetOnline: boolean
   syncing: boolean
   view: View
+  device: Device
+  /** When the signed-in session must lock again (issue 0005 TTL). Absent on
+   * the demo document, which intentionally stays open for development. */
+  expiresAt?: string
   activeEncounterId?: string
   lastSyncError?: string
   /** Set when the last attempt to persist the document failed. */
@@ -86,6 +95,27 @@ export interface Store {
 
 const uid = () => crypto.randomUUID()
 const now = () => new Date().toISOString()
+
+/** What first-run setup collects for the clinic identity (issue 0006). */
+export interface SetupProfile {
+  name: string
+  address: string
+  phone: string
+  email: string
+  currency: string
+  timezone: string
+  vatRate: number
+}
+
+const sessionExpiry = (): string => new Date(Date.now() + SESSION_TTL_MS).toISOString()
+
+/** The demo seed is a development convenience, never a production record
+ * (issue 0006). `VITE_DEMO_SEED=true` opts a non-dev build into it explicitly. */
+const demoSeedEnabled = (): boolean => import.meta.env.DEV || import.meta.env.VITE_DEMO_SEED === 'true'
+
+const currentDevice = (): Device => (isMobilePlatform() ? 'mobile' : isTauri() ? 'desktop' : 'web')
+
+const initialDocument = (): ClinicState => (demoSeedEnabled() ? seedState : createEmptyClinicState())
 
 /** Every store mutation. Consumed by the sync seam (lib/vet/sync.ts) too. */
 export type Action =
@@ -125,7 +155,10 @@ export type Action =
   | { type: 'setStaffActive'; id: string; active: boolean }
   | { type: 'setStaffPin'; id: string; credential: { pinHash: string; pinSalt: string } | null }
   | { type: 'updateClinic'; patch: Partial<Omit<Clinic, 'id'>> }
+  | { type: 'completeSetup'; clinic: SetupProfile; admin: { name: string; username: string; credential: { pinHash: string; pinSalt: string } } }
+  | { type: 'bootstrapPin'; id: string; credential: { pinHash: string; pinSalt: string } }
   | { type: 'signIn'; userId: string }
+  | { type: 'signOut' }
   | { type: 'syncComplete'; changeIds: string[] }
   | { type: 'syncResult'; data: ClinicState }
   | { type: 'restore'; data: ClinicState }
@@ -219,7 +252,107 @@ export const reducer = (store: Store, action: Action): Store => {
   if (action.type === 'signIn') {
     const target = data.users.find((u) => u.id === action.userId)
     if (!target || !target.active) return reject(store, 'auth.inactive_member', 'That member is deactivated and cannot sign in.')
-    return { ...store, session: { ...session, currentUserId: target.id, locked: false } }
+    return { ...store, session: { ...session, currentUserId: target.id, locked: false, expiresAt: sessionExpiry() } }
+  }
+
+  // Explicit logout clears the credential slot; the next sign-in starts a new
+  // 12-hour session (issue 0005). Works while already locked.
+  if (action.type === 'signOut') {
+    return { ...store, session: { ...session, locked: true, expiresAt: undefined } }
+  }
+
+  // First-run setup (issue 0006). A document is configurable only once; this
+  // runs before the offline guard because setup is a local-only write and the
+  // clinic may be setting up without a server.
+  if (action.type === 'completeSetup') {
+    if (data.clinic.setupComplete !== false)
+      return reject(store, 'clinic.already_initialized', 'This clinic has already been set up.')
+    const clinicName = action.clinic.name.trim()
+    const adminName = action.admin.name.trim()
+    const username = action.admin.username.trim()
+    if (!clinicName || !adminName || !username)
+      return reject(store, 'setup.incomplete', 'Clinic name, admin name and username are required.')
+    const adminId = uid()
+    const clinic: Clinic = {
+      id: uid(),
+      name: clinicName,
+      timezone: action.clinic.timezone.trim() || 'Asia/Bangkok',
+      currency: action.clinic.currency.trim() || 'THB',
+      vatRate: action.clinic.vatRate,
+      address: action.clinic.address.trim() || undefined,
+      phone: action.clinic.phone.trim() || undefined,
+      email: action.clinic.email.trim() || undefined,
+      setupComplete: true,
+      autoBackup: true,
+    }
+    const admin: StaffUser = {
+      id: adminId,
+      name: adminName,
+      username,
+      role: 'admin',
+      active: true,
+      pinHash: action.admin.credential.pinHash,
+      pinSalt: action.admin.credential.pinSalt,
+    }
+    return {
+      data: {
+        ...data,
+        clinic,
+        users: [admin],
+        audit: [
+          {
+            id: uid(),
+            actorId: adminId,
+            action: 'clinic.setup',
+            entityType: 'clinic',
+            entityId: clinic.id,
+            summary: `Set up ${clinic.name} with ${admin.name} as the first administrator`,
+            occurredAt: now(),
+          },
+          ...data.audit,
+        ],
+      },
+      session: {
+        ...session,
+        currentUserId: adminId,
+        locked: false,
+        expiresAt: sessionExpiry(),
+        view: 'dashboard',
+        activeEncounterId: undefined,
+      },
+    }
+  }
+
+  // Bootstrap exception for documents from before PINs were mandatory
+  // (issue 0005): when no active member holds a PIN, the operator may secure
+  // the clinic by setting one for a chosen active member. Once any PIN exists
+  // this action is refused — the normal lock screen takes over.
+  if (action.type === 'bootstrapPin') {
+    if (data.users.some((u) => u.active && u.pinHash))
+      return reject(store, 'auth.already_secured', 'This clinic already has a PIN; sign in with it instead.')
+    const target = data.users.find((u) => u.id === action.id && u.active)
+    if (!target) return reject(store, 'staff.not_found', 'That staff member is not active.')
+    return {
+      data: {
+        ...data,
+        users: data.users.map((u) =>
+          u.id === target.id ? { ...u, pinHash: action.credential.pinHash, pinSalt: action.credential.pinSalt } : u,
+        ),
+        audit: [
+          {
+            id: uid(),
+            actorId: target.id,
+            action: 'staff.pin_set',
+            entityType: 'staff_user',
+            entityId: target.id,
+            summary: `Set the first clinic PIN for ${target.name}`,
+            occurredAt: now(),
+          },
+          ...data.audit,
+        ],
+      },
+      session: { ...session, currentUserId: target.id, locked: false, expiresAt: sessionExpiry() },
+    }
   }
 
   // Writes require a reachable clinic server; cached data stays readable.
@@ -1034,7 +1167,8 @@ export const reducer = (store: Store, action: Action): Store => {
 
 /* ---------- provider ---------- */
 
-/** Exposed for tests and hydration callers. */
+/** Exposed for tests and hydration callers. `device` is replaced at launch by
+ * `createInitialSession()`, which can see the real shell. */
 export const initialSession: Session = {
   currentUserId: 'u-pim',
   locked: false,
@@ -1043,7 +1177,10 @@ export const initialSession: Session = {
   internetOnline: true,
   syncing: false,
   view: 'dashboard',
+  device: 'web',
 }
+
+const createInitialSession = (): Session => ({ ...initialSession, device: currentDevice() })
 
 const StoreContext = createContext<{
   store: Store
@@ -1051,6 +1188,9 @@ const StoreContext = createContext<{
   hydrated: boolean
   signInWithPin: (member: StaffUser, pin: string) => Promise<'ok' | 'denied' | 'fallback'>
   setMemberPin: (member: StaffUser, pin: string) => void
+  bootstrapMemberPin: (member: StaffUser, pin: string) => Promise<void>
+  completeSetup: (input: { clinic: SetupProfile; admin: { name: string; username: string; pin: string } }) => Promise<void>
+  signOut: () => void
   registerOwnerAndPatient: (
     owner: { id?: string; name: string; phone: string; email: string; address: string },
     patient: {
@@ -1083,8 +1223,11 @@ const StoreContext = createContext<{
 
 export const ClinicProvider = ({ children }: { children: ReactNode }) => {
   const [hydrated, setHydrated] = useState(false)
-  const [store, dispatch] = useReducer(reducer, { data: seedState, session: initialSession })
-  const { plan, internetOnline, lanOnline, syncing } = store.session
+  const [store, dispatch] = useReducer(reducer, null, () => ({
+    data: initialDocument(),
+    session: createInitialSession(),
+  }))
+  const { plan, internetOnline, lanOnline, syncing, device } = store.session
   const pending = store.data.outbox
 
   // On the web the plan preference survives reloads; in Tauri it is per-session.
@@ -1095,7 +1238,9 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [])
 
-  // Hydrate once from the local store; fall back to the demo seed.
+  // Hydrate once from the local store. With no saved document the initial
+  // state is the demo seed in development or an unconfigured document in a
+  // production build (issue 0006).
   useEffect(() => {
     let alive = true
     void loadState().then((persisted) => {
@@ -1104,15 +1249,14 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
         dispatch({ type: 'restore', data: persisted })
         // A stale member reference adopts the first active admin, mirroring
         // the restore rule — the shell needs a signed-in member to render.
-        if (!persisted.users.some((u) => u.id === initialSession.currentUserId)) {
-          const fallback =
-            persisted.users.find((u) => u.role === 'admin' && u.active) ?? persisted.users.find((u) => u.active)
-          if (fallback) dispatch({ type: 'signIn', userId: fallback.id })
-        }
-        // A document whose signed-in member holds a PIN starts locked, so
-        // reopening the app on a shared terminal always asks for the PIN.
         const current = persisted.users.find((u) => u.id === initialSession.currentUserId)
-        if (current?.pinHash) dispatch({ type: 'session', patch: { locked: true } })
+        const fallback = current ?? persisted.users.find((u) => u.role === 'admin' && u.active) ?? persisted.users.find((u) => u.active)
+        if (fallback) dispatch({ type: 'session', patch: { currentUserId: fallback.id } })
+        // Production documents always start locked: launch is a sign-in, not
+        // an assumption (issue 0005). The demo document keeps its open shell
+        // unless the current member already holds a PIN.
+        const shouldLock = !persisted.clinic.demo || !!fallback?.pinHash
+        if (shouldLock) dispatch({ type: 'session', patch: { locked: true } })
       }
       setHydrated(true)
     })
@@ -1154,6 +1298,7 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!hydrated || autoBackupDone.current) return
     autoBackupDone.current = true
+    if (dataRef.current.clinic.setupComplete === false) return
     void runAutoBackup(dataRef.current, dispatch)
     // Runs exactly once per launch on the loaded document; later commits are
     // deliberately out of scope.
@@ -1198,6 +1343,46 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     },
     [dispatch],
   )
+
+  /** First-run setup: hash the first administrator's PIN, then initialise the
+   * document. Local-only by design — the document is the authoritative store
+   * until the ADR-0023 cutover chooses REST (P0-4). */
+  const completeSetup = useCallback(
+    async (input: { clinic: SetupProfile; admin: { name: string; username: string; pin: string } }): Promise<void> => {
+      const credential = await createPinCredential(input.admin.pin)
+      dispatch({
+        type: 'completeSetup',
+        clinic: input.clinic,
+        admin: { name: input.admin.name, username: input.admin.username, credential },
+      })
+    },
+    [dispatch],
+  )
+
+  /** Legacy-document bootstrap (issue 0005): sets the first PIN on a document
+   * whose staff predates mandatory PINs. Refused once any PIN exists. */
+  const bootstrapMemberPin = useCallback(
+    async (member: StaffUser, pin: string): Promise<void> => {
+      const credential = await createPinCredential(pin)
+      dispatch({ type: 'bootstrapPin', id: member.id, credential })
+    },
+    [dispatch],
+  )
+
+  const signOut = useCallback(() => dispatch({ type: 'signOut' }), [dispatch])
+
+  // Session TTL: lock as soon as the signed-in session passes its expiry.
+  useEffect(() => {
+    if (!hydrated || store.session.locked || !store.session.expiresAt) return
+    const expiresAt = Date.parse(store.session.expiresAt)
+    if (!Number.isFinite(expiresAt)) return
+    const check = () => {
+      if (Date.now() >= expiresAt) dispatch({ type: 'signOut' })
+    }
+    check()
+    const timer = setInterval(check, 60_000)
+    return () => clearInterval(timer)
+  }, [hydrated, store.session.locked, store.session.expiresAt])
 
   // Registration (ADR 0025, slice 1): REST-first with document projection.
   // The client mints the owner id, so pre-cutover owners converge; the
@@ -1276,8 +1461,11 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
 
   // Sync orchestration lives behind the lib/vet/sync seam (phase 5): debounced
   // push, periodic pull, connectivity resets and the in-flight mutation lock.
+  // Mobile builds have no sidecar/cloud transport; the plan is always local
+  // and the sync worker never starts (issue 0002).
+  const syncPlan = device === 'mobile' ? 'local' : plan
   const { guardedDispatch } = useSyncWorker({
-    plan,
+    plan: syncPlan,
     internetOnline,
     lanOnline,
     syncing,
@@ -1287,8 +1475,30 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
   })
 
   const value = useMemo(
-    () => ({ store, dispatch: guardedDispatch, hydrated, signInWithPin, setMemberPin, registerOwnerAndPatient, registerPatient }),
-    [store, guardedDispatch, hydrated, signInWithPin, setMemberPin, registerOwnerAndPatient, registerPatient],
+    () => ({
+      store,
+      dispatch: guardedDispatch,
+      hydrated,
+      signInWithPin,
+      setMemberPin,
+      bootstrapMemberPin,
+      completeSetup,
+      signOut,
+      registerOwnerAndPatient,
+      registerPatient,
+    }),
+    [
+      store,
+      guardedDispatch,
+      hydrated,
+      signInWithPin,
+      setMemberPin,
+      bootstrapMemberPin,
+      completeSetup,
+      signOut,
+      registerOwnerAndPatient,
+      registerPatient,
+    ],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }
@@ -1296,7 +1506,18 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
 export const useClinic = () => {
   const ctx = useContext(StoreContext)
   if (!ctx) throw new Error('useClinic must be used inside ClinicProvider')
-  const { store, dispatch, hydrated, signInWithPin, setMemberPin, registerOwnerAndPatient, registerPatient } = ctx
+  const {
+    store,
+    dispatch,
+    hydrated,
+    signInWithPin,
+    setMemberPin,
+    bootstrapMemberPin,
+    completeSetup,
+    signOut,
+    registerOwnerAndPatient,
+    registerPatient,
+  } = ctx
   // A stale or missing member (foreign document, emptied users collection)
   // must not crash the shell — the inert placeholder holds no permissions on
   // any write path because the reducer re-checks the actor on every action.
@@ -1304,7 +1525,20 @@ export const useClinic = () => {
     store.data.users.find((u) => u.id === store.session.currentUserId) ??
     store.data.users.find((u) => u.active) ??
     EMPTY_USER
-  return { data: store.data, session: store.session, user, dispatch, hydrated, signInWithPin, setMemberPin, registerOwnerAndPatient, registerPatient }
+  return {
+    data: store.data,
+    session: store.session,
+    user,
+    dispatch,
+    hydrated,
+    signInWithPin,
+    setMemberPin,
+    bootstrapMemberPin,
+    completeSetup,
+    signOut,
+    registerOwnerAndPatient,
+    registerPatient,
+  }
 }
 
 export const usePermission = (permission: Permission) => {
@@ -1319,6 +1553,7 @@ export type SyncState = 'lan_offline' | 'local_only' | 'cloud_offline' | 'syncin
 export const useSyncState = (): { state: SyncState; pending: number } => {
   const { data, session } = useClinic()
   const pending = data.outbox.length
+  if (session.device === 'mobile') return { state: 'local_only', pending }
   if (!session.lanOnline) return { state: 'lan_offline', pending }
   if (session.plan === 'local') return { state: 'local_only', pending }
   if (!session.internetOnline) return { state: 'cloud_offline', pending }

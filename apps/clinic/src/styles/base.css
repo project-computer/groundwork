@@ -3,8 +3,15 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: ui-sans-serif, system-ui, 'Noto Sans Thai', 'Segoe UI', sans-serif;
-  --font-mono: ui-monospace, monospace;
+  /* One stack for body and utilities — direction: IBM Plex Sans (+ Thai). */
+  --font-sans: 'IBM Plex Sans', 'IBM Plex Sans Thai', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --text-page-title: 18px;
+  --text-page-title--line-height: 26px;
+  --text-body: 13px;
+  --text-body--line-height: 19px;
+  --text-meta: 11px;
+  --text-meta--line-height: 16px;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -31,6 +38,7 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
@@ -38,6 +46,8 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
+  --color-faint: var(--faint);
+  --color-danger: var(--danger);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -45,9 +55,10 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  /* Vettera palette — registered as first-class tokens so markup can use
-     `text-ink` / `bg-teal-soft` / `border-line` instead of `bg-[var(--teal)]`.
-     Raw values stay in :root/.dark below (light/dark flip lives there). */
+  /* VetDesk-era names are aliases of the canonical tokens defined in :root
+     below (see the alias block). They exist so unmigrated view CSS keeps
+     working; delete an alias when its last consumer moves to the canonical
+     name. Values live only in the canonical blocks — light/dark flips there. */
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-line: var(--line);
@@ -60,7 +71,6 @@
   --color-teal-wash: var(--teal-wash);
   --color-teal-wash-border: var(--teal-wash-border);
   --color-teal-line: var(--teal-line);
-  --color-navy: var(--navy);
   --color-amber: var(--amber);
   --color-amber-soft: var(--amber-soft);
   --color-violet: var(--violet);
@@ -83,118 +93,129 @@
   --color-sidebar-bg: var(--sidebar-bg);
   --shadow-panel: var(--shadow);
   --shadow-sidebar: var(--sidebar-shadow);
+  --shadow-overlay: var(--overlay-shadow);
 }
+
+/* ---------- Canonical palette (single source of truth) ----------
+   Target design: white surfaces, muted green primary (#668A6B), thin
+   neutral borders, restrained status colors. See
+   docs/design-system/design-tokens.md for the mapping tables. */
 
 :root {
   color-scheme: light;
-  --font-plex-sans: 'IBM Plex Sans', 'IBM Plex Sans Thai', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif;
-  --font-plex-mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --warning: oklch(0.68 0.14 70);
-  --warning-foreground: oklch(0.32 0.08 60);
-  --background: oklch(0.985 0.004 180);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.52 0.1 182);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.95 0.015 180);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.955 0.008 180);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.94 0.03 180);
-  --accent-foreground: oklch(0.3 0.06 185);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.91 0.01 190);
-  --input: oklch(0.91 0.01 190);
-  --ring: oklch(0.52 0.1 182);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.75rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #f7f8f7;
+  --foreground: #26332b;
+  --card: #ffffff;
+  --card-foreground: #26332b;
+  --popover: #ffffff;
+  --popover-foreground: #26332b;
+  --primary: #668a6b;
+  --primary-foreground: #ffffff;
+  --primary-hover: #55785a;
+  --secondary: #f0f2f0;
+  --secondary-foreground: #26332b;
+  --muted: #f0f2f0;
+  --muted-foreground: #69736c;
+  --faint: #9aa29c;
+  --accent: #edf4ed;
+  --accent-foreground: #33503a;
+  --destructive: #c46b6b;
+  --warning: #c18b45;
+  --warning-foreground: #3d2f15;
+  --border: #e5e9e5;
+  --input: #e5e9e5;
+  --ring: #668a6b;
+  --chart-1: #668a6b;
+  --chart-2: #6d8fa6;
+  --chart-3: #8b84b8;
+  --chart-4: #c18b45;
+  --chart-5: #9aa29c;
+  --radius: 0.25rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #26332b;
+  --sidebar-primary: #668a6b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #edf4ed;
+  --sidebar-accent-foreground: #33503a;
+  --sidebar-ring: #668a6b;
 }
 
 .dark {
   color-scheme: dark;
-  --warning: oklch(0.78 0.14 75);
-  --warning-foreground: oklch(0.985 0 0);
-  --background: oklch(0.16 0.012 210);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.2 0.014 210);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.22 0.014 210);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.74 0.11 178);
-  --primary-foreground: oklch(0.18 0.02 200);
-  --secondary: oklch(0.26 0.016 210);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.25 0.014 210);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.28 0.03 185);
-  --accent-foreground: oklch(0.92 0.04 178);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.74 0.11 178);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #111513;
+  --foreground: #e3eae5;
+  --card: #171d1a;
+  --card-foreground: #e3eae5;
+  --popover: #171d1a;
+  --popover-foreground: #e3eae5;
+  --primary: #7fa384;
+  --primary-foreground: #101512;
+  --primary-hover: #8fb293;
+  --secondary: #202824;
+  --secondary-foreground: #e3eae5;
+  --muted: #202824;
+  --muted-foreground: #9aa79e;
+  --faint: #6f7c73;
+  --accent: #1f2b21;
+  --accent-foreground: #a9c3ac;
+  --destructive: #ce8080;
+  --warning: #cfa05f;
+  --warning-foreground: #101512;
+  --border: #2a332d;
+  --input: #2a332d;
+  --ring: #7fa384;
+  --chart-1: #7fa384;
+  --chart-2: #8fb0c4;
+  --chart-3: #a49ecb;
+  --chart-4: #cfa05f;
+  --chart-5: #9aa79e;
+  --sidebar: #141917;
+  --sidebar-foreground: #e3eae5;
+  --sidebar-primary: #7fa384;
+  --sidebar-primary-foreground: #101512;
+  --sidebar-accent: #1f2b21;
+  --sidebar-accent-foreground: #a9c3ac;
+  --sidebar-ring: #7fa384;
 }
 
 @media (prefers-color-scheme: dark) {
+  /* FOUC guard: mirrors .dark for the "system" choice before theme.ts runs. */
   :root:not(.light) {
     color-scheme: dark;
-    --warning: oklch(0.78 0.14 75);
-    --warning-foreground: oklch(0.985 0 0);
-    --background: oklch(0.16 0.012 210);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.2 0.014 210);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.22 0.014 210);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.74 0.11 178);
-    --primary-foreground: oklch(0.18 0.02 200);
-    --secondary: oklch(0.26 0.016 210);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.25 0.014 210);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.28 0.03 185);
-    --accent-foreground: oklch(0.92 0.04 178);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.74 0.11 178);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-ring: oklch(0.556 0 0);
+    --background: #111513;
+    --foreground: #e3eae5;
+    --card: #171d1a;
+    --card-foreground: #e3eae5;
+    --popover: #171d1a;
+    --popover-foreground: #e3eae5;
+    --primary: #7fa384;
+    --primary-foreground: #101512;
+    --primary-hover: #8fb293;
+    --secondary: #202824;
+    --secondary-foreground: #e3eae5;
+    --muted: #202824;
+    --muted-foreground: #9aa79e;
+    --faint: #6f7c73;
+    --accent: #1f2b21;
+    --accent-foreground: #a9c3ac;
+    --destructive: #ce8080;
+    --warning: #cfa05f;
+    --warning-foreground: #101512;
+    --border: #2a332d;
+    --input: #2a332d;
+    --ring: #7fa384;
+    --chart-1: #7fa384;
+    --chart-2: #8fb0c4;
+    --chart-3: #a49ecb;
+    --chart-4: #cfa05f;
+    --chart-5: #9aa79e;
+    --sidebar: #141917;
+    --sidebar-foreground: #e3eae5;
+    --sidebar-primary: #7fa384;
+    --sidebar-primary-foreground: #101512;
+    --sidebar-accent: #1f2b21;
+    --sidebar-accent-foreground: #a9c3ac;
+    --sidebar-ring: #7fa384;
   }
 }
 
@@ -214,138 +235,123 @@
     visibility: hidden;
   }
 }
-/* ---------- Clinic workspace design system (Vettera) ----------
-   Second palette, ported from the VetDesk app. It intentionally owns
-   --sidebar-border (the shadcn duplicates were removed): component CSS below
-   consumes these vars. One-palette merge lands with the Tailwind migration
-   of each view — until then this is the single source for these names. */
+
+/* ---------- Aliases + role tokens ----------
+   Alias names resolve to the canonical tokens above; var() indirection is
+   theme-aware, so only role-token *values* flip in .dark below. */
+
 :root {
-  --ink: #18343d;
-  --ink-muted: #6c8185;
-  --line: #dfe9e8;
-  --paper: #fff;
-  --surface: #fff;
-  --canvas: #f5f9f8;
-  --teal: #168778;
-  --teal-dark: #0f655b;
-  --teal-soft: #e4f3ef;
-  --teal-wash: #edf8f4;
-  --teal-wash-border: #c8e7de;
-  --teal-line: #cde9e1;
-  --navy: #203c48;
-  --amber: #b7791f;
-  --amber-soft: #fff1d7;
-  --violet: #7662bd;
-  --violet-soft: #ede9f8;
-  --blue: #477ca2;
-  --blue-soft: #e4eff8;
-  --shadow: 0 10px 30px rgba(24, 52, 61, 0.05);
-  --sidebar-bg: #edf5f3;
-  --sidebar-border: #d7e6e2;
-  --sidebar-shadow: 10px 0 30px rgba(24, 52, 61, 0.125);
-  --chip-bg: #f8fcfb;
-  --avatar-bg: #d6eee8;
-  --nav-fg: #678084;
-  --nav-active-bg: #dcefe9;
-  --nav-badge-bg: #cce8e1;
-  --topbar-bg: rgba(255, 255, 255, 0.75);
-  --pulse: #34ae87;
-  --pulse-ring: #d9f2e9;
-  --row-border: #edf2f1;
-  --thead-bg: #f7faf9;
-  --table-fg: #607578;
-  --tile-bg: #f5f9f8;
-  --backdrop: rgba(24, 52, 61, 0.33);
+  /* Aliases — VetDesk-era names. Delete each when its last consumer moves
+     to the canonical name (grep gate in docs/design-system/design-tokens.md). */
+  --ink: var(--foreground);
+  --ink-muted: var(--muted-foreground);
+  --line: var(--border);
+  --paper: var(--card);
+  --surface: var(--card);
+  --canvas: var(--background);
+  --teal: var(--primary);
+  --teal-dark: var(--primary-hover);
+  --teal-soft: var(--accent);
+  --teal-wash: var(--accent);
+  --teal-wash-border: var(--border);
+  --teal-line: var(--border);
+  --danger: var(--destructive);
+  /* Role tokens — chrome surfaces and table anatomy. */
+  --shadow: none;
+  --overlay-shadow: 0 8px 24px rgba(22, 28, 24, 0.14);
+  --sidebar-bg: #ffffff;
+  --sidebar-border: var(--border);
+  --sidebar-shadow: none;
+  --chip-bg: var(--card);
+  --avatar-bg: var(--accent);
+  --nav-fg: var(--muted-foreground);
+  --nav-active-bg: var(--accent);
+  --nav-badge-bg: #dfe9e0;
+  --topbar-bg: rgba(255, 255, 255, 0.85);
+  --pulse: var(--primary);
+  --pulse-ring: rgba(102, 138, 107, 0.18);
+  --row-border: #eef1ee;
+  --thead-bg: var(--background);
+  --table-fg: var(--muted-foreground);
+  --tile-bg: var(--card);
+  --backdrop: rgba(38, 51, 43, 0.4);
+  /* Category accents — charts and status only, never decorative surfaces. */
+  --amber: #c18b45;
+  --amber-soft: #f6ebdd;
+  --violet: #8b84b8;
+  --violet-soft: #eeedf6;
+  --blue: #6d8fa6;
+  --blue-soft: #e7eff4;
 }
 .dark {
-  --ink: #dbeae7;
-  --ink-muted: #a3bcb8;
-  --line: #22403e;
-  --paper: #0f2120;
-  --surface: #0f2120;
-  --canvas: #0a1514;
-  --teal: #2fa78f;
-  --teal-dark: #7ccfb9;
-  --teal-soft: #12332c;
-  --teal-wash: #10302a;
-  --teal-wash-border: #1e4a40;
-  --teal-line: #1e4a40;
-  --navy: #0c1c1e;
-  --amber: #d9a441;
-  --amber-soft: #33270f;
-  --violet: #9f8ce0;
-  --violet-soft: #241f38;
-  --blue: #6ea6c7;
-  --blue-soft: #12242f;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-  --sidebar-bg: #0d1b1a;
-  --sidebar-border: #1c3432;
-  --sidebar-shadow: 10px 0 30px rgba(0, 0, 0, 0.35);
-  --chip-bg: #122524;
-  --avatar-bg: #1a3a34;
-  --nav-fg: #94aeaa;
-  --nav-active-bg: #14332d;
-  --nav-badge-bg: #1a4038;
-  --topbar-bg: rgba(10, 21, 20, 0.75);
-  --pulse: #34ae87;
-  --pulse-ring: rgba(52, 174, 135, 0.22);
-  --row-border: #1a2f2e;
-  --thead-bg: #0d1d1c;
-  --table-fg: #b4c9c5;
-  --tile-bg: #0d1d1c;
+  /* Canonical values resolve automatically through the aliases; only role
+     token values flip here. */
+  --shadow: none;
+  --overlay-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --sidebar-bg: #141917;
+  --sidebar-border: var(--border);
+  --sidebar-shadow: none;
+  --chip-bg: var(--card);
+  --avatar-bg: #223228;
+  --nav-fg: var(--muted-foreground);
+  --nav-active-bg: var(--accent);
+  --nav-badge-bg: #28392e;
+  --topbar-bg: rgba(17, 21, 19, 0.85);
+  --pulse: var(--primary);
+  --pulse-ring: rgba(127, 163, 132, 0.25);
+  --row-border: #212925;
+  --thead-bg: var(--background);
+  --table-fg: var(--muted-foreground);
+  --tile-bg: var(--card);
   --backdrop: rgba(0, 0, 0, 0.55);
+  --amber: #cfa05f;
+  --amber-soft: #2e2618;
+  --violet: #a49ecb;
+  --violet-soft: #24223a;
+  --blue: #8fb0c4;
+  --blue-soft: #1a2731;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
-    --ink: #dbeae7;
-    --ink-muted: #a3bcb8;
-    --line: #22403e;
-    --paper: #0f2120;
-    --surface: #0f2120;
-    --canvas: #0a1514;
-    --teal: #2fa78f;
-    --teal-dark: #7ccfb9;
-    --teal-soft: #12332c;
-    --teal-wash: #10302a;
-    --teal-wash-border: #1e4a40;
-    --teal-line: #1e4a40;
-    --navy: #0c1c1e;
-    --amber: #d9a441;
-    --amber-soft: #33270f;
-    --violet: #9f8ce0;
-    --violet-soft: #241f38;
-    --blue: #6ea6c7;
-    --blue-soft: #12242f;
-    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-    --sidebar-bg: #0d1b1a;
-    --sidebar-shadow: 10px 0 30px rgba(0, 0, 0, 0.35);
-    --chip-bg: #122524;
-    --avatar-bg: #1a3a34;
-    --nav-fg: #94aeaa;
-    --nav-active-bg: #14332d;
-    --nav-badge-bg: #1a4038;
-    --topbar-bg: rgba(10, 21, 20, 0.75);
-    --pulse: #34ae87;
-    --pulse-ring: rgba(52, 174, 135, 0.22);
-    --row-border: #1a2f2e;
-    --thead-bg: #0d1d1c;
-    --table-fg: #b4c9c5;
-    --tile-bg: #0d1d1c;
+    --shadow: none;
+    --overlay-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    --sidebar-bg: #141917;
+    --sidebar-border: var(--border);
+    --sidebar-shadow: none;
+    --chip-bg: var(--card);
+    --avatar-bg: #223228;
+    --nav-fg: var(--muted-foreground);
+    --nav-active-bg: var(--accent);
+    --nav-badge-bg: #28392e;
+    --topbar-bg: rgba(17, 21, 19, 0.85);
+    --pulse: var(--primary);
+    --pulse-ring: rgba(127, 163, 132, 0.25);
+    --row-border: #212925;
+    --thead-bg: var(--background);
+    --table-fg: var(--muted-foreground);
+    --tile-bg: var(--card);
     --backdrop: rgba(0, 0, 0, 0.55);
+    --amber: #cfa05f;
+    --amber-soft: #2e2618;
+    --violet: #a49ecb;
+    --violet-soft: #24223a;
+    --blue: #8fb0c4;
+    --blue-soft: #1a2731;
   }
 }
 * {
   box-sizing: border-box;
-  border-color: var(--line);
+  border-color: var(--border);
 }
 body {
   margin: 0;
-  color: var(--ink);
-  background: var(--canvas);
+  color: var(--foreground);
+  background: var(--background);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-family: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 13px;
 }
 @media (pointer: fine) {
   html {
@@ -366,7 +372,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 button,
@@ -378,10 +384,10 @@ select {
 input,
 select,
 textarea {
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--surface);
-  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
   padding: 9px 10px;
   font-size: 12px;
   outline: 0;
@@ -389,8 +395,8 @@ textarea {
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  border-color: var(--teal);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 22%, transparent);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
 }
 button {
   cursor: pointer;

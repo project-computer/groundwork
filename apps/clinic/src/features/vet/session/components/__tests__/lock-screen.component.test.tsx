@@ -59,7 +59,7 @@ it('lets a member set their own PIN, lock, and unlock again', async () => {
 
   await expect.element(screen.getByText(/PIN set/)).toBeVisible()
 
-  await screen.getByRole('button', { name: 'Lock screen' }).click()
+  await screen.getByRole('button', { name: 'Sign out and lock' }).click()
   await expect.poll(bodyText).toContain('Clinic locked')
 
   await screen.getByLabelText(/PIN for Dr\. Pim/).fill('1357')
@@ -72,4 +72,27 @@ it('opens unlocked when no member has a PIN yet', async () => {
   const screen = await render(<App />)
   await expect.element(screen.getByRole('button', { name: /Dashboard/ })).toBeVisible()
   expect(bodyText()).not.toContain('Clinic locked')
+})
+
+it('bootstraps the first PIN on a legacy production document (issue 0005)', async () => {
+  // A document whose staff predate mandatory PINs: production (no demo
+  // marker) starts locked and offers the one-time bootstrap — there is no
+  // PIN-less bypass once any PIN exists (first-run.test.ts pins the reducer).
+  const clinic = { ...seedState.clinic }
+  delete clinic.demo
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...seedState, clinic }))
+  const screen = await render(<App />)
+
+  await expect.poll(bodyText).toContain('Secure this clinic')
+  await screen.getByLabelText(/New PIN for Dr\. Pim/).fill('1357')
+  await screen.getByLabelText('Confirm PIN').fill('1357')
+  await screen.getByRole('button', { name: 'Secure clinic & sign in' }).click()
+
+  await expect.poll(bodyText).not.toContain('Secure this clinic')
+  await expect.element(screen.getByRole('button', { name: /Dashboard/ })).toBeVisible()
+
+  const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}')
+  const pim = saved.users.find((user: { id: string }) => user.id === 'u-pim')
+  expect(pim.pinHash).toBeTruthy()
+  expect(pim.pinSalt).toBeTruthy()
 })

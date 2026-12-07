@@ -32,6 +32,7 @@ import { Inventory } from '../inventory'
 import { RecordsView } from '../records'
 import { SettingsView } from '../settings'
 import { StaffView } from '../staff'
+import { SetupView } from '../setup'
 
 import { LockScreen } from '@/features/vet/session'
 import { LanguageToggle } from '@/features/vet/session'
@@ -64,7 +65,7 @@ const nav: readonly NavEntry[] = [
 type SetView = (view: View) => void
 
 export const ClinicApp = () => {
-  const { data, session, user, dispatch, hydrated } = useClinic()
+  const { data, session, user, dispatch, hydrated, signOut } = useClinic()
   const { t, i18n } = useLingui()
   const [mobileNav, setMobileNav] = useState(false)
   const [query, setQuery] = useState('')
@@ -101,6 +102,10 @@ export const ClinicApp = () => {
   // Never paint the demo seed: hold on a neutral splash until the persisted
   // document has been restored (ADR 0012).
   if (!hydrated) return <BootScreen />
+
+  // A genuinely empty document — or one created by the first-run flow but not
+  // completed — renders setup instead of the clinic (issue 0006).
+  if (data.clinic.setupComplete === false || data.users.length === 0) return <SetupView />
 
   // A locked session never renders clinic data — the gate is the only screen.
   if (session.locked) return <LockScreen />
@@ -190,14 +195,21 @@ export const ClinicApp = () => {
             <ThemeToggle />
             <button
               className="icon-button"
-              onClick={() => dispatch({ type: 'session', patch: { locked: true } })}
-              aria-label={t`Lock screen`}
-              title={t`Lock screen`}
+              onClick={signOut}
+              aria-label={t`Sign out and lock`}
+              title={t`Sign out and lock`}
             >
               <Lock size={18} />
             </button>
             <div className="connection">
-              <span className="pulse" /> <span>{session.lanOnline ? t`Local server` : t`Server offline`}</span>
+              <span className="pulse" />{' '}
+              <span>
+                {session.device === 'mobile'
+                  ? t`On this device`
+                  : session.lanOnline
+                    ? t`Local server`
+                    : t`Server offline`}
+              </span>
             </div>
             <button
               className="avatar top-avatar"

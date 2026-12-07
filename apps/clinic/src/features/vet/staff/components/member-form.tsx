@@ -32,17 +32,19 @@ export const useMemberForm = () => {
 }
 
 /**
- * Switching accounts is instant until a member sets a PIN; after that the
- * app locks on that member so the PIN is verified on the lock screen.
+ * Switching accounts requires the target member's PIN (issue 0005): the shell
+ * locks on that member and the lock screen verifies the credential. The demo
+ * document keeps the PIN-free switch so the seeded developer workflow stays
+ * usable; production documents never take the bypass.
  */
 export const useSwitchAccount = (onSwitched?: () => void) => {
-  const { dispatch } = useClinic()
+  const { data, dispatch } = useClinic()
   return (member: StaffUser) => {
-    if (!hasPin(member)) {
+    if (data.clinic.demo && !hasPin(member)) {
       dispatch({ type: 'signIn', userId: member.id })
       onSwitched?.()
       return
     }
-    dispatch({ type: 'session', patch: { locked: true, currentUserId: member.id } })
+    dispatch({ type: 'session', patch: { locked: true, currentUserId: member.id, expiresAt: undefined } })
   }
 }

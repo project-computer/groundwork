@@ -4,6 +4,12 @@ import type { ClinicState } from './types'
 const TODAY = todayKey()
 const at = (time: string) => `${TODAY}T${time}:00+07:00`
 
+/**
+ * The demo clinic (issue 0006). It is only loaded behind the explicit
+ * dev/demo flag in `store.tsx`; production builds start on the setup flow.
+ * `demo: true` keeps the developer conveniences (open shell, PIN-free account
+ * switching) scoped to this document.
+ */
 export const seedState: ClinicState = {
   clinic: {
     id: 'clinic-01',
@@ -14,6 +20,7 @@ export const seedState: ClinicState = {
     address: '128 Charoen Krung Rd, Bang Rak, Bangkok 10500',
     phone: '02 234 5678',
     email: 'hello@baansathorn.vet',
+    demo: true,
   },
   users: [
     { id: 'u-nok', name: 'Nok Srisuk', role: 'reception', active: true, email: 'nok@baansathorn.vet', phone: '081 222 3300' },
@@ -142,3 +149,45 @@ export const seedState: ClinicState = {
   outbox: [],
   lastSyncedAt: at('09:45'),
 }
+
+/**
+ * Reference catalogue for a newly set-up clinic: the two service products the
+ * billing flow needs before an admin can configure anything. These are
+ * configuration, not demo records — no owners, patients or clinical rows.
+ */
+const defaultProducts: ClinicState['products'] = [
+  { id: 'svc-1', sku: 'SVC-CONS', name: 'Consultation', unit: 'visit', unitPrice: 50000, reorderThreshold: 0, kind: 'service' },
+  { id: 'svc-2', sku: 'SVC-VACC', name: 'Vaccination administration', unit: 'visit', unitPrice: 20000, reorderThreshold: 0, kind: 'service' },
+]
+
+/**
+ * A genuinely empty clinic document for first-run setup (issue 0006). The
+ * `setupComplete: false` marker is what gates the setup screen; every
+ * collection is present so the shape guards accept it before setup.
+ */
+export const createEmptyClinicState = (): ClinicState => ({
+  clinic: {
+    id: 'clinic-unconfigured',
+    name: '',
+    timezone: 'Asia/Bangkok',
+    currency: 'THB',
+    vatRate: 0.07,
+    setupComplete: false,
+  },
+  users: [],
+  owners: [],
+  patients: [],
+  appointments: [],
+  encounters: [],
+  products: structuredClone(defaultProducts),
+  stockMovements: [],
+  suppliers: [],
+  inventoryItems: [],
+  inventoryLots: [],
+  invoices: [],
+  payments: [],
+  vaccinations: [],
+  caseTransfers: [],
+  audit: [],
+  outbox: [],
+})

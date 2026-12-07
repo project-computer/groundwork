@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { backupFileName, buildBackup, isClinicBackup, lastAutoBackupDay, parseBackup, shouldAutoBackup, summarizeBackup } from '../backup'
+import { describe, expect, it, vi } from 'vitest'
+import { backupFileName, buildBackup, isClinicBackup, lastAutoBackupDay, parseBackup, runAutoBackup, shouldAutoBackup, summarizeBackup } from '../backup'
 import { seedState } from '../seed'
 
 const createdAt = '2026-10-28T14:30:05.123Z'
@@ -157,5 +157,13 @@ describe('daily automatic backup gate (ADR 0021)', () => {
 
   it('reads the last auto-backup day from the audit trail', () => {
     expect(lastAutoBackupDay(seedState)).toBeNull()
+  })
+
+  it('never runs on the mobile shell — there is no sidecar to hold the file (issue 0002)', async () => {
+    const platform = await import('@/lib/platform')
+    vi.spyOn(platform, 'isMobilePlatform').mockReturnValue(true)
+    const dispatch = vi.fn()
+    await expect(runAutoBackup(seedState, dispatch, today)).resolves.toBeNull()
+    expect(dispatch).not.toHaveBeenCalled()
   })
 })

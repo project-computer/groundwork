@@ -3,6 +3,8 @@ import { afterEach, beforeEach, expect, it } from "vitest"
 import { cleanup, render } from "vitest-browser-react"
 import { page } from "vitest/browser"
 import { App } from "@/app/App"
+import { hashPin, newPinSalt } from "@/lib/vet/auth"
+import { seedState } from "@/lib/vet/seed"
 
 beforeEach(() => {
   window.localStorage.clear()
@@ -93,6 +95,33 @@ it("switches the signed-in member from the team tab", async () => {
   await signIn.click()
 
   await expect.element(page.getByRole("dialog", { name: "Clinic and account management" })).not.toBeInTheDocument()
+  await expect.element(page.getByRole("button", { name: /Account settings for Mai Rattana/ })).toBeVisible()
+})
+
+it("requires the target member's PIN when switching on a PIN-protected document (issue 0005)", async () => {
+  await page.viewport(1280, 900)
+  const pinSalt = newPinSalt()
+  const pinHash = await hashPin("2468", pinSalt)
+  const users = seedState.users.map((user) => (user.id === "u-mai" ? { ...user, pinSalt, pinHash } : user))
+  window.localStorage.setItem("clinicbook:state:v1", JSON.stringify({ ...seedState, users }))
+  await renderApp()
+
+  await page.getByRole("button", { name: /Manage Baan Sathorn Animal Clinic/ }).click()
+  const dialog = page.getByRole("dialog", { name: "Clinic and account management" })
+  await dialog.getByRole("tab", { name: "Team" }).click()
+
+  const row = [...document.querySelectorAll(".workspace-member")].find((r) => (r.textContent ?? "").includes("Mai Rattana"))
+  if (!row) throw new Error("team member row not found")
+  const signIn = [...row.querySelectorAll("button")].find((b) => (b.textContent ?? "").includes("Sign in"))
+  if (!signIn) throw new Error("sign-in button not found")
+  await signIn.click()
+
+  // No PIN-free bypass: the shell locks onto that member and verifies the PIN.
+  await expect.element(page.getByRole("dialog", { name: "Clinic and account management" })).not.toBeInTheDocument()
+  await expect.poll(() => document.body.innerText).toContain("Clinic locked")
+  await page.getByLabelText(/PIN for Mai Rattana/).fill("2468")
+  await page.getByRole("button", { name: "Unlock" }).click()
+
   await expect.element(page.getByRole("button", { name: /Account settings for Mai Rattana/ })).toBeVisible()
 })
 

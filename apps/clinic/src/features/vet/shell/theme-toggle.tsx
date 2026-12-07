@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { Monitor, Moon, Sun } from 'lucide-react'
-import { getTheme, setTheme, THEME_CHOICES, watchSystemTheme, type ThemeChoice } from '@/lib/theme'
+import { getTheme, setTheme, THEME_CHOICES, themeIsLocked, watchSystemTheme, type ThemeChoice } from '@/lib/theme'
 
 const themeIcon: Record<ThemeChoice, typeof Sun> = {
   light: Sun,
@@ -20,6 +20,8 @@ export const ThemeToggle = () => {
   const { t, i18n } = useLingui()
   const [choice, setChoice] = useState<ThemeChoice>(() => getTheme())
   useEffect(() => watchSystemTheme(), [])
+  // Mobile follows the system theme (issue 0004) — no toggle to offer.
+  if (themeIsLocked()) return null
   const next = THEME_CHOICES[(THEME_CHOICES.indexOf(choice) + 1) % THEME_CHOICES.length]
   const Icon = themeIcon[choice]
   return (

@@ -1,14 +1,24 @@
+import { isMobilePlatform } from '@/lib/platform'
+
 export type ThemeChoice = 'light' | 'dark' | 'system'
 
 export const THEME_CHOICES: ThemeChoice[] = ['light', 'dark', 'system']
 
 const THEME_KEY = 'clinicbook:theme'
 
+/**
+ * Android paints the status-bar icons to match the system theme, not the
+ * WebView. Forcing "system" on mobile keeps the app and the status bar in
+ * agreement without a native bridge (issue 0004); the toggle is hidden there.
+ */
+export const themeIsLocked = (): boolean => isMobilePlatform()
+
 const systemPrefersDark = (): boolean => {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
 export const getTheme = (): ThemeChoice => {
+  if (themeIsLocked()) return 'system'
   try {
     const stored = window.localStorage.getItem(THEME_KEY)
     if (stored === 'light' || stored === 'dark' || stored === 'system') return stored
@@ -24,12 +34,17 @@ const resolvedTheme = (choice: ThemeChoice = getTheme()): 'light' | 'dark' => {
 
 /** Reflects the resolved theme on <html> as a `dark`/`light` class. */
 export const applyTheme = (choice: ThemeChoice = getTheme()) => {
-  const dark = resolvedTheme(choice) === 'dark'
+  const effective = themeIsLocked() ? 'system' : choice
+  const dark = resolvedTheme(effective) === 'dark'
   document.documentElement.classList.toggle('dark', dark)
   document.documentElement.classList.toggle('light', !dark)
 }
 
 export const setTheme = (choice: ThemeChoice) => {
+  // The mobile shell follows the system theme so native chrome and the
+  // WebView cannot disagree; ignore any stale stored choice from a previous
+  // desktop profile.
+  if (themeIsLocked()) return
   try {
     window.localStorage.setItem(THEME_KEY, choice)
   } catch {

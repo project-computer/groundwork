@@ -2,33 +2,41 @@ import { useState, type FormEvent } from 'react'
 import { Lock, PawPrint } from 'lucide-react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useClinic } from '@/lib/vet/store'
-import { hasPin, isPinFormat } from '@/lib/vet/auth'
+import { hasPin, isPinFormat, PIN_MAX_LENGTH } from '@/lib/vet/auth'
 import { initials, roleLabel } from '@/lib/vet/format'
 import type { StaffUser } from '@/lib/vet/types'
 
 /**
  * Full-screen gate shown when the session is locked. Credential verification
  * is orchestrated by the store (`signInWithPin`, ADR 0024): REST-authoritative
- * when the vetcare backend knows the member, document PBKDF2 otherwise. Then
- * a plain `signIn` dispatch replaces the session user. Members without a PIN
- * (a clinic that has not finished setup) can enter directly — admins are
- * prompted in Staff & Permissions to set one.
+ * when the vetcare backend knows the member, document PBKDF2 otherwise.
+ *
+ * Every sign-in needs a PIN (issue 0005). A document from before mandatory
+ * PINs has no way in, so it gets a one-time bootstrap: when no active member
+ * holds a PIN, the operator secures the clinic by setting one for a chosen
+ * member. Once any PIN exists there is no PIN-less bypass.
  */
 export const LockScreen = () => {
-  const { data, session, dispatch, signInWithPin } = useClinic()
+  const { data, session, signInWithPin, bootstrapMemberPin } = useClinic()
   const { t } = useLingui()
   const members = data.users.filter((u) => u.active)
   const [selectedId, setSelectedId] = useState(session.currentUserId)
-  const selected = members.find((u) => u.id === selectedId) ?? members[0]
+  const selected =
+    members.find((u) => u.id === selectedId) ??
+    members.find((u) => u.role === 'admin') ??
+    members[0]
   const [pin, setPin] = useState('')
+  const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
   const anyPinConfigured = members.some(hasPin)
+  const bootstrap = !data.clinic.demo && !anyPinConfigured
 
   const choose = (member: StaffUser) => {
     setSelectedId(member.id)
     setPin('')
+    setConfirm('')
     setError('')
   }
 
@@ -36,21 +44,25 @@ export const LockScreen = () => {
     event.preventDefault()
     if (!selected) return
     setError('')
-    if (!hasPin(selected)) {
-      dispatch({ type: 'signIn', userId: selected.id })
+    if (!isPinFormat(pin)) {
+      setError(t`Enter a 4–8 digit PIN`)
       return
     }
-    if (!isPinFormat(pin)) {
-      setError(t`Enter your 4–8 digit PIN`)
+    if (bootstrap && pin !== confirm) {
+      setError(t`PINs do not match`)
       return
     }
     setBusy(true)
+    if (bootstrap) {
+      await bootstrapMemberPin(selected, pin)
+      setBusy(false)
+      return
+    }
     const outcome = await signInWithPin(selected, pin)
     setBusy(false)
     if (outcome !== 'ok') {
       setError(t`Incorrect PIN — try again`)
       setPin('')
-      return
     }
   }
 
@@ -63,7 +75,9 @@ export const LockScreen = () => {
           </div>
           <div>
             <strong>{data.clinic.name}</strong>
-            <span>{members.length === 0 ? t`No staff on file` : t`Clinic locked`}</span>
+            <span>
+              {members.length === 0 ? t`No staff on file` : bootstrap ? t`Secure this clinic` : t`Clinic locked`}
+            </span>
           </div>
         </div>
 
@@ -92,7 +106,48 @@ export const LockScreen = () => {
               ))}
             </div>
 
-            {selected && (
+            {selected && bootstrap && (
+              <div className="lock-pin">
+                <p className="lock-hint">
+                  <Trans>
+                    No staff PINs are set yet. Set one for this member to secure the clinic; other
+                    members can be given PINs from Staff &amp; Permissions afterwards.
+                  </Trans>
+                </p>
+                <label htmlFor="lock-pin-input">
+                  <Lock size={14} /> <Trans>New PIN for {selected.name}</Trans>
+                </label>
+                <input
+                  id="lock-pin-input"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="new-password"
+                  maxLength={PIN_MAX_LENGTH}
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+                  placeholder="••••"
+                  autoFocus
+                />
+                <label htmlFor="lock-pin-confirm">
+                  <Lock size={14} /> <Trans>Confirm PIN</Trans>
+                </label>
+                <input
+                  id="lock-pin-confirm"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="new-password"
+                  maxLength={PIN_MAX_LENGTH}
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value.replace(/\D/g, ''))}
+                  placeholder="••••"
+                />
+                <button className="button primary" type="submit" disabled={busy || !pin || !confirm}>
+                  {busy ? t`Saving…` : t`Secure clinic & sign in`}
+                </button>
+              </div>
+            )}
+
+            {selected && !bootstrap && (
               <div className="lock-pin">
                 <label htmlFor="lock-pin-input">
                   <Lock size={14} /> <Trans>PIN for {selected.name}</Trans>
@@ -104,7 +159,7 @@ export const LockScreen = () => {
                       type="password"
                       inputMode="numeric"
                       autoComplete="off"
-                      maxLength={8}
+                      maxLength={PIN_MAX_LENGTH}
                       value={pin}
                       onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
                       placeholder="••••"
@@ -115,24 +170,19 @@ export const LockScreen = () => {
                     </button>
                   </>
                 ) : (
-                  <>
-                    <p className="lock-hint"><Trans>This member has no PIN configured yet.</Trans></p>
-                    <button className="button primary" type="submit">
-                      <Trans>Continue without PIN</Trans>
-                    </button>
-                  </>
-                )}
-                {error && (
-                  <p className="lock-error" role="alert">
-                    {error}
+                  <p className="lock-hint">
+                    <Trans>
+                      This member has no PIN yet. An administrator can set one in Staff &amp;
+                      Permissions.
+                    </Trans>
                   </p>
                 )}
               </div>
             )}
 
-            {!anyPinConfigured && (
-              <p className="lock-hint">
-                <Trans>No staff PINs are set up yet. An admin can add them under Staff &amp; Permissions.</Trans>
+            {error && (
+              <p className="lock-error" role="alert">
+                {error}
               </p>
             )}
           </>

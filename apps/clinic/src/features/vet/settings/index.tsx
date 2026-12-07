@@ -25,6 +25,7 @@ export const SettingsView = ({ onManageClinic }: { onManageClinic?: () => void }
   const { data, session, dispatch } = useClinic()
   const { t } = useLingui()
   const sync = useSyncState()
+  const isMobile = session.device === 'mobile'
   const dataExport = usePermission('data.export')
   const clinicManage = usePermission('clinic.manage')
   const restoreInput = useRef<HTMLInputElement>(null)
@@ -187,40 +188,44 @@ export const SettingsView = ({ onManageClinic }: { onManageClinic?: () => void }
                 <Database size={17} />
               </span>
               <div>
-                <strong><Trans>Connection</Trans></strong>
+                <strong>{isMobile ? <Trans>On this device</Trans> : <Trans>Connection</Trans>}</strong>
                 <span>
-                  {session.lanOnline ? (
+                  {isMobile ? (
+                    <Trans>Clinic records are stored on this device — no server is used.</Trans>
+                  ) : session.lanOnline ? (
                     <Trans>Clinic server connected · writes are enabled</Trans>
                   ) : (
                     <Trans>Offline · read-only mode</Trans>
                   )}
                 </span>
               </div>
-              <Pill tone={session.lanOnline ? 'ok' : 'bad'}>
-                {session.lanOnline ? <Trans>Connected</Trans> : <Trans>Offline</Trans>}
+              <Pill tone={isMobile ? 'muted' : session.lanOnline ? 'ok' : 'bad'}>
+                {isMobile ? <Trans>Local only</Trans> : session.lanOnline ? <Trans>Connected</Trans> : <Trans>Offline</Trans>}
               </Pill>
             </div>
-            <div className="status-line">
-              <span className="status-icon">
-                <Database size={17} />
-              </span>
-              <div>
-                <strong><Trans>Cloud synchronization</Trans></strong>
-                <span>
-                  {session.plan === 'local' ? (
-                    <Trans>Available on Cloud plan</Trans>
-                  ) : sync.state === 'cloud_offline' ? (
-                    <Trans>Internet unavailable</Trans>
-                  ) : (
-                    plural(sync.pending, { one: '# change waiting', other: '# changes waiting' })
-                  )}
+            {!isMobile && (
+              <div className="status-line">
+                <span className="status-icon">
+                  <Database size={17} />
                 </span>
+                <div>
+                  <strong><Trans>Cloud synchronization</Trans></strong>
+                  <span>
+                    {session.plan === 'local' ? (
+                      <Trans>Available on Cloud plan</Trans>
+                    ) : sync.state === 'cloud_offline' ? (
+                      <Trans>Internet unavailable</Trans>
+                    ) : (
+                      plural(sync.pending, { one: '# change waiting', other: '# changes waiting' })
+                    )}
+                  </span>
+                </div>
+                <Pill tone={session.plan === 'local' ? 'muted' : sync.state === 'synced' ? 'ok' : 'warn'}>
+                  {session.plan === 'local' ? <Trans>Local only</Trans> : statusLabel(sync.state)}
+                </Pill>
               </div>
-              <Pill tone={session.plan === 'local' ? 'muted' : sync.state === 'synced' ? 'ok' : 'warn'}>
-                {session.plan === 'local' ? <Trans>Local only</Trans> : statusLabel(sync.state)}
-              </Pill>
-            </div>
-            {session.lastSyncError && (
+            )}
+            {!isMobile && session.lastSyncError && (
               <div className="status-line">
                 <span className="status-icon">
                   <AlertTriangle size={17} />
@@ -237,7 +242,7 @@ export const SettingsView = ({ onManageClinic }: { onManageClinic?: () => void }
             <button className="button primary" onClick={onManageClinic} disabled={!onManageClinic}>
               <Trans>Manage clinic & account</Trans>
             </button>
-            {import.meta.env.DEV && (
+            {import.meta.env.DEV && !isMobile && (
               <>
                 <button className="button secondary" onClick={() => dispatch({ type: 'session', patch: { lanOnline: !session.lanOnline } })}>
                   {session.lanOnline ? <Trans>Simulate server offline</Trans> : <Trans>Reconnect server</Trans>}
@@ -252,7 +257,14 @@ export const SettingsView = ({ onManageClinic }: { onManageClinic?: () => void }
             )}
           </div>
         </Panel>
-        <Panel title={t`Portability & recovery`} description={t`Export and manual backup are included in the free Local plan.`}>
+        <Panel
+          title={t`Portability & recovery`}
+          description={
+            isMobile
+              ? t`Export and manual backup work on this device.`
+              : t`Export and manual backup are included in the free Local plan.`
+          }
+        >
           {notice && (
             <p className="form-hint" role="status">
               {notice}
@@ -288,18 +300,28 @@ export const SettingsView = ({ onManageClinic }: { onManageClinic?: () => void }
             </div>
             <div>
               <strong><Trans>Daily automatic backup</Trans></strong>
-              <span><Trans>Keeps the last 14 daily copies on this computer, next to the clinic database.</Trans></span>
+              <span>
+                {isMobile ? (
+                  <Trans>Runs only in the desktop app. On this device, create a backup manually and keep it elsewhere.</Trans>
+                ) : (
+                  <Trans>Keeps the last 14 daily copies on this computer, next to the clinic database.</Trans>
+                )}
+              </span>
             </div>
-            <label className="auto-backup-toggle">
-              <input
-                type="checkbox"
-                checked={data.clinic.autoBackup !== false}
-                disabled={!clinicManage.allowed}
-                title={clinicManage.reason || undefined}
-                onChange={(e) => dispatch({ type: 'updateClinic', patch: { autoBackup: e.target.checked } })}
-              />
-              <span>{data.clinic.autoBackup !== false ? <Trans>On</Trans> : <Trans>Off</Trans>}</span>
-            </label>
+            {isMobile ? (
+              <Pill tone="muted"><Trans>Desktop only</Trans></Pill>
+            ) : (
+              <label className="auto-backup-toggle">
+                <input
+                  type="checkbox"
+                  checked={data.clinic.autoBackup !== false}
+                  disabled={!clinicManage.allowed}
+                  title={clinicManage.reason || undefined}
+                  onChange={(e) => dispatch({ type: 'updateClinic', patch: { autoBackup: e.target.checked } })}
+                />
+                <span>{data.clinic.autoBackup !== false ? <Trans>On</Trans> : <Trans>Off</Trans>}</span>
+              </label>
+            )}
           </div>
           <div className="export-card">
             <div className="export-icon">
@@ -326,7 +348,7 @@ export const SettingsView = ({ onManageClinic }: { onManageClinic?: () => void }
               <Trans>Choose backup…</Trans>
             </button>
           </div>
-          {backupFiles && backupFiles.length > 0 && (
+          {!isMobile && backupFiles && backupFiles.length > 0 && (
             <div className="backup-history">
               <strong><Trans>Backups on this computer</Trans></strong>
               <div className="status-stack">

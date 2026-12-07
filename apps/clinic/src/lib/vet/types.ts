@@ -16,6 +16,8 @@ export interface StaffUser {
   name: string
   role: Role
   active: boolean
+  /** REST login name (ADR 0024); the document store does not require it. */
+  username?: string
   email?: string
   phone?: string
   /** PBKDF2-SHA-256 hash of the member's PIN; absent until one is set. */
@@ -37,6 +39,14 @@ export interface Clinic {
   /** Daily automatic backup (ADR 0021). Undefined counts as on — the safe
    * default for documents written before the toggle existed. */
   autoBackup?: boolean
+  /** False only on a freshly created document that has not completed first-run
+   * setup (issue 0006). Undefined means a pre-setup-era document — treated as
+   * initialised so existing installs never see the setup screen. */
+  setupComplete?: boolean
+  /** Marks the bundled demo document. Demo documents keep the developer
+   * conveniences (open shell, PIN-free account switching) that production
+   * documents deliberately do not. */
+  demo?: boolean
 }
 
 export interface Owner {

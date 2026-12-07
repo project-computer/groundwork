@@ -1,4 +1,5 @@
 import { isClinicState, parseClinicState } from './persistence'
+import { isMobilePlatform } from '@/lib/platform'
 import {
   fetchBackupFile,
   listBackupFiles,
@@ -171,6 +172,9 @@ type AuditDispatch = (action: {
  * manual downloads). Returns the saved file name, or null.
  */
 export const runAutoBackup = async (state: ClinicState, dispatch: AuditDispatch, today = todayKey()): Promise<string | null> => {
+  // Android/iOS bundle no Go sidecar, so there is nowhere to write the daily
+  // copy (issue 0002). Settings documents the desktop-only behaviour.
+  if (isMobilePlatform()) return null
   if (!shouldAutoBackup(state, today)) return null
   const backup = buildBackup(state, new Date().toISOString(), 'auto')
   const result = await saveBackupFile(backup)

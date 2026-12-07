@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { hashPin, newPinSalt } from '../../src/lib/vet/auth'
 
 // Page tests are intentionally minimal: they cover shell-level wiring only
 // (app boots, nav mounts the right view). View behavior — forms, tables,
@@ -48,13 +49,19 @@ test('a persisted clinic document loads and survives a reload', async ({ page })
   // document in localStorage; a stored document must win over the demo seed.
   // The renamed clinic proves hydration read the stored file, not the seed.
   // Minimal valid document — the same shape fixtures/clinic-document.json pins.
+  // Production documents start locked (issues 0005/0006), so hydration shows
+  // the lock screen branded with the stored clinic; sign-in itself is covered
+  // by component tests.
   const collections = [
-    'users', 'owners', 'patients', 'appointments', 'encounters', 'products',
+    'owners', 'patients', 'appointments', 'encounters', 'products',
     'stockMovements', 'suppliers', 'inventoryItems', 'inventoryLots', 'invoices',
     'payments', 'vaccinations', 'caseTransfers', 'audit', 'outbox',
   ]
+  const pinSalt = newPinSalt()
+  const pinHash = await hashPin('2468', pinSalt)
   const persisted = {
-    clinic: { id: 'clinic-e2e', name: 'Reloaded Clinic', timezone: 'Asia/Bangkok', currency: 'THB', vatRate: 0.07 },
+    clinic: { id: 'clinic-e2e', name: 'Reloaded Clinic', timezone: 'Asia/Bangkok', currency: 'THB', vatRate: 0.07, setupComplete: true },
+    users: [{ id: 'u-admin', name: 'Dr. Admin', username: 'admin', role: 'admin', active: true, pinHash, pinSalt }],
     ...Object.fromEntries(collections.map((key) => [key, []])),
   }
   await page.addInitScript((state) => {
@@ -63,6 +70,8 @@ test('a persisted clinic document loads and survives a reload', async ({ page })
 
   await page.goto('/')
   await expect(page.getByText('Reloaded Clinic').first()).toBeVisible()
+  await expect(page.getByText('Clinic locked')).toBeVisible()
   await page.reload()
   await expect(page.getByText('Reloaded Clinic').first()).toBeVisible()
+  await expect(page.getByText('Clinic locked')).toBeVisible()
 })

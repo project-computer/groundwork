@@ -8,7 +8,7 @@ import { initials, permissionLabel, permissionsFor, roleDescription, roleLabel }
 
 /** Signed-in account tab (2026-10-30 plan, phase C) — moved verbatim from index. */
 export const AccountPanel = ({ onSetPin, onClose }: { onSetPin: () => void; onClose: () => void }) => {
-  const { session, user, dispatch } = useClinic()
+  const { session, user, dispatch, signOut } = useClinic()
   const { t } = useLingui()
   const [name, setName] = useState(user.name)
   const [email, setEmail] = useState(user.email ?? '')
@@ -120,10 +120,10 @@ export const AccountPanel = ({ onSetPin, onClose }: { onSetPin: () => void; onCl
             type="button"
             onClick={() => {
               onClose()
-              dispatch({ type: 'session', patch: { locked: true } })
+              signOut()
             }}
           >
-            <Lock size={15} /> <Trans>Lock screen</Trans>
+            <Lock size={15} /> <Trans>Sign out</Trans>
           </button>
         </div>
       </div>

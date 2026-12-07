@@ -406,6 +406,7 @@ msgid "Add walk-in"
 msgstr "เพิ่มผู้ป่วย walk-in"
 
 #: src/features/vet/owners/components/patient-dialog.tsx
+#: src/features/vet/setup/index.tsx
 #: src/features/vet/workspace/components/clinic-panel.tsx
 msgid "Address"
 msgstr "ที่อยู่"
@@ -413,6 +414,10 @@ msgstr "ที่อยู่"
 #: src/lib/vet/format.ts
 msgid "adjustment"
 msgstr "ปรับยอด"
+
+#: src/features/vet/setup/index.tsx
+msgid "Administrator name"
+msgstr "ชื่อผู้ดูแลคลินิก"
 
 #: src/features/vet/inventory/index.tsx
 msgid "All"
@@ -837,9 +842,18 @@ msgstr "ข้อมูลคลินิก การพกพาข้อม�
 msgid "Clinic locked"
 msgstr "คลินิกถูกล็อก"
 
+#: src/features/vet/setup/index.tsx
 #: src/features/vet/workspace/components/clinic-panel.tsx
 msgid "Clinic name"
 msgstr "ชื่อคลินิก"
+
+#: src/features/vet/setup/index.tsx
+msgid "Clinic name, administrator name and username are required."
+msgstr "ต้องระบุชื่อคลินิก ชื่อผู้ดูแลคลินิก และชื่อผู้ใช้"
+
+#: src/features/vet/settings/index.tsx
+msgid "Clinic records are stored on this device — no server is used."
+msgstr "ข้อมูลคลินิกถูกเก็บไว้บนเครื่องนี้ — ไม่ใช้เซิร์ฟเวอร์"
 
 #: src/features/vet/settings/index.tsx
 msgid "Clinic server connected · writes are enabled"
@@ -962,7 +976,9 @@ msgstr "ยืนยัน"
 msgid "Confirm diagnosis {0}"
 msgstr "ยืนยันการวินิจฉัย {0}"
 
+#: src/features/vet/session/components/lock-screen.tsx
 #: src/features/vet/session/components/pin-dialog.tsx
+#: src/features/vet/setup/index.tsx
 msgid "Confirm PIN"
 msgstr "ยืนยัน PIN"
 
@@ -1002,10 +1018,6 @@ msgstr "กำลังตรวจรักษา"
 msgid "Continue"
 msgstr "ดำเนินการต่อ"
 
-#: src/features/vet/session/components/lock-screen.tsx
-msgid "Continue without PIN"
-msgstr "เข้าใช้งานโดยไม่ใช้ PIN"
-
 #: src/features/vet/inventory/index.tsx
 msgid "Cost/unit (THB)"
 msgstr "ต้นทุน/หน่วย (บาท)"
@@ -1017,6 +1029,10 @@ msgstr "จำนวน"
 #: src/features/vet/settings/index.tsx
 msgid "Create backup"
 msgstr "สร้างไฟล์สำรอง"
+
+#: src/features/vet/setup/index.tsx
+msgid "Create clinic"
+msgstr "สร้างคลินิก"
 
 #: src/features/vet/billing/index.tsx
 msgid "Create draft invoice"
@@ -1033,6 +1049,7 @@ msgstr "สร้างเมื่อ {0}"
 msgid "Created a clinic backup — {0, plural, one {# patient} other {# patients}}, {1, plural, one {# encounter} other {# encounters}}"
 msgstr "สร้างไฟล์สำรองคลินิกแล้ว — {0, plural, other {# ผู้ป่วย}}, {1, plural, other {# การรักษา}}"
 
+#: src/features/vet/setup/index.tsx
 #: src/features/vet/workspace/components/clinic-panel.tsx
 msgid "Currency"
 msgstr "สกุลเงิน"
@@ -1118,6 +1135,10 @@ msgstr "ธ.ค."
 #: src/features/vet/inventory/index.tsx
 msgid "Define the stock-keeping unit; lots are received against it."
 msgstr "กำหนดรายการสต๊อกหลัก โดยรับของเข้าเป็นล็อตย่อย"
+
+#: src/features/vet/settings/index.tsx
+msgid "Desktop only"
+msgstr "เฉพาะบนเดสก์ท็อป"
 
 #: src/features/vet/consultations/components/closed-encounter.tsx
 #: src/features/vet/consultations/index.tsx
@@ -1278,6 +1299,10 @@ msgstr "เช่น anong@clinic.vet…"
 msgid "e.g. anong@example.com…"
 msgstr "เช่น anong@example.com…"
 
+#: src/features/vet/setup/index.tsx
+msgid "e.g. Baan Sathorn Animal Clinic"
+msgstr "เช่น คลินิกสัตว์บ้านสาทร"
+
 #: src/features/vet/workspace/components/clinic-panel.tsx
 msgid "e.g. Baan Sathorn Animal Clinic…"
 msgstr "เช่น คลินิกสัตว์บ้านสาทร…"
@@ -1329,6 +1354,7 @@ msgid "e.g. Thai Vet Pharma Co.…"
 msgstr "เช่น ไทยเวทเฟาร์มา จำกัด…"
 
 #: src/features/vet/owners/components/patient-dialog.tsx
+#: src/features/vet/setup/index.tsx
 #: src/features/vet/workspace/components/account-panel.tsx
 #: src/features/vet/workspace/components/clinic-panel.tsx
 msgid "Email"
@@ -1339,8 +1365,8 @@ msgid "Email (optional)"
 msgstr "อีเมล (ไม่บังคับ)"
 
 #: src/features/vet/session/components/lock-screen.tsx
-msgid "Enter your 4–8 digit PIN"
-msgstr "กรอก PIN 4–8 หลักของคุณ"
+msgid "Enter a 4–8 digit PIN"
+msgstr "กรอก PIN ตัวเลข 4–8 หลัก"
 
 #: src/features/vet/inventory/index.tsx
 msgid "Equipment"
@@ -1396,6 +1422,10 @@ msgstr "วันหมดอายุ"
 #: src/features/vet/settings/index.tsx
 msgid "Export and manual backup are included in the free Local plan."
 msgstr "การส่งออกและสำรองข้อมูลด้วยตนเองรวมอยู่ในแพ็กเกจ Local ฟรี"
+
+#: src/features/vet/settings/index.tsx
+msgid "Export and manual backup work on this device."
+msgstr "การส่งออกและสำรองข้อมูลด้วยตนเองใช้ได้บนเครื่องนี้"
 
 #: src/features/vet/reports/index.tsx
 msgid "Export CSV"
@@ -1692,11 +1722,6 @@ msgstr "แพ็กเกจ Local"
 msgid "Local server"
 msgstr "เซิร์ฟเวอร์ในคลินิก"
 
-#: src/features/vet/shell/index.tsx
-#: src/features/vet/workspace/components/account-panel.tsx
-msgid "Lock screen"
-msgstr "ล็อกหน้าจอ"
-
 #: src/features/vet/workspace/components/account-panel.tsx
 msgid "Locked"
 msgstr "ล็อกอยู่"
@@ -1898,6 +1923,11 @@ msgstr "ผู้ป่วยใหม่"
 msgid "New PIN (4–8 digits)"
 msgstr "PIN ใหม่ (4–8 หลัก)"
 
+#. placeholder {0}: selected.name
+#: src/features/vet/session/components/lock-screen.tsx
+msgid "New PIN for {0}"
+msgstr "PIN ใหม่สำหรับ {0}"
+
 #: src/features/vet/records/index.tsx
 msgid "Newest first"
 msgstr "ใหม่ก่อน"
@@ -2060,8 +2090,8 @@ msgid "No staff on file"
 msgstr "ไม่มีข้อมูลพนักงาน"
 
 #: src/features/vet/session/components/lock-screen.tsx
-msgid "No staff PINs are set up yet. An admin can add them under Staff & Permissions."
-msgstr "ยังไม่มีการตั้ง PIN ของพนักงาน ผู้ดูแลสามารถเพิ่มได้ในหมวดพนักงาน & สิทธิ์"
+msgid "No staff PINs are set yet. Set one for this member to secure the clinic; other members can be given PINs from Staff & Permissions afterwards."
+msgstr "ยังไม่มีการตั้ง PIN ของพนักงาน ตั้ง PIN ให้สมาชิกนี้เพื่อรักษาความปลอดภัยของคลินิก และตั้ง PIN ให้สมาชิกคนอื่นได้ที่หน้า พนักงาน & สิทธิ์ ภายหลัง"
 
 #: src/features/vet/inventory/index.tsx
 msgid "No suppliers recorded yet."
@@ -2158,6 +2188,11 @@ msgstr "เปิด"
 #: src/features/vet/reports/utils/export-csv.ts
 msgid "On hand"
 msgstr "คงเหลือ"
+
+#: src/features/vet/settings/index.tsx
+#: src/features/vet/shell/index.tsx
+msgid "On this device"
+msgstr "บนเครื่องนี้"
 
 #. placeholder {0}: Math.max(0, selectedStock)
 #. placeholder {1}: selectedRx.unit
@@ -2354,10 +2389,15 @@ msgstr "ร้านยา & สต๊อกสินค้า"
 
 #: src/features/vet/inventory/index.tsx
 #: src/features/vet/owners/components/patient-dialog.tsx
+#: src/features/vet/setup/index.tsx
 #: src/features/vet/workspace/components/account-panel.tsx
 #: src/features/vet/workspace/components/clinic-panel.tsx
 msgid "Phone"
 msgstr "โทรศัพท์"
+
+#: src/features/vet/setup/index.tsx
+msgid "PIN (4–8 digits)"
+msgstr "PIN (4–8 หลัก)"
 
 #. placeholder {0}: selected.name
 #: src/features/vet/session/components/lock-screen.tsx
@@ -2365,6 +2405,7 @@ msgid "PIN for {0}"
 msgstr "PIN ของ {0}"
 
 #: src/features/vet/session/components/pin-dialog.tsx
+#: src/features/vet/setup/index.tsx
 msgid "PIN must be 4–8 digits"
 msgstr "PIN ต้องเป็นตัวเลข 4–8 หลัก"
 
@@ -2381,7 +2422,9 @@ msgstr "ตั้ง PIN แล้ว"
 msgid "PINs are hashed on this device and never synced in plain text."
 msgstr "PIN จะถูกแฮชในเครื่องนี้และไม่มีวันส่งข้อมูลดิบออกไป"
 
+#: src/features/vet/session/components/lock-screen.tsx
 #: src/features/vet/session/components/pin-dialog.tsx
+#: src/features/vet/setup/index.tsx
 msgid "PINs do not match"
 msgstr "PIN ทั้งสองช่องไม่ตรงกัน"
 
@@ -2748,6 +2791,10 @@ msgstr "บทบาทกำหนดว่าใครบันทึกเว
 msgid "Route"
 msgstr "วิธีให้ยา"
 
+#: src/features/vet/settings/index.tsx
+msgid "Runs only in the desktop app. On this device, create a backup manually and keep it elsewhere."
+msgstr "ทำงานเฉพาะในแอปเดสก์ท็อป บนเครื่องนี้ ให้สำรองข้อมูลด้วยตนเองและเก็บไว้ที่อื่น"
+
 #. placeholder {0}: entry.encounter.prescriptions.map((rx) => `${rx.medication} (${rx.dose} ${rx.frequency})`).join(', ')
 #: src/features/vet/owners/components/patient-dialog.tsx
 msgid "Rx: {0}"
@@ -2804,6 +2851,7 @@ msgstr "บันทึกผู้ขาย"
 msgid "Saved locally"
 msgstr "บันทึกในเครื่องแล้ว"
 
+#: src/features/vet/session/components/lock-screen.tsx
 #: src/features/vet/session/components/pin-dialog.tsx
 msgid "Saving…"
 msgstr "กำลังบันทึก…"
@@ -2828,6 +2876,14 @@ msgstr "ค้นหาเวชระเบียน"
 #: src/features/vet/owners/index.tsx
 msgid "Search owners or patients"
 msgstr "ค้นหาเจ้าของหรือผู้ป่วย"
+
+#: src/features/vet/session/components/lock-screen.tsx
+msgid "Secure clinic & sign in"
+msgstr "ตั้ง PIN และเข้าสู่ระบบ"
+
+#: src/features/vet/session/components/lock-screen.tsx
+msgid "Secure this clinic"
+msgstr "ตั้งค่าความปลอดภัยของคลินิก"
 
 #: src/features/vet/records/index.tsx
 msgid "Select patient…"
@@ -2874,6 +2930,14 @@ msgstr "ตั้ง PIN — {0}"
 msgid "Set PIN for {0}"
 msgstr "ตั้ง PIN สำหรับ {0}"
 
+#: src/features/vet/setup/index.tsx
+msgid "Set up your clinic"
+msgstr "ตั้งค่าคลินิกของคุณ"
+
+#: src/features/vet/setup/index.tsx
+msgid "Setting up…"
+msgstr "กำลังตั้งค่า…"
+
 #: src/features/vet/settings/index.tsx
 #: src/features/vet/shell/index.tsx
 msgid "Settings"
@@ -2913,6 +2977,14 @@ msgstr "ลงชื่อเข้าใช้ (PIN)"
 #: src/features/vet/staff/components/member-row-actions.tsx
 msgid "Sign in as"
 msgstr "ลงชื่อเข้าใช้เป็น"
+
+#: src/features/vet/workspace/components/account-panel.tsx
+msgid "Sign out"
+msgstr "ออกจากระบบ"
+
+#: src/features/vet/shell/index.tsx
+msgid "Sign out and lock"
+msgstr "ออกจากระบบและล็อก"
 
 #: src/features/vet/workspace/components/account-panel.tsx
 msgid "Signed in"
@@ -2964,6 +3036,10 @@ msgstr "เริ่ม"
 #: src/features/vet/dashboard/index.tsx
 msgid "Start consult"
 msgstr "เริ่มตรวจ"
+
+#: src/features/vet/setup/index.tsx
+msgid "Start with your clinic identity and the first administrator. All staff sign in with a PIN; you can add the rest of the team afterwards."
+msgstr "เริ่มจากข้อมูลคลินิกและผู้ดูแลคลินิกคนแรก พนักงานทุกคนเข้าสู่ระบบด้วย PIN และคุณสามารถเพิ่มสมาชิกที่เหลือได้ภายหลัง"
 
 #: src/features/vet/billing/index.tsx
 #: src/features/vet/consultations/index.tsx
@@ -3130,9 +3206,13 @@ msgstr "เครื่องนี้ปลดล็อกด้วย PIN ข�
 msgid "This file is not a VetCare case bundle."
 msgstr "ไฟล์นี้ไม่ใช่ชุดข้อมูลเคสของ VetCare"
 
+#: src/features/vet/setup/index.tsx
+msgid "This happens once, on this device."
+msgstr "ขั้นตอนนี้ทำเพียงครั้งเดียว บนเครื่องนี้"
+
 #: src/features/vet/session/components/lock-screen.tsx
-msgid "This member has no PIN configured yet."
-msgstr "สมาชิกท่านนี้ยังไม่ได้ตั้ง PIN"
+msgid "This member has no PIN yet. An administrator can set one in Staff & Permissions."
+msgstr "สมาชิกนี้ยังไม่มี PIN ผู้ดูแลคลินิกสามารถตั้งได้ที่หน้า พนักงาน & สิทธิ์"
 
 #: src/features/vet/reports/components/labels.ts
 msgid "This month"
@@ -3157,6 +3237,7 @@ msgstr "พฤ."
 msgid "Time"
 msgstr "เวลา"
 
+#: src/features/vet/setup/index.tsx
 #: src/features/vet/workspace/components/clinic-panel.tsx
 msgid "Timezone"
 msgstr "เขตเวลา"
@@ -3235,6 +3316,10 @@ msgstr "ปลดล็อก"
 #: src/features/vet/schedule/components/upcoming-list.tsx
 msgid "Upcoming"
 msgstr "กำลังจะถึง"
+
+#: src/features/vet/setup/index.tsx
+msgid "Username"
+msgstr "ชื่อผู้ใช้"
 
 #. placeholder {0}: fact.patientName ?? i18n._(msg`Unknown`)
 #: src/features/vet/shell/notification-center.tsx

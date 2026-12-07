@@ -11,6 +11,10 @@ import type { StaffUser } from './types'
 
 export const PIN_MAX_LENGTH = 8
 
+/** Client session lifetime, mirroring the REST backend's 12-hour TTL. After
+ * this the shell locks and the member must enter their PIN again. */
+export const SESSION_TTL_MS = 12 * 60 * 60 * 1000
+
 /** A PIN is 4–8 digits. Letters are rejected so the keypad stays usable. */
 export const isPinFormat = (pin: string): boolean => /^\d{4,8}$/.test(pin)
 

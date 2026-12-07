@@ -406,6 +406,7 @@ msgid "Add walk-in"
 msgstr "Add walk-in"
 
 #: src/features/vet/owners/components/patient-dialog.tsx
+#: src/features/vet/setup/index.tsx
 #: src/features/vet/workspace/components/clinic-panel.tsx
 msgid "Address"
 msgstr "Address"
@@ -413,6 +414,10 @@ msgstr "Address"
 #: src/lib/vet/format.ts
 msgid "adjustment"
 msgstr "adjustment"
+
+#: src/features/vet/setup/index.tsx
+msgid "Administrator name"
+msgstr "Administrator name"
 
 #: src/features/vet/inventory/index.tsx
 msgid "All"
@@ -837,9 +842,18 @@ msgstr "Clinic identity, data portability and plan."
 msgid "Clinic locked"
 msgstr "Clinic locked"
 
+#: src/features/vet/setup/index.tsx
 #: src/features/vet/workspace/components/clinic-panel.tsx
 msgid "Clinic name"
 msgstr "Clinic name"
+
+#: src/features/vet/setup/index.tsx
+msgid "Clinic name, administrator name and username are required."
+msgstr "Clinic name, administrator name and username are required."
+
+#: src/features/vet/settings/index.tsx
+msgid "Clinic records are stored on this device — no server is used."
+msgstr "Clinic records are stored on this device — no server is used."
 
 #: src/features/vet/settings/index.tsx
 msgid "Clinic server connected · writes are enabled"
@@ -962,7 +976,9 @@ msgstr "Confirm"
 msgid "Confirm diagnosis {0}"
 msgstr "Confirm diagnosis {0}"
 
+#: src/features/vet/session/components/lock-screen.tsx
 #: src/features/vet/session/components/pin-dialog.tsx
+#: src/features/vet/setup/index.tsx
 msgid "Confirm PIN"
 msgstr "Confirm PIN"
 
@@ -1002,10 +1018,6 @@ msgstr "Consultation in progress"
 msgid "Continue"
 msgstr "Continue"
 
-#: src/features/vet/session/components/lock-screen.tsx
-msgid "Continue without PIN"
-msgstr "Continue without PIN"
-
 #: src/features/vet/inventory/index.tsx
 msgid "Cost/unit (THB)"
 msgstr "Cost/unit (THB)"
@@ -1017,6 +1029,10 @@ msgstr "Count"
 #: src/features/vet/settings/index.tsx
 msgid "Create backup"
 msgstr "Create backup"
+
+#: src/features/vet/setup/index.tsx
+msgid "Create clinic"
+msgstr "Create clinic"
 
 #: src/features/vet/billing/index.tsx
 msgid "Create draft invoice"
@@ -1033,6 +1049,7 @@ msgstr "created {0}"
 msgid "Created a clinic backup — {0, plural, one {# patient} other {# patients}}, {1, plural, one {# encounter} other {# encounters}}"
 msgstr "Created a clinic backup — {0, plural, one {# patient} other {# patients}}, {1, plural, one {# encounter} other {# encounters}}"
 
+#: src/features/vet/setup/index.tsx
 #: src/features/vet/workspace/components/clinic-panel.tsx
 msgid "Currency"
 msgstr "Currency"
@@ -1118,6 +1135,10 @@ msgstr "Dec"
 #: src/features/vet/inventory/index.tsx
 msgid "Define the stock-keeping unit; lots are received against it."
 msgstr "Define the stock-keeping unit; lots are received against it."
+
+#: src/features/vet/settings/index.tsx
+msgid "Desktop only"
+msgstr "Desktop only"
 
 #: src/features/vet/consultations/components/closed-encounter.tsx
 #: src/features/vet/consultations/index.tsx
@@ -1278,6 +1299,10 @@ msgstr "e.g. anong@clinic.vet…"
 msgid "e.g. anong@example.com…"
 msgstr "e.g. anong@example.com…"
 
+#: src/features/vet/setup/index.tsx
+msgid "e.g. Baan Sathorn Animal Clinic"
+msgstr "e.g. Baan Sathorn Animal Clinic"
+
 #: src/features/vet/workspace/components/clinic-panel.tsx
 msgid "e.g. Baan Sathorn Animal Clinic…"
 msgstr "e.g. Baan Sathorn Animal Clinic…"
@@ -1329,6 +1354,7 @@ msgid "e.g. Thai Vet Pharma Co.…"
 msgstr "e.g. Thai Vet Pharma Co.…"
 
 #: src/features/vet/owners/components/patient-dialog.tsx
+#: src/features/vet/setup/index.tsx
 #: src/features/vet/workspace/components/account-panel.tsx
 #: src/features/vet/workspace/components/clinic-panel.tsx
 msgid "Email"
@@ -1339,8 +1365,8 @@ msgid "Email (optional)"
 msgstr "Email (optional)"
 
 #: src/features/vet/session/components/lock-screen.tsx
-msgid "Enter your 4–8 digit PIN"
-msgstr "Enter your 4–8 digit PIN"
+msgid "Enter a 4–8 digit PIN"
+msgstr "Enter a 4–8 digit PIN"
 
 #: src/features/vet/inventory/index.tsx
 msgid "Equipment"
@@ -1396,6 +1422,10 @@ msgstr "Expiry date"
 #: src/features/vet/settings/index.tsx
 msgid "Export and manual backup are included in the free Local plan."
 msgstr "Export and manual backup are included in the free Local plan."
+
+#: src/features/vet/settings/index.tsx
+msgid "Export and manual backup work on this device."
+msgstr "Export and manual backup work on this device."
 
 #: src/features/vet/reports/index.tsx
 msgid "Export CSV"
@@ -1692,11 +1722,6 @@ msgstr "Local plan"
 msgid "Local server"
 msgstr "Local server"
 
-#: src/features/vet/shell/index.tsx
-#: src/features/vet/workspace/components/account-panel.tsx
-msgid "Lock screen"
-msgstr "Lock screen"
-
 #: src/features/vet/workspace/components/account-panel.tsx
 msgid "Locked"
 msgstr "Locked"
@@ -1898,6 +1923,11 @@ msgstr "New patient"
 msgid "New PIN (4–8 digits)"
 msgstr "New PIN (4–8 digits)"
 
+#. placeholder {0}: selected.name
+#: src/features/vet/session/components/lock-screen.tsx
+msgid "New PIN for {0}"
+msgstr "New PIN for {0}"
+
 #: src/features/vet/records/index.tsx
 msgid "Newest first"
 msgstr "Newest first"
@@ -2060,8 +2090,8 @@ msgid "No staff on file"
 msgstr "No staff on file"
 
 #: src/features/vet/session/components/lock-screen.tsx
-msgid "No staff PINs are set up yet. An admin can add them under Staff & Permissions."
-msgstr "No staff PINs are set up yet. An admin can add them under Staff & Permissions."
+msgid "No staff PINs are set yet. Set one for this member to secure the clinic; other members can be given PINs from Staff & Permissions afterwards."
+msgstr "No staff PINs are set yet. Set one for this member to secure the clinic; other members can be given PINs from Staff & Permissions afterwards."
 
 #: src/features/vet/inventory/index.tsx
 msgid "No suppliers recorded yet."
@@ -2158,6 +2188,11 @@ msgstr "On"
 #: src/features/vet/reports/utils/export-csv.ts
 msgid "On hand"
 msgstr "On hand"
+
+#: src/features/vet/settings/index.tsx
+#: src/features/vet/shell/index.tsx
+msgid "On this device"
+msgstr "On this device"
 
 #. placeholder {0}: Math.max(0, selectedStock)
 #. placeholder {1}: selectedRx.unit
@@ -2354,10 +2389,15 @@ msgstr "Pharmacy & Inventory"
 
 #: src/features/vet/inventory/index.tsx
 #: src/features/vet/owners/components/patient-dialog.tsx
+#: src/features/vet/setup/index.tsx
 #: src/features/vet/workspace/components/account-panel.tsx
 #: src/features/vet/workspace/components/clinic-panel.tsx
 msgid "Phone"
 msgstr "Phone"
+
+#: src/features/vet/setup/index.tsx
+msgid "PIN (4–8 digits)"
+msgstr "PIN (4–8 digits)"
 
 #. placeholder {0}: selected.name
 #: src/features/vet/session/components/lock-screen.tsx
@@ -2365,6 +2405,7 @@ msgid "PIN for {0}"
 msgstr "PIN for {0}"
 
 #: src/features/vet/session/components/pin-dialog.tsx
+#: src/features/vet/setup/index.tsx
 msgid "PIN must be 4–8 digits"
 msgstr "PIN must be 4–8 digits"
 
@@ -2381,7 +2422,9 @@ msgstr "PIN set"
 msgid "PINs are hashed on this device and never synced in plain text."
 msgstr "PINs are hashed on this device and never synced in plain text."
 
+#: src/features/vet/session/components/lock-screen.tsx
 #: src/features/vet/session/components/pin-dialog.tsx
+#: src/features/vet/setup/index.tsx
 msgid "PINs do not match"
 msgstr "PINs do not match"
 
@@ -2748,6 +2791,10 @@ msgstr "Roles decide who can write records, bill, adjust stock and export."
 msgid "Route"
 msgstr "Route"
 
+#: src/features/vet/settings/index.tsx
+msgid "Runs only in the desktop app. On this device, create a backup manually and keep it elsewhere."
+msgstr "Runs only in the desktop app. On this device, create a backup manually and keep it elsewhere."
+
 #. placeholder {0}: entry.encounter.prescriptions.map((rx) => `${rx.medication} (${rx.dose} ${rx.frequency})`).join(', ')
 #: src/features/vet/owners/components/patient-dialog.tsx
 msgid "Rx: {0}"
@@ -2804,6 +2851,7 @@ msgstr "Save supplier"
 msgid "Saved locally"
 msgstr "Saved locally"
 
+#: src/features/vet/session/components/lock-screen.tsx
 #: src/features/vet/session/components/pin-dialog.tsx
 msgid "Saving…"
 msgstr "Saving…"
@@ -2828,6 +2876,14 @@ msgstr "Search medical records"
 #: src/features/vet/owners/index.tsx
 msgid "Search owners or patients"
 msgstr "Search owners or patients"
+
+#: src/features/vet/session/components/lock-screen.tsx
+msgid "Secure clinic & sign in"
+msgstr "Secure clinic & sign in"
+
+#: src/features/vet/session/components/lock-screen.tsx
+msgid "Secure this clinic"
+msgstr "Secure this clinic"
 
 #: src/features/vet/records/index.tsx
 msgid "Select patient…"
@@ -2874,6 +2930,14 @@ msgstr "Set PIN — {0}"
 msgid "Set PIN for {0}"
 msgstr "Set PIN for {0}"
 
+#: src/features/vet/setup/index.tsx
+msgid "Set up your clinic"
+msgstr "Set up your clinic"
+
+#: src/features/vet/setup/index.tsx
+msgid "Setting up…"
+msgstr "Setting up…"
+
 #: src/features/vet/settings/index.tsx
 #: src/features/vet/shell/index.tsx
 msgid "Settings"
@@ -2913,6 +2977,14 @@ msgstr "Sign in (PIN)"
 #: src/features/vet/staff/components/member-row-actions.tsx
 msgid "Sign in as"
 msgstr "Sign in as"
+
+#: src/features/vet/workspace/components/account-panel.tsx
+msgid "Sign out"
+msgstr "Sign out"
+
+#: src/features/vet/shell/index.tsx
+msgid "Sign out and lock"
+msgstr "Sign out and lock"
 
 #: src/features/vet/workspace/components/account-panel.tsx
 msgid "Signed in"
@@ -2964,6 +3036,10 @@ msgstr "Start"
 #: src/features/vet/dashboard/index.tsx
 msgid "Start consult"
 msgstr "Start consult"
+
+#: src/features/vet/setup/index.tsx
+msgid "Start with your clinic identity and the first administrator. All staff sign in with a PIN; you can add the rest of the team afterwards."
+msgstr "Start with your clinic identity and the first administrator. All staff sign in with a PIN; you can add the rest of the team afterwards."
 
 #: src/features/vet/billing/index.tsx
 #: src/features/vet/consultations/index.tsx
@@ -3130,9 +3206,13 @@ msgstr "This device unlocks with your staff PIN."
 msgid "This file is not a VetCare case bundle."
 msgstr "This file is not a VetCare case bundle."
 
+#: src/features/vet/setup/index.tsx
+msgid "This happens once, on this device."
+msgstr "This happens once, on this device."
+
 #: src/features/vet/session/components/lock-screen.tsx
-msgid "This member has no PIN configured yet."
-msgstr "This member has no PIN configured yet."
+msgid "This member has no PIN yet. An administrator can set one in Staff & Permissions."
+msgstr "This member has no PIN yet. An administrator can set one in Staff & Permissions."
 
 #: src/features/vet/reports/components/labels.ts
 msgid "This month"
@@ -3157,6 +3237,7 @@ msgstr "Thu"
 msgid "Time"
 msgstr "Time"
 
+#: src/features/vet/setup/index.tsx
 #: src/features/vet/workspace/components/clinic-panel.tsx
 msgid "Timezone"
 msgstr "Timezone"
@@ -3235,6 +3316,10 @@ msgstr "Unlock"
 #: src/features/vet/schedule/components/upcoming-list.tsx
 msgid "Upcoming"
 msgstr "Upcoming"
+
+#: src/features/vet/setup/index.tsx
+msgid "Username"
+msgstr "Username"
 
 #. placeholder {0}: fact.patientName ?? i18n._(msg`Unknown`)
 #: src/features/vet/shell/notification-center.tsx
