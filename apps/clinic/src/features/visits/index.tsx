@@ -10,6 +10,8 @@ import { useClinic } from '@/app/store/store'
 import { formatDate } from '@/shared/lib/format'
 import { newVisit, type Patient, type Visit } from '@/shared/domain/types'
 import { Encounter } from './encounter'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
 
 /** Draft and finalized visits alike sort by recency of `openedAt`. */
 const byRecency = (a: Visit, b: Visit) => Date.parse(b.openedAt) - Date.parse(a.openedAt)
@@ -63,9 +65,9 @@ const VisitPicker = () => {
         title={t`Visits`}
         description={t`One encounter per visit — CC, Hx, PE, Assessment, TX, RX and Plan on a single page.`}
         action={
-          <button className="button primary" data-testid="new-visit" onClick={() => setStarting(true)} disabled={data.patients.length === 0}>
+          <Button data-testid="new-visit" onClick={() => setStarting(true)} disabled={data.patients.length === 0}>
             <AddIcon size={16} /> <Trans>New visit</Trans>
-          </button>
+          </Button>
         }
       />
       {data.patients.length === 0 && (
@@ -114,7 +116,7 @@ const PatientPicker = ({ onClose, onPick }: { onClose: () => void; onPick: (pati
     <Modal title={<Trans>New visit</Trans>} subtitle={<Trans>Pick the patient this encounter belongs to.</Trans>} onClose={onClose}>
       <div className="search-bar">
         <MagnifierIcon size={16} aria-hidden />
-        <input className="input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t`Search patients`} aria-label={t`Search patients`} autoFocus />
+        <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t`Search patients`} aria-label={t`Search patients`} autoFocus />
       </div>
       <DataTable
         className="pick-table"
@@ -128,9 +130,9 @@ const PatientPicker = ({ onClose, onPick }: { onClose: () => void; onPick: (pati
             <span className="mono">{patient.mrn}</span>
             <span>{recentVisitDate(data.visits, patient.id)}</span>
             <span className="row-actions">
-              <button type="button" className="button primary" onClick={() => onPick(patient)}>
+              <Button type="button" onClick={() => onPick(patient)}>
                 <StethoscopeIcon size={14} /> <Trans>Start</Trans>
-              </button>
+              </Button>
             </span>
           </div>
         ))}

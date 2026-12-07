@@ -10,6 +10,8 @@ import { useClinic } from '@/app/store/store'
 import { formatBytes, formatDate } from '@/shared/lib/format'
 import { deletePhoto, downscaleImage, loadPhotoUrl, PhotoError, putPhoto } from '@/shared/api/photos'
 import type { Attachment, Patient, Visit } from '@/shared/domain/types'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
 
 
 /**
@@ -71,12 +73,12 @@ export const FilesPanel = ({ patient, visits, defaultVisitId }: { patient: Patie
             </Trans>
           </p>
           <div className="panel-footer">
-            <button type="button" className="button secondary" onClick={() => setDeleting(null)}>
+            <Button type="button" variant="outline" onClick={() => setDeleting(null)}>
               <Trans>Cancel</Trans>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="button destructive"
+              variant="destructive"
               onClick={() => {
                 void deletePhoto(deleting)
                 dispatch({ type: 'attachmentRemove', id: deleting.id })
@@ -84,7 +86,7 @@ export const FilesPanel = ({ patient, visits, defaultVisitId }: { patient: Patie
               }}
             >
               <TrashBinTrashIcon size={15} /> <Trans>Remove</Trans>
-            </button>
+            </Button>
           </div>
         </Modal>
       )}
@@ -217,7 +219,7 @@ const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: Att
         </p>
       )}
       <Field label={t`Caption (optional)`} htmlFor="attach-caption">
-        <input id="attach-caption" className="input" value={caption} onChange={(event) => setCaption(event.target.value)} />
+        <Input id="attach-caption" value={caption} onChange={(event) => setCaption(event.target.value)} />
       </Field>
       <Field label={t`Link to visit (optional)`} htmlFor="attach-visit">
         <NativeSelect id="attach-visit" value={visitId} onChange={(event) => setVisitId(event.target.value)}>
@@ -242,12 +244,12 @@ const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: Att
             <LoaderIcon size={12} className="animate-spin" /> <Trans>Storing…</Trans>
           </Pill>
         )}
-        <button type="button" className="button secondary" onClick={onClose} disabled={busy}>
+        <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
           <Trans>Cancel</Trans>
-        </button>
-        <button type="button" className="button primary" onClick={confirm} disabled={busy} data-testid="attach-confirm">
+        </Button>
+        <Button type="button" onClick={confirm} disabled={busy} data-testid="attach-confirm">
           <Trans>Attach</Trans>
-        </button>
+        </Button>
       </div>
     </Modal>
   )

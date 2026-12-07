@@ -3,6 +3,7 @@ import { Modal } from '@/shared/ui/patterns/modal'
 import { useClinic } from '@/app/store/store'
 import { formatDate } from '@/shared/lib/format'
 import type { Patient, Visit } from '@/shared/domain/types'
+import { Button } from '@/shared/ui/button'
 
 interface ReviewDialogProps {
   visit: Visit
@@ -53,12 +54,12 @@ export const ReviewDialog = ({ visit, patient, onClose }: ReviewDialogProps) => 
         <SummaryRow label={t`Photos & documents`} value={`${photos}`} plainCount />
       </div>
       <div className="panel-footer">
-        <button type="button" className="button secondary" onClick={onClose} data-testid="review-back">
+        <Button variant="outline" type="button" onClick={onClose} data-testid="review-back">
           <Trans>Return to edit</Trans>
-        </button>
-        <button type="button" className="button primary" onClick={onClose}>
+        </Button>
+        <Button type="button" onClick={onClose}>
           <Trans>Close</Trans>
-        </button>
+        </Button>
       </div>
     </Modal>
   )

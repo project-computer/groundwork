@@ -20,7 +20,7 @@ const savedAppointments = () => {
 }
 
 const warningText = () => document.querySelector('[role="alert"]')?.textContent ?? ""
-const saveButton = () => document.querySelector<HTMLButtonElement>(".modal .panel-footer .button.primary")
+const saveButton = () => document.querySelector<HTMLButtonElement>('[data-testid="save-appointment"]')
 
 const documentFor = (appointments: object[]) => ({
   clinic: { id: "c-1", name: "Calendar Clinic", timezone: "Asia/Bangkok", currency: "THB", setupComplete: true },

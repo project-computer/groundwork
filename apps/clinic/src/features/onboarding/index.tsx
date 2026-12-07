@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { PawPrintIcon } from '@solar-icons/react/linear/paw-print'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Field } from '@/shared/ui/patterns/fields'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
 import { useClinic } from '@/app/store/store'
 
 /**
@@ -47,11 +49,10 @@ export const Onboarding = () => {
           <Trans>Name your clinic to open the workspace. You can change this later in Settings.</Trans>
         </p>
         <Field label={t`Clinic name`} htmlFor="onboarding-name">
-          <input
+          <Input
             id="onboarding-name"
             name="clinic-name"
             autoComplete="organization"
-            className="input"
             value={name}
             autoFocus
             onChange={(event) => setName(event.target.value)}
@@ -59,19 +60,19 @@ export const Onboarding = () => {
           />
         </Field>
         <Field label={t`Phone`} htmlFor="onboarding-phone">
-          <input id="onboarding-phone" name="clinic-phone" type="tel" autoComplete="tel" className="input" value={phone} onChange={(event) => setPhone(event.target.value)} />
+          <Input id="onboarding-phone" name="clinic-phone" type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
         </Field>
         <Field label={t`Address`} htmlFor="onboarding-address">
-          <input id="onboarding-address" name="clinic-address" autoComplete="street-address" className="input" value={address} onChange={(event) => setAddress(event.target.value)} />
+          <Input id="onboarding-address" name="clinic-address" autoComplete="street-address" value={address} onChange={(event) => setAddress(event.target.value)} />
         </Field>
         {error && (
           <p className="form-hint is-bad" role="alert">
             {error}
           </p>
         )}
-        <button type="submit" className="button primary" data-testid="onboarding-start" onClick={start}>
+        <Button type="submit" data-testid="onboarding-start" onClick={start}>
           <Trans>Open workspace</Trans>
-        </button>
+        </Button>
       </form>
     </div>
   )

@@ -10,6 +10,8 @@ import { readEncounterLayout, saveEncounterLayout, type EncounterLayout } from '
 import type { Diagnosis, Patient, Visit } from '@/shared/domain/types'
 import { FilesPanel } from '@/shared/ui/patterns/files-panel'
 import { ReviewDialog } from './review-dialog'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
 
 /**
  * The clinical encounter (design-plan §6.3): one page, seven clearly
@@ -89,15 +91,15 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
               <Trans>B · Sheet</Trans>
             </button>
           </div>
-          <button type="button" className="button ghost" onClick={onBackToProfile}>
+          <Button variant="ghost" type="button" onClick={onBackToProfile}>
             <Trans>Patient profile</Trans>
-          </button>
-          <button type="button" className="button secondary" onClick={() => setDiscarding(true)}>
+          </Button>
+          <Button variant="outline" type="button" onClick={() => setDiscarding(true)}>
             <Trans>Discard visit</Trans>
-          </button>
-          <button type="button" className="button primary" data-testid="open-review" onClick={() => setReviewing(true)}>
+          </Button>
+          <Button type="button" data-testid="open-review" onClick={() => setReviewing(true)}>
             <ClipboardListIcon size={15} /> <Trans>Review</Trans>
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -206,19 +208,17 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
           onClose={() => setDiscarding(false)}
         >
           <div className="panel-footer">
-            <button type="button" className="button secondary" onClick={() => setDiscarding(false)}>
+            <Button variant="outline" type="button" onClick={() => setDiscarding(false)}>
               <Trans>Keep editing</Trans>
-            </button>
-            <button
-              type="button"
-              className="button destructive"
+            </Button>
+            <Button variant="destructive" type="button"
               onClick={() => {
                 dispatch({ type: 'visitDiscard', visitId: visit.id })
                 onCloseVisit()
               }}
             >
               <TrashBin2Icon size={15} /> <Trans>Discard visit</Trans>
-            </button>
+            </Button>
           </div>
         </Modal>
       )}
@@ -312,7 +312,7 @@ const InlineVital = ({ label, unit, ariaLabel, value, onChange }: { label: strin
 
 const VitalInput = ({ label, id, value, onChange }: { label: string; id: string; value: string; onChange: (value: string) => void }) => (
   <Field label={label} htmlFor={id}>
-    <input id={id} className="input" inputMode="decimal" value={value} onChange={(event) => onChange(event.target.value)} />
+    <Input id={id} inputMode="decimal" value={value} onChange={(event) => onChange(event.target.value)} />
   </Field>
 )
 
@@ -508,13 +508,13 @@ const RxEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: 
         </div>
         {rows.map((row) => (
           <div key={row.id} className="table-row rx-row">
-            <input className="input" aria-label={t`Medication`} value={row.medication} onChange={(e) => patchRow(row.id, { medication: e.target.value })} />
-            <input className="input" aria-label={t`Dose`} value={row.dose} onChange={(e) => patchRow(row.id, { dose: e.target.value })} />
-            <input className="input" aria-label={t`Route`} value={row.route} onChange={(e) => patchRow(row.id, { route: e.target.value })} />
-            <input className="input" aria-label={t`Frequency`} value={row.frequency} onChange={(e) => patchRow(row.id, { frequency: e.target.value })} />
-            <input className="input" aria-label={t`Duration`} value={row.duration} onChange={(e) => patchRow(row.id, { duration: e.target.value })} />
-            <input className="input" aria-label={t`Quantity`} value={row.quantity ?? ''} onChange={(e) => patchRow(row.id, { quantity: e.target.value })} />
-            <input className="input" aria-label={t`Instructions`} value={row.instructions ?? ''} onChange={(e) => patchRow(row.id, { instructions: e.target.value })} />
+            <Input aria-label={t`Medication`} value={row.medication} onChange={(e) => patchRow(row.id, { medication: e.target.value })} />
+            <Input aria-label={t`Dose`} value={row.dose} onChange={(e) => patchRow(row.id, { dose: e.target.value })} />
+            <Input aria-label={t`Route`} value={row.route} onChange={(e) => patchRow(row.id, { route: e.target.value })} />
+            <Input aria-label={t`Frequency`} value={row.frequency} onChange={(e) => patchRow(row.id, { frequency: e.target.value })} />
+            <Input aria-label={t`Duration`} value={row.duration} onChange={(e) => patchRow(row.id, { duration: e.target.value })} />
+            <Input aria-label={t`Quantity`} value={row.quantity ?? ''} onChange={(e) => patchRow(row.id, { quantity: e.target.value })} />
+            <Input aria-label={t`Instructions`} value={row.instructions ?? ''} onChange={(e) => patchRow(row.id, { instructions: e.target.value })} />
             <button type="button" className="icon-button" aria-label={t`Remove medication`} onClick={() => remove(row.id)}>
               <TrashBin2Icon size={14} />
             </button>

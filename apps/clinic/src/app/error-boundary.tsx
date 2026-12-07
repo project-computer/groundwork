@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react'
 import { i18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
+import { Button } from '@/shared/ui/button'
 
 interface Props {
   children: ReactNode
@@ -34,12 +35,12 @@ export class ErrorBoundary extends Component<Props, State> {
         <span className="font-mono text-muted-foreground text-[13px]">{this.state.error.message}</span>
         <span className="text-muted-foreground text-[13px]">{i18n._(msg`Your records are saved on this computer — nothing was lost.`)}</span>
         <div className="flex gap-2.5 mt-2">
-          <button className="button primary" onClick={() => this.setState({ error: null })}>
+          <Button onClick={() => this.setState({ error: null })}>
             {i18n._(msg`Try again`)}
-          </button>
-          <button className="button secondary" onClick={() => window.location.reload()}>
+          </Button>
+          <Button variant="outline" onClick={() => window.location.reload()}>
             {i18n._(msg`Reload the app`)}
-          </button>
+          </Button>
         </div>
       </div>
     )

@@ -8,6 +8,7 @@ import { Modal } from '@/shared/ui/patterns/modal'
 import { useClinic } from '@/app/store/store'
 import { formatTime, statusLabel, statusTone } from '@/shared/lib/format'
 import type { Appointment, Patient } from '@/shared/domain/types'
+import { Button } from '@/shared/ui/button'
 
 /**
  * Day-view appointment card (2026-10-30 plan, phase C): status chip plus the
@@ -92,12 +93,10 @@ export const AppointmentCard = ({
           onClose={() => setEnding(null)}
         >
           <div className="panel-footer">
-            <button type="button" className="button secondary" onClick={() => setEnding(null)}>
+            <Button variant="outline" type="button" onClick={() => setEnding(null)}>
               <Trans>Keep appointment</Trans>
-            </button>
-            <button
-              type="button"
-              className="button destructive"
+            </Button>
+            <Button variant="destructive" type="button"
               data-testid="confirm-appt-end"
               onClick={() => {
                 dispatch({ type: 'setAppointmentStatus', id: a.id, status: ending })
@@ -105,7 +104,7 @@ export const AppointmentCard = ({
               }}
             >
               {ending === 'no_show' ? <Trans>Mark no-show</Trans> : <Trans>Cancel appointment</Trans>}
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

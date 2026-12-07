@@ -4,6 +4,8 @@ import { Field, NativeSelect } from '@/shared/ui/patterns/fields'
 import { Modal } from '@/shared/ui/patterns/modal'
 import { useClinic } from '@/app/store/store'
 import { SEXES, SPECIES, type Patient, type Species, type Sex } from '@/shared/domain/types'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
 
 /**
  * Registration and editing for patients. Search-first per the design plan:
@@ -72,7 +74,7 @@ const PatientFields = ({ draft, setDraft }: { draft: PatientDraft; setDraft: (dr
   return (
     <div className="form-grid">
       <Field label={t`Patient name`} htmlFor="patient-name">
-        <input id="patient-name" name="patient-name" autoComplete="off" className="input" value={draft.name} onChange={(e) => set({ name: e.target.value })} required />
+        <Input id="patient-name" name="patient-name" autoComplete="off" value={draft.name} onChange={(e) => set({ name: e.target.value })} required />
       </Field>
       <Field label={t`Species`} htmlFor="patient-species">
         <NativeSelect id="patient-species" value={draft.species} onChange={(e) => set({ species: e.target.value as Species })}>
@@ -84,7 +86,7 @@ const PatientFields = ({ draft, setDraft }: { draft: PatientDraft; setDraft: (dr
         </NativeSelect>
       </Field>
       <Field label={t`Breed`} htmlFor="patient-breed">
-        <input id="patient-breed" name="breed" autoComplete="off" className="input" value={draft.breed} onChange={(e) => set({ breed: e.target.value })} />
+        <Input id="patient-breed" name="breed" autoComplete="off" value={draft.breed} onChange={(e) => set({ breed: e.target.value })} />
       </Field>
       <Field label={t`Sex`} htmlFor="patient-sex">
         <NativeSelect id="patient-sex" value={draft.sex} onChange={(e) => set({ sex: e.target.value as Sex })}>
@@ -96,19 +98,19 @@ const PatientFields = ({ draft, setDraft }: { draft: PatientDraft; setDraft: (dr
         </NativeSelect>
       </Field>
       <Field label={t`Birth date`} htmlFor="patient-birth">
-        <input id="patient-birth" name="birthDate" type="date" className="input" value={draft.birthDate} onChange={(e) => set({ birthDate: e.target.value })} />
+        <Input id="patient-birth" name="birthDate" type="date" value={draft.birthDate} onChange={(e) => set({ birthDate: e.target.value })} />
       </Field>
       <Field label={t`Weight (kg)`} htmlFor="patient-weight">
-        <input id="patient-weight" name="weight" className="input" inputMode="decimal" autoComplete="off" value={draft.weightKg} onChange={(e) => set({ weightKg: e.target.value })} />
+        <Input id="patient-weight" name="weight" inputMode="decimal" autoComplete="off" value={draft.weightKg} onChange={(e) => set({ weightKg: e.target.value })} />
       </Field>
       <Field label={t`Microchip`} htmlFor="patient-microchip">
-        <input id="patient-microchip" name="microchip" autoComplete="off" spellCheck={false} className="input" value={draft.microchip} onChange={(e) => set({ microchip: e.target.value })} />
+        <Input id="patient-microchip" name="microchip" autoComplete="off" spellCheck={false} value={draft.microchip} onChange={(e) => set({ microchip: e.target.value })} />
       </Field>
       <Field label={t`Allergies (comma-separated)`} htmlFor="patient-allergies">
-        <input id="patient-allergies" name="allergies" autoComplete="off" className="input" value={draft.allergies} onChange={(e) => set({ allergies: e.target.value })} />
+        <Input id="patient-allergies" name="allergies" autoComplete="off" value={draft.allergies} onChange={(e) => set({ allergies: e.target.value })} />
       </Field>
       <Field label={t`Medical alerts (comma-separated)`} htmlFor="patient-alerts">
-        <input id="patient-alerts" name="medicalAlerts" autoComplete="off" className="input" value={draft.medicalAlerts} onChange={(e) => set({ medicalAlerts: e.target.value })} />
+        <Input id="patient-alerts" name="medicalAlerts" autoComplete="off" value={draft.medicalAlerts} onChange={(e) => set({ medicalAlerts: e.target.value })} />
       </Field>
     </div>
   )
@@ -172,16 +174,16 @@ export const RegisterDialog = ({ onClose, onRegistered }: RegisterDialogProps) =
       {mode === 'new' ? (
         <div className="form-grid">
           <Field label={t`Owner name`} htmlFor="owner-name">
-            <input id="owner-name" name="owner-name" autoComplete="name" className="input" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} />
+            <Input id="owner-name" name="owner-name" autoComplete="name" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} />
           </Field>
           <Field label={t`Owner phone`} htmlFor="owner-phone">
-            <input id="owner-phone" name="owner-phone" type="tel" autoComplete="tel" className="input" value={ownerPhone} onChange={(e) => setOwnerPhone(e.target.value)} />
+            <Input id="owner-phone" name="owner-phone" type="tel" autoComplete="tel" value={ownerPhone} onChange={(e) => setOwnerPhone(e.target.value)} />
           </Field>
           <Field label={t`Owner email`} htmlFor="owner-email">
-            <input id="owner-email" name="owner-email" type="email" autoComplete="email" spellCheck={false} className="input" value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} />
+            <Input id="owner-email" name="owner-email" type="email" autoComplete="email" spellCheck={false} value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} />
           </Field>
           <Field label={t`Owner address`} htmlFor="owner-address">
-            <input id="owner-address" name="owner-address" autoComplete="street-address" className="input" value={ownerAddress} onChange={(e) => setOwnerAddress(e.target.value)} />
+            <Input id="owner-address" name="owner-address" autoComplete="street-address" value={ownerAddress} onChange={(e) => setOwnerAddress(e.target.value)} />
           </Field>
         </div>
       ) : (
@@ -203,12 +205,12 @@ export const RegisterDialog = ({ onClose, onRegistered }: RegisterDialogProps) =
         </p>
       )}
       <div className="panel-footer">
-        <button type="button" className="button secondary" onClick={onClose}>
+        <Button variant="outline" type="button" onClick={onClose}>
           <Trans>Cancel</Trans>
-        </button>
-        <button type="button" className="button primary" data-testid="register-submit" onClick={submit}>
+        </Button>
+        <Button type="button" data-testid="register-submit" onClick={submit}>
           <Trans>Register patient</Trans>
-        </button>
+        </Button>
       </div>
     </Modal>
   )
@@ -227,19 +229,17 @@ export const EditPatientDialog = ({ patient, onClose }: EditPatientDialogProps) 
     <Modal title={<Trans>Edit patient</Trans>} subtitle={patient.mrn} onClose={onClose} wide>
       <PatientFields draft={draft} setDraft={setDraft} />
       <div className="panel-footer">
-        <button type="button" className="button secondary" onClick={onClose}>
+        <Button variant="outline" type="button" onClick={onClose}>
           <Trans>Cancel</Trans>
-        </button>
-        <button
-          type="button"
-          className="button primary"
+        </Button>
+        <Button type="button"
           onClick={() => {
             dispatch({ type: 'patientUpdate', id: patient.id, patch: toPatient(draft) })
             onClose()
           }}
         >
           <Trans>Save changes</Trans>
-        </button>
+        </Button>
       </div>
     </Modal>
   )

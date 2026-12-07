@@ -29,6 +29,7 @@ import { BookingDialog, type BookingDialogState, type BookingDraft } from './com
 import { MonthCalendar } from './components/month-calendar'
 import { UpcomingList } from './components/upcoming-list'
 import { WaitingQueue } from './components/waiting-queue'
+import { Button } from '@/shared/ui/button'
 
 /**
  * Appointments & queue View — the calendar composition root (day / week /
@@ -271,9 +272,9 @@ export const ScheduleView = () => {
         title={t`Appointments & queue`}
         description={t`Book, check in and run the day. Walk-ins land in the waiting queue.`}
         action={
-          <button className="button primary" onClick={openBooking}>
+          <Button onClick={openBooking}>
             <CalendarPlusIcon size={16} /> <Trans>Book appointment</Trans>
-          </button>
+          </Button>
         }
       />
       <div className="toolbar">

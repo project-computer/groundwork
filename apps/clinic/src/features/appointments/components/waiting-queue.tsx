@@ -7,6 +7,7 @@ import { useClinic } from '@/app/store/store'
 import { formatTime } from '@/shared/lib/format'
 import type { Appointment } from '@/shared/domain/types'
 import { WalkInForm } from './walk-in-form'
+import { Button } from '@/shared/ui/button'
 
 /**
  * Waiting queue side panel (2026-10-30 plan, phase C): checked-in patients
@@ -47,9 +48,9 @@ export const WaitingQueue = ({ waiting }: { waiting: Appointment[] }) => {
         {walkInOpen ? (
           <WalkInForm patients={data.patients} onCancel={() => setWalkInOpen(false)} onSubmit={submitWalkIn} />
         ) : (
-          <button className="button secondary" onClick={() => setWalkInOpen(true)}>
+          <Button variant="outline" onClick={() => setWalkInOpen(true)}>
             <Login2Icon size={16} /> <Trans>Add walk-in</Trans>
-          </button>
+          </Button>
         )}
       </div>
     </Panel>

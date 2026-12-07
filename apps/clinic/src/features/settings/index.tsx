@@ -3,6 +3,8 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { DatabaseIcon } from '@solar-icons/react/linear/database'
 import { DownloadIcon } from '@solar-icons/react/linear/download'
 import { Field, NativeSelect, PageHeader, Panel } from '@/shared/ui/patterns/fields'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
 import { useClinic } from '@/app/store/store'
 import { todayKey } from '@/shared/lib/format'
 import { getTheme, setTheme, THEME_CHOICES, type ThemeChoice } from '@/shared/lib/theme'
@@ -63,22 +65,22 @@ export const SettingsView = () => {
         <Panel title={t`Clinic profile`} description={t`Shown across the workspace and in exports.`}>
           <div className="form-grid">
             <Field label={t`Clinic name`} htmlFor="clinic-name">
-              <input id="clinic-name" className="input" value={name} onChange={(event) => setName(event.target.value)} data-testid="clinic-name" />
+              <Input id="clinic-name" value={name} onChange={(event) => setName(event.target.value)} data-testid="clinic-name" />
             </Field>
             <Field label={t`Phone`} htmlFor="clinic-phone">
-              <input id="clinic-phone" className="input" value={phone} onChange={(event) => setPhone(event.target.value)} />
+              <Input id="clinic-phone" value={phone} onChange={(event) => setPhone(event.target.value)} />
             </Field>
             <Field label={t`Email`} htmlFor="clinic-email">
-              <input id="clinic-email" className="input" value={email} onChange={(event) => setEmail(event.target.value)} />
+              <Input id="clinic-email" value={email} onChange={(event) => setEmail(event.target.value)} />
             </Field>
             <Field label={t`Address`} htmlFor="clinic-address">
-              <input id="clinic-address" className="input" value={address} onChange={(event) => setAddress(event.target.value)} />
+              <Input id="clinic-address" value={address} onChange={(event) => setAddress(event.target.value)} />
             </Field>
           </div>
           <div className="data-actions">
-            <button type="button" className="button primary" data-testid="save-clinic" onClick={saveClinic}>
+            <Button type="button" data-testid="save-clinic" onClick={saveClinic}>
               <Trans>Save clinic profile</Trans>
-            </button>
+            </Button>
             {session.savedAt && (
               <span className="form-hint">
                 <Trans>Last saved {new Date(session.savedAt).toLocaleTimeString()}</Trans>
@@ -138,9 +140,9 @@ export const SettingsView = () => {
                 <Trans>JSON file with patients, visits, attachments metadata and the audit trail.</Trans>
               </span>
             </div>
-            <button type="button" className="button primary" data-testid="export-data" onClick={exportData}>
+            <Button type="button" data-testid="export-data" onClick={exportData}>
               <DownloadIcon size={15} /> <Trans>Export</Trans>
-            </button>
+            </Button>
           </div>
           <p className="form-hint">
             <Trans>

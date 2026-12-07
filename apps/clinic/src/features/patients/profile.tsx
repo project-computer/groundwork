@@ -11,6 +11,7 @@ import { formatAge, formatDate, speciesLabel, sexLabel } from '@/shared/lib/form
 import { newVisit, type Patient, type Visit } from '@/shared/domain/types'
 import { EditPatientDialog } from './register-dialog'
 import { FilesPanel } from '@/shared/ui/patterns/files-panel'
+import { Button } from '@/shared/ui/button'
 
 type ProfileTab = 'overview' | 'history' | 'files'
 
@@ -39,9 +40,9 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
 
   return (
     <>
-      <button type="button" className="button ghost back-button" onClick={onBack} data-testid="profile-back">
+      <Button variant="ghost" type="button" onClick={onBack} data-testid="profile-back">
         <ArrowLeftIcon size={15} /> <Trans>All patients</Trans>
-      </button>
+      </Button>
       <div className="profile-card">
         <div className="profile-card-main">
           <div className="profile-identity">
@@ -77,12 +78,12 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
           )}
         </div>
         <div className="profile-card-actions">
-          <button type="button" className="button secondary" onClick={() => setEditing(true)}>
+          <Button variant="outline" type="button" onClick={() => setEditing(true)}>
             <PenIcon size={15} /> <Trans>Edit</Trans>
-          </button>
-          <button type="button" className="button primary" data-testid="start-visit" onClick={startVisit}>
+          </Button>
+          <Button type="button" data-testid="start-visit" onClick={startVisit}>
             <StethoscopeIcon size={15} /> <Trans>Start visit</Trans>
-          </button>
+          </Button>
         </div>
       </div>
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { NativeSelect } from '@/shared/ui/patterns/fields'
+import { Button } from '@/shared/ui/button'
 
 /** Inline walk-in form under the waiting queue (moved verbatim from index). */
 export const WalkInForm = ({
@@ -26,9 +27,9 @@ export const WalkInForm = ({
         ))}
       </NativeSelect>
       <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t`e.g. Nail trim…`} aria-label={t`Walk-in reason`} />
-      <button className="button primary" disabled={!patientId} onClick={() => { onSubmit(patientId, reason); onCancel() }}>
+      <Button disabled={!patientId} onClick={() => { onSubmit(patientId, reason); onCancel() }}>
         <Trans>Add</Trans>
-      </button>
+      </Button>
       <button className="icon-button" onClick={onCancel} aria-label={t`Cancel walk-in`}>
         <CloseIcon size={15} />
       </button>

@@ -6,6 +6,7 @@ import { Modal } from '@/shared/ui/patterns/modal'
 import { useClinic } from '@/app/store/store'
 import { formatTime } from '@/shared/lib/format'
 import { CLINIC_TZ_SUFFIX, findAppointmentConflict, isPastSlot, type AppointmentSlot } from '@/shared/lib/schedule'
+import { Button } from '@/shared/ui/button'
 
 export interface BookingDraft {
   patientId: string
@@ -161,16 +162,13 @@ export const BookingDialog = ({
         </p>
       )}
       <div className="panel-footer">
-        <button className="button secondary" onClick={onClose}>
+        <Button variant="outline" onClick={onClose}>
           <Trans>Cancel</Trans>
-        </button>
-        <button
-          className="button primary"
-          onClick={submit}
-          disabled={!state.draft.patientId || !state.draft.date || !state.draft.time || (!!conflict && !state.override)}
-        >
+        </Button>
+        <Button onClick={submit} data-testid="save-appointment"
+          disabled={!state.draft.patientId || !state.draft.date || !state.draft.time || (!!conflict && !state.override)}>
           {state.mode === 'book' ? <Trans>Book appointment</Trans> : <Trans>Save new time</Trans>}
-        </button>
+        </Button>
       </div>
     </Modal>
   )

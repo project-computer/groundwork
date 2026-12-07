@@ -10,6 +10,8 @@ import { formatAge, sexLabel, speciesLabel } from '@/shared/lib/format'
 import { SPECIES, type Patient, type Species } from '@/shared/domain/types'
 import { PatientProfile } from './profile'
 import { RegisterDialog } from './register-dialog'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
 
 type SpeciesFilter = 'all' | Species
 type SortKey = 'name' | 'mrn' | 'age'
@@ -62,17 +64,16 @@ export const PatientsView = () => {
         title={t`Patients`}
         description={t`Find a patient by name, MRN, owner name or phone — then start a visit from the profile.`}
         action={
-          <button type="button" className="button primary" data-testid="open-register" onClick={() => setRegistering(true)}>
+          <Button type="button" data-testid="open-register" onClick={() => setRegistering(true)}>
             <AddIcon size={16} /> <Trans>Register patient</Trans>
-          </button>
+          </Button>
         }
       />
 
       <div className="table-toolbar">
         <div className="search-bar toolbar-search">
           <MagnifierIcon size={16} aria-hidden />
-          <input
-            className="input"
+          <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t`Search by patient, MRN, owner or phone`}
