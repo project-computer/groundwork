@@ -1,4 +1,8 @@
-# CI — pushes + manual runs, three independent jobs (TS / Rust / Android).
+# CI — pushes + manual runs. One `changes` job diffs the pushed range and
+# gates the stacks, then each stack runs as independent parallel jobs:
+# TS splits into lint/typecheck/i18n, build, unit+component tests and page
+# tests; Rust stays one job (clippy and tests share the compiled target
+# dir); Android builds the debug APK.
 #
 # `pull_request` is deliberately off: with this repo's public MIT posture, a
 # fork's PR would execute unreviewed code on our runners, and pushing to the
@@ -6,9 +10,14 @@
 # with an approval gate (e.g. label-gated workflow_run) once external
 # contributions become expected.
 #
-# Runs on GitHub-hosted runners. Each job pins its toolchain and caches it;
-# the languages are independent, so they run in parallel and a failure in one
-# never hides the others.
+# Speed model: a docs-only push runs nothing; a TS-only push skips the Rust
+# and Android toolchains; the Rust shell change still triggers Android because
+# the APK compiles it. A push that touches everything still runs everything.
+# Toolchains, browsers, Gradle, the Android SDK and Rust target dirs are all
+# cached, and the TS checks no longer queue behind each other.
+#
+# Runs on GitHub-hosted runners. The languages are independent, so they run
+# in parallel and a failure in one never hides the others.
 
 name: CI
 
@@ -25,10 +34,66 @@ permissions:
   contents: read
 
 jobs:
-  ts:
-    name: TS — lint, typecheck, build, tests, pages
+  # Cheap gate (no toolchains): classify the pushed files so unrelated stacks
+  # never start. On workflow_dispatch, the first push of a branch, or any
+  # range we cannot diff, every stack runs rather than guessing.
+  changes:
+    name: Detect changed stacks
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      ts: ${{ steps.filter.outputs.ts }}
+      rust: ${{ steps.filter.outputs.rust }}
+      android: ${{ steps.filter.outputs.android }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The base commit of the push is only reachable with full history.
+          fetch-depth: 0
+
+      - name: Classify changed paths
+        id: filter
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          ts=false; rust=false; android=false
+          if [ -n "${BEFORE:-}" ] \
+             && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
+             && git cat-file -e "$BEFORE^{commit}" 2>/dev/null \
+             && files="$(git diff --name-only "$BEFORE" "$AFTER")"; then
+            while IFS= read -r file; do
+              case "$file" in
+                # The Tauri shell: Rust checks, and the APK compiles it too.
+                apps/clinic/src-tauri/*)                          rust=true; android=true ;;
+                # Dependency changes can move the Tauri CLI/Gradle template.
+                apps/clinic/pnpm-lock.yaml|apps/clinic/package.json) ts=true; android=true ;;
+                # The web app.
+                apps/clinic/*)                                    ts=true ;;
+                # Orchestration: every stack can be affected.
+                Makefile|.github/workflows/ci.yml)                 ts=true; rust=true; android=true ;;
+              esac
+            done <<< "$files"
+          else
+            ts=true; rust=true; android=true
+          fi
+          echo "ts=$ts" >> "$GITHUB_OUTPUT"
+          echo "rust=$rust" >> "$GITHUB_OUTPUT"
+          echo "android=$android" >> "$GITHUB_OUTPUT"
+
+  # ---------- TypeScript: four parallel jobs ----------
+  #
+  # Each job repeats the checkout + pnpm/node setup; the pnpm store cache makes
+  # that ~20s, far less than the serial job it replaces. Browser jobs also
+  # share the Playwright cache.
+
+  ts-checks:
+    name: TS — lint, typecheck, i18n
+    needs: changes
+    if: needs.changes.outputs.ts == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -47,9 +112,74 @@ jobs:
       - name: Install JS deps
         run: pnpm -C apps/clinic install --frozen-lockfile
 
-      # Chromium for browser-mode vitest (component tests) and the Playwright
-      # page tests; --with-deps also installs its OS libraries. Restored from
-      # cache first so a hit makes `playwright install` a no-op.
+      - name: Lint (TS)
+        run: make lint-ts
+
+      - name: Typecheck (TS)
+        run: make typecheck
+
+      - name: i18n catalogs
+        run: make i18n-compile
+
+  ts-build:
+    name: TS — build
+    needs: changes
+    if: needs.changes.outputs.ts == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Install Node + pnpm store cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/clinic/pnpm-lock.yaml
+
+      - name: Install JS deps
+        run: pnpm -C apps/clinic install --frozen-lockfile
+
+      - name: i18n catalogs
+        run: make i18n-compile
+
+      # Production build (tsc + vite). The typecheck also runs in ts-checks for
+      # a fast, isolated failure, but the build must prove the real output.
+      - name: Build (tsc + vite)
+        run: make build
+
+  ts-test:
+    name: TS — unit + component tests
+    needs: changes
+    if: needs.changes.outputs.ts == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Install Node + pnpm store cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/clinic/pnpm-lock.yaml
+
+      - name: Install JS deps
+        run: pnpm -C apps/clinic install --frozen-lockfile
+
+      # Chromium for browser-mode vitest (component tests); --with-deps also
+      # installs its OS libraries. The cache only covers the browsers, so a
+      # hit still needs the apt step.
       - name: Cache Playwright browsers
         uses: actions/cache@v4
         with:
@@ -59,29 +189,51 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm -C apps/clinic exec playwright install --with-deps chromium
 
-      - name: Lint (TS)
-        run: make lint-ts
-
-      # `make lint-ts` is strict oxlint (--deny-warnings) + knip; keep the
-      # production build's typecheck in CI so unused-module regressions
-      # cannot ship.
-      - name: Typecheck (TS)
-        run: make typecheck
-
-      - name: i18n catalogs
-        run: make i18n-compile
-
-      - name: Build (tsc + vite)
-        run: make build
-
       - name: Tests (TS)
         run: make test-ts
+
+  ts-pages:
+    name: TS — page tests (Playwright)
+    needs: changes
+    if: needs.changes.outputs.ts == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Install Node + pnpm store cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/clinic/pnpm-lock.yaml
+
+      - name: Install JS deps
+        run: pnpm -C apps/clinic install --frozen-lockfile
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('apps/clinic/pnpm-lock.yaml') }}
+
+      - name: Install Playwright Chromium
+        run: pnpm -C apps/clinic exec playwright install --with-deps chromium
 
       - name: Page tests (Playwright)
         run: make test-pages
 
+  # ---------- Rust ----------
+
   rust:
     name: Rust — fmt, clippy, tests
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -96,6 +248,8 @@ jobs:
         uses: swatinem/rust-cache@v2
         with:
           workspaces: apps/clinic/src-tauri
+          # Keep host artifacts apart from the Android cross-build's cache.
+          key: ci-host
 
       # cargo clippy/fmt compile the Tauri shell, which needs the webkit
       # system libraries on Linux (same list as the release workflow).
@@ -116,10 +270,17 @@ jobs:
       - name: Tests (Rust)
         run: make test-rust
 
+  # ---------- Android ----------
+
   android:
     name: Android — debug APK
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      # Single source for the cache key and the installer below.
+      ANDROID_PACKAGES: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018"
     steps:
       - uses: actions/checkout@v7
 
@@ -149,6 +310,7 @@ jobs:
         uses: swatinem/rust-cache@v2
         with:
           workspaces: apps/clinic/src-tauri
+          key: android-x86_64
 
       - name: Install JDK 17
         uses: actions/setup-java@v4
@@ -156,10 +318,32 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # setup-android re-downloads the NDK (~2 GB) on every run otherwise.
+      # Keyed on the package list; a miss just re-downloads, a hit skips most
+      # of the setup time.
+      - name: Cache Android SDK + NDK
+        uses: actions/cache@v4
+        with:
+          path: /usr/local/lib/android/sdk
+          key: android-sdk-${{ runner.os }}-${{ env.ANDROID_PACKAGES }}
+
       - name: Install Android SDK + NDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018"
+          packages: ${{ env.ANDROID_PACKAGES }}
+
+      # Gradle downloads its distribution and every dependency on a cold run;
+      # gen/android is generated during the build, so key on the lockfile (the
+      # Tauri CLI/Gradle template version) rather than on absent Gradle files.
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/clinic/pnpm-lock.yaml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
 
       # x86_64 keeps the CI build fast and produces an APK the Android
       # emulator can install; release builds pick their ABI explicitly.
