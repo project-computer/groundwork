@@ -27,9 +27,9 @@ const documentFor = (appointments: object[] = []) => ({
 
 test('first run names the clinic, then the workspace opens', async ({ page }) => {
   await page.goto('/')
-  await page.getByTestId('first-run-start').click() // empty name → validation keeps us here
+  await page.getByTestId('onboarding-start').click() // empty name → validation keeps us here
   await page.getByLabel('Clinic name').fill('E2E Animal Clinic')
-  await page.getByTestId('first-run-start').click()
+  await page.getByTestId('onboarding-start').click()
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
   await expect(page.getByText('E2E Animal Clinic').first()).toBeVisible()
   // The identity survives a reload through the local store — but only once

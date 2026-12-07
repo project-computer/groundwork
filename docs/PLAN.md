@@ -80,7 +80,7 @@ it. Full detail: [`architecture.md`](architecture.md),
 | M1 | P0 reset | Deleted the retired Go server/sidecar/landing and out-of-scope views; rewrote the four P0 views; code −84% | done — `5ffbf2d` |
 | M2 | Editable records | Removed the draft/finalize lock: encounters stay editable; appointment completion moved to an explicit day-board action | done — `8bdde16` |
 | M3 | Design pass | Dark palette, LINE Seed Sans, token-driven foregrounds, patients section layout, encounter A/B layouts | in progress |
-| M4 | Pilot hardening | Distribution build, first-run polish, data import, pilot feedback fixes | next |
+| M4 | Pilot hardening | Distribution build, onboarding polish, data import, pilot feedback fixes | next |
 | M5 | Cloud add-on | Paid sync/hosting on Rust + Axum + PostgreSQL + outbox | future |
 
 ## 5. Next up (ordered)

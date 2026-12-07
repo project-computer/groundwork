@@ -56,11 +56,11 @@
             "paths": [
               {
                 "name": "@tauri-apps/api/core",
-                "message": "UI must not call invoke(). Go through @/lib/vet/store."
+                "message": "UI must not call invoke(). Go through @/app/store/store."
               },
               {
                 "name": "@tauri-apps/api",
-                "message": "UI must not touch Tauri APIs. Go through @/lib/vet/store."
+                "message": "UI must not touch Tauri APIs. Go through @/app/store/store."
               }
             ],
             "patterns": [
@@ -68,29 +68,29 @@
                 "group": [
                   "@tauri-apps/*"
                 ],
-                "message": "UI must not touch Tauri APIs. Go through @/lib/vet/store."
+                "message": "UI must not touch Tauri APIs. Go through @/app/store/store."
               },
               {
                 "group": [
-                  "../first-run/*",
-                  "../schedule/*",
+                  "../onboarding/*",
+                  "../appointments/*",
                   "../settings/*",
-                  "../shell/*",
+                  "../patients/*",
                   "../visits/*"
                 ],
                 "message": "Import the View's public API ('../<view>'), not its internals."
               },
               {
                 "group": [
-                  "@/lib/vet/persistence"
+                  "@/shared/api/persistence"
                 ],
-                "message": "UI reads and writes through @/lib/vet/store only."
+                "message": "UI reads and writes through @/app/store/store only."
               },
               {
                 "group": [
-                  "@/lib/platform"
+                  "@/shared/lib/platform"
                 ],
-                "message": "UI must not detect the platform. Go through @/lib/vet/store."
+                "message": "UI must not detect the platform. Go through @/app/store/store."
               }
             ]
           }
@@ -110,11 +110,11 @@
             "paths": [
               {
                 "name": "@tauri-apps/api/core",
-                "message": "UI must not call invoke(). Go through @/lib/vet/store."
+                "message": "UI must not call invoke(). Go through @/app/store/store."
               },
               {
                 "name": "@tauri-apps/api",
-                "message": "UI must not touch Tauri APIs. Go through @/lib/vet/store."
+                "message": "UI must not touch Tauri APIs. Go through @/app/store/store."
               }
             ],
             "patterns": [
@@ -122,19 +122,19 @@
                 "group": [
                   "@tauri-apps/*"
                 ],
-                "message": "UI must not touch Tauri APIs. Go through @/lib/vet/store."
+                "message": "UI must not touch Tauri APIs. Go through @/app/store/store."
               },
               {
                 "group": [
-                  "@/lib/vet/persistence"
+                  "@/shared/api/persistence"
                 ],
                 "message": "Tests drive the app through the store."
               },
               {
                 "group": [
-                  "@/lib/platform"
+                  "@/shared/lib/platform"
                 ],
-                "message": "UI must not detect the platform. Go through @/lib/vet/store."
+                "message": "UI must not detect the platform. Go through @/app/store/store."
               }
             ]
           }
@@ -143,8 +143,8 @@
     },
     {
       "files": [
-        "src/lib/vet/persistence.ts",
-        "src/lib/vet/photos.ts"
+        "src/shared/api/persistence.ts",
+        "src/shared/api/photos.ts"
       ],
       "rules": {
         "no-restricted-imports": "off"
@@ -152,7 +152,7 @@
     },
     {
       "files": [
-        "src/lib/vet/store.tsx"
+        "src/app/store/store.tsx"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -161,16 +161,16 @@
             "paths": [
               {
                 "name": "@tauri-apps/api/core",
-                "message": "Persistence adapters live in @/lib/vet/persistence and @/lib/vet/photos."
+                "message": "Persistence adapters live in @/shared/api/persistence and @/shared/api/photos."
               }
             ],
             "patterns": [
               {
                 "group": [
                   "@tauri-apps/*",
-                  "@/lib/platform"
+                  "@/shared/lib/platform"
                 ],
-                "message": "Persistence adapters live in @/lib/vet/persistence and @/lib/vet/photos."
+                "message": "Persistence adapters live in @/shared/api/persistence and @/shared/api/photos."
               }
             ]
           }

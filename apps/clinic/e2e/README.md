@@ -47,7 +47,7 @@ Intended Tauri E2E workflow test (Phase 2):
 
 Unit/integration layers that already exist:
 
-- `src/lib/vet/__tests__/*.test.ts` and `<view>/__tests__/*.component.test.tsx`
-  — run with `pnpm -C apps/clinic test`.
+- `src/**/__tests__/*.test.ts` and `<view>/__tests__/*.component.test.tsx`
+  — run with `pnpm -C apps/clinic test:ci`.
 - `src-tauri/tests/*.rs` — run with
   `cargo test --manifest-path apps/clinic/src-tauri/Cargo.toml`.

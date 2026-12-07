@@ -44,7 +44,7 @@ Conventions:
 - Keep all nav/view coverage in `clinic-shell.spec.ts` unless the user asks
   for a separate file.
 - Navigation labels come from the `nav` array in
-  `apps/clinic/src/features/vet/shell/index.tsx` (Patients, Visits,
+  `apps/clinic/src/app/layouts/index.tsx` (Patients, Visits,
   Appointments, Settings). View headings come from each view's
   `PageHeader`/heading.
 - Use `exact: true` when a nav label and a heading share the same name

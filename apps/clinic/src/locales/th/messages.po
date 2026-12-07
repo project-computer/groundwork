@@ -6,875 +6,875 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "(no chief complaint recorded)"
 msgstr "(ยังไม่ได้บันทึกอาการหลัก)"
 
 #. placeholder {0}: dayAppointments.length
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "{0, plural, one {# appointment} other {# appointments}}"
 msgstr "{0, plural, other {# นัดหมาย}}"
 
 #. placeholder {0}: dayLabel(iso)
 #. placeholder {1}: list.length
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
 msgid "{0} — {1, plural, one {# appointment} other {# appointments}}"
 msgstr "{0} — {1, plural, other {# นัดหมาย}}"
 
 #. placeholder {0}: patient?.name
 #. placeholder {1}: a.reason
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
 #. placeholder {0}: patient?.name
 #. placeholder {1}: a.reason
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "{0} · {1} · drag to another slot to reschedule"
 msgstr "{0} · {1} · ลากไปช่องเวลาอื่นเพื่อเลื่อนนัด"
 
 #. placeholder {0}: monthLabel(dayIso)
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
 msgid "{0} calendar"
 msgstr "ปฏิทิน{0}"
 
 #. placeholder {0}: conflict.durationMin
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "{0} min"
 msgstr "{0} นาที"
 
 #. placeholder {0}: data.patients.length
 #. placeholder {1}: data.visits.length
 #. placeholder {2}: data.attachments.length
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "{0} patients · {1} visits · {2} attachments stored locally."
 msgstr "{0} ผู้ป่วย · {1} การรักษา · {2} ไฟล์แนบเก็บในเครื่องนี้"
 
 #. placeholder {0}: a.durationMin
-#: src/features/vet/schedule/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-card.tsx
 msgid "{0}min"
 msgstr "{0} นาที"
 
 #. placeholder {0}: formatTime(conflict.startsAt)
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "{conflictVetName} is already booked at {0}"
 msgstr "{conflictVetName} มีนัดอยู่แล้วที่ {0}"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "{m, plural, one {# minute} other {# minutes}}"
 msgstr "{m, plural, other {# นาที}}"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "A · Boxed"
 msgstr "A · กล่อง"
 
-#: src/features/vet/schedule/components/walk-in-form.tsx
-#: src/features/vet/visits/encounter.tsx
+#: src/features/appointments/components/walk-in-form.tsx
+#: src/features/visits/encounter.tsx
 msgid "Add"
 msgstr "เพิ่ม"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Add diagnosis"
 msgstr "เพิ่มการวินิจฉัย"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Add document"
 msgstr "เพิ่มเอกสาร"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Add medication"
 msgstr "เพิ่มยา"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Add photo"
 msgstr "เพิ่มรูปภาพ"
 
-#: src/features/vet/schedule/components/waiting-queue.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Add walk-in"
 msgstr "เพิ่มผู้ป่วย walk-in"
 
-#: src/features/vet/first-run/index.tsx
-#: src/features/vet/settings/index.tsx
+#: src/features/onboarding/index.tsx
+#: src/features/settings/index.tsx
 msgid "Address"
 msgstr "ที่อยู่"
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "Age"
 msgstr "อายุ"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "age unknown"
 msgstr "อายุไม่ทราบ"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "alert"
 msgstr "แจ้งเตือน"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "All patients"
 msgstr "ผู้ป่วยทั้งหมด"
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "All species"
 msgstr "ทุกชนิด"
 
-#: src/features/vet/visits/index.tsx
+#: src/features/visits/index.tsx
 msgid "All visits"
 msgstr "การรักษาทั้งหมด"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Allergies (comma-separated)"
 msgstr "การแพ้ (คั่นด้วยเครื่องหมายจุลภาค)"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "Allergies:"
 msgstr "การแพ้:"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "An owner needs at least a name and a phone number."
 msgstr "เจ้าของต้องมีอย่างน้อยชื่อและเบอร์โทรศัพท์"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Another patient"
 msgstr "ผู้ป่วยรายอื่น"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Applied immediately on this computer."
 msgstr "ใช้งานทันทีบนคอมพิวเตอร์นี้"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Appointment date"
 msgstr "วันที่นัดหมาย"
 
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
 msgid "Appointments"
 msgstr "นัดหมาย"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Appointments & queue"
 msgstr "นัดหมาย & คิว"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Appointments across the clinic week — click or drag empty space to book"
 msgstr "นัดหมายตลอดสัปดาห์ของคลินิก — คลิกหรือลากบริเวณว่างเพื่อจองนัด"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Appointments are saved to the local clinic database."
 msgstr "นัดหมายจะถูกบันทึกลงฐานข้อมูลของคลินิกในเครื่อง"
 
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
 msgid "Appointments per day — select a day to open it"
 msgstr "นัดหมายรายวัน — เลือกวันเพื่อเปิดดู"
 
-#: src/features/vet/patients/profile.tsx
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/patients/profile.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "Assessment"
 msgstr "การประเมินอาการ"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Attach"
 msgstr "แนบไฟล์"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Attach document"
 msgstr "แนบเอกสาร"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Attach photo"
 msgstr "แนบรูปภาพ"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "B · Sheet"
 msgstr "B · หน้าเดียว"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Bird"
 msgstr "นก"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Birth date"
 msgstr "วันเกิด"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Book anyway — double-book this veterinarian"
 msgstr "จอด้วยดีกว่า — จองซ้อนให้สัตวแพทย์ท่านนี้"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/components/booking-dialog.tsx
+#: src/features/appointments/index.tsx
 msgid "Book appointment"
 msgstr "จองนัดหมาย"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Book, check in and run the day. Walk-ins land in the waiting queue."
 msgstr "จองนัด เช็คอิน และดูแลงานในวันนั้น ผู้ป่วย walk-in จะเข้าคิวรอ"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "booked"
 msgstr "นัดไว้"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Breed"
 msgstr "สายพันธุ์"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Calendar mode"
 msgstr "โหมดปฏิทิน"
 
-#: src/features/vet/patients/files-panel.tsx
-#: src/features/vet/patients/register-dialog.tsx
-#: src/features/vet/schedule/components/appointment-card.tsx
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/booking-dialog.tsx
+#: src/features/patients/register-dialog.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Cancel"
 msgstr "ยกเลิก"
 
-#: src/features/vet/schedule/components/walk-in-form.tsx
+#: src/features/appointments/components/walk-in-form.tsx
 msgid "Cancel walk-in"
 msgstr "ยกเลิก walk-in"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "cancelled"
 msgstr "ยกเลิก"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Caption (optional)"
 msgstr "คำบรรยาย (ไม่บังคับ)"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Cat"
 msgstr "แมว"
 
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "CC — Chief complaint"
 msgstr "CC — อาการหลัก"
 
 #. placeholder {0}: i18n._(themeName[choice])
 #. placeholder {1}: i18n._(themeName[next])
-#: src/features/vet/shell/theme-toggle.tsx
+#: src/app/layouts/theme-toggle.tsx
 msgid "Change theme (current: {0}, switches to {1})"
 msgstr "เปลี่ยนธีม (ปัจจุบัน: {0}, สลับเป็น {1})"
 
-#: src/components/patterns/save-error-banner.tsx
+#: src/shared/ui/patterns/save-error-banner.tsx
 msgid "Changes are not being saved to this computer"
 msgstr "การเปลี่ยนแปลงยังไม่ถูกบันทึกลงเครื่องนี้"
 
-#: src/components/patterns/save-error-banner.tsx
+#: src/shared/ui/patterns/save-error-banner.tsx
 msgid "check free disk space before continuing. Your latest changes are still in this window."
 msgstr "ตรวจสอบพื้นที่ว่างในดิสก์ก่อนทำต่อ การเปลี่ยนแปลงล่าสุดของคุณยังอยู่ในหน้าต่างนี้"
 
-#: src/features/vet/schedule/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-card.tsx
 msgid "Check in"
 msgstr "เช็คอิน"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "checked in"
 msgstr "เช็คอินแล้ว"
 
-#: src/features/vet/schedule/components/waiting-queue.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Checked-in patients waiting for the vet"
 msgstr "ผู้ป่วยที่เช็คอินแล้วกำลังรอสัตวแพทย์"
 
-#: src/features/vet/patients/profile.tsx
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/index.tsx
+#: src/features/patients/profile.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/index.tsx
 msgid "Chief complaint"
 msgstr "อาการหลัก"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "chip"
 msgstr "ไมโครชิป"
 
-#: src/components/patterns/date-picker.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Choose a date"
 msgstr "เลือกวันที่"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Choose an owner for this patient."
 msgstr "เลือกเจ้าของสำหรับผู้ป่วยตัวนี้"
 
-#: src/features/vet/first-run/index.tsx
-#: src/features/vet/settings/index.tsx
+#: src/features/onboarding/index.tsx
+#: src/features/settings/index.tsx
 msgid "Clinic name"
 msgstr "ชื่อคลินิก"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Clinic profile"
 msgstr "ข้อมูลคลินิก"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Clinic profile saved."
 msgstr "บันทึกข้อมูลคลินิกแล้ว"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Clinic profile, basic preferences and data portability."
 msgstr "ข้อมูลคลินิก การตั้งค่าพื้นฐาน และการส่งออกข้อมูล"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Clinic records export"
 msgstr "ส่งออกข้อมูลคลินิก"
 
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
 msgid "Clinic workspace"
 msgstr "พื้นที่ทำงานคลินิก"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Clinical notes"
 msgstr "บันทึกทางคลินิก"
 
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "Close"
 msgstr "ปิด"
 
-#: src/components/patterns/modal.tsx
+#: src/shared/ui/patterns/modal.tsx
 msgid "Close dialog"
 msgstr "ปิดหน้าต่าง"
 
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
 msgid "Close menu"
 msgstr "ปิดเมนู"
 
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
 msgid "Close navigation"
 msgstr "ปิดเมนูนำทาง"
 
-#: src/features/vet/schedule/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-card.tsx
 msgid "Complete"
 msgstr "เสร็จสิ้น"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "completed"
 msgstr "สำเร็จ"
 
-#: src/features/vet/visits/encounter.tsx
-#: src/lib/vet/format.ts
+#: src/features/visits/encounter.tsx
+#: src/shared/lib/format.ts
 msgid "confirmed"
 msgstr "ยืนยันแล้ว"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Could not store the file — try again."
 msgstr "ไม่สามารถบันทึกไฟล์ได้ — ลองอีกครั้ง"
 
-#: src/features/vet/shell/theme-toggle.tsx
+#: src/app/layouts/theme-toggle.tsx
 msgid "dark"
 msgstr "มืด"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Data"
 msgstr "ข้อมูล"
 
-#: src/features/vet/patients/profile.tsx
-#: src/features/vet/schedule/components/booking-dialog.tsx
-#: src/features/vet/visits/index.tsx
+#: src/features/appointments/components/booking-dialog.tsx
+#: src/features/patients/profile.tsx
+#: src/features/visits/index.tsx
 msgid "Date"
 msgstr "วันที่"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Day"
 msgstr "วัน"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Diagnosis status"
 msgstr "สถานะการวินิจฉัย"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Discard visit"
 msgstr "ลบการรักษา"
 
-#: src/components/patterns/save-error-banner.tsx
+#: src/shared/ui/patterns/save-error-banner.tsx
 msgid "Dismiss saving warning"
 msgstr "ปิดคำเตือนการบันทึก"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "document"
 msgstr "เอกสาร"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "Documents & photos"
 msgstr "เอกสารและรูปภาพ"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Dog"
 msgstr "หมา"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Dose"
 msgstr "ขนาดยา"
 
-#: src/features/vet/schedule/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-card.tsx
 msgid "Drag to another hour to reschedule"
 msgstr "ลากไปชั่วโมงอื่นเพื่อเลื่อนนัด"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
-#: src/features/vet/visits/encounter.tsx
+#: src/features/appointments/components/booking-dialog.tsx
+#: src/features/visits/encounter.tsx
 msgid "Duration"
 msgstr "ระยะเวลา"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "e.g. Annual vaccination…"
 msgstr "เช่น ฉีดวัคซีนประจำปี…"
 
-#: src/features/vet/first-run/index.tsx
+#: src/features/onboarding/index.tsx
 msgid "e.g. Baan Sathorn Animal Clinic"
 msgstr "เช่น คลินิกสัตว์บ้านสาทร"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "e.g. Dr. Pim Chaiyasit"
 msgstr "เช่น หมอพิม"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "e.g. IV fluids 100 ml, wound dressing"
 msgstr "เช่น น้ำเกลือ IV 100 มล., ทำแผล"
 
-#: src/features/vet/schedule/components/walk-in-form.tsx
+#: src/features/appointments/components/walk-in-form.tsx
 msgid "e.g. Nail trim…"
 msgstr "เช่น ตัดเล็บ…"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "e.g. Parasitic otitis externa"
 msgstr "เช่น การติดเชื้อหูชั้นนอกจากพาราสิท"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "Edit"
 msgstr "แก้ไข"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Edit patient"
 msgstr "แก้ไขข้อมูลผู้ป่วย"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Email"
 msgstr "อีเมล"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Encounter layout"
 msgstr "รูปแบบหน้าตรวจ"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Encounter sections"
 msgstr "ส่วนของการตรวจรักษา"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Existing owner"
 msgstr "เจ้าของที่มีอยู่แล้ว"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Export"
 msgstr "ส่งออก"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Female"
 msgstr "เมีย"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Female (spayed)"
 msgstr "เมีย (ทำหมันแล้ว)"
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "Filter by species"
 msgstr "กรองตามชนิดสัตว์"
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "Find a patient by name, MRN, owner name or phone — then start a visit from the profile."
 msgstr "ค้นหาผู้ป่วยด้วยชื่อ, MRN, ชื่อเจ้าของ หรือเบอร์โทร — แล้วเริ่มการรักษาจากหน้าข้อมูลผู้ป่วย"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Findings"
 msgstr "ผลการตรวจ"
 
-#: src/features/vet/patients/profile.tsx
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/patients/profile.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "follow-up"
 msgstr "นัดติดตาม"
 
-#: src/features/vet/patients/profile.tsx
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/index.tsx
+#: src/features/patients/profile.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/index.tsx
 msgid "Follow-up"
 msgstr "นัดติดตาม"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Follow-up date (optional)"
 msgstr "วันนัดติดตาม (ไม่บังคับ)"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Frequency"
 msgstr "ความถี่"
 
-#: src/components/patterns/date-picker.tsx
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Fri"
 msgstr "ศ."
 
-#: src/features/vet/first-run/index.tsx
+#: src/features/onboarding/index.tsx
 msgid "Give the clinic a name to continue."
 msgstr "ตั้งชื่อคลินิกเพื่อไปต่อ"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Give the patient a name."
 msgstr "ตั้งชื่อผู้ป่วย"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Heart rate"
 msgstr "อัตราการเต้นของหัวใจ"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "History"
 msgstr "ประวัติ"
 
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "Hx — History"
 msgstr "Hx — ประวัติ"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "in consultation"
 msgstr "กำลังตรวจรักษา"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Instructions"
 msgstr "คำแนะนำ"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "JSON file with patients, visits, attachments metadata and the audit trail."
 msgstr "ไฟล์ JSON ที่มีผู้ป่วย การรักษา ข้อมูลไฟล์แนบ และร่องรอยการตรวจสอบ"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Jump to date"
 msgstr "ไปที่วันที่"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Keep editing"
 msgstr "แก้ไขต่อ"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Language"
 msgstr "ภาษา"
 
 #. placeholder {0}: new Date(session.savedAt).toLocaleTimeString()
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Last saved {0}"
 msgstr "บันทึกล่าสุด {0}"
 
-#: src/features/vet/visits/index.tsx
+#: src/features/visits/index.tsx
 msgid "Last visit"
 msgstr "มารักษาล่าสุด"
 
-#: src/features/vet/shell/theme-toggle.tsx
+#: src/app/layouts/theme-toggle.tsx
 msgid "light"
 msgstr "สว่าง"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Link to visit (optional)"
 msgstr "เชื่อมโยงกับการรักษา (ไม่บังคับ)"
 
-#: src/features/vet/shell/save-status.tsx
+#: src/app/layouts/save-status.tsx
 msgid "Local data"
 msgstr "ข้อมูลในเครื่อง"
 
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
 msgid "Local-first · your data stays here"
 msgstr "ทำงานในเครื่อง · ข้อมูลของคุณอยู่ที่นี่"
 
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
 msgid "Main navigation"
 msgstr "เมนูหลัก"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Main reason for this visit"
 msgstr "เหตุผลหลักของการมารักษาครั้งนี้"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Male"
 msgstr "ตัวผู้"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Male (neutered)"
 msgstr "ตัวผู้ (ทำหมันแล้ว)"
 
-#: src/features/vet/schedule/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-card.tsx
 msgid "Mark no-show"
 msgstr "ทำเครื่องหมายไม่มาตามนัด"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Medical alerts (comma-separated)"
 msgstr "การแจ้งเตือนทางการแพทย์ (คั่นด้วยเครื่องหมายจุลภาค)"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Medication"
 msgstr "ยา"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Microchip"
 msgstr "ไมโครชิป"
 
-#: src/components/patterns/date-picker.tsx
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Mon"
 msgstr "จ."
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Month"
 msgstr "เดือน"
 
-#: src/features/vet/patients/index.tsx
-#: src/features/vet/visits/index.tsx
+#: src/features/patients/index.tsx
+#: src/features/visits/index.tsx
 msgid "MRN"
 msgstr "รหัส MRN"
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "Name"
 msgstr "ชื่อ"
 
-#: src/features/vet/first-run/index.tsx
+#: src/features/onboarding/index.tsx
 msgid "Name your clinic to open the workspace. You can change this later in Settings."
 msgstr "ตั้งชื่อคลินิกเพื่อเปิดพื้นที่ทำงาน สามารถเปลี่ยนได้ภายหลังในการตั้งค่า"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "New diagnosis"
 msgstr "การวินิจฉัยใหม่"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "New owner"
 msgstr "เจ้าของใหม่"
 
-#: src/features/vet/visits/index.tsx
+#: src/features/visits/index.tsx
 msgid "New visit"
 msgstr "การรักษาใหม่"
 
-#: src/features/vet/schedule/components/upcoming-list.tsx
+#: src/features/appointments/components/upcoming-list.tsx
 msgid "Next booked appointments after this day"
 msgstr "นัดหมายถัดไปหลังวันนี้"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Next day"
 msgstr "วันถัดไป"
 
-#: src/components/patterns/date-picker.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Next month"
 msgstr "เดือนถัดไป"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Next steps, owner instructions"
 msgstr "ขั้นตอนต่อไป คำแนะนำสำหรับเจ้าของ"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "No appointments scheduled for this day."
 msgstr "ไม่มีนัดหมายในวันนี้"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "No medication prescribed yet."
 msgstr "ยังไม่มีการสั่งยา"
 
-#: src/features/vet/schedule/components/waiting-queue.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "No one waiting right now."
 msgstr "ตอนนี้ไม่มีผู้ป่วยรอคิว"
 
-#: src/features/vet/visits/index.tsx
+#: src/features/visits/index.tsx
 msgid "No patient matches — register them under Patients first."
 msgstr "ไม่พบผู้ป่วยที่ตรง — ลงทะเบียนในหมวดผู้ป่วยก่อน"
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "No patient matches “{query}”. Register a new patient if this is a first visit."
 msgstr "ไม่พบผู้ป่วยที่ตรงกับ “{query}” หากเป็นครั้งแรกให้ลงทะเบียนผู้ป่วยใหม่"
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "No patients yet — register the first patient to begin."
 msgstr "ยังไม่มีผู้ป่วย — ลงทะเบียนผู้ป่วยตัวแรกเพื่อเริ่มต้น"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "No photos or documents yet."
 msgstr "ยังไม่มีรูปภาพหรือเอกสาร"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "no show"
 msgstr "ไม่มาตามนัด"
 
-#: src/features/vet/visits/index.tsx
+#: src/features/visits/index.tsx
 msgid "No visits yet — start one from a patient profile or the New visit button."
 msgstr "ยังไม่มีการรักษา — เริ่มได้จากหน้าข้อมูลผู้ป่วยหรือปุ่มการรักษาใหม่"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "No visits yet — this profile is where the first one starts."
 msgstr "ยังไม่มีการรักษา — เริ่มครั้งแรกได้จากหน้านี้"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "No visits yet."
 msgstr "ยังไม่มีการรักษา"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "no weight"
 msgstr "ยังไม่มีน้ำหนัก"
 
-#: src/features/vet/schedule/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-card.tsx
 msgid "No-show"
 msgstr "ไม่มาตามนัด"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Not visit-specific"
 msgstr "ไม่ผูกกับการรักษา"
 
-#: src/features/vet/schedule/components/upcoming-list.tsx
+#: src/features/appointments/components/upcoming-list.tsx
 msgid "Nothing booked ahead."
 msgstr "ยังไม่มีนัดหมายล่วงหน้า"
 
-#: src/features/vet/visits/index.tsx
+#: src/features/visits/index.tsx
 msgid "One encounter per visit — CC, Hx, PE, Assessment, TX, RX and Plan on a single page."
 msgstr "หนึ่งการรักษา หนึ่งการตรวจ — CC, Hx, PE, Assessment, TX, RX และ Plan อยู่บนหน้าเดียว"
 
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
 msgid "Open menu"
 msgstr "เปิดเมนู"
 
-#: src/features/vet/first-run/index.tsx
+#: src/features/onboarding/index.tsx
 msgid "Open workspace"
 msgstr "เปิดพื้นที่ทำงาน"
 
-#: src/features/vet/shell/boot-screen.tsx
+#: src/app/layouts/boot-screen.tsx
 msgid "Opening clinic…"
 msgstr "กำลังเปิดคลินิก…"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Other"
 msgstr "อื่น ๆ"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "Overview"
 msgstr "ภาพรวม"
 
-#: src/features/vet/patients/index.tsx
-#: src/features/vet/patients/profile.tsx
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/index.tsx
+#: src/features/patients/profile.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Owner"
 msgstr "เจ้าของ"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Owner address"
 msgstr "ที่อยู่เจ้าของ"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Owner and patient are recorded together."
 msgstr "บันทึกเจ้าของและผู้ป่วยพร้อมกัน"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Owner email"
 msgstr "อีเมลเจ้าของ"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Owner name"
 msgstr "ชื่อเจ้าของ"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Owner phone"
 msgstr "โทรศัพท์เจ้าของ"
 
-#: src/features/vet/patients/index.tsx
-#: src/features/vet/schedule/components/booking-dialog.tsx
-#: src/features/vet/visits/index.tsx
+#: src/features/appointments/components/booking-dialog.tsx
+#: src/features/patients/index.tsx
+#: src/features/visits/index.tsx
 msgid "Patient"
 msgstr "ผู้ป่วย"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Patient name"
 msgstr "ชื่อผู้ป่วย"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Patient profile"
 msgstr "ข้อมูลผู้ป่วย"
 
-#: src/features/vet/patients/index.tsx
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
+#: src/features/patients/index.tsx
 msgid "Patients"
 msgstr "ผู้ป่วย"
 
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "PE — Physical examination"
 msgstr "PE — การตรวจร่างกาย"
 
-#: src/features/vet/first-run/index.tsx
-#: src/features/vet/settings/index.tsx
+#: src/features/onboarding/index.tsx
+#: src/features/settings/index.tsx
 msgid "Phone"
 msgstr "โทรศัพท์"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "photo"
 msgstr "รูปภาพ"
 
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "Photos & documents"
 msgstr "รูปภาพและเอกสาร"
 
-#: src/features/vet/visits/index.tsx
+#: src/features/visits/index.tsx
 msgid "Pick the patient this encounter belongs to."
 msgstr "เลือกผู้ป่วยสำหรับการตรวจครั้งนี้"
 
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "Plan"
 msgstr "แผนการรักษา"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Preferences"
 msgstr "การตั้งค่า"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Present illness, onset, relevant background"
 msgstr "อาการปัจจุบัน จุดเริ่ม ประวัติที่เกี่ยวข้อง"
 
 #. placeholder {0}: attachment.caption || 'attachment'
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Preview {0}"
 msgstr "ดูตัวอย่าง {0}"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Previous day"
 msgstr "วันก่อนหน้า"
 
-#: src/components/patterns/date-picker.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Previous month"
 msgstr "เดือนก่อนหน้า"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "Profile sections"
 msgstr "ส่วนของข้อมูลผู้ป่วย"
 
-#: src/features/vet/visits/encounter.tsx
-#: src/lib/vet/format.ts
+#: src/features/visits/encounter.tsx
+#: src/shared/lib/format.ts
 msgid "provisional"
 msgstr "ขั้นต้น"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Qty"
 msgstr "จำนวน"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Quantity"
 msgstr "จำนวน"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Rabbit"
 msgstr "กระต่าย"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Reason"
 msgstr "เหตุผล"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "Recent visits"
 msgstr "การรักษาล่าสุด"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Records exported as JSON. Photos stay on this computer, in the app's data folder."
 msgstr "ส่งออกข้อมูลเป็น JSON แล้ว รูปภาพยังอยู่บนเครื่องนี้ในโฟลเดอร์ข้อมูลของแอป"
 
-#: src/features/vet/visits/index.tsx
+#: src/features/visits/index.tsx
 msgid "Register a patient first — visits always belong to a patient."
 msgstr "ลงทะเบียนผู้ป่วยก่อน — การรักษาต้องมีผู้ป่วยเสมอ"
 
-#: src/features/vet/patients/index.tsx
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/index.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Register patient"
 msgstr "ลงทะเบียนผู้ป่วย"
 
@@ -882,140 +882,140 @@ msgstr "ลงทะเบียนผู้ป่วย"
 msgid "Reload the app"
 msgstr "โหลดแอปใหม่"
 
-#: src/features/vet/patients/files-panel.tsx
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Remove"
 msgstr "เอาออก"
 
 #. placeholder {0}: attachment.caption || 'attachment'
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Remove {0}"
 msgstr "ลบ {0}"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Remove attachment"
 msgstr "ลบไฟล์แนบ"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Remove diagnosis"
 msgstr "ลบการวินิจฉัย"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Remove medication"
 msgstr "ลบยา"
 
 #. placeholder {0}: deleting.caption || 'untitled'
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Removes “{0}” and its stored file from this computer. This cannot be undone."
 msgstr "ลบ “{0}” และไฟล์ที่เก็บไว้ออกจากเครื่องนี้ ไม่สามารถย้อนกลับได้"
 
-#: src/features/vet/schedule/components/appointment-card.tsx
-#: src/features/vet/schedule/components/upcoming-list.tsx
+#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/upcoming-list.tsx
 msgid "Reschedule"
 msgstr "เลื่อนนัด"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Reschedule appointment"
 msgstr "เลื่อนนัดหมาย"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Resp rate"
 msgstr "อัตราการหายใจ"
 
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "Return to edit"
 msgstr "กลับไปแก้ไข"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Review"
 msgstr "ตรวจทาน"
 
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "Review visit"
 msgstr "ตรวจทานการรักษา"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Route"
 msgstr "วิธีให้ยา"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "RX"
 msgstr "RX"
 
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "RX — Prescription"
 msgstr "RX — ใบสั่งยา"
 
-#: src/components/patterns/date-picker.tsx
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Sat"
 msgstr "ส."
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Save changes"
 msgstr "บันทึกการเปลี่ยนแปลง"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Save clinic profile"
 msgstr "บันทึกข้อมูลคลินิก"
 
-#: src/features/vet/shell/save-status.tsx
+#: src/app/layouts/save-status.tsx
 msgid "Save failed"
 msgstr "บันทึกไม่สำเร็จ"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Save new time"
 msgstr "บันทึกเวลาใหม่"
 
 #. placeholder {0}: formatTime(session.savedAt)
-#: src/features/vet/shell/save-status.tsx
+#: src/app/layouts/save-status.tsx
 msgid "Saved {0}"
 msgstr "บันทึกแล้ว {0}"
 
-#: src/features/vet/shell/save-status.tsx
+#: src/app/layouts/save-status.tsx
 msgid "Saving…"
 msgstr "กำลังบันทึก…"
 
 #. placeholder {0}: dayLabel(dayIso)
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Schedule — {0}"
 msgstr "ตารางนัด — {0}"
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "Search by patient, MRN, owner or phone"
 msgstr "ค้นหาด้วยชื่อผู้ป่วย MRN เจ้าของ หรือเบอร์โทร"
 
-#: src/features/vet/patients/index.tsx
-#: src/features/vet/visits/index.tsx
+#: src/features/patients/index.tsx
+#: src/features/visits/index.tsx
 msgid "Search patients"
 msgstr "ค้นหาผู้ป่วย"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Selected file preview"
 msgstr "ตัวอย่างไฟล์ที่เลือก"
 
 #. placeholder {0}: pending.file.name
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Selected: {0}"
 msgstr "ที่เลือก: {0}"
 
-#: src/features/vet/settings/index.tsx
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
+#: src/features/settings/index.tsx
 msgid "Settings"
 msgstr "การตั้งค่า"
 
-#: src/features/vet/patients/index.tsx
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/index.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Sex"
 msgstr "เพศ"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Shown across the workspace and in exports."
 msgstr "แสดงในพื้นที่ทำงานและในไฟล์ส่งออก"
 
 #. placeholder {0}: formatTime(a.startsAt)
-#: src/features/vet/schedule/components/waiting-queue.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Since {0}"
 msgstr "ตั้งแต่ {0}"
 
@@ -1023,100 +1023,100 @@ msgstr "ตั้งแต่ {0}"
 msgid "Something went wrong while drawing the workspace"
 msgstr "เกิดข้อผิดพลาดขณะแสดงผลพื้นที่ทำงาน"
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "Sort by"
 msgstr "เรียงตาม"
 
-#: src/features/vet/patients/index.tsx
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/index.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Species"
 msgstr "ชนิดสัตว์"
 
-#: src/features/vet/schedule/components/appointment-card.tsx
-#: src/features/vet/schedule/components/waiting-queue.tsx
-#: src/features/vet/visits/index.tsx
+#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/waiting-queue.tsx
+#: src/features/visits/index.tsx
 msgid "Start"
 msgstr "เริ่ม"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "Start visit"
 msgstr "เริ่มการรักษา"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Stored on this computer — nothing is uploaded anywhere."
 msgstr "เก็บบนคอมพิวเตอร์นี้ — ไม่มีการอัปโหลดไปที่ใด"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Storing…"
 msgstr "กำลังบันทึก…"
 
-#: src/components/patterns/date-picker.tsx
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Sun"
 msgstr "อาทิตย์"
 
-#: src/features/vet/shell/language-toggle.tsx
+#: src/app/layouts/language-toggle.tsx
 msgid "Switch language"
 msgstr "เปลี่ยนภาษา"
 
 #. placeholder {0}: next === 'th' ? 'Thai' : 'English'
-#: src/features/vet/shell/language-toggle.tsx
+#: src/app/layouts/language-toggle.tsx
 msgid "Switch language to {0}"
 msgstr "เปลี่ยนภาษาเป็น {0}"
 
-#: src/features/vet/shell/theme-toggle.tsx
+#: src/app/layouts/theme-toggle.tsx
 msgid "system"
 msgstr "ตามระบบ"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Temp (°C)"
 msgstr "อุณหภูมิ (°C)"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "The clinic name cannot be empty."
 msgstr "ชื่อคลินิกห้ามว่าง"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "The owner record is missing."
 msgstr "ไม่พบข้อมูลเจ้าของ"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "The visit and its linked attachments are removed from this computer."
 msgstr "การรักษาและไฟล์แนบที่เกี่ยวข้องจะถูกลบออกจากเครื่องนี้"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Theme"
 msgstr "ธีม"
 
 #. placeholder {0}: i18n._(themeName[choice])
 #. placeholder {1}: i18n._(themeName[next])
-#: src/features/vet/shell/theme-toggle.tsx
+#: src/app/layouts/theme-toggle.tsx
 msgid "Theme: {0} — switch to {1}"
 msgstr "ธีม: {0} — สลับเป็น {1}"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "This appointment starts in the past. Saving is allowed for record-keeping."
 msgstr "นัดหมายนี้เวลาเริ่มอยู่ในอดีต บันทึกได้เพื่อเก็บไว้เป็นหลักฐาน"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "This veterinarian"
 msgstr "สัตวแพทย์ท่านนี้"
 
-#: src/components/patterns/date-picker.tsx
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Thu"
 msgstr "พฤ."
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Time"
 msgstr "เวลา"
 
-#: src/components/patterns/date-picker.tsx
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Today"
 msgstr "วันนี้"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Treatment given at the clinic"
 msgstr "การรักษาที่ทำในคลินิก"
 
@@ -1124,93 +1124,93 @@ msgstr "การรักษาที่ทำในคลินิก"
 msgid "Try again"
 msgstr "ลองอีกครั้ง"
 
-#: src/components/patterns/date-picker.tsx
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Tue"
 msgstr "อ."
 
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "TX — Treatment"
 msgstr "TX — การรักษา"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "TX — Treatment performed"
 msgstr "TX — การรักษาที่ทำ"
 
-#: src/features/vet/schedule/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-card.tsx
 msgid "Unassigned"
 msgstr "ยังไม่ได้มอบหมาย"
 
-#: src/features/vet/schedule/components/appointment-card.tsx
-#: src/lib/vet/format.ts
+#: src/features/appointments/components/appointment-card.tsx
+#: src/shared/lib/format.ts
 msgid "Unknown"
 msgstr "ไม่ระบุ"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "untitled"
 msgstr "ไม่มีชื่อ"
 
-#: src/features/vet/schedule/components/upcoming-list.tsx
+#: src/features/appointments/components/upcoming-list.tsx
 msgid "Upcoming"
 msgstr "กำลังจะถึง"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Veterinarian (optional)"
 msgstr "สัตวแพทย์ (ไม่บังคับ)"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "visit"
 msgstr "การรักษา"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "Visit history"
 msgstr "ประวัติการรักษา"
 
-#: src/features/vet/shell/index.tsx
-#: src/features/vet/visits/index.tsx
+#: src/app/layouts/index.tsx
+#: src/features/visits/index.tsx
 msgid "Visits"
 msgstr "การรักษา"
 
-#: src/features/vet/schedule/components/waiting-queue.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Waiting queue"
 msgstr "คิวรอ"
 
-#: src/features/vet/schedule/components/walk-in-form.tsx
+#: src/features/appointments/components/walk-in-form.tsx
 msgid "Walk-in patient"
 msgstr "ผู้ป่วย walk-in"
 
-#: src/features/vet/schedule/components/walk-in-form.tsx
+#: src/features/appointments/components/walk-in-form.tsx
 msgid "Walk-in reason"
 msgstr "เหตุผลที่มารักษา"
 
-#: src/components/patterns/date-picker.tsx
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Wed"
 msgstr "พ."
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Week"
 msgstr "สัปดาห์"
 
 #. placeholder {0}: dayLabel(weekDays(dayIso)[0])
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Week of {0}"
 msgstr "สัปดาห์ของวันที่ {0}"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Week overview"
 msgstr "ภาพรวมรายสัปดาห์"
 
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "weight"
 msgstr "น้ำหนัก"
 
-#: src/features/vet/patients/register-dialog.tsx
-#: src/features/vet/visits/encounter.tsx
+#: src/features/patients/register-dialog.tsx
+#: src/features/visits/encounter.tsx
 msgid "Weight (kg)"
 msgstr "น้ำหนัก (กก.)"
 
-#: src/features/vet/first-run/index.tsx
+#: src/features/onboarding/index.tsx
 msgid "Welcome to VetCare"
 msgstr "ยินดีต้อนรับสู่ VetCare"
 
@@ -1218,6 +1218,6 @@ msgstr "ยินดีต้อนรับสู่ VetCare"
 msgid "Your records are saved on this computer — nothing was lost."
 msgstr "ข้อมูลของคุณถูกบันทึกไว้ในเครื่องนี้ — ไม่มีข้อมูลสูญหาย"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Your records live on this computer. Export keeps them portable."
 msgstr "ข้อมูลของคุณอยู่บนคอมพิวเตอร์นี้ การส่งออกช่วยให้พกพาได้"

@@ -1,5 +1,5 @@
 {
-  "$comment": "Canonical minimal clinic document. Single source of truth for the document-shape guards: apps/clinic (isClinicState) and src-tauri validate_state. Every guard must accept this file and reject it with any collection key removed. Keys mirror ClinicState in apps/clinic/src/lib/vet/types.ts.",
+  "$comment": "Canonical minimal clinic document. Single source of truth for the document-shape guards: apps/clinic (isClinicState) and src-tauri validate_state. Every guard must accept this file and reject it with any collection key removed. Keys mirror ClinicState in apps/clinic/src/shared/domain/types.ts.",
   "clinic": {
     "id": "clinic-01",
     "name": "Baan Sathorn Animal Clinic",

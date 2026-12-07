@@ -9,19 +9,19 @@ sync) is a planned future layer — the local database is the operational
 database, never a cache of the cloud.
 
 ```
-React UI (src/features/vet — patients, visits, appointments, settings)
+React UI (src/features — patients, visits, appointments, settings; app shell in src/app/layouts)
    |
    v
-Store (src/lib/vet/store.tsx — reducer owns every invariant; debounced
+Store (src/app/store/store.tsx — reducer owns every invariant; debounced
    |    save with honest status: saving / saved at time / failed; a page
    |    hide flushes the pending write so drafts are recoverable)
    |
-   +---> document: lib/vet/persistence.ts
+   +---> document: shared/api/persistence.ts
    |         +---> Tauri desktop/mobile: invoke() -> Rust commands
    |         |         (src-tauri/src/clinic.rs -> SQLite clinic_state, WAL)
    |         +---> Web: localStorage
    |
-   +---> attachment bytes: lib/vet/photos.ts
+   +---> attachment bytes: shared/api/photos.ts
              +---> Tauri: invoke() -> Rust photo_* commands
              |         (src-tauri/src/photos.rs -> <app data>/photos/ files)
              +---> Web: IndexedDB
@@ -29,7 +29,7 @@ Store (src/lib/vet/store.tsx — reducer owns every invariant; debounced
 
 ## Rules
 
-- UI components import from `@/lib/vet/store` and `@/lib/vet/types` only —
+- UI components import from `@/app/store/store` and `@/shared/domain/types` only —
   never `invoke`, never SQL, never the persistence/photos seams directly.
 - All mutations go through the reducer; each commit writes the record and
   its audit event in one state transition. Encounter section edits are the
@@ -51,8 +51,9 @@ Store (src/lib/vet/store.tsx — reducer owns every invariant; debounced
   statuses) are surfaced as a warning the user must acknowledge — a clash is
   only saved once explicitly overridden. An empty veterinarian name never
   conflicts.
-- `src/platform/` detects Tauri vs browser (`isTauri`); `persistence.ts` and
-  `photos.ts` are the only transport-aware modules.
+- `src/shared/lib/platform/` detects Tauri vs browser (`isTauri`);
+  `shared/api/persistence.ts` and `shared/api/photos.ts` are the only
+  transport-aware modules.
 - Schema: migrations are append-only under `src-tauri/migrations/` and
   registered explicitly in `src-tauri/src/db.rs`. 0001–0005 are history
   (0003 introduced the document store); 0006 dropped the retired normalized

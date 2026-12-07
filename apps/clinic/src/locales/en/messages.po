@@ -6,875 +6,875 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "(no chief complaint recorded)"
 msgstr "(no chief complaint recorded)"
 
 #. placeholder {0}: dayAppointments.length
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "{0, plural, one {# appointment} other {# appointments}}"
 msgstr "{0, plural, one {# appointment} other {# appointments}}"
 
 #. placeholder {0}: dayLabel(iso)
 #. placeholder {1}: list.length
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
 msgid "{0} — {1, plural, one {# appointment} other {# appointments}}"
 msgstr "{0} — {1, plural, one {# appointment} other {# appointments}}"
 
 #. placeholder {0}: patient?.name
 #. placeholder {1}: a.reason
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
 #. placeholder {0}: patient?.name
 #. placeholder {1}: a.reason
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "{0} · {1} · drag to another slot to reschedule"
 msgstr "{0} · {1} · drag to another slot to reschedule"
 
 #. placeholder {0}: monthLabel(dayIso)
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
 msgid "{0} calendar"
 msgstr "{0} calendar"
 
 #. placeholder {0}: conflict.durationMin
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "{0} min"
 msgstr "{0} min"
 
 #. placeholder {0}: data.patients.length
 #. placeholder {1}: data.visits.length
 #. placeholder {2}: data.attachments.length
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "{0} patients · {1} visits · {2} attachments stored locally."
 msgstr "{0} patients · {1} visits · {2} attachments stored locally."
 
 #. placeholder {0}: a.durationMin
-#: src/features/vet/schedule/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-card.tsx
 msgid "{0}min"
 msgstr "{0}min"
 
 #. placeholder {0}: formatTime(conflict.startsAt)
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "{conflictVetName} is already booked at {0}"
 msgstr "{conflictVetName} is already booked at {0}"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "{m, plural, one {# minute} other {# minutes}}"
 msgstr "{m, plural, one {# minute} other {# minutes}}"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "A · Boxed"
 msgstr "A · Boxed"
 
-#: src/features/vet/schedule/components/walk-in-form.tsx
-#: src/features/vet/visits/encounter.tsx
+#: src/features/appointments/components/walk-in-form.tsx
+#: src/features/visits/encounter.tsx
 msgid "Add"
 msgstr "Add"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Add diagnosis"
 msgstr "Add diagnosis"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Add document"
 msgstr "Add document"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Add medication"
 msgstr "Add medication"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Add photo"
 msgstr "Add photo"
 
-#: src/features/vet/schedule/components/waiting-queue.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Add walk-in"
 msgstr "Add walk-in"
 
-#: src/features/vet/first-run/index.tsx
-#: src/features/vet/settings/index.tsx
+#: src/features/onboarding/index.tsx
+#: src/features/settings/index.tsx
 msgid "Address"
 msgstr "Address"
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "Age"
 msgstr "Age"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "age unknown"
 msgstr "age unknown"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "alert"
 msgstr "alert"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "All patients"
 msgstr "All patients"
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "All species"
 msgstr "All species"
 
-#: src/features/vet/visits/index.tsx
+#: src/features/visits/index.tsx
 msgid "All visits"
 msgstr "All visits"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Allergies (comma-separated)"
 msgstr "Allergies (comma-separated)"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "Allergies:"
 msgstr "Allergies:"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "An owner needs at least a name and a phone number."
 msgstr "An owner needs at least a name and a phone number."
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Another patient"
 msgstr "Another patient"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Applied immediately on this computer."
 msgstr "Applied immediately on this computer."
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Appointment date"
 msgstr "Appointment date"
 
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
 msgid "Appointments"
 msgstr "Appointments"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Appointments & queue"
 msgstr "Appointments & queue"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Appointments across the clinic week — click or drag empty space to book"
 msgstr "Appointments across the clinic week — click or drag empty space to book"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Appointments are saved to the local clinic database."
 msgstr "Appointments are saved to the local clinic database."
 
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
 msgid "Appointments per day — select a day to open it"
 msgstr "Appointments per day — select a day to open it"
 
-#: src/features/vet/patients/profile.tsx
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/patients/profile.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "Assessment"
 msgstr "Assessment"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Attach"
 msgstr "Attach"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Attach document"
 msgstr "Attach document"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Attach photo"
 msgstr "Attach photo"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "B · Sheet"
 msgstr "B · Sheet"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Bird"
 msgstr "Bird"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Birth date"
 msgstr "Birth date"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Book anyway — double-book this veterinarian"
 msgstr "Book anyway — double-book this veterinarian"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/components/booking-dialog.tsx
+#: src/features/appointments/index.tsx
 msgid "Book appointment"
 msgstr "Book appointment"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Book, check in and run the day. Walk-ins land in the waiting queue."
 msgstr "Book, check in and run the day. Walk-ins land in the waiting queue."
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "booked"
 msgstr "booked"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Breed"
 msgstr "Breed"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Calendar mode"
 msgstr "Calendar mode"
 
-#: src/features/vet/patients/files-panel.tsx
-#: src/features/vet/patients/register-dialog.tsx
-#: src/features/vet/schedule/components/appointment-card.tsx
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/booking-dialog.tsx
+#: src/features/patients/register-dialog.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Cancel"
 msgstr "Cancel"
 
-#: src/features/vet/schedule/components/walk-in-form.tsx
+#: src/features/appointments/components/walk-in-form.tsx
 msgid "Cancel walk-in"
 msgstr "Cancel walk-in"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "cancelled"
 msgstr "cancelled"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Caption (optional)"
 msgstr "Caption (optional)"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Cat"
 msgstr "Cat"
 
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "CC — Chief complaint"
 msgstr "CC — Chief complaint"
 
 #. placeholder {0}: i18n._(themeName[choice])
 #. placeholder {1}: i18n._(themeName[next])
-#: src/features/vet/shell/theme-toggle.tsx
+#: src/app/layouts/theme-toggle.tsx
 msgid "Change theme (current: {0}, switches to {1})"
 msgstr "Change theme (current: {0}, switches to {1})"
 
-#: src/components/patterns/save-error-banner.tsx
+#: src/shared/ui/patterns/save-error-banner.tsx
 msgid "Changes are not being saved to this computer"
 msgstr "Changes are not being saved to this computer"
 
-#: src/components/patterns/save-error-banner.tsx
+#: src/shared/ui/patterns/save-error-banner.tsx
 msgid "check free disk space before continuing. Your latest changes are still in this window."
 msgstr "check free disk space before continuing. Your latest changes are still in this window."
 
-#: src/features/vet/schedule/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-card.tsx
 msgid "Check in"
 msgstr "Check in"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "checked in"
 msgstr "checked in"
 
-#: src/features/vet/schedule/components/waiting-queue.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Checked-in patients waiting for the vet"
 msgstr "Checked-in patients waiting for the vet"
 
-#: src/features/vet/patients/profile.tsx
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/index.tsx
+#: src/features/patients/profile.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/index.tsx
 msgid "Chief complaint"
 msgstr "Chief complaint"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "chip"
 msgstr "chip"
 
-#: src/components/patterns/date-picker.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Choose a date"
 msgstr "Choose a date"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Choose an owner for this patient."
 msgstr "Choose an owner for this patient."
 
-#: src/features/vet/first-run/index.tsx
-#: src/features/vet/settings/index.tsx
+#: src/features/onboarding/index.tsx
+#: src/features/settings/index.tsx
 msgid "Clinic name"
 msgstr "Clinic name"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Clinic profile"
 msgstr "Clinic profile"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Clinic profile saved."
 msgstr "Clinic profile saved."
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Clinic profile, basic preferences and data portability."
 msgstr "Clinic profile, basic preferences and data portability."
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Clinic records export"
 msgstr "Clinic records export"
 
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
 msgid "Clinic workspace"
 msgstr "Clinic workspace"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Clinical notes"
 msgstr "Clinical notes"
 
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "Close"
 msgstr "Close"
 
-#: src/components/patterns/modal.tsx
+#: src/shared/ui/patterns/modal.tsx
 msgid "Close dialog"
 msgstr "Close dialog"
 
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
 msgid "Close menu"
 msgstr "Close menu"
 
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
 msgid "Close navigation"
 msgstr "Close navigation"
 
-#: src/features/vet/schedule/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-card.tsx
 msgid "Complete"
 msgstr "Complete"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "completed"
 msgstr "completed"
 
-#: src/features/vet/visits/encounter.tsx
-#: src/lib/vet/format.ts
+#: src/features/visits/encounter.tsx
+#: src/shared/lib/format.ts
 msgid "confirmed"
 msgstr "confirmed"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Could not store the file — try again."
 msgstr "Could not store the file — try again."
 
-#: src/features/vet/shell/theme-toggle.tsx
+#: src/app/layouts/theme-toggle.tsx
 msgid "dark"
 msgstr "dark"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Data"
 msgstr "Data"
 
-#: src/features/vet/patients/profile.tsx
-#: src/features/vet/schedule/components/booking-dialog.tsx
-#: src/features/vet/visits/index.tsx
+#: src/features/appointments/components/booking-dialog.tsx
+#: src/features/patients/profile.tsx
+#: src/features/visits/index.tsx
 msgid "Date"
 msgstr "Date"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Day"
 msgstr "Day"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Diagnosis status"
 msgstr "Diagnosis status"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Discard visit"
 msgstr "Discard visit"
 
-#: src/components/patterns/save-error-banner.tsx
+#: src/shared/ui/patterns/save-error-banner.tsx
 msgid "Dismiss saving warning"
 msgstr "Dismiss saving warning"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "document"
 msgstr "document"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "Documents & photos"
 msgstr "Documents & photos"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Dog"
 msgstr "Dog"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Dose"
 msgstr "Dose"
 
-#: src/features/vet/schedule/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-card.tsx
 msgid "Drag to another hour to reschedule"
 msgstr "Drag to another hour to reschedule"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
-#: src/features/vet/visits/encounter.tsx
+#: src/features/appointments/components/booking-dialog.tsx
+#: src/features/visits/encounter.tsx
 msgid "Duration"
 msgstr "Duration"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "e.g. Annual vaccination…"
 msgstr "e.g. Annual vaccination…"
 
-#: src/features/vet/first-run/index.tsx
+#: src/features/onboarding/index.tsx
 msgid "e.g. Baan Sathorn Animal Clinic"
 msgstr "e.g. Baan Sathorn Animal Clinic"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "e.g. Dr. Pim Chaiyasit"
 msgstr "e.g. Dr. Pim Chaiyasit"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "e.g. IV fluids 100 ml, wound dressing"
 msgstr "e.g. IV fluids 100 ml, wound dressing"
 
-#: src/features/vet/schedule/components/walk-in-form.tsx
+#: src/features/appointments/components/walk-in-form.tsx
 msgid "e.g. Nail trim…"
 msgstr "e.g. Nail trim…"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "e.g. Parasitic otitis externa"
 msgstr "e.g. Parasitic otitis externa"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "Edit"
 msgstr "Edit"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Edit patient"
 msgstr "Edit patient"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Email"
 msgstr "Email"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Encounter layout"
 msgstr "Encounter layout"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Encounter sections"
 msgstr "Encounter sections"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Existing owner"
 msgstr "Existing owner"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Export"
 msgstr "Export"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Female"
 msgstr "Female"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Female (spayed)"
 msgstr "Female (spayed)"
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "Filter by species"
 msgstr "Filter by species"
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "Find a patient by name, MRN, owner name or phone — then start a visit from the profile."
 msgstr "Find a patient by name, MRN, owner name or phone — then start a visit from the profile."
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Findings"
 msgstr "Findings"
 
-#: src/features/vet/patients/profile.tsx
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/patients/profile.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "follow-up"
 msgstr "follow-up"
 
-#: src/features/vet/patients/profile.tsx
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/index.tsx
+#: src/features/patients/profile.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/index.tsx
 msgid "Follow-up"
 msgstr "Follow-up"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Follow-up date (optional)"
 msgstr "Follow-up date (optional)"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Frequency"
 msgstr "Frequency"
 
-#: src/components/patterns/date-picker.tsx
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Fri"
 msgstr "Fri"
 
-#: src/features/vet/first-run/index.tsx
+#: src/features/onboarding/index.tsx
 msgid "Give the clinic a name to continue."
 msgstr "Give the clinic a name to continue."
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Give the patient a name."
 msgstr "Give the patient a name."
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Heart rate"
 msgstr "Heart rate"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "History"
 msgstr "History"
 
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "Hx — History"
 msgstr "Hx — History"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "in consultation"
 msgstr "in consultation"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Instructions"
 msgstr "Instructions"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "JSON file with patients, visits, attachments metadata and the audit trail."
 msgstr "JSON file with patients, visits, attachments metadata and the audit trail."
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Jump to date"
 msgstr "Jump to date"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Keep editing"
 msgstr "Keep editing"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Language"
 msgstr "Language"
 
 #. placeholder {0}: new Date(session.savedAt).toLocaleTimeString()
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Last saved {0}"
 msgstr "Last saved {0}"
 
-#: src/features/vet/visits/index.tsx
+#: src/features/visits/index.tsx
 msgid "Last visit"
 msgstr "Last visit"
 
-#: src/features/vet/shell/theme-toggle.tsx
+#: src/app/layouts/theme-toggle.tsx
 msgid "light"
 msgstr "light"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Link to visit (optional)"
 msgstr "Link to visit (optional)"
 
-#: src/features/vet/shell/save-status.tsx
+#: src/app/layouts/save-status.tsx
 msgid "Local data"
 msgstr "Local data"
 
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
 msgid "Local-first · your data stays here"
 msgstr "Local-first · your data stays here"
 
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
 msgid "Main navigation"
 msgstr "Main navigation"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Main reason for this visit"
 msgstr "Main reason for this visit"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Male"
 msgstr "Male"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Male (neutered)"
 msgstr "Male (neutered)"
 
-#: src/features/vet/schedule/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-card.tsx
 msgid "Mark no-show"
 msgstr "Mark no-show"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Medical alerts (comma-separated)"
 msgstr "Medical alerts (comma-separated)"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Medication"
 msgstr "Medication"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Microchip"
 msgstr "Microchip"
 
-#: src/components/patterns/date-picker.tsx
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Mon"
 msgstr "Mon"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Month"
 msgstr "Month"
 
-#: src/features/vet/patients/index.tsx
-#: src/features/vet/visits/index.tsx
+#: src/features/patients/index.tsx
+#: src/features/visits/index.tsx
 msgid "MRN"
 msgstr "MRN"
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "Name"
 msgstr "Name"
 
-#: src/features/vet/first-run/index.tsx
+#: src/features/onboarding/index.tsx
 msgid "Name your clinic to open the workspace. You can change this later in Settings."
 msgstr "Name your clinic to open the workspace. You can change this later in Settings."
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "New diagnosis"
 msgstr "New diagnosis"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "New owner"
 msgstr "New owner"
 
-#: src/features/vet/visits/index.tsx
+#: src/features/visits/index.tsx
 msgid "New visit"
 msgstr "New visit"
 
-#: src/features/vet/schedule/components/upcoming-list.tsx
+#: src/features/appointments/components/upcoming-list.tsx
 msgid "Next booked appointments after this day"
 msgstr "Next booked appointments after this day"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Next day"
 msgstr "Next day"
 
-#: src/components/patterns/date-picker.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Next month"
 msgstr "Next month"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Next steps, owner instructions"
 msgstr "Next steps, owner instructions"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "No appointments scheduled for this day."
 msgstr "No appointments scheduled for this day."
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "No medication prescribed yet."
 msgstr "No medication prescribed yet."
 
-#: src/features/vet/schedule/components/waiting-queue.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "No one waiting right now."
 msgstr "No one waiting right now."
 
-#: src/features/vet/visits/index.tsx
+#: src/features/visits/index.tsx
 msgid "No patient matches — register them under Patients first."
 msgstr "No patient matches — register them under Patients first."
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "No patient matches “{query}”. Register a new patient if this is a first visit."
 msgstr "No patient matches “{query}”. Register a new patient if this is a first visit."
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "No patients yet — register the first patient to begin."
 msgstr "No patients yet — register the first patient to begin."
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "No photos or documents yet."
 msgstr "No photos or documents yet."
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "no show"
 msgstr "no show"
 
-#: src/features/vet/visits/index.tsx
+#: src/features/visits/index.tsx
 msgid "No visits yet — start one from a patient profile or the New visit button."
 msgstr "No visits yet — start one from a patient profile or the New visit button."
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "No visits yet — this profile is where the first one starts."
 msgstr "No visits yet — this profile is where the first one starts."
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "No visits yet."
 msgstr "No visits yet."
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "no weight"
 msgstr "no weight"
 
-#: src/features/vet/schedule/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-card.tsx
 msgid "No-show"
 msgstr "No-show"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Not visit-specific"
 msgstr "Not visit-specific"
 
-#: src/features/vet/schedule/components/upcoming-list.tsx
+#: src/features/appointments/components/upcoming-list.tsx
 msgid "Nothing booked ahead."
 msgstr "Nothing booked ahead."
 
-#: src/features/vet/visits/index.tsx
+#: src/features/visits/index.tsx
 msgid "One encounter per visit — CC, Hx, PE, Assessment, TX, RX and Plan on a single page."
 msgstr "One encounter per visit — CC, Hx, PE, Assessment, TX, RX and Plan on a single page."
 
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
 msgid "Open menu"
 msgstr "Open menu"
 
-#: src/features/vet/first-run/index.tsx
+#: src/features/onboarding/index.tsx
 msgid "Open workspace"
 msgstr "Open workspace"
 
-#: src/features/vet/shell/boot-screen.tsx
+#: src/app/layouts/boot-screen.tsx
 msgid "Opening clinic…"
 msgstr "Opening clinic…"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Other"
 msgstr "Other"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "Overview"
 msgstr "Overview"
 
-#: src/features/vet/patients/index.tsx
-#: src/features/vet/patients/profile.tsx
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/index.tsx
+#: src/features/patients/profile.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Owner"
 msgstr "Owner"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Owner address"
 msgstr "Owner address"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Owner and patient are recorded together."
 msgstr "Owner and patient are recorded together."
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Owner email"
 msgstr "Owner email"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Owner name"
 msgstr "Owner name"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Owner phone"
 msgstr "Owner phone"
 
-#: src/features/vet/patients/index.tsx
-#: src/features/vet/schedule/components/booking-dialog.tsx
-#: src/features/vet/visits/index.tsx
+#: src/features/appointments/components/booking-dialog.tsx
+#: src/features/patients/index.tsx
+#: src/features/visits/index.tsx
 msgid "Patient"
 msgstr "Patient"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Patient name"
 msgstr "Patient name"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Patient profile"
 msgstr "Patient profile"
 
-#: src/features/vet/patients/index.tsx
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
+#: src/features/patients/index.tsx
 msgid "Patients"
 msgstr "Patients"
 
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "PE — Physical examination"
 msgstr "PE — Physical examination"
 
-#: src/features/vet/first-run/index.tsx
-#: src/features/vet/settings/index.tsx
+#: src/features/onboarding/index.tsx
+#: src/features/settings/index.tsx
 msgid "Phone"
 msgstr "Phone"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "photo"
 msgstr "photo"
 
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "Photos & documents"
 msgstr "Photos & documents"
 
-#: src/features/vet/visits/index.tsx
+#: src/features/visits/index.tsx
 msgid "Pick the patient this encounter belongs to."
 msgstr "Pick the patient this encounter belongs to."
 
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "Plan"
 msgstr "Plan"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Preferences"
 msgstr "Preferences"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Present illness, onset, relevant background"
 msgstr "Present illness, onset, relevant background"
 
 #. placeholder {0}: attachment.caption || 'attachment'
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Preview {0}"
 msgstr "Preview {0}"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Previous day"
 msgstr "Previous day"
 
-#: src/components/patterns/date-picker.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Previous month"
 msgstr "Previous month"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "Profile sections"
 msgstr "Profile sections"
 
-#: src/features/vet/visits/encounter.tsx
-#: src/lib/vet/format.ts
+#: src/features/visits/encounter.tsx
+#: src/shared/lib/format.ts
 msgid "provisional"
 msgstr "provisional"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Qty"
 msgstr "Qty"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Quantity"
 msgstr "Quantity"
 
-#: src/lib/vet/format.ts
+#: src/shared/lib/format.ts
 msgid "Rabbit"
 msgstr "Rabbit"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Reason"
 msgstr "Reason"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "Recent visits"
 msgstr "Recent visits"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Records exported as JSON. Photos stay on this computer, in the app's data folder."
 msgstr "Records exported as JSON. Photos stay on this computer, in the app's data folder."
 
-#: src/features/vet/visits/index.tsx
+#: src/features/visits/index.tsx
 msgid "Register a patient first — visits always belong to a patient."
 msgstr "Register a patient first — visits always belong to a patient."
 
-#: src/features/vet/patients/index.tsx
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/index.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Register patient"
 msgstr "Register patient"
 
@@ -882,140 +882,140 @@ msgstr "Register patient"
 msgid "Reload the app"
 msgstr "Reload the app"
 
-#: src/features/vet/patients/files-panel.tsx
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Remove"
 msgstr "Remove"
 
 #. placeholder {0}: attachment.caption || 'attachment'
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Remove {0}"
 msgstr "Remove {0}"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Remove attachment"
 msgstr "Remove attachment"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Remove diagnosis"
 msgstr "Remove diagnosis"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Remove medication"
 msgstr "Remove medication"
 
 #. placeholder {0}: deleting.caption || 'untitled'
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Removes “{0}” and its stored file from this computer. This cannot be undone."
 msgstr "Removes “{0}” and its stored file from this computer. This cannot be undone."
 
-#: src/features/vet/schedule/components/appointment-card.tsx
-#: src/features/vet/schedule/components/upcoming-list.tsx
+#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/upcoming-list.tsx
 msgid "Reschedule"
 msgstr "Reschedule"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Reschedule appointment"
 msgstr "Reschedule appointment"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Resp rate"
 msgstr "Resp rate"
 
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "Return to edit"
 msgstr "Return to edit"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Review"
 msgstr "Review"
 
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "Review visit"
 msgstr "Review visit"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Route"
 msgstr "Route"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "RX"
 msgstr "RX"
 
-#: src/features/vet/visits/encounter.tsx
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "RX — Prescription"
 msgstr "RX — Prescription"
 
-#: src/components/patterns/date-picker.tsx
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Sat"
 msgstr "Sat"
 
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Save changes"
 msgstr "Save changes"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Save clinic profile"
 msgstr "Save clinic profile"
 
-#: src/features/vet/shell/save-status.tsx
+#: src/app/layouts/save-status.tsx
 msgid "Save failed"
 msgstr "Save failed"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Save new time"
 msgstr "Save new time"
 
 #. placeholder {0}: formatTime(session.savedAt)
-#: src/features/vet/shell/save-status.tsx
+#: src/app/layouts/save-status.tsx
 msgid "Saved {0}"
 msgstr "Saved {0}"
 
-#: src/features/vet/shell/save-status.tsx
+#: src/app/layouts/save-status.tsx
 msgid "Saving…"
 msgstr "Saving…"
 
 #. placeholder {0}: dayLabel(dayIso)
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Schedule — {0}"
 msgstr "Schedule — {0}"
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "Search by patient, MRN, owner or phone"
 msgstr "Search by patient, MRN, owner or phone"
 
-#: src/features/vet/patients/index.tsx
-#: src/features/vet/visits/index.tsx
+#: src/features/patients/index.tsx
+#: src/features/visits/index.tsx
 msgid "Search patients"
 msgstr "Search patients"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Selected file preview"
 msgstr "Selected file preview"
 
 #. placeholder {0}: pending.file.name
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Selected: {0}"
 msgstr "Selected: {0}"
 
-#: src/features/vet/settings/index.tsx
-#: src/features/vet/shell/index.tsx
+#: src/app/layouts/index.tsx
+#: src/features/settings/index.tsx
 msgid "Settings"
 msgstr "Settings"
 
-#: src/features/vet/patients/index.tsx
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/index.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Sex"
 msgstr "Sex"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Shown across the workspace and in exports."
 msgstr "Shown across the workspace and in exports."
 
 #. placeholder {0}: formatTime(a.startsAt)
-#: src/features/vet/schedule/components/waiting-queue.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Since {0}"
 msgstr "Since {0}"
 
@@ -1023,100 +1023,100 @@ msgstr "Since {0}"
 msgid "Something went wrong while drawing the workspace"
 msgstr "Something went wrong while drawing the workspace"
 
-#: src/features/vet/patients/index.tsx
+#: src/features/patients/index.tsx
 msgid "Sort by"
 msgstr "Sort by"
 
-#: src/features/vet/patients/index.tsx
-#: src/features/vet/patients/register-dialog.tsx
+#: src/features/patients/index.tsx
+#: src/features/patients/register-dialog.tsx
 msgid "Species"
 msgstr "Species"
 
-#: src/features/vet/schedule/components/appointment-card.tsx
-#: src/features/vet/schedule/components/waiting-queue.tsx
-#: src/features/vet/visits/index.tsx
+#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/waiting-queue.tsx
+#: src/features/visits/index.tsx
 msgid "Start"
 msgstr "Start"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "Start visit"
 msgstr "Start visit"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Stored on this computer — nothing is uploaded anywhere."
 msgstr "Stored on this computer — nothing is uploaded anywhere."
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "Storing…"
 msgstr "Storing…"
 
-#: src/components/patterns/date-picker.tsx
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Sun"
 msgstr "Sun"
 
-#: src/features/vet/shell/language-toggle.tsx
+#: src/app/layouts/language-toggle.tsx
 msgid "Switch language"
 msgstr "Switch language"
 
 #. placeholder {0}: next === 'th' ? 'Thai' : 'English'
-#: src/features/vet/shell/language-toggle.tsx
+#: src/app/layouts/language-toggle.tsx
 msgid "Switch language to {0}"
 msgstr "Switch language to {0}"
 
-#: src/features/vet/shell/theme-toggle.tsx
+#: src/app/layouts/theme-toggle.tsx
 msgid "system"
 msgstr "system"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Temp (°C)"
 msgstr "Temp (°C)"
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "The clinic name cannot be empty."
 msgstr "The clinic name cannot be empty."
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "The owner record is missing."
 msgstr "The owner record is missing."
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "The visit and its linked attachments are removed from this computer."
 msgstr "The visit and its linked attachments are removed from this computer."
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Theme"
 msgstr "Theme"
 
 #. placeholder {0}: i18n._(themeName[choice])
 #. placeholder {1}: i18n._(themeName[next])
-#: src/features/vet/shell/theme-toggle.tsx
+#: src/app/layouts/theme-toggle.tsx
 msgid "Theme: {0} — switch to {1}"
 msgstr "Theme: {0} — switch to {1}"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "This appointment starts in the past. Saving is allowed for record-keeping."
 msgstr "This appointment starts in the past. Saving is allowed for record-keeping."
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "This veterinarian"
 msgstr "This veterinarian"
 
-#: src/components/patterns/date-picker.tsx
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Thu"
 msgstr "Thu"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Time"
 msgstr "Time"
 
-#: src/components/patterns/date-picker.tsx
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Today"
 msgstr "Today"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "Treatment given at the clinic"
 msgstr "Treatment given at the clinic"
 
@@ -1124,93 +1124,93 @@ msgstr "Treatment given at the clinic"
 msgid "Try again"
 msgstr "Try again"
 
-#: src/components/patterns/date-picker.tsx
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Tue"
 msgstr "Tue"
 
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "TX — Treatment"
 msgstr "TX — Treatment"
 
-#: src/features/vet/visits/encounter.tsx
+#: src/features/visits/encounter.tsx
 msgid "TX — Treatment performed"
 msgstr "TX — Treatment performed"
 
-#: src/features/vet/schedule/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-card.tsx
 msgid "Unassigned"
 msgstr "Unassigned"
 
-#: src/features/vet/schedule/components/appointment-card.tsx
-#: src/lib/vet/format.ts
+#: src/features/appointments/components/appointment-card.tsx
+#: src/shared/lib/format.ts
 msgid "Unknown"
 msgstr "Unknown"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "untitled"
 msgstr "untitled"
 
-#: src/features/vet/schedule/components/upcoming-list.tsx
+#: src/features/appointments/components/upcoming-list.tsx
 msgid "Upcoming"
 msgstr "Upcoming"
 
-#: src/features/vet/schedule/components/booking-dialog.tsx
+#: src/features/appointments/components/booking-dialog.tsx
 msgid "Veterinarian (optional)"
 msgstr "Veterinarian (optional)"
 
-#: src/features/vet/patients/files-panel.tsx
+#: src/shared/ui/patterns/files-panel.tsx
 msgid "visit"
 msgstr "visit"
 
-#: src/features/vet/patients/profile.tsx
+#: src/features/patients/profile.tsx
 msgid "Visit history"
 msgstr "Visit history"
 
-#: src/features/vet/shell/index.tsx
-#: src/features/vet/visits/index.tsx
+#: src/app/layouts/index.tsx
+#: src/features/visits/index.tsx
 msgid "Visits"
 msgstr "Visits"
 
-#: src/features/vet/schedule/components/waiting-queue.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Waiting queue"
 msgstr "Waiting queue"
 
-#: src/features/vet/schedule/components/walk-in-form.tsx
+#: src/features/appointments/components/walk-in-form.tsx
 msgid "Walk-in patient"
 msgstr "Walk-in patient"
 
-#: src/features/vet/schedule/components/walk-in-form.tsx
+#: src/features/appointments/components/walk-in-form.tsx
 msgid "Walk-in reason"
 msgstr "Walk-in reason"
 
-#: src/components/patterns/date-picker.tsx
-#: src/features/vet/schedule/components/month-calendar.tsx
+#: src/features/appointments/components/month-calendar.tsx
+#: src/shared/ui/patterns/date-picker.tsx
 msgid "Wed"
 msgstr "Wed"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Week"
 msgstr "Week"
 
 #. placeholder {0}: dayLabel(weekDays(dayIso)[0])
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Week of {0}"
 msgstr "Week of {0}"
 
-#: src/features/vet/schedule/index.tsx
+#: src/features/appointments/index.tsx
 msgid "Week overview"
 msgstr "Week overview"
 
-#: src/features/vet/visits/review-dialog.tsx
+#: src/features/visits/review-dialog.tsx
 msgid "weight"
 msgstr "weight"
 
-#: src/features/vet/patients/register-dialog.tsx
-#: src/features/vet/visits/encounter.tsx
+#: src/features/patients/register-dialog.tsx
+#: src/features/visits/encounter.tsx
 msgid "Weight (kg)"
 msgstr "Weight (kg)"
 
-#: src/features/vet/first-run/index.tsx
+#: src/features/onboarding/index.tsx
 msgid "Welcome to VetCare"
 msgstr "Welcome to VetCare"
 
@@ -1218,6 +1218,6 @@ msgstr "Welcome to VetCare"
 msgid "Your records are saved on this computer — nothing was lost."
 msgstr "Your records are saved on this computer — nothing was lost."
 
-#: src/features/vet/settings/index.tsx
+#: src/features/settings/index.tsx
 msgid "Your records live on this computer. Export keeps them portable."
 msgstr "Your records live on this computer. Export keeps them portable."

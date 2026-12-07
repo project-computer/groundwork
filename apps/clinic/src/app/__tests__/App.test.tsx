@@ -5,7 +5,7 @@ import { App } from "../App";
 
 /**
  * Shell smoke test: boot → first run → workspace. The persisted document is
- * empty, so the app renders the first-run identity form, and completing it
+ * empty, so the app renders the onboarding identity form, and completing it
  * opens the workspace with the four top-level views.
  */
 
@@ -64,7 +64,7 @@ describe("App shell", () => {
     await flush();
 
     // First run: name the clinic, then the workspace opens.
-    const name = document.querySelector<HTMLInputElement>("#first-run-name");
+    const name = document.querySelector<HTMLInputElement>("#onboarding-name");
     expect(name, "first run asks for the clinic name").not.toBeNull();
     type(name!, "Test Clinic");
     click(findButton("Open workspace"));

@@ -24,12 +24,13 @@ source, the source wins — this file must not drift from it.
    `.agents/skills/code-standard/SKILL.md`. When you touch a file, convert
    every violation in it in the same change (no half-migrated files, no two
    eras of style).
-3. **Layering is one-directional**: UI (`src/features/**`, `src/components/**`,
-   `src/app/**`) → `lib/vet/store.tsx` → `lib/vet/persistence.ts` (+ `photos.ts`)
-   → adapters (Rust `invoke()`, localStorage/IndexedDB). UI never imports
-   `@tauri-apps/*`, `persistence`, `photos`, or `platform`; the store never
-   imports transports. Enforced by `no-restricted-imports` in
-   `.oxlintrc.json` — don't work around it.
+3. **Layering is one-directional**: UI (`src/features/**`, `src/shared/ui/**`,
+   `src/app/layouts/**`) → `src/app/store/store.tsx` →
+   `src/shared/api/persistence.ts` (+ `photos.ts`) → adapters (Rust
+   `invoke()`, localStorage/IndexedDB). UI never imports `@tauri-apps/*`,
+   `persistence`, `photos`, or `platform`; the store never imports
+   transports. Enforced by `no-restricted-imports` in `.oxlintrc.json` —
+   don't work around it.
 4. **All mutations go through the store reducer.** No component writes state,
    SQL, or files directly. A `commit` writes the record and its audit event
    in one state transition — never split those. (Encounter section edits are
@@ -49,11 +50,11 @@ source, the source wins — this file must not drift from it.
    `MIGRATIONS` list in `src-tauri/src/db.rs`. Update the migration history
    in `docs/architecture.md` and `docs/data-model.md`.
 8. **One shell per UI shape.** Dialogs, tables, and panels go through
-   `components/patterns/` (`Modal`, `DataTable`, `Field`/`Panel`/`Pill`) —
+   `src/shared/ui/patterns/` (`Modal`, `DataTable`, `Field`/`Panel`/`Pill`) —
    no one-off wrappers, no hand-rolled modal/table markup. Keep the existing
    class hooks (`.modal-backdrop`, `.table-row`, `.pill`) — stylesheets and
-   tests target them. Feature styles live in `src/styles/features.css`
-   against the token variables from `base.css`; never redefine tokens there.
+   tests target them. Feature styles live in `src/shared/styles/index.css`
+   against its token variables; never redefine tokens there.
 9. **i18n**: English source strings live inside `<Trans>`/`t` macros; run
    `make i18n-extract`, then fill `msgstr` in
    `apps/clinic/src/locales/th/messages.po`. Untranslated Thai falls back to
@@ -62,9 +63,9 @@ source, the source wins — this file must not drift from it.
 
     | Area | Location |
     |---|---|
-    | Pure logic | `src/lib/vet/__tests__/*.test.ts` |
-    | Components | `<view>/__tests__/*.component.test.tsx` |
-    | Visual | `<view>/__componentTests__/*.screenshot.test.tsx` |
+    | Pure logic | beside the module: `src/shared/**/__tests__/*.test.ts`, `src/app/store/__tests__/*.test.ts` |
+    | Components | `<feature or component>/__tests__/*.component.test.tsx` |
+    | Visual | `<folder>/__componentTests__/*.screenshot.test.tsx` |
     | Pages | `apps/clinic/e2e/pages/` (Playwright) |
     | Rust | `src-tauri/tests/` |
 
@@ -79,13 +80,15 @@ Root layout:
 |---|---|
 | `apps/clinic` | Tauri 2 + React app: UI, Rust store (`src-tauri/`) |
 | `fixtures` | Pinned single-source: clinic document shape |
-| `docs` | Architecture, data model, ADRs, design system |
+| `docs` | Plan, history, architecture, data model, ADRs, design system |
 
-New frontend Views live in `apps/clinic/src/features/vet/<view>/` — one
-folder per View, `index.tsx` exports only the View, parts in
-`<view>/components/` (or sibling files like `profile.tsx`). Never import a
-sibling View's internals; go through its public barrel. Full folder map and
-placement rules: `.agents/skills/repo-structure/` (SKILL.md + REFERENCE.md).
+New frontend Views live in `apps/clinic/src/features/<view>/` — one folder
+per View, `index.tsx` exports only the View, parts in `<view>/components/`
+(or sibling files like `profile.tsx`). Shared code lives under
+`src/shared/` (`ui/`, `api/`, `lib/`, `domain/`, `styles/`); app composition
+and the store under `src/app/`. Never import a sibling View's internals; go
+through its public barrel. Full folder map and placement rules:
+`.agents/skills/repo-structure/` (SKILL.md + REFERENCE.md).
 
 ## Commands — `make` is the entrypoint
 

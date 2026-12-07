@@ -3,7 +3,7 @@
 Source of truth: the **clinic document** — one JSON blob in the `clinic_state`
 table (migration 0003), validated by the Rust `validate_state` guard and
 written atomically on every committed change. The TypeScript model lives in
-`apps/clinic/src/lib/vet/types.ts`; domain vocabulary lives in `CONTEXT.md`.
+`apps/clinic/src/shared/domain/types.ts`; domain vocabulary lives in `CONTEXT.md`.
 
 ## Tables
 
