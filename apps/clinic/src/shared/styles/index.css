@@ -51,11 +51,14 @@
     --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, monospace;
     --text-body: 13px;
     --text-body--line-height: 19px;
+    --text-page-title: 18px;
+    --text-page-title--line-height: 26px;
     --color-sidebar: var(--sidebar);
     --color-warning-foreground: var(--warning-foreground);
     --color-warning: var(--warning);
     --color-ring: var(--ring);
     --color-input: var(--input);
+    --color-input-border: var(--input-border);
     --color-border: var(--border);
     --color-destructive: var(--destructive);
     --color-accent-foreground: var(--accent-foreground);
@@ -116,14 +119,15 @@
     --secondary-foreground: #26332b;
     --muted: #f0f2f0;
     --muted-foreground: #69736c;
-    --faint: #9aa29c;
+    --faint: #6a746d;
     --accent: #edf4ed;
     --accent-foreground: #33503a;
-    --destructive: #c46b6b;
-    --warning: #c18b45;
+    --destructive: #a84a4a;
+    --warning: #9c6a24;
     --warning-foreground: #3d2f15;
     --border: #e5e9e5;
     --input: #e5e9e5;
+    --input-border: #75806f;
     --ring: #668a6b;
     --chart-1: #668a6b;
     --chart-2: #6d8fa6;
@@ -184,14 +188,15 @@
     --secondary-foreground: #eef3ee;
     --muted: #1c231d;
     --muted-foreground: #a0aaa1;
-    --faint: #737e75;
+    --faint: #7b867d;
     --accent: #203124;
     --accent-foreground: #cfe6d0;
     --destructive: #ce8080;
     --warning: #cfa05f;
-    --warning-foreground: #101310;
+    --warning-foreground: #f0e2cb;
     --border: #2a332c;
     --input: #2a332c;
+    --input-border: #5f6b61;
     --ring: #a5d6a7;
     --chart-1: #a5d6a7;
     --chart-2: #8fb0c4;
@@ -263,7 +268,16 @@ h3 {
 }
 
 [id] {
-    scroll-margin-top: 84px;
+    /* 67px sticky topbar (phones) + 8px breathing room, plus the notch. */
+    scroll-margin-top: calc(84px + env(safe-area-inset-top));
+}
+
+/* The encounter header sticks on desktop; keep focused fields from landing
+   underneath it when the browser scrolls them into view. */
+@media (min-width: 901px) {
+    html {
+        scroll-padding-block-start: 84px;
+    }
 }
 
 a:focus-visible,
@@ -288,7 +302,7 @@ select {
 input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']),
 select,
 textarea {
-    border: 1px solid var(--border);
+    border: 1px solid var(--input-border);
     border-radius: var(--radius-md);
     background: var(--card);
     color: var(--foreground);
@@ -422,7 +436,7 @@ button:disabled {
 }
 
 .brand span {
-    font-size: 10px;
+    font-size: 11px;
     color: var(--muted-foreground);
     margin-top: 2px;
 }
@@ -480,7 +494,7 @@ button:disabled {
     border-radius: 10px;
     background: var(--nav-badge-bg);
     color: var(--accent-foreground);
-    font-size: 10px;
+    font-size: 11px;
     padding: 2px 6px;
 }
 
@@ -506,7 +520,7 @@ button:disabled {
 
 .profile span {
     color: var(--muted-foreground);
-    font-size: 10px;
+    font-size: 11px;
     margin-top: 2px;
 }
 
@@ -571,7 +585,7 @@ button:disabled {
 
 .page-wrap h1 {
     margin: 0;
-    font-size: 24px;
+    font-size: 18px;
     letter-spacing: -0.03em;
 }
 
@@ -588,7 +602,7 @@ button:disabled {
     gap: 7px;
     border-radius: 8px;
     border: 1px solid var(--border);
-    padding: 9px 13px;
+    padding: 6px 10px;
     font-size: 12px;
     font-weight: 650;
     transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
@@ -601,8 +615,10 @@ button:disabled {
     border-color: var(--primary);
 }
 
-.button.primary:hover {
-    background: var(--primary-hover);
+@media (hover: hover) {
+    .button.primary:hover {
+        background: var(--primary-hover);
+    }
 }
 
 .button.secondary {
@@ -610,9 +626,11 @@ button:disabled {
     color: var(--foreground);
 }
 
-.button.secondary:hover {
-    background: var(--muted);
-    border-color: color-mix(in srgb, var(--foreground) 18%, var(--border));
+@media (hover: hover) {
+    .button.secondary:hover {
+        background: var(--muted);
+        border-color: color-mix(in srgb, var(--foreground) 18%, var(--border));
+    }
 }
 
 .text-button {
@@ -627,12 +645,14 @@ button:disabled {
     background: var(--card);
     color: var(--accent-foreground);
     font-size: 11px;
-    margin-left: auto;
+    margin-inline-start: auto;
 }
 
-.small-button:hover {
-    background: var(--nav-active-bg);
-    border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+@media (hover: hover) {
+    .small-button:hover {
+        background: var(--nav-active-bg);
+        border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+    }
 }
 
 .icon-button {
@@ -646,9 +666,11 @@ button:disabled {
     border-radius: 7px;
 }
 
-.icon-button:hover {
-    background: var(--nav-active-bg);
-    color: var(--accent-foreground);
+@media (hover: hover) {
+    .icon-button:hover {
+        background: var(--nav-active-bg);
+        color: var(--accent-foreground);
+    }
 }
 
 .menu-button,
@@ -746,7 +768,7 @@ button:disabled {
 .appointment-main span {
     display: block;
     color: var(--muted-foreground);
-    font-size: 10px;
+    font-size: 11px;
     margin-top: 3px;
     white-space: nowrap;
     overflow: hidden;
@@ -760,6 +782,7 @@ button:disabled {
    Tailwind's inline-flex utility) and stack its dot above its label. */
 .toolbar {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
 }
 
@@ -790,6 +813,16 @@ button:disabled {
 
 .records-table {
     padding: 0 !important;
+    /* Tables adapt to the width they actually get, not the viewport: the
+       sidebar and page padding decide how much room a row has. */
+    container-type: inline-size;
+    container-name: records;
+    /* One card holds the header and every row, so the records read as a
+       single list instead of a header floating over loose lines. */
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
 }
 
 .table-head,
@@ -804,7 +837,7 @@ button:disabled {
 .table-head {
     background: var(--thead-bg);
     color: var(--muted-foreground);
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.06em;
 }
@@ -823,19 +856,40 @@ button:disabled {
     color: var(--table-fg);
 }
 
+/* Long clinical text must never widen a track or push a row out of the table:
+   cells shrink and clip first, the identity columns get the room. */
+.table-head>span,
+.table-row>* {
+    min-width: 0;
+}
+
+.table-head>span {
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.table-row>span:not(.row-actions):not(.cell-stack) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .table-row>div>span {
     display: block;
     color: var(--muted-foreground);
-    font-size: 10px;
+    font-size: 11px;
     margin-top: 3px;
 }
 
-.text-button:hover {
-    text-decoration: underline;
+@media (hover: hover) {
+    .text-button:hover {
+        text-decoration: underline;
+    }
 }
 
-.seg button:hover {
-    color: var(--accent-foreground);
+@media (hover: hover) {
+    .seg button:hover {
+        color: var(--accent-foreground);
+    }
 }
 
 .panel-footer {
@@ -874,7 +928,7 @@ button:disabled {
 
 .status-line>div span {
     color: var(--muted-foreground);
-    font-size: 10px;
+    font-size: 11px;
     margin-top: 3px;
 }
 
@@ -904,7 +958,7 @@ button:disabled {
 
 .export-card span {
     color: var(--muted-foreground);
-    font-size: 10px;
+    font-size: 11px;
     margin-top: 3px;
 }
 
@@ -929,6 +983,64 @@ button:disabled {
     padding: 4px 0 14px;
 }
 
+/* ---------- shared summary & empty-state primitives ---------- */
+.stat-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.stat-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--muted-foreground);
+    font-size: 11px;
+}
+
+.stat-chip strong {
+    color: var(--foreground);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.empty-state-card {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 30px 12px;
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    color: var(--muted-foreground);
+    text-align: center;
+}
+
+.empty-state-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    margin-bottom: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--primary);
+}
+
+.empty-state-card strong {
+    color: var(--foreground);
+    font-size: 13px;
+}
+
+.empty-state-hint {
+    font-size: 11px;
+}
+
+/* ---------- sidebar navigation ---------- */
 .sidebar-backdrop {
     display: none;
 }
@@ -968,8 +1080,14 @@ button:disabled {
         display: grid;
     }
 
+    /* The bar stays put on phones: the menu and the save status are the
+       two things a user needs while deep in a visit or a patient. */
     .topbar {
-        padding: 0 18px;
+        position: sticky;
+        top: 0;
+        z-index: 8;
+        background: var(--card);
+        padding: env(safe-area-inset-top) 18px 0;
     }
 
     .page-wrap {
@@ -982,7 +1100,25 @@ button:disabled {
 }
 
 @media (max-width: 600px) {
-    .breadcrumbs span:first-child {
+    .breadcrumbs {
+        flex: 1 1 auto;
+        gap: 6px;
+    }
+
+    /* The current page is the one thing the bar must keep legible: the clinic
+       name and the separator are context the sidebar already carries. */
+    .breadcrumbs span:first-child,
+    .breadcrumbs span[aria-hidden] {
+        display: none;
+    }
+
+    /* Language and theme stay reachable in Settings → Preferences; on a
+       phone the topbar keeps the page name and the save status readable. */
+    .top-actions {
+        gap: 8px;
+    }
+
+    .top-actions .lang-button {
         display: none;
     }
 
@@ -1000,9 +1136,9 @@ button:disabled {
         padding: 14px 0;
     }
 
-    .table-row>span:nth-child(2),
-    .table-row>span:nth-child(3),
-    .table-row>span:nth-child(4) {
+    .table-row>span:nth-child(2):not(.cell-stack),
+    .table-row>span:nth-child(3):not(.cell-stack),
+    .table-row>span:nth-child(4):not(.cell-stack) {
         display: none;
     }
 
@@ -1016,6 +1152,21 @@ button:disabled {
 
     .panel-footer {
         flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 380px) {
+    /* 320px phones: trim the bar's own padding before the page name. */
+    .topbar {
+        padding-inline: 12px;
+    }
+
+    .top-actions {
+        gap: 6px;
+    }
+
+    .breadcrumbs {
+        gap: 4px;
     }
 }
 
@@ -1047,6 +1198,7 @@ button:disabled {
 .date-nav {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
     background: var(--card);
     border: 1px solid var(--border);
@@ -1056,38 +1208,60 @@ button:disabled {
 
 .date-nav strong {
     font-size: 12px;
-    min-width: 190px;
+    flex: 1 1 auto;
+    min-width: 0;
     text-align: center;
     font-variant-numeric: tabular-nums;
 }
 
 .today-button {
-    margin-left: 4px;
+    margin-inline-start: 4px;
 }
 
-.seg {
+/* One segmented control for view switches and tabs (calendar modes, profile
+   tabs, encounter layout). Both class names share the shell. */
+.seg,
+.segmented {
     display: inline-flex;
-    background: var(--tile-bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 3px;
+    flex-wrap: wrap;
+    max-width: 100%;
     gap: 3px;
-}
-
-.seg button {
-    border: 0;
-    background: transparent;
-    border-radius: 6px;
-    padding: 6px 14px;
-    font-size: 12px;
-    color: var(--muted-foreground);
-}
-
-.seg button.active {
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
     background: var(--card);
+}
+
+.seg button,
+.segmented button {
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted-foreground);
+    padding: 6px 13px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.seg button.active,
+.segmented button.active {
+    background: var(--nav-active-bg);
     color: var(--accent-foreground);
     font-weight: 650;
-    box-shadow: var(--shadow);
+}
+
+@media (hover: hover) {
+    .seg button:hover:not(.active),
+    .segmented button:hover:not(.active):not(:disabled) {
+        background: color-mix(in srgb, var(--nav-active-bg) 45%, transparent);
+        color: var(--accent-foreground);
+    }
+}
+
+.seg button:disabled,
+.segmented button:disabled {
+    opacity: 0.45;
 }
 
 .side-stack {
@@ -1096,224 +1270,526 @@ button:disabled {
     gap: 18px;
 }
 
-.cal-day {
-    display: flex;
-    flex-direction: column;
+
+/* ---------- time grid: Google-Calendar-style day/week canvas ---------- */
+.time-grid-scroll {
+    /* vh first for older engines; dvh tracks the mobile browser chrome. */
+    height: clamp(420px, 62vh, 720px);
+    height: clamp(420px, 62dvh, 720px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
 }
 
-.cal-row {
+.time-grid {
     display: grid;
-    grid-template-columns: 52px 1fr;
-    gap: 10px;
-    border-top: 1px solid var(--row-border);
-    min-height: 52px;
+    min-width: 100%;
+    user-select: none;
+    -webkit-user-select: none;
+    /* Both axes pan: on narrow screens the week grid is wider than its
+       scroller, so a horizontal swipe must reach the hidden columns. */
+    touch-action: pan-x pan-y;
 }
 
-.cal-row:first-child {
-    border-top: 0;
+.time-grid.dragging {
+    cursor: grabbing;
 }
 
-.cal-row time {
-    color: var(--muted-foreground);
-    font-size: 11px;
-    padding-top: 10px;
-    text-align: right;
+.time-corner,
+.time-day-head {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
 }
 
-.cal-cells {
-    position: relative;
+.time-corner {
+    inset-inline-start: 0;
+    z-index: 7;
+}
+
+.time-day-head {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 6px 0;
-    cursor: crosshair;
-}
-
-.cal-slot-ghost {
-    position: absolute;
-    left: 0;
-    right: 0;
-    z-index: 1;
-    border: 1px dashed var(--primary);
-    border-radius: 8px;
-    background: var(--accent);
-    padding: 4px 8px;
-    font-size: 11px;
-    font-weight: 650;
-    color: var(--accent-foreground);
-    pointer-events: none;
-    overflow: hidden;
-    min-height: 4px;
-}
-
-.cal-appt[draggable='true'] {
-    cursor: grab;
-}
-
-.cal-appt.dragging {
-    opacity: 0.45;
-}
-
-.cal-cells.drop-target,
-.week-slot.drop-target {
-    outline: 2px dashed var(--primary);
-    outline-offset: -4px;
-    border-radius: 8px;
-    background: var(--accent);
-}
-
-.cal-appt {
-    position: relative;
-    z-index: 1;
-    display: flex;
     align-items: center;
-    gap: 10px;
-    background: var(--tile-bg);
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--primary);
-    border-radius: 8px;
-    padding: 8px 10px;
-    flex: 1;
-    min-width: 0;
-    text-align: left;
-    flex-wrap: wrap;
-    cursor: default;
+    gap: 2px;
+    padding: 7px 4px;
+    border-inline-start: 1px solid var(--row-border);
+    color: var(--muted-foreground);
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
 }
 
-.cal-appt.status-checked_in {
-    border-left-color: var(--amber);
+button.time-day-head {
+    border-top: 0;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    font-family: inherit;
 }
 
-.cal-appt.status-in_consult {
-    border-left-color: var(--violet);
+button.time-day-head:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
 }
 
-.cal-appt.status-completed {
-    border-left-color: var(--primary);
+.time-day-head strong {
+    color: var(--foreground);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
 }
 
-.cal-appt.status-booked {
-    border-left-color: var(--blue);
+.time-day-head strong.today {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--primary-foreground);
 }
 
-.cal-appt.status-cancelled,
-.cal-appt.status-no_show {
-    border-left-color: var(--muted-foreground);
-    opacity: 0.75;
+.time-gutter,
+.time-col {
+    height: calc(var(--hour-height) * 24);
 }
 
-.cal-appt.compact {
+.time-gutter {
+    position: relative;
+    background: var(--card);
+}
+
+.time-gutter-label {
+    position: absolute;
+    inset-inline-end: 8px;
+    transform: translateY(-50%);
+    color: var(--muted-foreground);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.time-gutter-now {
+    position: absolute;
+    inset-inline-end: 4px;
+    z-index: 1;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: var(--destructive);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    transform: translateY(-50%);
+}
+
+.time-col {
+    position: relative;
+    border-inline-start: 1px solid var(--row-border);
+    cursor: crosshair;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        var(--row-border) 0,
+        var(--row-border) 1px,
+        transparent 1px,
+        transparent var(--hour-height)
+    );
+}
+
+.time-col.today {
+    background-color: color-mix(in srgb, var(--primary) 4%, transparent);
+}
+
+/* Keyboard focus stays visible across the calendar's interactive surfaces. */
+.time-event:focus-visible,
+.month-event:focus-visible,
+.month-day:focus-visible,
+.month-more:focus-visible,
+.mini-day:focus-visible,
+button.time-day-head:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+}
+
+/* Event accent per appointment status (time grid blocks + month chips). */
+.time-event.status-booked,
+.month-event.status-booked {
+    --event-color: var(--blue);
+}
+
+.time-event.status-checked_in,
+.month-event.status-checked_in {
+    --event-color: var(--amber);
+}
+
+.time-event.status-in_consult,
+.month-event.status-in_consult {
+    --event-color: var(--violet);
+}
+
+.time-event.status-completed,
+.month-event.status-completed {
+    --event-color: var(--primary);
+}
+
+.time-event.status-cancelled,
+.month-event.status-cancelled,
+.time-event.status-no_show,
+.month-event.status-no_show {
+    --event-color: var(--muted-foreground);
+}
+
+.time-event {
+    position: absolute;
+    z-index: 2;
+    display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 2px;
-    padding: 7px 8px;
-    width: 100%;
-}
-
-.cal-appt.compact strong {
-    font-size: 10px;
-    color: var(--accent-foreground);
-}
-
-.cal-appt.compact span {
-    font-size: 11px;
+    gap: 0;
+    padding: 3px 0;
+    padding-inline: 5px 6px;
+    border: 1px solid color-mix(in srgb, var(--event-color, var(--blue)) 30%, var(--border));
+    border-inline-start: 3px solid var(--event-color, var(--blue));
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--event-color, var(--blue)) 12%, var(--card));
     color: var(--foreground);
+    font-size: 11px;
+    line-height: 1.3;
+    text-align: start;
+    overflow: hidden;
+    cursor: pointer;
+    container-type: size;
+    transition: background-color 0.12s, box-shadow 0.12s;
+}
+
+.time-event:hover {
+    background: color-mix(in srgb, var(--event-color, var(--blue)) 22%, var(--card));
+}
+
+.time-event.selected {
+    z-index: 3;
+    box-shadow: 0 0 0 2px var(--primary);
+}
+
+.time-event.status-cancelled,
+.time-event.status-no_show {
+    opacity: 0.65;
+}
+
+.time-event.status-cancelled .time-event-title,
+.time-event.status-no_show .time-event-title {
+    text-decoration: line-through;
+}
+
+.time-event-time {
+    color: color-mix(in srgb, var(--event-color, var(--blue)) 70%, var(--foreground));
+    font-size: 10px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.time-event-title {
+    font-size: 11px;
+    font-weight: 650;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.cal-appt .cal-time-chip {
-    font-weight: 400;
+.time-event-meta {
+    max-width: 100%;
+    overflow: hidden;
     color: var(--muted-foreground);
     font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.cal-actions {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex: none;
-    flex-wrap: wrap;
-    justify-content: flex-end;
+@container (max-height: 34px) {
+    .time-event-meta {
+        display: none;
+    }
 }
 
-.week-grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 10px;
+@container (max-height: 22px) {
+    .time-event-time {
+        display: none;
+    }
 }
 
-.week-col {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
+.time-event-resize {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 8px;
+    cursor: ns-resize;
 }
 
-.week-col>header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 11px;
-    color: var(--muted-foreground);
-    padding: 6px 8px;
-    border-radius: 8px;
-    background: var(--tile-bg);
+.time-event-resize::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 2px;
+    width: 18px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    opacity: 0;
+    transform: translateX(-50%);
+    transition: opacity 0.12s;
 }
 
-.week-col>header.today {
-    background: var(--accent);
+.time-event:hover .time-event-resize::after {
+    opacity: 0.35;
+}
+
+.time-draft,
+.time-ghost {
+    position: absolute;
+    inset-inline: 4px;
+    z-index: 3;
+    padding: 3px 6px;
+    border: 1px dashed var(--primary);
+    border-radius: 6px;
     color: var(--accent-foreground);
-}
-
-.week-cells {
-    display: flex;
-    flex-direction: column;
-}
-
-.week-slot {
-    position: relative;
-    display: flex;
-    flex-direction: row;
-    align-items: stretch;
-    gap: 4px;
-    /* Fixed height keeps the hour lines aligned across all seven columns. */
-    height: 52px;
-    padding: 3px;
-    border-top: 1px solid var(--row-border);
-    cursor: crosshair;
+    font-size: 10px;
+    font-weight: 650;
+    pointer-events: none;
     overflow: hidden;
 }
 
-.week-slot:first-child {
-    border-top: 0;
+.time-draft {
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
 }
 
-.week-slot .cal-appt.compact {
-    flex: 1 1 0;
-    width: auto;
-    min-width: 0;
-    height: 100%;
-    justify-content: center;
+.time-ghost {
+    background: color-mix(in srgb, var(--primary) 8%, transparent);
 }
 
-/* When several bookings share an hour, keep only the times visible. */
-.week-slot:has(.cal-appt ~ .cal-appt) .cal-appt.compact span {
-    display: none;
-}
-
-.week-slot:hover::after {
-    content: attr(data-hour-label);
+.time-now {
     position: absolute;
-    top: 2px;
-    right: 4px;
-    font-size: 10px;
-    color: var(--muted-foreground);
+    inset-inline: 0;
+    z-index: 4;
+    border-top: 2px solid var(--destructive);
     pointer-events: none;
-    opacity: 0.7;
+}
+
+.time-now::before {
+    content: '';
+    position: absolute;
+    top: -5px;
+    inset-inline-start: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--destructive);
+}
+
+/* ---------- calendar popovers (quick create, details) ---------- */
+.cal-popover {
+    position: fixed;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 320px;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+    overflow: auto;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
+    box-shadow: var(--overlay-shadow);
+    animation: pop-in 0.12s ease-out;
+}
+
+@keyframes pop-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.cal-popover-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.cal-popover-head strong {
+    font-size: 13px;
+}
+
+.cal-popover-when {
+    margin: -4px 0 2px;
+    color: var(--muted-foreground);
+    font-size: 11px;
+}
+
+.cal-popover-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.quick-create {
+    width: 300px;
+}
+
+.quick-create-times {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+/* ---------- appointment details popover ---------- */
+.appointment-details {
+    width: 340px;
+}
+
+.appointment-details-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.appointment-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+}
+
+.appointment-facts>div {
+    display: grid;
+    grid-template-columns: 86px 1fr;
+    gap: 8px;
+}
+
+.appointment-facts dt {
+    color: var(--muted-foreground);
+    font-size: 11px;
+}
+
+.appointment-facts dd {
+    margin: 0;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.appointment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.appointment-secondary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 9px;
+    border-top: 1px solid var(--row-border);
+}
+
+.popover-confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--row-border);
+}
+
+.popover-confirm p {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 11px;
+}
+
+/* ---------- mini calendar (day view side stack) ---------- */
+.mini-cal-nav {
+    display: flex;
+    gap: 2px;
+}
+
+.mini-cal-weekdays,
+.mini-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+}
+
+.mini-cal-weekdays span {
+    padding: 2px 0;
+    color: var(--muted-foreground);
+    font-size: 9px;
+    font-weight: 650;
+    letter-spacing: 0.05em;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.mini-day {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 27px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--foreground);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+.mini-day:hover {
+    background: var(--accent);
+}
+
+.mini-day.outside {
+    color: var(--faint);
+}
+
+.mini-day.today {
+    box-shadow: inset 0 0 0 1px var(--primary);
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.mini-day.selected {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 700;
+}
+
+.mini-dot {
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: currentColor;
+    transform: translateX(-50%);
+}
+
+.mini-day.selected .mini-dot {
+    background: var(--primary-foreground);
 }
 
 .walkin-form {
@@ -1322,11 +1798,6 @@ button:disabled {
     gap: 7px;
     width: 100%;
     flex-wrap: wrap;
-}
-
-.walkin-form select {
-    flex: 1;
-    min-width: 120px;
 }
 
 .walkin-form input {
@@ -1389,7 +1860,7 @@ button:disabled {
     align-items: center;
     gap: 8px;
     width: 100%;
-    border: 1px solid var(--border);
+    border: 1px solid var(--input-border);
     border-radius: 7px;
     background: var(--card);
     color: var(--foreground);
@@ -1454,7 +1925,7 @@ button:disabled {
 }
 
 .date-picker-weekdays span {
-    font-size: 10px;
+    font-size: 11px;
     color: var(--muted-foreground);
     text-align: center;
     padding: 2px 0;
@@ -1470,8 +1941,10 @@ button:disabled {
     color: var(--foreground);
 }
 
-.date-picker-grid button:hover {
-    background: var(--accent);
+@media (hover: hover) {
+    .date-picker-grid button:hover {
+        background: var(--accent);
+    }
 }
 
 .date-picker-grid button[data-outside] {
@@ -1527,6 +2000,15 @@ button:disabled {
     margin: 16px 0;
 }
 
+.form-section-title {
+    margin: 0 0 10px;
+    color: var(--muted-foreground);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
 .mono {
     font-family: var(--font-mono);
     font-size: 11px;
@@ -1561,9 +2043,11 @@ textarea.input {
     color: var(--muted-foreground);
 }
 
-.button.ghost:hover {
-    color: var(--accent-foreground);
-    background: var(--nav-active-bg);
+@media (hover: hover) {
+    .button.ghost:hover {
+        color: var(--accent-foreground);
+        background: var(--nav-active-bg);
+    }
 }
 
 .button.destructive {
@@ -1572,8 +2056,10 @@ textarea.input {
     color: var(--destructive);
 }
 
-.button.destructive:hover {
-    background: color-mix(in srgb, var(--destructive) 22%, var(--card));
+@media (hover: hover) {
+    .button.destructive:hover {
+        background: color-mix(in srgb, var(--destructive) 22%, var(--card));
+    }
 }
 
 .lang-button span {
@@ -1582,39 +2068,9 @@ textarea.input {
     letter-spacing: 0.04em;
 }
 
-/* Two-state segmented control (profile tabs, owner mode). */
+/* Segmented controls share their shell with .seg (defined with the schedule). */
 .segmented {
-    display: inline-flex;
-    gap: 4px;
-    padding: 4px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 10px;
     margin-bottom: 14px;
-}
-
-.segmented button {
-    border: 0;
-    background: transparent;
-    color: var(--muted-foreground);
-    padding: 6px 12px;
-    border-radius: 7px;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.segmented button.active {
-    background: var(--nav-active-bg);
-    color: var(--accent-foreground);
-}
-
-.segmented button:hover:not(.active):not(:disabled) {
-    color: var(--accent-foreground);
-    background: color-mix(in srgb, var(--nav-active-bg) 45%, transparent);
-}
-
-.segmented button:disabled {
-    opacity: 0.45;
 }
 
 .search-bar {
@@ -1680,7 +2136,7 @@ textarea.input {
     flex: none;
     width: 24px;
     height: 24px;
-    margin-right: -6px;
+    margin-inline-end: -6px;
     padding: 0;
     border: 0;
     border-radius: 999px;
@@ -1688,9 +2144,11 @@ textarea.input {
     color: var(--muted-foreground);
 }
 
-.search-clear:hover {
-    background: var(--nav-active-bg);
-    color: var(--accent-foreground);
+@media (hover: hover) {
+    .search-clear:hover {
+        background: var(--nav-active-bg);
+        color: var(--accent-foreground);
+    }
 }
 
 /* ---------- patients: one toolbar above the table ---------- */
@@ -1717,6 +2175,12 @@ textarea.input {
     border-radius: 9px;
 }
 
+/* The page column already spaces its children: the toolbar must not add a
+   second rhythm on top of that gap. */
+.patients-toolbar {
+    margin: 0;
+}
+
 @media (max-width: 640px) {
     .table-toolbar {
         flex-wrap: wrap;
@@ -1726,12 +2190,17 @@ textarea.input {
         max-width: none;
         width: 100%;
     }
+
+    /* The two selects share the second row instead of overflowing in Thai. */
+    .toolbar-select {
+        flex: 1 1 auto;
+    }
 }
 
 /* ---------- patients ---------- */
 
 .patients-table {
-    --table-columns: 120px minmax(150px, 1.25fr) 90px 110px 80px minmax(150px, 1.1fr) 48px;
+    --table-columns: 112px minmax(150px, 1.3fr) 84px 96px 72px minmax(150px, 1.2fr) 24px;
 }
 
 .patients-table .table-head,
@@ -1742,6 +2211,25 @@ textarea.input {
 .patients-table .table-row {
     min-height: 56px;
     padding: 10px 0;
+}
+
+/* The full patient row needs ~840px. Below that the metadata columns
+   (species, sex, age) drop before identity or owner contact do. */
+@container records (max-width: 860px) {
+
+    .patients-table .table-head,
+    .patients-table .table-row {
+        grid-template-columns: 108px minmax(0, 1.3fr) minmax(0, 1fr) 24px;
+    }
+
+    .patients-table .table-head span:nth-child(3),
+    .patients-table .table-head span:nth-child(4),
+    .patients-table .table-head span:nth-child(5),
+    .patients-table .table-row>*:nth-child(3),
+    .patients-table .table-row>*:nth-child(4),
+    .patients-table .table-row>*:nth-child(5) {
+        display: none;
+    }
 }
 
 .table-row .cell-stack,
@@ -1757,7 +2245,200 @@ textarea.input {
     font-weight: 650;
 }
 
+.cell-identity {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.cell-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: var(--avatar-bg);
+    color: var(--accent-foreground);
+    font-size: 9.5px;
+    font-weight: 700;
+}
+
 .cell-stack .cell-sub {
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Allergy / medical-alert marker under the identity: the triangle carries the
+   meaning, the text keeps it from being a color-only signal. */
+.cell-alert {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--destructive);
+    font-weight: 600;
+}
+
+.cell-alert svg {
+    flex: none;
+}
+
+.row-icon {
+    display: grid;
+    place-items: center;
+    color: var(--faint);
+}
+
+.table-row-action {
+    width: 100%;
+    text-align: start;
+    border: 0;
+    border-top: 1px solid var(--row-border);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    padding: 8px 0;
+    cursor: pointer;
+}
+
+/* Rows inside the records card share one content edge with the header. */
+.records-table .table-head {
+    padding: 9px 16px;
+}
+
+.records-table .table-row {
+    padding-inline: 16px;
+}
+
+.records-table .table-row:focus-visible {
+    outline-offset: -2px;
+}
+
+.records-table .empty-state {
+    padding: 16px;
+}
+
+@media (hover: hover) {
+    .table-row-action:hover {
+        background: color-mix(in srgb, var(--nav-active-bg) 55%, transparent);
+    }
+}
+
+.visits-table .table-head,
+.visits-table .table-row {
+    /* Five data columns plus the trailing open affordance. */
+    grid-template-columns: 0.9fr 1.7fr 1.7fr 0.5fr 0.4fr 32px;
+}
+
+/* ---------- visits: agenda ---------- */
+.visit-toolbar {
+    margin-top: 16px;
+}
+
+.visit-agenda {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.visit-day-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.visit-day-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 2px 7px;
+    border-bottom: 1px solid var(--border);
+}
+
+.visit-day-head h3 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.visit-day-head>span {
+    color: var(--muted-foreground);
+    font-size: 10px;
+}
+
+.visit-agenda-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--foreground);
+    text-align: left;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+@media (hover: hover) {
+    .visit-agenda-row:hover {
+        border-color: var(--primary);
+        background: var(--accent);
+    }
+}
+
+.visit-agenda-row:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+}
+
+.visit-agenda-time {
+    flex: none;
+    width: 42px;
+    color: var(--muted-foreground);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.visit-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--avatar-bg);
+    color: var(--accent-foreground);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.visit-agenda-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.visit-agenda-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+}
+
+.visit-agenda-title strong {
+    font-size: 12.5px;
+}
+
+.visit-agenda-cc {
     overflow: hidden;
     color: var(--muted-foreground);
     font-size: 10.5px;
@@ -1765,39 +2446,142 @@ textarea.input {
     white-space: nowrap;
 }
 
-.row-icon {
+.visit-agenda-vet {
+    color: var(--muted-foreground);
+    font-size: 10.5px;
+}
+
+.visit-agenda-followup {
+    flex: none;
+    color: var(--muted-foreground);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.visit-agenda-row .row-chevron {
+    flex: none;
+    color: var(--faint);
+}
+
+/* ---------- new-visit patient picker ---------- */
+.pick-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 46vh;
+    overflow: auto;
+    padding-right: 2px;
+}
+
+.pick-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 6px;
+    border: 0;
+    border-bottom: 1px solid var(--row-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--foreground);
+    text-align: left;
+}
+
+@media (hover: hover) {
+    .pick-item:hover {
+        background: var(--accent);
+    }
+}
+
+.pick-avatar {
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--avatar-bg);
+    color: var(--accent-foreground);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.pick-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.pick-title {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pick-title strong {
+    font-size: 12px;
+}
+
+.pick-meta {
+    overflow: hidden;
     color: var(--muted-foreground);
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-button.table-row {
-    width: 100%;
-    text-align: left;
-    border: 0;
-    border-top: 1px solid var(--row-border);
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    padding: 8px 0;
+.pick-last {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    color: var(--muted-foreground);
+    font-size: 10px;
 }
 
-button.table-row:hover {
-    background: color-mix(in srgb, var(--nav-active-bg) 55%, transparent);
+.pick-last strong {
+    color: var(--foreground);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
 }
 
-.visits-table .table-head,
-.visits-table .table-row {
-    grid-template-columns: 0.9fr 1.7fr 1.7fr 0.5fr 0.3fr;
+.pick-start {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 650;
 }
 
-.pick-table .table-head,
-.pick-table .table-row {
-    grid-template-columns: 1.2fr 0.9fr 0.9fr 0.7fr;
+@media (max-width: 600px) {
+    .visit-toolbar .seg {
+        width: 100%;
+    }
+
+    .visit-agenda-row {
+        gap: 8px;
+        padding: 9px 10px;
+    }
+
+    /* The date group already carries the day; keep the row to its essentials. */
+    .visit-agenda-row>.visit-agenda-followup,
+    .pick-last {
+        display: none;
+    }
+
+    /* Let the owner line wrap instead of ellipsizing to an unreadable stub. */
+    .pick-meta {
+        overflow: visible;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
 }
 
 .profile-card {
@@ -1809,25 +2593,61 @@ button.table-row:hover {
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 18px;
-    margin-bottom: 16px;
+}
+
+/* The page is a flex column with one gap rhythm, so page-level blocks must
+   not add their own bottom margins on top of it. */
+.profile-card,
+.profile-tabs {
+    margin-bottom: 0;
+}
+
+/* The sidebar already navigates back to the list on desktop; the explicit
+   back row is a phone affordance. */
+@media (min-width: 901px) {
+    .profile-back {
+        display: none;
+    }
+}
+
+.profile-card-main {
+    display: flex;
+    flex: 1 1 320px;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
 }
 
 .profile-identity {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 6px;
+}
+
+.profile-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    margin-right: 4px;
+    border-radius: 12px;
+    background: var(--avatar-bg);
+    color: var(--accent-foreground);
+    font-size: 13px;
+    font-weight: 700;
 }
 
 .profile-name {
-    font-size: 17px;
+    font-size: 18px;
 }
 
 .profile-subline {
     display: block;
-    margin-top: 4px;
     color: var(--muted-foreground);
     font-size: 12px;
+    overflow-wrap: anywhere;
 }
 
 .profile-card-actions {
@@ -1840,7 +2660,6 @@ button.table-row:hover {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: 10px;
 }
 
 .alert-strip-item {
@@ -1865,20 +2684,100 @@ button.table-row:hover {
 
 .profile-grid {
     display: grid;
-    grid-template-columns: 1fr 1.2fr;
-    gap: 14px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 16px;
 }
 
-.profile-grid .panel {
-    padding: 16px;
+/* Long clinical text must shrink inside its track instead of widening it. */
+.profile-grid>* {
+    min-width: 0;
 }
 
-.profile-grid .panel h2 {
-    margin: 0 0 10px;
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+/* Owner details are static content: one compact block, not rows shaped like
+   the clickable visit rows. */
+.owner-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.owner-block strong {
+    font-size: 13px;
+}
+
+.owner-block span {
     color: var(--muted-foreground);
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.owner-block a {
+    color: var(--accent-foreground);
+    font-size: 11px;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .owner-block a:hover {
+        text-decoration: underline;
+    }
+}
+
+.visit-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.visit-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* More specific than .row-link, so the panel body padding is not doubled by
+   the row's own. */
+.row-link.visit-row {
+    padding: 10px 0;
+}
+
+.visit-row-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.visit-row-main strong {
+    font-size: 12px;
+}
+
+.visit-row-main>span {
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.row-chevron {
+    flex: none;
+    color: var(--faint);
+}
+
+/* On narrow phones the complaint gets the full row and wraps; a 70px
+   ellipsis cannot tell two visits apart. */
+@media (max-width: 420px) {
+    .visit-row-main {
+        flex-basis: 100%;
+    }
+
+    .visit-row-main>span {
+        overflow: visible;
+        white-space: normal;
+    }
 }
 
 /* ---------- files & photos ---------- */
@@ -1989,6 +2888,23 @@ button.table-row:hover {
     margin-top: 6px;
 }
 
+.onboarding-notes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.onboarding-notes span {
+    padding: 3px 9px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--background);
+    color: var(--muted-foreground);
+    font-size: 10px;
+}
+
 /* ---------- clinical encounter ---------- */
 
 .encounter {
@@ -2012,22 +2928,59 @@ button.table-row:hover {
     box-shadow: var(--overlay-shadow);
 }
 
-.encounter-context {
+.encounter-identity {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
     gap: 10px;
+    min-width: 0;
+}
+
+.encounter-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--avatar-bg);
+    color: var(--accent-foreground);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.encounter-context {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    min-width: 0;
     font-size: 12px;
     color: var(--muted-foreground);
 }
 
-.encounter-context strong {
-    font-size: 14px;
-    color: var(--foreground);
+.encounter-title-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.encounter-meta {
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.encounter-appointment {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--accent-foreground);
+    font-weight: 600;
 }
 
 .encounter-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
 }
 
@@ -2038,6 +2991,9 @@ button.table-row:hover {
 }
 
 .section-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     border: 1px solid var(--border);
     background: var(--card);
     color: var(--muted-foreground);
@@ -2048,22 +3004,214 @@ button.table-row:hover {
     text-decoration: none;
 }
 
-.section-nav a:hover {
+.section-nav a.is-done {
+    border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+    background: var(--accent);
     color: var(--accent-foreground);
-    border-color: var(--primary);
+}
+
+.section-nav-done {
+    color: var(--primary);
+    font-size: 9px;
+}
+
+@media (hover: hover) {
+    .section-nav a:hover {
+        color: var(--accent-foreground);
+        border-color: var(--primary);
+    }
 }
 
 .encounter-section {
     padding: 16px;
     display: grid;
     gap: 12px;
-    scroll-margin-top: 90px;
+    scroll-margin-top: calc(90px + env(safe-area-inset-top));
 }
 
 .encounter-section h2 {
     margin: 0;
     font-size: 13px;
     font-weight: 650;
+}
+
+.encounter-section-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.encounter-section-head h2 {
+    flex: 1;
+}
+
+.encounter-section-code {
+    display: inline-grid;
+    place-items: center;
+    min-width: 26px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.encounter-section-state {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--primary) 14%, transparent);
+    color: var(--primary);
+}
+
+.encounter-section[data-done] {
+    border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+}
+
+/* ---------- encounter: one continuous document ---------- */
+
+.encounter-layout-switch {
+    margin: 0;
+}
+
+.encounter-document {
+    display: flex;
+    flex-direction: column;
+    padding: 6px 22px 18px;
+}
+
+.doc-section {
+    display: grid;
+    gap: 12px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--row-border);
+    scroll-margin-top: calc(90px + env(safe-area-inset-top));
+}
+
+.doc-section:last-child {
+    border-bottom: 0;
+}
+
+.doc-section-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.doc-section-head h2 {
+    margin: 0;
+    flex: 1;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+/* One box: the whole note as a document. */
+.single-editor {
+    display: grid;
+    gap: 8px;
+}
+
+.single-textarea {
+    width: 100%;
+    min-height: 340px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--background);
+    color: var(--foreground);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.7;
+    resize: vertical;
+    outline: 0;
+}
+
+.single-textarea:focus-visible {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+/* Inline attachment figures read as part of the note, not a file manager. */
+.files-actions-inline {
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 4px;
+}
+
+.files-actions-inline label.text-button {
+    cursor: pointer;
+    gap: 6px;
+}
+
+.attachment-document {
+    display: grid;
+    gap: 16px;
+}
+
+.doc-figure {
+    margin: 0;
+    display: grid;
+    gap: 5px;
+}
+
+.doc-figure-media {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+}
+
+.doc-figure-media img {
+    display: block;
+    width: 100%;
+    max-height: 340px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--background);
+    object-fit: contain;
+}
+
+.doc-figure-media svg {
+    flex: none;
+    color: var(--muted-foreground);
+}
+
+.doc-figure-media:disabled {
+    opacity: 0.7;
+}
+
+.doc-figure figcaption {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    font-size: 11px;
+}
+
+.doc-figure-caption {
+    font-weight: 600;
+}
+
+.doc-figure-meta {
+    color: var(--muted-foreground);
+    font-size: 10.5px;
+}
+
+.doc-figure figcaption .text-button {
+    margin-inline-start: auto;
+    padding: 0;
+    color: var(--muted-foreground);
+    font-size: 10.5px;
 }
 
 .vitals-grid {
@@ -2113,15 +3261,6 @@ button.table-row:hover {
     padding: 7px 10px;
 }
 
-.inline-add {
-    display: flex;
-    gap: 8px;
-}
-
-.inline-add .input {
-    flex: 1;
-}
-
 .rx-table {
     display: grid;
     gap: 0;
@@ -2138,198 +3277,14 @@ button.table-row:hover {
     font-size: 11px;
 }
 
-/* ---------- encounter layout B — one inline sheet ---------- */
-
-.layout-switch {
-    margin-bottom: 0;
-}
-
-.encounter-sheet {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 2px 22px 14px;
-}
-
-.sheet-section {
-    display: grid;
-    grid-template-columns: 52px 1fr;
-    gap: 14px;
-    padding: 15px 0;
-    border-bottom: 1px solid var(--row-border);
-    scroll-margin-top: 96px;
-}
-
-.sheet-section:last-child {
-    border-bottom: 0;
-}
-
-.sheet-label {
-    margin: 3px 0 0;
-    color: var(--muted-foreground);
-    font-size: 10px;
-    font-weight: 650;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-}
-
-.sheet-body {
-    display: grid;
-    gap: 10px;
-    min-width: 0;
-}
-
-.inline-input,
-.inline-textarea {
-    width: 100%;
-    border: 0;
-    border-bottom: 1px solid transparent;
-    border-radius: 0;
-    background: transparent;
-    color: var(--foreground);
-    font: inherit;
-    font-size: 13px;
-    line-height: 21px;
-    padding: 2px 0 5px;
-    outline: 0;
-}
-
-.inline-textarea {
-    resize: none;
-    field-sizing: content;
-    min-height: 26px;
-}
-
-.inline-input:hover,
-.inline-textarea:hover {
-    border-bottom-color: var(--border);
-}
-
-.inline-input:focus-visible,
-.inline-textarea:focus-visible {
-    border-bottom-color: var(--primary);
-    background: color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-.inline-vitals {
+/* "type a line, press Add" rows (diagnosis, treatment). */
+.add-row {
     display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 8px 22px;
-}
-
-.inline-vital {
-    display: flex;
-    align-items: baseline;
-    gap: 5px;
-}
-
-.inline-vital span {
-    color: var(--muted-foreground);
-    font-size: 10px;
-}
-
-.inline-vital input {
-    width: 56px;
-    padding: 1px 0 3px;
-    border: 0;
-    border-bottom: 1px solid var(--border);
-    background: transparent;
-    color: var(--foreground);
-    font: inherit;
-    font-size: 12.5px;
-    font-variant-numeric: tabular-nums;
-    text-align: center;
-    outline: 0;
-}
-
-.inline-vital input:focus-visible {
-    border-bottom-color: var(--primary);
-}
-
-.inline-vital em {
-    color: var(--faint);
-    font-size: 10px;
-    font-style: normal;
-}
-
-.inline-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 4px;
-}
-
-.inline-list li {
-    display: flex;
-    align-items: center;
     gap: 8px;
-    font-size: 13px;
 }
 
-.inline-list li>span {
+.add-row .input {
     flex: 1;
-    min-width: 0;
-}
-
-.inline-add-button {
-    align-self: flex-start;
-    border: 0;
-    background: transparent;
-    color: var(--accent-foreground);
-    font: inherit;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 4px 0 0;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.inline-add-button:hover {
-    text-decoration: underline;
-}
-
-.inline-date {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 6px;
-    color: var(--muted-foreground);
-    font-size: 11px;
-}
-
-.date-picker-compact .date-picker-trigger {
-    width: auto;
-    border: 0;
-    border-bottom: 1px solid var(--border);
-    border-radius: 0;
-    background: transparent;
-    font: inherit;
-    font-size: 11.5px;
-    padding: 1px 2px;
-}
-
-.date-picker-compact .date-picker-trigger:hover,
-.date-picker-compact .date-picker-trigger[aria-expanded='true'],
-.date-picker-compact .date-picker-trigger:focus-visible {
-    border-bottom-color: var(--primary);
-}
-
-.rx-lines {
-    display: grid;
-    gap: 2px;
-}
-
-.rx-line {
-    display: grid;
-    grid-template-columns: 1.4fr 0.7fr 0.6fr 0.8fr 0.7fr 0.4fr 1.3fr 26px;
-    gap: 8px;
-    align-items: center;
-}
-
-.rx-line .inline-input {
-    padding: 3px 0;
-    font-size: 12px;
 }
 
 /* ---------- review & finalize ---------- */
@@ -2389,35 +3344,48 @@ button.table-row:hover {
 
     .profile-grid,
     .review-row {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .review-row strong {
         margin-bottom: 2px;
     }
 
-    .patients-table .table-head,
-    .patients-table .table-row,
+    /* Visits rows keep the visit's identity on a tablet: patient, date,
+       chief complaint and the open affordance; follow-up is secondary. */
     .visits-table .table-head,
     .visits-table .table-row {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1.2fr) 32px;
     }
 
-    .patients-table .table-head span:nth-child(n + 3),
-    .patients-table .table-row>*:nth-child(n + 3):not(.row-actions),
-    .visits-table .table-head span:nth-child(n + 3),
-    .visits-table .table-row>*:nth-child(n + 3):not(.row-actions) {
+    .visits-table .table-head span:nth-child(4),
+    .visits-table .table-row>*:nth-child(4) {
         display: none;
     }
 
-    .rx-table .table-head,
+    /* RX stays fully editable on narrow screens: stack the fields in pairs
+       instead of hiding dose/route/frequency/duration columns. */
+    .rx-table .table-head {
+        display: none;
+    }
+
+    .rx-table .table-row{
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 10px;
+        padding: 10px 0;
+    }
+
     .rx-table .table-row {
-        grid-template-columns: 1.2fr 0.8fr 0.9fr 36px;
+        border-top: 1px solid var(--row-border);
     }
 
-    .rx-table .table-head span:nth-child(n + 5),
-    .rx-table .table-row>*:nth-child(n + 5):not(:last-child) {
-        display: none;
+    .rx-table .table-row>*:nth-child(1){
+        grid-column: 1 / -1;
+    }
+
+    .rx-table .table-row>*:nth-child(8){
+        grid-column: 2;
+        justify-self: end;
     }
 
     .encounter-header {
@@ -2428,21 +3396,107 @@ button.table-row:hover {
         flex-wrap: wrap;
     }
 
-    .encounter-sheet {
-        padding: 2px 14px 12px;
+    .encounter-document {
+        padding: 4px 14px 14px;
+    }
+}
+
+@media (max-width: 600px) {
+
+    /* Phones: each row becomes a small card instead of dropping the fields
+       that tell records apart (patient name, visit date, chief complaint). */
+    .patients-table .table-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto auto;
+        gap: 2px 8px;
+        padding: 12px;
     }
 
-    .sheet-section {
-        grid-template-columns: 34px 1fr;
-        gap: 10px;
+    .patients-table .table-row>*:nth-child(1) {
+        grid-row: 3;
+        grid-column: 1;
     }
 
-    .rx-line {
-        grid-template-columns: 1.4fr 1fr 1fr 26px;
+    .patients-table .table-row>*:nth-child(2) {
+        grid-row: 1;
+        grid-column: 1;
     }
 
-    .rx-line> :nth-child(n + 5):not(:last-child) {
+    .patients-table .table-row>*:nth-child(6) {
+        grid-row: 2;
+        grid-column: 1;
+    }
+
+    .patients-table .table-row>*:nth-child(7) {
+        grid-row: 1 / span 3;
+        grid-column: 2;
+        align-self: center;
+    }
+
+    .records-table.visits-table:not(.history-table) .table-row {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-rows: auto auto;
+        gap: 2px 8px;
+        padding: 12px;
+    }
+
+    .records-table.visits-table:not(.history-table) .table-row>*:nth-child(1) {
+        grid-row: 1;
+        grid-column: 1;
+    }
+
+    .records-table.visits-table:not(.history-table) .table-row>span:nth-child(2) {
+        display: block;
+        grid-row: 1;
+        grid-column: 2;
+        align-self: center;
+        color: var(--muted-foreground);
+        white-space: nowrap;
+    }
+
+    .records-table.visits-table:not(.history-table) .table-row>span:nth-child(3) {
+        display: block;
+        grid-row: 2;
+        grid-column: 1 / -1;
+        overflow: hidden;
+        color: var(--muted-foreground);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .records-table.visits-table:not(.history-table) .table-row>*:nth-child(5) {
+        grid-row: 1;
+        grid-column: 3;
+        align-self: center;
+    }
+
+    .records-table.history-table .table-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto;
+        gap: 2px 8px;
+        padding: 12px;
+    }
+
+    .records-table.history-table .table-row>span:nth-child(2) {
+        display: block;
+        grid-row: 2;
+        grid-column: 1 / -1;
+        overflow: hidden;
+        color: var(--muted-foreground);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .records-table.history-table .table-row>*:nth-child(3),
+    .records-table.history-table .table-row>*:nth-child(4),
+    .records-table.history-table .table-row>*:nth-child(5) {
         display: none;
+    }
+
+    .records-table.history-table .table-row>*:nth-child(6) {
+        grid-row: 1;
+        grid-column: 2;
+        align-self: center;
     }
 }
 
@@ -2498,17 +3552,13 @@ li {
 
 .profile-name {
     margin: 0;
-    font-size: 17px;
+    font-size: 18px;
     line-height: 1.3;
 }
 
 /* Numbers that sit in columns or tickers line up. */
-.cal-row time,
 .appointment-row time,
-.cal-time-chip,
-.week-col>header span,
-.month-count,
-.week-col>header,
+.month-day,
 .date-picker-grid button {
     font-variant-numeric: tabular-nums;
 }
@@ -2532,8 +3582,8 @@ li {
 
 /* ---------- month calendar (Appointments → Month) ---------- */
 .month-grid {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 4px;
 }
 
@@ -2546,7 +3596,7 @@ li {
 .month-head {
     padding: 4px 0;
     color: var(--muted-foreground);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 650;
     letter-spacing: 0.06em;
     text-align: center;
@@ -2556,28 +3606,24 @@ li {
 .month-cell {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 4px;
-    min-height: 64px;
-    padding: 6px 8px;
+    gap: 3px;
+    min-height: 92px;
+    padding: 4px 5px;
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--card);
     color: var(--foreground);
     font-size: 12px;
-    text-align: left;
-    transition: background-color 0.15s, border-color 0.15s;
+    text-align: start;
+    transition: border-color 0.15s;
 }
 
 .month-cell:hover {
-    background: var(--accent);
-    border-color: var(--primary);
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
 }
 
 .month-cell.outside {
-    color: var(--muted-foreground);
-    opacity: 0.65;
+    opacity: 0.55;
 }
 
 .month-cell.today {
@@ -2585,24 +3631,141 @@ li {
     box-shadow: inset 0 0 0 1px var(--primary);
 }
 
+.month-day {
+    display: grid;
+    place-items: center;
+    align-self: flex-start;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.month-day:hover {
+    background: var(--accent);
+}
+
 .month-cell.today .month-day {
-    color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
     font-weight: 700;
 }
 
-.month-count {
-    align-self: flex-end;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--nav-badge-bg);
-    color: var(--accent-foreground);
+.month-events {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.month-event {
+    display: block;
+    width: 100%;
+    padding: 2px 5px;
+    border: 0;
+    border-inline-start: 2px solid var(--event-color, var(--blue));
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--event-color, var(--blue)) 13%, var(--card));
+    color: var(--foreground);
     font-size: 10px;
+    line-height: 1.35;
+    text-align: start;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.month-event:hover {
+    background: color-mix(in srgb, var(--event-color, var(--blue)) 24%, var(--card));
+}
+
+.month-event span {
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.month-event.status-cancelled,
+.month-event.status-no_show {
+    opacity: 0.65;
+}
+
+.month-more {
+    align-self: flex-start;
+    padding: 1px 5px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.month-more:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+}
+
+.month-more-pop {
+    width: 260px;
+}
+
+.month-more-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* The appointment count is only needed where the chips cannot fit. */
+.month-count {
+    display: none;
 }
 
 @media (max-width: 600px) {
     .month-cell {
-        min-height: 48px;
-        padding: 4px;
+        min-height: 60px;
+        padding: 3px;
+        align-items: center;
+        gap: 2px;
+    }
+
+    /* Thai weekday names ("อาทิตย์") outgrow a 30–40px column at the
+       default size; shrink the header instead of clipping it. */
+    .month-head {
+        font-size: 9px;
+        letter-spacing: 0.02em;
+    }
+
+    /* A 30–40px cell cannot show chip text: the day button already names the
+       count for assistive tech, and the badge keeps it visible. Opening the
+       day shows every appointment. */
+    .month-events {
+        display: none;
+    }
+
+    .month-day {
+        align-self: center;
+        width: 28px;
+        height: 28px;
+    }
+
+    .month-count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 18px;
+        margin-top: auto;
+        padding: 0 5px;
+        border-radius: 999px;
+        background: var(--nav-badge-bg);
+        color: var(--accent-foreground);
+        font-size: 10px;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
     }
 }
 
@@ -2632,7 +3795,7 @@ li {
 }
 
 .form-warning strong {
-    color: var(--warning);
+    color: var(--warning-foreground);
 }
 
 .form-warning span {
@@ -2658,28 +3821,27 @@ li {
     background: transparent;
     color: inherit;
     font: inherit;
-    text-align: left;
+    text-align: start;
     transition: background-color 0.15s;
 }
 
-.row-link:hover {
-    background: color-mix(in srgb, var(--nav-active-bg) 55%, transparent);
+@media (hover: hover) {
+    .row-link:hover {
+        background: color-mix(in srgb, var(--nav-active-bg) 55%, transparent);
+    }
 }
 
 .row-link:last-child {
     border-bottom: 0;
 }
 
-/* ---------- responsive week grid: seven columns stay usable ---------- */
-@media (max-width: 900px) {
-    .week-grid {
-        grid-template-columns: repeat(7, minmax(112px, 1fr));
-        overflow-x: auto;
-        padding-bottom: 6px;
-    }
+/* ---------- motion ---------- */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+    transition: none !important;
 }
 
-/* ---------- motion ---------- */
 @media (prefers-reduced-motion: reduce) {
 
     *,
@@ -2690,4 +3852,47 @@ li {
         scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+/* The encounter context is the page heading on that view. */
+.encounter-context h1 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.3;
+}
+
+/* Reserve the preview's space before the object URL decodes (no CLS). */
+img.attachment-full {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    background: var(--muted);
+}
+
+/* An off-canvas drawer must also leave the tab order; visibility does that
+   without affecting the open/close slide. */
+@media (max-width: 900px) {
+    .sidebar {
+        visibility: hidden;
+        transition: transform 0.2s, visibility 0.2s;
+    }
+
+    .sidebar-open {
+        visibility: visible;
+    }
+}
+
+/* Long record lists: let the browser skip off-screen row rendering while
+   keeping them in the accessibility tree and find-in-page. */
+.table-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 48px;
+}
+
+/* Boxed encounter: sections are separate panels and need the same rhythm as
+   the sheet layout. */
+.encounter-stack {
+    display: grid;
+    gap: 14px;
 }

@@ -90,6 +90,6 @@ test('patient profile opens from search and holds the three tabs', async ({ page
   for (const tab of ['Overview', 'Visit history', 'Documents & photos']) {
     // Sequential on purpose — each assertion targets the same rendered page.
     // oxlint-disable-next-line no-await-in-loop
-    await expect(page.getByRole('tab', { name: tab })).toBeVisible()
+    await expect(page.getByRole('button', { name: tab })).toBeVisible()
   }
 })

@@ -60,11 +60,12 @@ it("warns before double-booking a vet and saves once acknowledged", async () => 
   await expect.poll(warningText).toContain("already booked at 10:00")
   await expect.poll(warningText).toContain("Moo Daeng")
 
-  expect(saveButton()?.disabled, "clash must block the save button").toBe(true)
+  // Saving is refused while the clash stands: the dialog explains and stays open.
+  saveButton()?.click()
+  await expect.poll(() => document.querySelector("#booking-error")?.textContent ?? "").toContain("already booked")
+  expect(savedAppointments().length, "nothing is written before the clash is acknowledged").toBe(1)
 
   await page.getByLabelText(/Book anyway/).click()
-  await expect.poll(() => saveButton()?.disabled).toBe(false)
-
   saveButton()?.click()
 
   await expect.poll(() => document.querySelector(".modal")).toBeNull()

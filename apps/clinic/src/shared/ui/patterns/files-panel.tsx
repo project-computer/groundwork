@@ -5,7 +5,7 @@ import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
 import { LoaderIcon } from '@solar-icons/react/linear/loader'
 import { TrashBinTrashIcon } from '@solar-icons/react/linear/trash-bin-trash'
 import { Modal } from '@/shared/ui/patterns/modal'
-import { Field, Pill } from '@/shared/ui/patterns/fields'
+import { EmptyState, Field, Pill } from '@/shared/ui/patterns/fields'
 import { useClinic } from '@/app/store/store'
 import { formatBytes, formatDate } from '@/shared/lib/format'
 import { deletePhoto, downscaleImage, loadPhotoUrl, PhotoError, putPhoto } from '@/shared/api/photos'
@@ -21,7 +21,7 @@ import { Select } from '@/shared/ui/select'
  * locally and the row is committed with the document. A failed store can be
  * retried without re-selecting the file.
  */
-export const FilesPanel = ({ patient, visits, defaultVisitId }: { patient: Patient; visits: Visit[]; defaultVisitId?: string }) => {
+export const FilesPanel = ({ patient, visits, defaultVisitId, inline = false }: { patient: Patient; visits: Visit[]; defaultVisitId?: string; inline?: boolean }) => {
   const { data, dispatch } = useClinic()
   const [pending, setPending] = useState<{ file: File; kind: Attachment['kind']; preview: string | null } | null>(null)
   const [deleting, setDeleting] = useState<Attachment | null>(null)
@@ -41,12 +41,12 @@ export const FilesPanel = ({ patient, visits, defaultVisitId }: { patient: Patie
 
   return (
     <>
-      <div className="files-actions">
-        <label className="button primary">
+      <div className={inline ? 'files-actions files-actions-inline' : 'files-actions'}>
+        <label className={inline ? 'text-button' : 'button primary'}>
           <GalleryAddIcon size={15} /> <Trans>Add photo</Trans>
           <input type="file" accept="image/*" className="sr-only" data-testid="photo-input" onChange={choose('photo')} />
         </label>
-        <label className="button secondary">
+        <label className={inline ? 'text-button' : 'button secondary'}>
           <DocumentTextIcon size={15} /> <Trans>Add document</Trans>
           <input type="file" accept="application/pdf,image/*" className="sr-only" data-testid="document-input" onChange={choose('document')} />
         </label>
@@ -55,9 +55,17 @@ export const FilesPanel = ({ patient, visits, defaultVisitId }: { patient: Patie
         </span>
       </div>
       {attachments.length === 0 ? (
-        <p className="empty-state">
-          <Trans>No photos or documents yet.</Trans>
-        </p>
+        <EmptyState
+          icon={<DocumentTextIcon size={16} />}
+          title={<Trans>No photos or documents yet</Trans>}
+          hint={<Trans>Add a photo or document to keep it with this patient.</Trans>}
+        />
+      ) : inline ? (
+        <div className="attachment-document" data-testid="attachment-grid">
+          {attachments.map((attachment) => (
+            <AttachmentFigure key={attachment.id} attachment={attachment} visits={visits} onDelete={() => setDeleting(attachment)} />
+          ))}
+        </div>
       ) : (
         <div className="attachment-grid" data-testid="attachment-grid">
           {attachments.map((attachment) => (
@@ -131,13 +139,54 @@ const AttachmentTile = ({ attachment, visits, onDelete }: { attachment: Attachme
         <figcaption>
           <strong>{attachment.caption || t`untitled`}</strong>
           <span>
-            {formatDate(attachment.createdAt)} · {formatBytes(attachment.bytes)}
+            <time dateTime={attachment.createdAt}>{formatDate(attachment.createdAt)}</time> · {formatBytes(attachment.bytes)}
             {visit ? ` · ${t`visit`} ${formatDate(visit.openedAt)}` : ''}
           </span>
         </figcaption>
         <button type="button" className="icon-button attachment-delete" onClick={onDelete} aria-label={t`Remove ${attachment.caption || 'attachment'}`}>
           <TrashBinTrashIcon size={14} aria-hidden />
         </button>
+      </figure>
+      {previewing && url && <PreviewModal attachment={attachment} url={url} onClose={() => setPreviewing(false)} />}
+    </>
+  )
+}
+
+/** Document-style attachment: the image (or file row) reads as part of the note. */
+const AttachmentFigure = ({ attachment, visits, onDelete }: { attachment: Attachment; visits: Visit[]; onDelete: () => void }) => {
+  const { t } = useLingui()
+  const [previewing, setPreviewing] = useState(false)
+  const url = useAttachmentUrl(attachment)
+  const visit = visits.find((v) => v.id === attachment.visitId)
+  return (
+    <>
+      <figure className="doc-figure">
+        <button
+          type="button"
+          className="doc-figure-media"
+          onClick={() => setPreviewing(true)}
+          aria-label={t`Preview ${attachment.caption || 'attachment'}`}
+          disabled={!url}
+        >
+          {url && attachment.kind === 'photo' ? (
+            <img src={url} alt={attachment.caption || ''} loading="lazy" decoding="async" />
+          ) : (
+            <>
+              <DocumentTextIcon size={18} aria-hidden />
+              <span>{attachment.caption || t`untitled`}</span>
+            </>
+          )}
+        </button>
+        <figcaption>
+          <span className="doc-figure-caption">{attachment.caption || t`untitled`}</span>
+          <span className="doc-figure-meta">
+            <time dateTime={attachment.createdAt}>{formatDate(attachment.createdAt)}</time> · {formatBytes(attachment.bytes)}
+            {visit ? ` · ${t`visit`} ${formatDate(visit.openedAt)}` : ''}
+          </span>
+          <button type="button" className="text-button" onClick={onDelete}>
+            <Trans>Remove</Trans>
+          </button>
+        </figcaption>
       </figure>
       {previewing && url && <PreviewModal attachment={attachment} url={url} onClose={() => setPreviewing(false)} />}
     </>

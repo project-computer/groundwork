@@ -1,5 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import { ghostSegment, minutesLabel, snapMinute, weekDays } from '@/shared/lib/schedule'
+import {
+  eventBox,
+  isoAtMinutes,
+  layoutDay,
+  minutesIntoDay,
+  minutesLabel,
+  rangeLabel,
+  snapMinutes,
+  weekDays,
+} from '@/shared/lib/schedule'
+import type { Appointment } from '@/shared/domain/types'
+
+const appt = (id: string, startsAt: string, durationMin: number): Appointment => ({
+  id,
+  patientId: 'p-1',
+  startsAt: `2026-12-07T${startsAt}:00+07:00`,
+  durationMin,
+  reason: 'Check-up',
+  vetName: '',
+  status: 'booked',
+  version: 1,
+})
 
 describe('weekDays', () => {
   it('returns the Monday-start week containing the day', () => {
@@ -20,46 +41,85 @@ describe('weekDays', () => {
   })
 })
 
-describe('snapMinute', () => {
-  it('snaps to the 15-minute drag grid', () => {
-    expect(snapMinute(7)).toBe(0)
-    expect(snapMinute(8)).toBe(15)
-    expect(snapMinute(37)).toBe(30)
+describe('minutesIntoDay / isoAtMinutes', () => {
+  it('reads the clock time off the timestamp', () => {
+    expect(minutesIntoDay('2026-12-07T08:30:00+07:00')).toBe(8 * 60 + 30)
+    expect(minutesIntoDay('2026-12-07T00:00:00+07:00')).toBe(0)
   })
 
-  it('clamps to the hour', () => {
-    expect(snapMinute(-20)).toBe(0)
-    expect(snapMinute(80)).toBe(60)
+  it('round-trips a day key and minutes back to a clinic timestamp', () => {
+    expect(isoAtMinutes('2026-12-07', 9 * 60 + 15)).toBe('2026-12-07T09:15:00+07:00')
+  })
+
+  it('clamps to the last representable minute of the day', () => {
+    expect(isoAtMinutes('2026-12-07', 24 * 60)).toBe('2026-12-07T23:59:00+07:00')
   })
 })
 
-describe('minutesLabel', () => {
-  it('renders minutes-from-midnight, including the next hour boundary', () => {
+describe('snapMinutes', () => {
+  it('snaps to the 15-minute drag grid across the whole day', () => {
+    expect(snapMinutes(7)).toBe(0)
+    expect(snapMinutes(8)).toBe(15)
+    expect(snapMinutes(37)).toBe(30)
+    expect(snapMinutes(10 * 60 + 53)).toBe(11 * 60)
+  })
+
+  it('clamps to the day', () => {
+    expect(snapMinutes(-20)).toBe(0)
+    expect(snapMinutes(24 * 60 + 40)).toBe(24 * 60)
+  })
+})
+
+describe('minutesLabel / rangeLabel', () => {
+  it('renders minutes-from-midnight as HH:MM', () => {
     expect(minutesLabel(0)).toBe('00:00')
     expect(minutesLabel(8 * 60 + 30)).toBe('08:30')
     expect(minutesLabel(18 * 60)).toBe('18:00')
   })
+
+  it('collapses an empty range to its start', () => {
+    expect(rangeLabel(9 * 60, 9 * 60)).toBe('09:00')
+    expect(rangeLabel(9 * 60 + 15, 10 * 60)).toBe('09:15 – 10:00')
+  })
 })
 
-describe('ghostSegment', () => {
-  const draft = { iso: '2026-10-28', startAbs: 8 * 60 + 30, endAbs: 9 * 60 + 15 }
-
-  it('renders the overlap of the selection with an hour slot', () => {
-    const segment = ghostSegment(draft, '2026-10-28', 8)!
-    expect(segment.top).toBe(50) // selection starts half past the hour
-    expect(segment.height).toBe(50) // runs to the end of the hour
-    expect(segment.label).toBe('08:30–09:15') // full range, shown in the anchored hour
+describe('layoutDay', () => {
+  it('leaves non-overlapping appointments in one full-width column', () => {
+    const laid = layoutDay([appt('a', '09:00', 30), appt('b', '10:00', 30)])
+    expect(laid.map((item) => [item.appointment.id, item.column, item.columns])).toEqual([
+      ['a', 0, 1],
+      ['b', 0, 1],
+    ])
   })
 
-  it('draws the continuation hour without a label', () => {
-    const segment = ghostSegment(draft, '2026-10-28', 9)!
-    expect(segment.top).toBe(0)
-    expect(segment.height).toBe(25) // 09:00–09:15
-    expect(segment.label).toBeNull() // the time range is labelled once, on the anchor
+  it('splits overlapping appointments into side-by-side lanes', () => {
+    const laid = layoutDay([appt('a', '09:00', 60), appt('b', '09:30', 60), appt('c', '10:00', 60)])
+    // c overlaps b but starts after a ends: group has three events, two lanes.
+    expect(laid.find((item) => item.appointment.id === 'a')).toMatchObject({ column: 0, columns: 2 })
+    expect(laid.find((item) => item.appointment.id === 'b')).toMatchObject({ column: 1, columns: 2 })
+    expect(laid.find((item) => item.appointment.id === 'c')).toMatchObject({ column: 0, columns: 2 })
   })
 
-  it('returns null for other days and empty selections', () => {
-    expect(ghostSegment(draft, '2026-10-29', 8)).toBeNull()
-    expect(ghostSegment(null, '2026-10-28', 8)).toBeNull()
+  it('reuses a lane once its appointment has ended', () => {
+    const laid = layoutDay([appt('a', '09:00', 30), appt('b', '09:15', 30), appt('c', '09:45', 30)])
+    // a and b overlap (two lanes); c starts after both ended but stays in the
+    // same transitive group only if it overlaps b's end... it does not.
+    expect(laid.map((item) => [item.appointment.id, item.column, item.columns])).toEqual([
+      ['a', 0, 2],
+      ['b', 1, 2],
+      ['c', 0, 1],
+    ])
+  })
+
+  it('sorts by start and clamps the end to the day', () => {
+    const laid = layoutDay([appt('late', '23:30', 90), appt('early', '08:00', 30)])
+    expect(laid.map((item) => item.appointment.id)).toEqual(['early', 'late'])
+    expect(laid[1].endMin).toBe(24 * 60)
+  })
+})
+
+describe('eventBox', () => {
+  it('positions and scales an appointment against the hour height', () => {
+    expect(eventBox(9 * 60 + 30, 45, 56)).toEqual({ top: 532, height: 42 })
   })
 })

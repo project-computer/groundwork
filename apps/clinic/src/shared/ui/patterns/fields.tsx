@@ -82,10 +82,38 @@ export const PageHeader = ({ title, description, action }: { title: string; desc
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight text-balance">{title}</h1>
+        <h1 className="text-page-title font-semibold tracking-tight text-balance">{title}</h1>
         <p className="text-sm leading-relaxed text-muted-foreground text-pretty">{description}</p>
       </div>
       {action}
     </div>
   )
 }
+
+/** Compact count pills that summarise a list page (visits, patients…). */
+export const StatChips = ({ children }: { children: ReactNode }) => <div className="stat-chips">{children}</div>
+
+export const StatChip = ({ value, label }: { value: ReactNode; label?: ReactNode }) => (
+  <span className="stat-chip">
+    <strong>{value}</strong>
+    {label && <span>{label}</span>}
+  </span>
+)
+
+/**
+ * The one empty state for primary content: dashed card, icon, a plain
+ * statement and an optional hint or action. Side panels keep the lighter
+ * one-line `.empty-state` text.
+ */
+export const EmptyState = ({ icon, title, hint, action }: { icon?: ReactNode; title: ReactNode; hint?: ReactNode; action?: ReactNode }) => (
+  <div className="empty-state-card">
+    {icon && (
+      <span className="empty-state-icon" aria-hidden="true">
+        {icon}
+      </span>
+    )}
+    <strong>{title}</strong>
+    {hint && <span className="empty-state-hint">{hint}</span>}
+    {action}
+  </div>
+)

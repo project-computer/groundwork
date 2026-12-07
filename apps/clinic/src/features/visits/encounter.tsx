@@ -1,31 +1,31 @@
 import { useState, type ReactNode } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
+import { ArrowLeftIcon } from '@solar-icons/react/linear/arrow-left'
+import { CalendarIcon } from '@solar-icons/react/linear/calendar'
+import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
 import { ClipboardListIcon } from '@solar-icons/react/linear/clipboard-list'
 import { TrashBin2Icon } from '@solar-icons/react/linear/trash-bin-2'
 import { DatePicker } from '@/shared/ui/patterns/date-picker'
-import { Field, NativeSelect } from '@/shared/ui/patterns/fields'
+import { Field } from '@/shared/ui/patterns/fields'
 import { Modal } from '@/shared/ui/patterns/modal'
 import { useClinic } from '@/app/store/store'
-import { formatDate, speciesLabel } from '@/shared/lib/format'
+import { formatDate, formatTime, initials, speciesLabel } from '@/shared/lib/format'
+import { applyEncounterText, serializeEncounterText } from '@/shared/lib/encounter-text'
 import { readEncounterLayout, saveEncounterLayout, type EncounterLayout } from '@/shared/lib/encounter-layout'
 import type { Diagnosis, Patient, Visit } from '@/shared/domain/types'
 import { FilesPanel } from '@/shared/ui/patterns/files-panel'
 import { ReviewDialog } from './review-dialog'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
+import { Select, type SelectOption } from '@/shared/ui/select'
 
 /**
  * The clinical encounter (design-plan §6.3): one page, seven clearly
  * labelled sections — CC, Hx, PE, Assessment, TX, RX, Plan — with the
- * patient context visible and a section navigator for moving around. The
+ * patient context visible and a section index to jump between them. The
  * encounter saves continuously and stays editable; the review dialog is a
  * readable summary, and finishing the day's work is tracked on the
  * appointment (Complete), not by locking the record.
- *
- * Two interchangeable presentations share the same state and editors:
- * A — a boxed panel per section (the original shape); B — one continuous
- * sheet with a label gutter and borderless inline fields. The choice is a
- * per-device preference stored outside the clinic document.
  */
 
 const SECTION_ANCHORS = [
@@ -46,8 +46,19 @@ interface EncounterProps {
   onCloseVisit: () => void
 }
 
+type SectionId = (typeof SECTION_ANCHORS)[number][0] | 'photos'
+
+interface SectionDef {
+  id: SectionId
+  code: string
+  title: string
+  /** Content is present — shown as a tick in the section index. */
+  done: boolean
+  body: ReactNode
+}
+
 export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: EncounterProps) => {
-  const { dispatch } = useClinic()
+  const { data, dispatch } = useClinic()
   const { t } = useLingui()
   const [reviewing, setReviewing] = useState(false)
   const [discarding, setDiscarding] = useState(false)
@@ -60,92 +71,50 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
     saveEncounterLayout(next)
   }
 
-  return (
-    <div className="encounter" data-layout={layout} data-testid="encounter">
-      <div className="encounter-header" data-testid="encounter-header">
-        <div className="encounter-context">
-          <h1 className="encounter-patient" data-testid="encounter-patient">{patient.name}</h1>
-          <span className="mono">{patient.mrn}</span>
-          <span>
-            {speciesLabel[patient.species]} · {patient.breed || '—'} · {patient.weightKg ? `${patient.weightKg} kg` : t`no weight`}
-          </span>
-          <span>{formatDate(visit.openedAt)}</span>
-        </div>
-        <div className="encounter-actions">
-          <div className="segmented layout-switch" role="group" aria-label={t`Encounter layout`}>
-            <button
-              type="button"
-              className={layout === 'boxed' ? 'active' : undefined}
-              aria-pressed={layout === 'boxed'}
-              data-testid="layout-boxed"
-              onClick={() => chooseLayout('boxed')}
-            >
-              <Trans>A · Boxed</Trans>
-            </button>
-            <button
-              type="button"
-              className={layout === 'sheet' ? 'active' : undefined}
-              aria-pressed={layout === 'sheet'}
-              data-testid="layout-sheet"
-              onClick={() => chooseLayout('sheet')}
-            >
-              <Trans>B · Sheet</Trans>
-            </button>
-          </div>
-          <Button variant="ghost" type="button" onClick={onBackToProfile}>
-            <Trans>Patient profile</Trans>
-          </Button>
-          <Button variant="outline" type="button" onClick={() => setDiscarding(true)}>
-            <Trans>Discard visit</Trans>
-          </Button>
-          <Button type="button" data-testid="open-review" onClick={() => setReviewing(true)}>
-            <ClipboardListIcon size={15} aria-hidden /> <Trans>Review</Trans>
-          </Button>
-        </div>
-      </div>
-
-      <nav className="section-nav" aria-label={t`Encounter sections`}>
-        {SECTION_ANCHORS.map(([id, label]) => (
-          <a key={id} href={`#section-${id}`}>
-            {label}
-          </a>
-        ))}
-      </nav>
-
-      <div className={layout === 'sheet' ? 'encounter-sheet' : 'encounter-stack'}>
-        {/* CC — chief complaint */}
-        <Section layout={layout} id="cc" code="CC" title={t`CC — Chief complaint`}>
+  const sections: SectionDef[] = [
+    {
+      id: 'cc',
+      code: 'CC',
+      title: t`CC — Chief complaint`,
+      done: visit.cc.trim() !== '',
+      body: (
+        <SectionText
+          id="cc-input"
+          label={t`Chief complaint`}
+          rows={2}
+          value={visit.cc}
+          placeholder={t`Main reason for this visit`}
+          onChange={(cc) => patch({ cc })}
+          testId="cc-input"
+        />
+      ),
+    },
+    {
+      id: 'hx',
+      code: 'Hx',
+      title: t`Hx — History`,
+      done: visit.hx.trim() !== '',
+      body: (
+        <SectionText
+          id="hx-input"
+          label={t`History`}
+          rows={4}
+          value={visit.hx}
+          placeholder={t`Present illness, onset, relevant background`}
+          onChange={(hx) => patch({ hx })}
+          testId="hx-input"
+        />
+      ),
+    },
+    {
+      id: 'pe',
+      code: 'PE',
+      title: t`PE — Physical examination`,
+      done: [visit.pe.weightKg, visit.pe.tempC, visit.pe.heartRate, visit.pe.respRate, visit.pe.notes].some((value) => value.trim() !== ''),
+      body: (
+        <>
+          <Vitals pe={visit.pe} onChange={(pe) => patch({ pe })} />
           <SectionText
-            layout={layout}
-            id="cc-input"
-            label={t`Chief complaint`}
-            rows={2}
-            value={visit.cc}
-            placeholder={t`Main reason for this visit`}
-            onChange={(cc) => patch({ cc })}
-            testId="cc-input"
-          />
-        </Section>
-
-        {/* Hx — history */}
-        <Section layout={layout} id="hx" code="Hx" title={t`Hx — History`}>
-          <SectionText
-            layout={layout}
-            id="hx-input"
-            label={t`History`}
-            rows={4}
-            value={visit.hx}
-            placeholder={t`Present illness, onset, relevant background`}
-            onChange={(hx) => patch({ hx })}
-            testId="hx-input"
-          />
-        </Section>
-
-        {/* PE — physical examination */}
-        <Section layout={layout} id="pe" code="PE" title={t`PE — Physical examination`}>
-          <Vitals layout={layout} pe={visit.pe} onChange={(pe) => patch({ pe })} />
-          <SectionText
-            layout={layout}
             id="pe-notes"
             label={t`Findings`}
             rows={3}
@@ -153,13 +122,18 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
             onChange={(notes) => patch({ pe: { ...visit.pe, notes } })}
             field
           />
-        </Section>
-
-        {/* Assessment */}
-        <Section layout={layout} id="assessment" code="A" title={t`Assessment`}>
-          <DiagnosisEditor layout={layout} visit={visit} onPatch={patch} />
+        </>
+      ),
+    },
+    {
+      id: 'assessment',
+      code: 'A',
+      title: t`Assessment`,
+      done: visit.assessment.diagnoses.length > 0 || visit.assessment.notes.trim() !== '',
+      body: (
+        <>
+          <DiagnosisEditor visit={visit} onPatch={patch} />
           <SectionText
-            layout={layout}
             id="assessment-notes"
             label={t`Clinical notes`}
             rows={3}
@@ -167,22 +141,31 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
             onChange={(notes) => patch({ assessment: { ...visit.assessment, notes } })}
             field
           />
-        </Section>
-
-        {/* TX — treatment performed */}
-        <Section layout={layout} id="tx" code="TX" title={t`TX — Treatment performed`}>
-          <TxEditor layout={layout} visit={visit} onPatch={patch} />
-        </Section>
-
-        {/* RX — prescription */}
-        <Section layout={layout} id="rx" code="RX" title={t`RX — Prescription`}>
-          <RxEditor layout={layout} visit={visit} onPatch={patch} />
-        </Section>
-
-        {/* Plan */}
-        <Section layout={layout} id="plan" code="Plan" title={t`Plan`}>
+        </>
+      ),
+    },
+    {
+      id: 'tx',
+      code: 'TX',
+      title: t`TX — Treatment performed`,
+      done: visit.tx.items.length > 0,
+      body: <TxEditor visit={visit} onPatch={patch} />,
+    },
+    {
+      id: 'rx',
+      code: 'RX',
+      title: t`RX — Prescription`,
+      done: visit.rx.items.length > 0,
+      body: <RxEditor visit={visit} onPatch={patch} />,
+    },
+    {
+      id: 'plan',
+      code: 'Plan',
+      title: t`Plan`,
+      done: visit.plan.text.trim() !== '' || Boolean(visit.plan.followUpDate),
+      body: (
+        <>
           <SectionText
-            layout={layout}
             id="plan-text"
             label={t`Next steps, owner instructions`}
             rows={3}
@@ -191,16 +174,117 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
             testId="plan-input"
             field
           />
-          <FollowUpDate layout={layout} visit={visit} onPatch={patch} />
-        </Section>
+          <FollowUpDate visit={visit} onPatch={patch} />
+        </>
+      ),
+    },
+    {
+      id: 'photos',
+      code: 'Files',
+      title: t`Documents & photos`,
+      done: false,
+      body: <FilesPanel patient={patient} visits={[visit]} defaultVisitId={visit.id} inline />,
+    },
+  ]
 
-        {/* Photos attached to this patient / visit */}
-        <Section layout={layout} id="photos" code="Files" title={t`Photos & documents`}>
-          <FilesPanel patient={patient} visits={[visit]} defaultVisitId={visit.id} />
-        </Section>
+  const linkedAppointment = visit.appointmentId ? data.appointments.find((appointment) => appointment.id === visit.appointmentId) : undefined
+
+  return (
+    <div className="encounter" data-testid="encounter">
+      <div className="encounter-header" data-testid="encounter-header">
+        <div className="encounter-identity">
+          <button type="button" className="icon-button encounter-back" aria-label={t`Back to patient profile`} onClick={onBackToProfile}>
+            <ArrowLeftIcon size={16} aria-hidden />
+          </button>
+          <span className="encounter-avatar" aria-hidden="true">
+            {initials(patient.name)}
+          </span>
+          <div className="encounter-context">
+            <div className="encounter-title-row">
+              <h1 className="encounter-patient" data-testid="encounter-patient">{patient.name}</h1>
+              <span className="mono">{patient.mrn}</span>
+            </div>
+            <span className="encounter-meta">
+              {speciesLabel[patient.species]} · {patient.breed || '—'} · {patient.weightKg ? `${patient.weightKg} kg` : t`no weight`}
+            </span>
+            <span className="encounter-meta">
+              {formatDate(visit.openedAt)}
+              {linkedAppointment && (
+                <>
+                  {' · '}
+                  <span className="encounter-appointment">
+                    <CalendarIcon size={11} aria-hidden />
+                    {formatTime(linkedAppointment.startsAt)}
+                    {linkedAppointment.vetName ? ` · ${linkedAppointment.vetName}` : ` · ${t`Unassigned`}`}
+                  </span>
+                </>
+              )}
+            </span>
+          </div>
+        </div>
+        <div className="encounter-actions">
+          <div className="segmented encounter-layout-switch" role="group" aria-label={t`Visit layout`}>
+            <button type="button" aria-pressed={layout === 'split'} className={layout === 'split' ? 'active' : undefined} data-testid="layout-split" onClick={() => chooseLayout('split')}>
+              <Trans>Split</Trans>
+            </button>
+            <button type="button" aria-pressed={layout === 'single'} className={layout === 'single' ? 'active' : undefined} data-testid="layout-single" onClick={() => chooseLayout('single')}>
+              <Trans>One box</Trans>
+            </button>
+          </div>
+          <Button variant="ghost" type="button" onClick={() => setDiscarding(true)}>
+            <TrashBin2Icon size={15} aria-hidden /> <Trans>Discard</Trans>
+          </Button>
+          <Button type="button" data-testid="open-review" onClick={() => setReviewing(true)}>
+            <ClipboardListIcon size={15} aria-hidden /> <Trans>Review</Trans>
+          </Button>
+        </div>
       </div>
 
-      {reviewing && <ReviewDialog visit={visit} patient={patient} onClose={() => setReviewing(false)} />}
+      {layout === 'split' && (
+        <nav className="section-nav" aria-label={t`Visit sections`}>
+          {sections.map((section) => (
+            <a key={section.id} href={`#section-${section.id}`} className={section.done ? 'is-done' : undefined} title={section.title}>
+              {section.code}
+              {section.done && (
+                <span className="section-nav-done" aria-hidden="true">
+                  ✓
+                </span>
+              )}
+            </a>
+          ))}
+        </nav>
+      )}
+
+      {layout === 'split' ? (
+        <div className="encounter-stack">
+          {sections.map((section) => (
+            <Section key={section.id} id={section.id} code={section.code} title={section.title} done={section.done}>
+              {section.body}
+            </Section>
+          ))}
+        </div>
+      ) : (
+        <div className="panel encounter-document" data-testid="encounter-document">
+          <DocSection id="note" title={t`Visit note`}>
+            <SingleText key={visit.id} visit={visit} onPatch={patch} />
+          </DocSection>
+          <DocSection id="photos" title={t`Documents & photos`}>
+            <FilesPanel patient={patient} visits={[visit]} defaultVisitId={visit.id} inline />
+          </DocSection>
+        </div>
+      )}
+
+      {reviewing && (
+        <ReviewDialog
+          visit={visit}
+          patient={patient}
+          onClose={() => setReviewing(false)}
+          onCloseVisit={() => {
+            setReviewing(false)
+            onCloseVisit()
+          }}
+        />
+      )}
       {discarding && (
         <Modal
           label={t`Discard visit`}
@@ -227,28 +311,82 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
   )
 }
 
-/** One encounter section — a boxed panel (A) or a sheet row (B). */
-const Section = ({ layout, id, code, title, children }: { layout: EncounterLayout; id: string; code: string; title: string; children: ReactNode }) => {
-  if (layout === 'sheet') {
-    return (
-      <section id={`section-${id}`} className="sheet-section" aria-label={title}>
-        <h2 className="sheet-label" title={title}>
-          {code}
-        </h2>
-        <div className="sheet-body">{children}</div>
-      </section>
-    )
-  }
+/** One encounter section as a boxed panel with its code badge and started state. */
+const Section = ({ id, code, title, done = false, children }: { id: string; code?: string; title: string; done?: boolean; children: ReactNode }) => {
+  const { t } = useLingui()
   return (
-    <section id={`section-${id}`} className="panel encounter-section">
-      <h2>{title}</h2>
+    <section id={`section-${id}`} className="panel encounter-section" data-done={done ? '' : undefined}>
+      <header className="encounter-section-head">
+        {code && (
+          <span className="encounter-section-code" aria-hidden="true">
+            {code}
+          </span>
+        )}
+        <h2>{title}</h2>
+        {done && (
+          <span className="encounter-section-state" aria-label={t`Section started`}>
+            <CheckCircleIcon size={14} aria-hidden />
+          </span>
+        )}
+      </header>
       {children}
     </section>
   )
 }
 
+/** One encounter section inside the continuous document layout. */
+const DocSection = ({ id, title, done = false, children }: { id: string; title: string; done?: boolean; children: ReactNode }) => {
+  const { t } = useLingui()
+  return (
+    <section id={`section-${id}`} className="doc-section" data-done={done ? '' : undefined}>
+      <header className="doc-section-head">
+        <h2>{title}</h2>
+        {done && (
+          <span className="encounter-section-state" aria-label={t`Section started`}>
+            <CheckCircleIcon size={14} aria-hidden />
+          </span>
+        )}
+      </header>
+      {children}
+    </section>
+  )
+}
+
+/**
+ * One box: the whole encounter as a document. The draft is local while typing
+ * so parsing can never fight the cursor; it re-initialises from the visit when
+ * the editor is mounted again (the caller keys it by visit).
+ */
+const SingleText = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
+  const { t } = useLingui()
+  const [draft, setDraft] = useState(() => serializeEncounterText(visit))
+  return (
+    <div className="single-editor" data-testid="single-editor">
+      <textarea
+        id="single-input"
+        name="single-input"
+        className="single-textarea"
+        rows={18}
+        spellCheck={false}
+        autoComplete="off"
+        aria-label={t`Whole encounter`}
+        value={draft}
+        data-testid="single-input"
+        onChange={(event) => {
+          setDraft(event.target.value)
+          onPatch(applyEncounterText(visit, event.target.value))
+        }}
+      />
+      <p className="form-hint">
+        <Trans>
+          One line per entry. Section headers (CC:, Hx:, PE vitals:, TX:, RX: …) keep the structured record in step with the text.
+        </Trans>
+      </p>
+    </div>
+  )
+}
+
 interface SectionTextProps {
-  layout: EncounterLayout
   id: string
   label: string
   rows: number
@@ -256,15 +394,16 @@ interface SectionTextProps {
   placeholder?: string
   onChange: (value: string) => void
   testId?: string
-  /** Boxed layout only: show the visible field label above the control. */
+  /** Show the visible field label above the control. */
   field?: boolean
 }
 
-const SectionText = ({ layout, id, label, rows, value, placeholder, onChange, testId, field = false }: SectionTextProps) => {
+const SectionText = ({ id, label, rows, value, placeholder, onChange, testId, field = false }: SectionTextProps) => {
   const control = (
     <textarea
       id={id}
-      className={layout === 'sheet' ? 'inline-textarea' : 'input'}
+      name={id}
+      className="input"
       rows={rows}
       value={value}
       aria-label={label}
@@ -274,7 +413,7 @@ const SectionText = ({ layout, id, label, rows, value, placeholder, onChange, te
       onChange={(event) => onChange(event.target.value)}
     />
   )
-  if (layout === 'sheet' || !field) return control
+  if (!field) return control
   return (
     <Field label={label} htmlFor={id}>
       {control}
@@ -282,29 +421,16 @@ const SectionText = ({ layout, id, label, rows, value, placeholder, onChange, te
   )
 }
 
-/** The four PE measurements, rendered inline (sheet) or as a labelled grid (boxed). */
-const Vitals = ({ layout, pe, onChange }: { layout: EncounterLayout; pe: Visit['pe']; onChange: (pe: Visit['pe']) => void }) => {
+/** The four PE measurements as a labelled grid. */
+const Vitals = ({ pe, onChange }: { pe: Visit['pe']; onChange: (pe: Visit['pe']) => void }) => {
   const { t } = useLingui()
   const fields = [
-    { key: 'weightKg', label: t`Weight (kg)`, short: 'Wt', unit: 'kg', id: 'pe-weight' },
-    { key: 'tempC', label: t`Temp (°C)`, short: 'T', unit: '°C', id: 'pe-temp' },
-    { key: 'heartRate', label: t`Heart rate`, short: 'HR', unit: 'bpm', id: 'pe-hr' },
-    { key: 'respRate', label: t`Resp rate`, short: 'RR', unit: '/min', id: 'pe-rr' },
-  ] satisfies { key: keyof Visit['pe']; label: string; short: string; unit: string; id: string }[]
+    { key: 'weightKg', label: t`Weight (kg)`, id: 'pe-weight' },
+    { key: 'tempC', label: t`Temp (°C)`, id: 'pe-temp' },
+    { key: 'heartRate', label: t`Heart rate`, id: 'pe-hr' },
+    { key: 'respRate', label: t`Resp rate`, id: 'pe-rr' },
+  ] satisfies { key: keyof Visit['pe']; label: string; id: string }[]
   const set = (key: keyof Visit['pe'], value: string) => onChange({ ...pe, [key]: value })
-  if (layout === 'sheet') {
-    return (
-      <div className="inline-vitals">
-        {fields.map(({ key, label, short, unit }) => (
-          <label className="inline-vital" key={key}>
-            <span>{short}</span>
-            <input inputMode="decimal" autoComplete="off" aria-label={label} value={pe[key]} onChange={(event) => set(key, event.target.value)} />
-            <em>{unit}</em>
-          </label>
-        ))}
-      </div>
-    )
-  }
   return (
     <div className="vitals-grid">
       {fields.map(({ key, label, id }) => (
@@ -316,39 +442,18 @@ const Vitals = ({ layout, pe, onChange }: { layout: EncounterLayout; pe: Visit['
   )
 }
 
-const FollowUpDate = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
+const FollowUpDate = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
   const { t } = useLingui()
   const setDate = (followUpDate: string) => onPatch({ plan: { ...visit.plan, followUpDate: followUpDate || undefined } })
-  const picker = (
-    <DatePicker
-      id="plan-followup"
-      className={layout === 'sheet' ? 'date-picker-compact' : undefined}
-      label={t`Follow-up date (optional)`}
-      value={visit.plan.followUpDate ?? ''}
-      onChange={setDate}
-      onClear={() => setDate('')}
-    />
-  )
-  if (layout === 'sheet') {
-    return (
-      <div className="inline-date">
-        <span>
-          <Trans>Follow-up</Trans>
-        </span>
-        {picker}
-      </div>
-    )
-  }
   return (
     <Field label={t`Follow-up date (optional)`} htmlFor="plan-followup">
-      {picker}
+      <DatePicker id="plan-followup" label={t`Follow-up date (optional)`} value={visit.plan.followUpDate ?? ''} onChange={setDate} onClear={() => setDate('')} />
     </Field>
   )
 }
 
 /** The "type a line, press Add" row shared by the diagnosis, treatment and RX editors. */
 const AddRow = ({
-  layout,
   value,
   onChange,
   onAdd,
@@ -357,7 +462,6 @@ const AddRow = ({
   label,
   testId,
 }: {
-  layout: EncounterLayout
   value: string
   onChange: (value: string) => void
   onAdd: () => void
@@ -366,9 +470,9 @@ const AddRow = ({
   label: ReactNode
   testId?: string
 }) => (
-  <div className="inline-add">
+  <div className="add-row">
     <input
-      className={layout === 'sheet' ? 'inline-input' : 'input'}
+      className="input"
       value={value}
       aria-label={ariaLabel}
       placeholder={placeholder}
@@ -376,13 +480,13 @@ const AddRow = ({
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={(event) => event.key === 'Enter' && onAdd()}
     />
-    <button type="button" className={layout === 'sheet' ? 'inline-add-button' : 'button secondary'} data-testid={testId} onClick={onAdd}>
+    <button type="button" className="button secondary" data-testid={testId} onClick={onAdd}>
       {label}
     </button>
   </div>
 )
 
-const DiagnosisEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
+const DiagnosisEditor = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
   const { t } = useLingui()
   const [description, setDescription] = useState('')
   const diagnoses = visit.assessment.diagnoses
@@ -394,25 +498,28 @@ const DiagnosisEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; 
   return (
     <>
       {diagnoses.length > 0 && (
-        <ul className={layout === 'sheet' ? 'inline-list' : 'diagnosis-list'}>
+        <ul className="diagnosis-list">
           {diagnoses.map((diagnosis) => (
             <li key={diagnosis.id}>
-              <NativeSelect
+              <Select
                 className="diagnosis-status"
                 aria-label={t`Diagnosis status`}
                 value={diagnosis.status}
-                onChange={(event) =>
+                onValueChange={(status) =>
                   onPatch({
                     assessment: {
                       ...visit.assessment,
-                      diagnoses: diagnoses.map((d) => (d.id === diagnosis.id ? { ...d, status: event.target.value as Diagnosis['status'] } : d)),
+                      diagnoses: diagnoses.map((d) => (d.id === diagnosis.id ? { ...d, status } : d)),
                     },
                   })
                 }
-              >
-                <option value="provisional">{t`provisional`}</option>
-                <option value="confirmed">{t`confirmed`}</option>
-              </NativeSelect>
+                options={
+                  [
+                    { value: 'provisional', label: t`provisional` },
+                    { value: 'confirmed', label: t`confirmed` },
+                  ] satisfies SelectOption<Diagnosis['status']>[]
+                }
+              />
               <span>{diagnosis.description}</span>
               <button
                 type="button"
@@ -427,7 +534,6 @@ const DiagnosisEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; 
         </ul>
       )}
       <AddRow
-        layout={layout}
         value={description}
         onChange={setDescription}
         onAdd={add}
@@ -439,7 +545,7 @@ const DiagnosisEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; 
   )
 }
 
-const TxEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
+const TxEditor = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
   const { t } = useLingui()
   const [value, setValue] = useState('')
   const items = visit.tx.items
@@ -451,7 +557,7 @@ const TxEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: 
   return (
     <>
       {items.length > 0 && (
-        <ul className={layout === 'sheet' ? 'inline-list' : 'item-list'}>
+        <ul className="item-list">
           {items.map((item) => (
             <li key={item.id}>
               <span>{item.description}</span>
@@ -463,7 +569,6 @@ const TxEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: 
         </ul>
       )}
       <AddRow
-        layout={layout}
         value={value}
         onChange={setValue}
         onAdd={add}
@@ -478,10 +583,9 @@ const TxEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: 
 type RxRow = Visit['rx']['items'][number]
 type RxKey = keyof RxRow
 
-const RxEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
+const RxEditor = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
   const { t } = useLingui()
   const rows = visit.rx.items
-  // One column list drives both presentations and the boxed header.
   const columns = [
     { key: 'medication', label: t`Medication` },
     { key: 'dose', label: t`Dose` },
@@ -497,16 +601,6 @@ const RxEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: 
   const remove = (id: string) => onPatch({ rx: { items: rows.filter((row) => row.id !== id) } })
   const add = () =>
     onPatch({ rx: { items: [...rows, { id: crypto.randomUUID(), medication: '', dose: '', route: '', frequency: '', duration: '' }] } })
-  const addButton = (
-    <button type="button" className={layout === 'sheet' ? 'inline-add-button' : 'button secondary'} data-testid="add-rx" onClick={add}>
-      <Trans>Add medication</Trans>
-    </button>
-  )
-  const removeButton = (id: string) => (
-    <button type="button" className="icon-button" aria-label={t`Remove medication`} onClick={() => remove(id)}>
-      <TrashBin2Icon size={14} />
-    </button>
-  )
 
   return (
     <>
@@ -516,42 +610,35 @@ const RxEditor = ({ layout, visit, onPatch }: { layout: EncounterLayout; visit: 
         </p>
       )}
       {rows.length > 0 && (
-        <div className={layout === 'sheet' ? 'rx-lines' : 'rx-table'} data-testid="rx-table">
-          {layout !== 'sheet' && (
-            <div className="table-head">
-              {columns.map((column) => (
-                <span key={column.key}>{text(column)}</span>
-              ))}
-              <span aria-hidden />
-            </div>
-          )}
+        <div className="rx-table" data-testid="rx-table">
+          <div className="table-head">
+            {columns.map((column) => (
+              <span key={column.key}>{text(column)}</span>
+            ))}
+            <span aria-hidden />
+          </div>
           {rows.map((row) => (
-            <div key={row.id} className={layout === 'sheet' ? 'rx-line' : 'table-row rx-row'}>
-              {columns.map((column) =>
-                layout === 'sheet' ? (
-                  <input
-                    key={column.key}
-                    className="inline-input"
-                    aria-label={column.label}
-                    placeholder={text(column)}
-                    value={row[column.key] ?? ''}
-                    onChange={(event) => patchRow(row.id, column.key, event.target.value)}
-                  />
-                ) : (
-                  <Input
-                    key={column.key}
-                    aria-label={column.label}
-                    value={row[column.key] ?? ''}
-                    onChange={(event) => patchRow(row.id, column.key, event.target.value)}
-                  />
-                ),
-              )}
-              {removeButton(row.id)}
+            <div key={row.id} className="table-row rx-row">
+              {columns.map((column) => (
+                <Input
+                  key={column.key}
+                  name={column.key}
+                  aria-label={column.label}
+                  autoComplete="off"
+                  value={row[column.key] ?? ''}
+                  onChange={(event) => patchRow(row.id, column.key, event.target.value)}
+                />
+              ))}
+              <button type="button" className="icon-button" aria-label={t`Remove medication`} onClick={() => remove(row.id)}>
+                <TrashBin2Icon size={14} aria-hidden />
+              </button>
             </div>
           ))}
         </div>
       )}
-      {addButton}
+      <button type="button" className="button secondary" data-testid="add-rx" onClick={add}>
+        <Trans>Add medication</Trans>
+      </button>
     </>
   )
 }

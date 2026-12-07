@@ -1,11 +1,12 @@
 import { useState, type ComponentProps } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Field, NativeSelect } from '@/shared/ui/patterns/fields'
+import { Field } from '@/shared/ui/patterns/fields'
 import { Modal } from '@/shared/ui/patterns/modal'
 import { useClinic } from '@/app/store/store'
 import { SEXES, SPECIES, type Patient, type Species, type Sex } from '@/shared/domain/types'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
+import { Select } from '@/shared/ui/select'
 import { DatePicker } from '@/shared/ui/patterns/date-picker'
 
 /**
@@ -76,30 +77,18 @@ const toPatient = (draft: PatientDraft) => ({
 })
 
 /** The patient fieldset shared by registration and editing. */
-const PatientFields = ({ draft, setDraft }: { draft: PatientDraft; setDraft: (draft: PatientDraft) => void }) => {
+const PatientFields = ({ draft, setDraft, errorField }: { draft: PatientDraft; setDraft: (draft: PatientDraft) => void; errorField?: string | null }) => {
   const { t } = useLingui()
   const set = (patch: Partial<PatientDraft>) => setDraft({ ...draft, ...patch })
   return (
     <div className="form-grid">
-      <TextField label={t`Patient name`} id="patient-name" name="patient-name" autoComplete="off" value={draft.name} onChange={(e) => set({ name: e.target.value })} required />
+      <TextField label={t`Patient name`} id="patient-name" name="patient-name" autoComplete="off" value={draft.name} aria-invalid={errorField === 'patient-name' || undefined} aria-describedby={errorField === 'patient-name' ? 'register-error' : undefined} onChange={(e) => set({ name: e.target.value })} required />
       <Field label={t`Species`} htmlFor="patient-species">
-        <NativeSelect id="patient-species" name="species" value={draft.species} onChange={(e) => set({ species: e.target.value as Species })}>
-          {SPECIES.map((species) => (
-            <option key={species} value={species}>
-              {species}
-            </option>
-          ))}
-        </NativeSelect>
+        <Select id="patient-species" name="species" value={draft.species} onValueChange={(species) => set({ species })} options={SPECIES.map((species) => ({ value: species, label: species }))} />
       </Field>
       <TextField label={t`Breed`} id="patient-breed" name="breed" autoComplete="off" value={draft.breed} onChange={(e) => set({ breed: e.target.value })} />
       <Field label={t`Sex`} htmlFor="patient-sex">
-        <NativeSelect id="patient-sex" name="sex" value={draft.sex} onChange={(e) => set({ sex: e.target.value as Sex })}>
-          {SEXES.map((sex) => (
-            <option key={sex} value={sex}>
-              {sex}
-            </option>
-          ))}
-        </NativeSelect>
+        <Select id="patient-sex" name="sex" value={draft.sex} onValueChange={(sex) => set({ sex })} options={SEXES.map((sex) => ({ value: sex, label: sex }))} />
       </Field>
       <Field label={t`Birth date`} htmlFor="patient-birth">
         <DatePicker id="patient-birth" label={t`Birth date`} value={draft.birthDate} onChange={(birthDate) => set({ birthDate })} onClear={() => set({ birthDate: '' })} />
@@ -130,16 +119,23 @@ export const RegisterDialog = ({ onClose, onRegistered }: RegisterDialogProps) =
   const [existingOwnerId, setExistingOwnerId] = useState(data.owners[0]?.id ?? '')
   const [draft, setDraft] = useState<PatientDraft>(emptyPatientDraft())
   const [error, setError] = useState<string | null>(null)
+  const [errorField, setErrorField] = useState<string | null>(null)
+
+  const fail = (message: string, field: string) => {
+    setError(message)
+    setErrorField(field)
+    document.getElementById(field)?.focus()
+  }
 
   const submit = () => {
     if (!draft.name.trim()) {
-      setError(t`Give the patient a name.`)
+      fail(t`Give the patient a name.`, 'patient-name')
       return
     }
     let ownerId = existingOwnerId
     if (mode === 'new') {
       if (!ownerName.trim() || !ownerPhone.trim()) {
-        setError(t`An owner needs at least a name and a phone number.`)
+        fail(t`An owner needs at least a name and a phone number.`, ownerName.trim() ? 'owner-phone' : 'owner-name')
         return
       }
       ownerId = crypto.randomUUID()
@@ -149,7 +145,7 @@ export const RegisterDialog = ({ onClose, onRegistered }: RegisterDialogProps) =
       })
     }
     if (!ownerId) {
-      setError(t`Choose an owner for this patient.`)
+      fail(t`Choose an owner for this patient.`, 'owner-existing')
       return
     }
     const patientId = crypto.randomUUID()
@@ -175,26 +171,23 @@ export const RegisterDialog = ({ onClose, onRegistered }: RegisterDialogProps) =
       </div>
       {mode === 'new' ? (
         <div className="form-grid">
-          <TextField label={t`Owner name`} id="owner-name" name="owner-name" autoComplete="name" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} />
-          <TextField label={t`Owner phone`} id="owner-phone" name="owner-phone" type="tel" autoComplete="tel" value={ownerPhone} onChange={(e) => setOwnerPhone(e.target.value)} />
+          <TextField label={t`Owner name`} id="owner-name" name="owner-name" autoComplete="name" value={ownerName} aria-invalid={errorField === 'owner-name' || undefined} aria-describedby={error ? 'register-error' : undefined} onChange={(e) => setOwnerName(e.target.value)} />
+          <TextField label={t`Owner phone`} id="owner-phone" name="owner-phone" type="tel" autoComplete="tel" value={ownerPhone} aria-invalid={errorField === 'owner-phone' || undefined} aria-describedby={error ? 'register-error' : undefined} onChange={(e) => setOwnerPhone(e.target.value)} />
           <TextField label={t`Owner email`} id="owner-email" name="owner-email" type="email" autoComplete="email" spellCheck={false} value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} />
           <TextField label={t`Owner address`} id="owner-address" name="owner-address" autoComplete="street-address" value={ownerAddress} onChange={(e) => setOwnerAddress(e.target.value)} />
         </div>
       ) : (
         <Field label={t`Owner`} htmlFor="owner-existing">
-          <NativeSelect id="owner-existing" name="owner-existing" value={existingOwnerId} onChange={(e) => setExistingOwnerId(e.target.value)}>
-            {data.owners.map((owner) => (
-              <option key={owner.id} value={owner.id}>
-                {owner.name} · {owner.phone}
-              </option>
-            ))}
-          </NativeSelect>
+          <Select id="owner-existing" name="owner-existing" value={existingOwnerId} onValueChange={setExistingOwnerId} options={data.owners.map((owner) => ({ value: owner.id, label: `${owner.name} · ${owner.phone}` }))} />
         </Field>
       )}
       <hr className="form-divider" />
-      <PatientFields draft={draft} setDraft={setDraft} />
+      <h3 className="form-section-title">
+        <Trans>Patient details</Trans>
+      </h3>
+      <PatientFields draft={draft} setDraft={setDraft} errorField={errorField} />
       {error && (
-        <p className="form-hint is-bad" role="alert">
+        <p id="register-error" className="form-hint is-bad" role="alert">
           {error}
         </p>
       )}

@@ -9,7 +9,8 @@ import { msg } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useClinic, type View } from '@/app/store/store'
-import { initials } from '@/shared/lib/format'
+import { initials, todayKey } from '@/shared/lib/format'
+import { apptDay } from '@/shared/lib/schedule'
 import { ThemeToggle } from './theme-toggle'
 import { LanguageToggle } from './language-toggle'
 import { SaveStatus } from './save-status'
@@ -45,19 +46,57 @@ export const ClinicApp = () => {
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
 
+  const closeMobileNav = () => {
+    setMobileNav(false)
+    menuButtonRef.current?.focus()
+  }
+
+  // Badge on the Appointments nav: how many of today's appointments still
+  // need a hand (booked, waiting or in consult). Cancelled / done stay quiet.
+  const openToday = data.appointments.filter(
+    (appointment) =>
+      apptDay(appointment.startsAt) === todayKey() &&
+      (appointment.status === 'booked' || appointment.status === 'checked_in' || appointment.status === 'in_consult'),
+  ).length
+
   // The mobile drawer is a temporary surface: Escape closes it, focus moves
-  // into it on open and returns to the menu button on close.
+  // into it on open, Tab wraps inside it, and focus returns to the menu
+  // button on close.
   useEffect(() => {
     if (!mobileNav) return
     closeButtonRef.current?.focus()
+    const sidebar = document.getElementById('clinic-sidebar')
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      setMobileNav(false)
-      menuButtonRef.current?.focus()
+      if (event.key === 'Escape') {
+        setMobileNav(false)
+        menuButtonRef.current?.focus()
+        return
+      }
+      if (event.key !== 'Tab' || !sidebar) return
+      const items = [...sidebar.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')]
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [mobileNav])
+
+  // Keep the document title in step with the active view (2.4.2).
+  const previousView = useRef(session.view)
+  useEffect(() => {
+    if (previousView.current === session.view) return
+    previousView.current = session.view
+    const entry = nav.find((item) => item.id === session.view)
+    document.title = entry ? `${i18n._(entry.label)} — VetCare` : 'VetCare'
+  }, [session.view, i18n])
 
   // Never paint clinic data before the persisted document is restored.
   if (!hydrated) return <BootScreen />
@@ -73,7 +112,12 @@ export const ClinicApp = () => {
     if (view === 'visits') patch.visitId = undefined
     if (view === 'patients') patch.patientId = undefined
     dispatch({ type: 'session', patch })
-    setMobileNav(false)
+    if (mobileNav) {
+      setMobileNav(false)
+    }
+    // The view is now the context: focus the workspace so keyboard and
+    // screen-reader users land in it, not on the button that opened it.
+    requestAnimationFrame(() => document.getElementById('main-content')?.focus())
   }
 
   return (
@@ -95,7 +139,7 @@ export const ClinicApp = () => {
               <Trans>Clinic workspace</Trans>
             </span>
           </div>
-          <button ref={closeButtonRef} type="button" className="icon-button mobile-close" onClick={() => setMobileNav(false)} aria-label={t`Close menu`}>
+          <button ref={closeButtonRef} type="button" className="icon-button mobile-close" onClick={closeMobileNav} aria-label={t`Close menu`}>
             <CloseIcon size={18} aria-hidden />
           </button>
         </div>
@@ -107,9 +151,11 @@ export const ClinicApp = () => {
               onClick={() => setView(id)}
               aria-current={session.view === id ? 'page' : undefined}
               className={`nav-item${session.view === id ? ' active' : ''}`}
+              title={id === 'appointments' && openToday > 0 ? t`${openToday} open today` : undefined}
             >
               <Icon size={18} aria-hidden />
               <span>{i18n._(label)}</span>
+              {id === 'appointments' && openToday > 0 && <em aria-hidden="true">{openToday}</em>}
             </button>
           ))}
         </nav>
@@ -126,9 +172,9 @@ export const ClinicApp = () => {
         </div>
       </aside>
       {mobileNav && (
-        <button type="button" className="sidebar-backdrop" onClick={() => setMobileNav(false)} aria-label={t`Close navigation`} />
+        <button type="button" className="sidebar-backdrop" onClick={closeMobileNav} aria-label={t`Close navigation`} />
       )}
-      <main id="main-content" tabIndex={-1} className="main-content">
+      <main id="main-content" tabIndex={-1} className="main-content" inert={mobileNav}>
         <header className="topbar">
           <button
             ref={menuButtonRef}

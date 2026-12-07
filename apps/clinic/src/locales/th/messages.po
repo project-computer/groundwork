@@ -15,30 +15,41 @@ msgstr "(ยังไม่ได้บันทึกอาการหลั�
 msgid "{0, plural, one {# appointment} other {# appointments}}"
 msgstr "{0, plural, other {# นัดหมาย}}"
 
+#. placeholder {0}: results.length
+#: src/features/patients/index.tsx
+msgid "{0, plural, one {# patient matches the current filters} other {# patients match the current filters}}"
+msgstr "{0, plural, other {# ผู้ป่วยตรงกับตัวกรองที่เลือก}}"
+
+#. placeholder {0}: data.patients.length
+#: src/features/patients/index.tsx
+msgid "{0, plural, one {# patient} other {# patients}}"
+msgstr "# ผู้ป่วย"
+
+#. placeholder {0}: list.length
+#: src/features/visits/components/visit-agenda.tsx
+msgid "{0, plural, one {# visit} other {# visits}}"
+msgstr "# การรักษา"
+
 #. placeholder {0}: dayLabel(iso)
 #. placeholder {1}: list.length
 #: src/features/appointments/components/month-calendar.tsx
 msgid "{0} — {1, plural, one {# appointment} other {# appointments}}"
 msgstr "{0} — {1, plural, other {# นัดหมาย}}"
 
-#. placeholder {0}: patient?.name
-#. placeholder {1}: a.reason
-#: src/features/appointments/index.tsx
-msgid "{0} · {1}"
-msgstr "{0} · {1}"
-
-#. placeholder {0}: patient?.name
-#. placeholder {1}: a.reason
-#: src/features/appointments/index.tsx
-msgid "{0} · {1} · drag to another slot to reschedule"
-msgstr "{0} · {1} · ลากไปช่องเวลาอื่นเพื่อเลื่อนนัด"
+#. placeholder {0}: patient?.name ?? a.reason
+#. placeholder {1}: formatTime(a.startsAt)
+#: src/features/appointments/components/time-grid.tsx
+msgid "{0} at {1}"
+msgstr "{0} เวลา {1}"
 
 #. placeholder {0}: monthLabel(dayIso)
 #: src/features/appointments/components/month-calendar.tsx
 msgid "{0} calendar"
 msgstr "ปฏิทิน{0}"
 
+#. placeholder {0}: a.durationMin
 #. placeholder {0}: conflict.durationMin
+#: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "{0} min"
 msgstr "{0} นาที"
@@ -50,10 +61,9 @@ msgstr "{0} นาที"
 msgid "{0} patients · {1} visits · {2} attachments stored locally."
 msgstr "{0} ผู้ป่วย · {1} การรักษา · {2} ไฟล์แนบเก็บในเครื่องนี้"
 
-#. placeholder {0}: a.durationMin
-#: src/features/appointments/components/appointment-card.tsx
-msgid "{0}min"
-msgstr "{0} นาที"
+#: src/features/patients/index.tsx
+msgid "{alerts, plural, one {# alert} other {# alerts}}"
+msgstr "{alerts, plural, other {# การแจ้งเตือน}}"
 
 #. placeholder {0}: formatTime(conflict.startsAt)
 #: src/features/appointments/components/booking-dialog.tsx
@@ -64,14 +74,26 @@ msgstr "{conflictVetName} มีนัดอยู่แล้วที่ {0}"
 msgid "{m, plural, one {# minute} other {# minutes}}"
 msgstr "{m, plural, other {# นาที}}"
 
-#: src/features/visits/encounter.tsx
-msgid "A · Boxed"
-msgstr "A · กล่อง"
+#: src/features/appointments/components/quick-create.tsx
+msgid "{minutes} min"
+msgstr "{minutes} นาที"
+
+#: src/app/layouts/index.tsx
+msgid "{openToday} open today"
+msgstr "ค้างอยู่ {openToday} รายการวันนี้"
+
+#: src/features/appointments/components/month-calendar.tsx
+msgid "+{remaining} more"
+msgstr "อีก {remaining} รายการ"
 
 #: src/features/appointments/components/walk-in-form.tsx
 #: src/features/visits/encounter.tsx
 msgid "Add"
 msgstr "เพิ่ม"
+
+#: src/shared/ui/patterns/files-panel.tsx
+msgid "Add a photo or document to keep it with this patient."
+msgstr "เพิ่มรูปภาพหรือเอกสารเพื่อเก็บไว้กับผู้ป่วยรายนี้"
 
 #: src/features/visits/encounter.tsx
 msgid "Add diagnosis"
@@ -106,9 +128,9 @@ msgstr "อายุ"
 msgid "age unknown"
 msgstr "อายุไม่ทราบ"
 
-#: src/features/patients/profile.tsx
-msgid "alert"
-msgstr "แจ้งเตือน"
+#: src/features/visits/components/visit-agenda.tsx
+msgid "All"
+msgstr "ทั้งหมด"
 
 #: src/features/patients/profile.tsx
 msgid "All patients"
@@ -117,10 +139,6 @@ msgstr "ผู้ป่วยทั้งหมด"
 #: src/features/patients/index.tsx
 msgid "All species"
 msgstr "ทุกชนิด"
-
-#: src/features/visits/index.tsx
-msgid "All visits"
-msgstr "การรักษาทั้งหมด"
 
 #: src/features/patients/register-dialog.tsx
 msgid "Allergies (comma-separated)"
@@ -146,6 +164,10 @@ msgstr "ใช้งานทันทีบนคอมพิวเตอร์
 msgid "Appointment date"
 msgstr "วันที่นัดหมาย"
 
+#: src/features/appointments/components/appointment-details.tsx
+msgid "Appointment details"
+msgstr "รายละเอียดนัดหมาย"
+
 #: src/app/layouts/index.tsx
 msgid "Appointments"
 msgstr "นัดหมาย"
@@ -153,10 +175,6 @@ msgstr "นัดหมาย"
 #: src/features/appointments/index.tsx
 msgid "Appointments & queue"
 msgstr "นัดหมาย & คิว"
-
-#: src/features/appointments/index.tsx
-msgid "Appointments across the clinic week — click or drag empty space to book"
-msgstr "นัดหมายตลอดสัปดาห์ของคลินิก — คลิกหรือลากบริเวณว่างเพื่อจองนัด"
 
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "Appointments are saved to the local clinic database."
@@ -185,8 +203,8 @@ msgid "Attach photo"
 msgstr "แนบรูปภาพ"
 
 #: src/features/visits/encounter.tsx
-msgid "B · Sheet"
-msgstr "B · หน้าเดียว"
+msgid "Back to patient profile"
+msgstr "กลับไปที่โปรไฟล์ผู้ป่วย"
 
 #: src/shared/lib/format.ts
 msgid "Bird"
@@ -221,18 +239,18 @@ msgstr "สายพันธุ์"
 msgid "Calendar mode"
 msgstr "โหมดปฏิทิน"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/booking-dialog.tsx
 #: src/features/patients/register-dialog.tsx
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Cancel"
 msgstr "ยกเลิก"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 msgid "Cancel appointment"
 msgstr "ยกเลิกนัด"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 msgid "Cancel this appointment?"
 msgstr "ยกเลิกนัดนี้หรือไม่"
 
@@ -271,7 +289,7 @@ msgstr "การเปลี่ยนแปลงยังไม่ถูกบ
 msgid "check free disk space before continuing. Your latest changes are still in this window."
 msgstr "ตรวจสอบพื้นที่ว่างในดิสก์ก่อนทำต่อ การเปลี่ยนแปลงล่าสุดของคุณยังอยู่ในหน้าต่างนี้"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 msgid "Check in"
 msgstr "เช็คอิน"
 
@@ -285,17 +303,20 @@ msgstr "ผู้ป่วยที่เช็คอินแล้วกำล
 
 #: src/features/patients/profile.tsx
 #: src/features/visits/encounter.tsx
-#: src/features/visits/index.tsx
 msgid "Chief complaint"
 msgstr "อาการหลัก"
-
-#: src/features/patients/profile.tsx
-msgid "chip"
-msgstr "ไมโครชิป"
 
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Choose a date"
 msgstr "เลือกวันที่"
+
+#: src/features/patients/index.tsx
+msgid "Choose a different species."
+msgstr "เลือกชนิดสัตว์อื่น"
+
+#: src/features/appointments/components/booking-dialog.tsx
+msgid "Choose a patient, a date and a time."
+msgstr "เลือกผู้ป่วย วันที่ และเวลา"
 
 #: src/features/patients/register-dialog.tsx
 msgid "Choose an owner for this patient."
@@ -308,6 +329,10 @@ msgstr "ล้าง"
 #: src/shared/ui/patterns/fields.tsx
 msgid "Clear search"
 msgstr "ล้างการค้นหา"
+
+#: src/features/patients/index.tsx
+msgid "Clear search and filters"
+msgstr "ล้างคำค้นหาและตัวกรอง"
 
 #: src/features/onboarding/index.tsx
 #: src/features/settings/index.tsx
@@ -343,6 +368,14 @@ msgstr "บันทึกทางคลินิก"
 msgid "Close"
 msgstr "ปิด"
 
+#: src/features/appointments/components/appointment-details.tsx
+msgid "Close appointment details"
+msgstr "ปิดรายละเอียดนัดหมาย"
+
+#: src/features/appointments/components/month-calendar.tsx
+msgid "Close day list"
+msgstr "ปิดรายการของวัน"
+
 #: src/shared/ui/patterns/modal.tsx
 msgid "Close dialog"
 msgstr "ปิดหน้าต่าง"
@@ -355,7 +388,11 @@ msgstr "ปิดเมนู"
 msgid "Close navigation"
 msgstr "ปิดเมนูนำทาง"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/quick-create.tsx
+msgid "Close quick create"
+msgstr "ปิดการสร้างนัดด่วน"
+
+#: src/features/appointments/components/appointment-details.tsx
 msgid "Complete"
 msgstr "เสร็จสิ้น"
 
@@ -380,9 +417,12 @@ msgstr "มืด"
 msgid "Data"
 msgstr "ข้อมูล"
 
+#: src/features/onboarding/index.tsx
+msgid "Data stays on this computer"
+msgstr "ข้อมูลอยู่ในเครื่องนี้"
+
 #: src/features/appointments/components/booking-dialog.tsx
 #: src/features/patients/profile.tsx
-#: src/features/visits/index.tsx
 msgid "Date"
 msgstr "วันที่"
 
@@ -390,9 +430,17 @@ msgstr "วันที่"
 msgid "Day"
 msgstr "วัน"
 
+#: src/features/appointments/components/time-grid.tsx
+msgid "Day calendar"
+msgstr "ปฏิทินรายวัน"
+
 #: src/features/visits/encounter.tsx
 msgid "Diagnosis status"
 msgstr "สถานะการวินิจฉัย"
+
+#: src/features/visits/encounter.tsx
+msgid "Discard"
+msgstr "ทิ้ง"
 
 #: src/features/visits/encounter.tsx
 msgid "Discard visit"
@@ -407,6 +455,7 @@ msgid "document"
 msgstr "เอกสาร"
 
 #: src/features/patients/profile.tsx
+#: src/features/visits/encounter.tsx
 msgid "Documents & photos"
 msgstr "เอกสารและรูปภาพ"
 
@@ -418,11 +467,12 @@ msgstr "สุนัข"
 msgid "Dose"
 msgstr "ขนาดยา"
 
-#: src/features/appointments/components/appointment-card.tsx
-msgid "Drag to another hour to reschedule"
-msgstr "ลากไปชั่วโมงอื่นเพื่อเลื่อนนัด"
+#: src/features/appointments/index.tsx
+msgid "Drag empty space to book, drag an appointment to move it, or its bottom edge to resize."
+msgstr "ลากบริเวณว่างเพื่อจองนัด ลากนัดเพื่อย้าย หรือลากขอบล่างเพื่อปรับระยะเวลา"
 
 #: src/features/appointments/components/booking-dialog.tsx
+#: src/features/appointments/components/quick-create.tsx
 #: src/features/visits/encounter.tsx
 msgid "Duration"
 msgstr "ระยะเวลา"
@@ -451,6 +501,10 @@ msgstr "เช่น ตัดเล็บ…"
 msgid "e.g. Parasitic otitis externa"
 msgstr "เช่น การติดเชื้อหูชั้นนอกจากพาราสิท"
 
+#: src/features/appointments/components/quick-create.tsx
+msgid "e.g. Vaccination…"
+msgstr "เช่น ฉีดวัคซีน…"
+
 #: src/features/patients/profile.tsx
 msgid "Edit"
 msgstr "แก้ไข"
@@ -463,13 +517,9 @@ msgstr "แก้ไขข้อมูลผู้ป่วย"
 msgid "Email"
 msgstr "อีเมล"
 
-#: src/features/visits/encounter.tsx
-msgid "Encounter layout"
-msgstr "รูปแบบหน้าตรวจ"
-
-#: src/features/visits/encounter.tsx
-msgid "Encounter sections"
-msgstr "ส่วนของการตรวจรักษา"
+#: src/features/onboarding/index.tsx
+msgid "English & Thai"
+msgstr "อังกฤษและไทย"
 
 #: src/features/patients/register-dialog.tsx
 msgid "Existing owner"
@@ -505,8 +555,7 @@ msgid "follow-up"
 msgstr "นัดติดตาม"
 
 #: src/features/patients/profile.tsx
-#: src/features/visits/encounter.tsx
-#: src/features/visits/index.tsx
+#: src/features/visits/components/visit-agenda.tsx
 msgid "Follow-up"
 msgstr "นัดติดตาม"
 
@@ -514,10 +563,15 @@ msgstr "นัดติดตาม"
 msgid "Follow-up date (optional)"
 msgstr "วันนัดติดตาม (ไม่บังคับ)"
 
+#: src/features/visits/components/visit-agenda.tsx
+msgid "Follow-ups"
+msgstr "นัดติดตาม"
+
 #: src/features/visits/encounter.tsx
 msgid "Frequency"
 msgstr "ความถี่"
 
+#: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Fri"
@@ -552,7 +606,7 @@ msgstr "กำลังตรวจรักษา"
 msgid "Instructions"
 msgstr "คำแนะนำ"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 msgid "It leaves today’s queue. The patient’s record stays untouched."
 msgstr "นัดนี้จะออกจากคิววันนี้ โดยข้อมูลการรักษาของผู้ป่วยยังอยู่ครบ"
 
@@ -560,11 +614,15 @@ msgstr "นัดนี้จะออกจากคิววันนี้ �
 msgid "JSON file with patients, visits, attachments metadata and the audit trail."
 msgstr "ไฟล์ JSON ที่มีผู้ป่วย การรักษา ข้อมูลไฟล์แนบ และร่องรอยการตรวจสอบ"
 
+#: src/features/appointments/components/mini-calendar.tsx
+msgid "Jump to a day"
+msgstr "ข้ามไปที่วัน"
+
 #: src/features/appointments/index.tsx
 msgid "Jump to date"
 msgstr "ไปที่วันที่"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 msgid "Keep appointment"
 msgstr "เก็บนัดไว้"
 
@@ -576,12 +634,12 @@ msgstr "แก้ไขต่อ"
 msgid "Language"
 msgstr "ภาษา"
 
-#. placeholder {0}: new Date(session.savedAt).toLocaleTimeString()
+#. placeholder {0}: formatTime(session.savedAt)
 #: src/features/settings/index.tsx
 msgid "Last saved {0}"
 msgstr "บันทึกล่าสุด {0}"
 
-#: src/features/visits/index.tsx
+#: src/features/visits/components/patient-picker.tsx
 msgid "Last visit"
 msgstr "มารักษาล่าสุด"
 
@@ -617,26 +675,36 @@ msgstr "ตัวผู้"
 msgid "Male (neutered)"
 msgstr "ตัวผู้ (ทำหมันแล้ว)"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 msgid "Mark as no-show?"
 msgstr "ทำเครื่องหมายว่าไม่มา?"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 msgid "Mark no-show"
 msgstr "ทำเครื่องหมายไม่มาตามนัด"
+
+#: src/features/patients/index.tsx
+msgid "matching"
+msgstr "ที่ตรงกัน"
 
 #: src/features/patients/register-dialog.tsx
 msgid "Medical alerts (comma-separated)"
 msgstr "การแจ้งเตือนทางการแพทย์ (คั่นด้วยเครื่องหมายจุลภาค)"
 
+#: src/features/patients/profile.tsx
+msgid "Medical alerts:"
+msgstr "ข้อควรระวังทางการแพทย์:"
+
 #: src/features/visits/encounter.tsx
 msgid "Medication"
 msgstr "ยา"
 
+#: src/features/patients/profile.tsx
 #: src/features/patients/register-dialog.tsx
 msgid "Microchip"
 msgstr "ไมโครชิป"
 
+#: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Mon"
@@ -646,8 +714,16 @@ msgstr "จ."
 msgid "Month"
 msgstr "เดือน"
 
+#. placeholder {0}: dayLabel(iso)
+#: src/features/appointments/components/month-calendar.tsx
+msgid "More appointments on {0}"
+msgstr "นัดหมายเพิ่มเติมในวันที่ {0}"
+
+#: src/features/appointments/components/quick-create.tsx
+msgid "More options"
+msgstr "ตัวเลือกเพิ่มเติม"
+
 #: src/features/patients/index.tsx
-#: src/features/visits/index.tsx
 msgid "MRN"
 msgstr "รหัส MRN"
 
@@ -659,6 +735,10 @@ msgstr "ชื่อ"
 msgid "Name your clinic to open the workspace. You can change this later in Settings."
 msgstr "ตั้งชื่อคลินิกเพื่อเปิดพื้นที่ทำงาน สามารถเปลี่ยนได้ภายหลังในการตั้งค่า"
 
+#: src/features/appointments/components/quick-create.tsx
+msgid "New appointment"
+msgstr "นัดหมายใหม่"
+
 #: src/features/visits/encounter.tsx
 msgid "New diagnosis"
 msgstr "การวินิจฉัยใหม่"
@@ -667,6 +747,7 @@ msgstr "การวินิจฉัยใหม่"
 msgid "New owner"
 msgstr "เจ้าของใหม่"
 
+#: src/features/visits/components/patient-picker.tsx
 #: src/features/visits/index.tsx
 msgid "New visit"
 msgstr "การรักษาใหม่"
@@ -679,6 +760,8 @@ msgstr "นัดหมายถัดไปหลังวันนี้"
 msgid "Next day"
 msgstr "วันถัดไป"
 
+#: src/features/appointments/components/mini-calendar.tsx
+#: src/features/appointments/index.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Next month"
 msgstr "เดือนถัดไป"
@@ -688,8 +771,12 @@ msgid "Next steps, owner instructions"
 msgstr "ขั้นตอนต่อไป คำแนะนำสำหรับเจ้าของ"
 
 #: src/features/appointments/index.tsx
-msgid "No appointments scheduled for this day."
-msgstr "ไม่มีนัดหมายในวันนี้"
+msgid "Next week"
+msgstr "สัปดาห์ถัดไป"
+
+#: src/features/visits/components/visit-agenda.tsx
+msgid "No chief complaint recorded"
+msgstr "(ยังไม่ได้บันทึกอาการหลัก)"
 
 #: src/features/visits/encounter.tsx
 msgid "No medication prescribed yet."
@@ -699,43 +786,44 @@ msgstr "ยังไม่มีการสั่งยา"
 msgid "No one waiting right now."
 msgstr "ตอนนี้ไม่มีผู้ป่วยรอคิว"
 
-#: src/features/visits/index.tsx
+#: src/features/visits/components/patient-picker.tsx
 msgid "No patient matches — register them under Patients first."
 msgstr "ไม่พบผู้ป่วยที่ตรง — ลงทะเบียนในหมวดผู้ป่วยก่อน"
 
 #: src/features/patients/index.tsx
-msgid "No patient matches “{query}”. Register a new patient if this is a first visit."
-msgstr "ไม่พบผู้ป่วยที่ตรงกับ “{query}” หากเป็นครั้งแรกให้ลงทะเบียนผู้ป่วยใหม่"
+msgid "No patient matches “{query}”"
+msgstr "ไม่พบผู้ป่วยที่ตรงกับ “{query}”"
 
 #: src/features/patients/index.tsx
-msgid "No patients yet — register the first patient to begin."
-msgstr "ยังไม่มีผู้ป่วย — ลงทะเบียนผู้ป่วยตัวแรกเพื่อเริ่มต้น"
+msgid "No patient matches the current filters"
+msgstr "ไม่มีผู้ป่วยที่ตรงกับตัวกรองที่เลือก"
+
+#: src/features/patients/index.tsx
+msgid "No patients yet"
+msgstr "ยังไม่มีผู้ป่วย"
 
 #: src/shared/ui/patterns/files-panel.tsx
-msgid "No photos or documents yet."
+msgid "No photos or documents yet"
 msgstr "ยังไม่มีรูปภาพหรือเอกสาร"
 
 #: src/shared/lib/format.ts
 msgid "no show"
 msgstr "ไม่มาตามนัด"
 
-#: src/features/visits/index.tsx
-msgid "No visits yet — start one from a patient profile or the New visit button."
-msgstr "ยังไม่มีการรักษา — เริ่มได้จากหน้าข้อมูลผู้ป่วยหรือปุ่มการรักษาใหม่"
+#: src/features/visits/components/visit-agenda.tsx
+msgid "No visit matches these filters"
+msgstr "ไม่พบการรักษาที่ตรงกับตัวกรองนี้"
 
 #: src/features/patients/profile.tsx
-msgid "No visits yet — this profile is where the first one starts."
-msgstr "ยังไม่มีการรักษา — เริ่มครั้งแรกได้จากหน้านี้"
-
-#: src/features/patients/profile.tsx
-msgid "No visits yet."
+#: src/features/visits/components/visit-agenda.tsx
+msgid "No visits yet"
 msgstr "ยังไม่มีการรักษา"
 
 #: src/features/visits/encounter.tsx
 msgid "no weight"
 msgstr "ยังไม่มีน้ำหนัก"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 msgid "No-show"
 msgstr "ไม่มาตามนัด"
 
@@ -747,9 +835,22 @@ msgstr "ไม่ผูกกับการรักษา"
 msgid "Nothing booked ahead."
 msgstr "ยังไม่มีนัดหมายล่วงหน้า"
 
+#: src/features/visits/encounter.tsx
+msgid "One box"
+msgstr "กล่องเดียว"
+
+#: src/features/visits/encounter.tsx
+msgid "One line per entry. Section headers (CC:, Hx:, PE vitals:, TX:, RX: …) keep the structured record in step with the text."
+msgstr "หนึ่งบรรทัดต่อรายการ หัวข้อ (CC:, Hx:, PE vitals:, TX:, RX: …) ช่วยให้ข้อมูลโครงสร้างตรงกับข้อความ"
+
 #: src/features/visits/index.tsx
-msgid "One encounter per visit — CC, Hx, PE, Assessment, TX, RX and Plan on a single page."
-msgstr "หนึ่งการรักษา หนึ่งการตรวจ — CC, Hx, PE, Assessment, TX, RX และ Plan อยู่บนหน้าเดียว"
+msgid "One visit per patient — CC, Hx, PE, Assessment, TX, RX and Plan on a single page."
+msgstr "หนึ่งการตรวจต่อผู้ป่วยหนึ่งราย — CC, Hx, PE, Assessment, TX, RX และ Plan ในหน้าเดียว"
+
+#. placeholder {0}: dayLabel(day)
+#: src/features/appointments/components/time-grid.tsx
+msgid "Open {0} in the day view"
+msgstr "เปิด {0} ในมุมมองรายวัน"
 
 #: src/app/layouts/index.tsx
 msgid "Open menu"
@@ -771,6 +872,7 @@ msgstr "อื่น ๆ"
 msgid "Overview"
 msgstr "ภาพรวม"
 
+#: src/features/appointments/components/appointment-details.tsx
 #: src/features/patients/index.tsx
 #: src/features/patients/profile.tsx
 #: src/features/patients/register-dialog.tsx
@@ -797,22 +899,27 @@ msgstr "ชื่อเจ้าของ"
 msgid "Owner phone"
 msgstr "โทรศัพท์เจ้าของ"
 
-#: src/features/appointments/components/booking-dialog.tsx
 #: src/features/patients/index.tsx
-#: src/features/visits/index.tsx
+msgid "owners"
+msgstr "เจ้าของ"
+
+#: src/features/appointments/components/booking-dialog.tsx
+#: src/features/appointments/components/quick-create.tsx
+#: src/features/patients/index.tsx
 msgid "Patient"
 msgstr "ผู้ป่วย"
+
+#: src/features/patients/register-dialog.tsx
+msgid "Patient details"
+msgstr "ข้อมูลผู้ป่วย"
 
 #: src/features/patients/register-dialog.tsx
 msgid "Patient name"
 msgstr "ชื่อผู้ป่วย"
 
-#: src/features/visits/encounter.tsx
-msgid "Patient profile"
-msgstr "ข้อมูลผู้ป่วย"
-
 #: src/app/layouts/index.tsx
 #: src/features/patients/index.tsx
+#: src/features/visits/components/patient-picker.tsx
 msgid "Patients"
 msgstr "ผู้ป่วย"
 
@@ -830,12 +937,11 @@ msgstr "โทรศัพท์"
 msgid "photo"
 msgstr "รูปภาพ"
 
-#: src/features/visits/encounter.tsx
 #: src/features/visits/review-dialog.tsx
 msgid "Photos & documents"
 msgstr "รูปภาพและเอกสาร"
 
-#: src/features/visits/index.tsx
+#: src/features/visits/components/patient-picker.tsx
 msgid "Pick the patient this encounter belongs to."
 msgstr "เลือกผู้ป่วยสำหรับการตรวจครั้งนี้"
 
@@ -861,9 +967,15 @@ msgstr "ดูตัวอย่าง {0}"
 msgid "Previous day"
 msgstr "วันก่อนหน้า"
 
+#: src/features/appointments/components/mini-calendar.tsx
+#: src/features/appointments/index.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Previous month"
 msgstr "เดือนก่อนหน้า"
+
+#: src/features/appointments/index.tsx
+msgid "Previous week"
+msgstr "สัปดาห์ก่อนหน้า"
 
 #: src/features/patients/profile.tsx
 msgid "Profile sections"
@@ -886,7 +998,9 @@ msgstr "จำนวน"
 msgid "Rabbit"
 msgstr "กระต่าย"
 
+#: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/booking-dialog.tsx
+#: src/features/appointments/components/quick-create.tsx
 msgid "Reason"
 msgstr "เหตุผล"
 
@@ -906,6 +1020,10 @@ msgstr "ลงทะเบียนผู้ป่วยก่อน — กา�
 #: src/features/patients/register-dialog.tsx
 msgid "Register patient"
 msgstr "ลงทะเบียนผู้ป่วย"
+
+#: src/features/patients/index.tsx
+msgid "Register the first patient to begin."
+msgstr "ลงทะเบียนผู้ป่วยรายแรกเพื่อเริ่มต้น"
 
 #: src/app/error-boundary.tsx
 msgid "Reload the app"
@@ -938,7 +1056,7 @@ msgstr "ลบยา"
 msgid "Removes “{0}” and its stored file from this computer. This cannot be undone."
 msgstr "ลบ “{0}” และไฟล์ที่เก็บไว้ออกจากเครื่องนี้ ไม่สามารถย้อนกลับได้"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/upcoming-list.tsx
 msgid "Reschedule"
 msgstr "เลื่อนนัด"
@@ -976,10 +1094,15 @@ msgstr "RX"
 msgid "RX — Prescription"
 msgstr "RX — ใบสั่งยา"
 
+#: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Sat"
 msgstr "ส."
+
+#: src/features/appointments/components/quick-create.tsx
+msgid "Save"
+msgstr "บันทึก"
 
 #: src/features/patients/register-dialog.tsx
 msgid "Save changes"
@@ -1011,14 +1134,27 @@ msgstr "กำลังบันทึก…"
 msgid "Schedule — {0}"
 msgstr "ตารางนัด — {0}"
 
+#: src/features/visits/components/visit-agenda.tsx
+msgid "Search by patient, MRN or complaint"
+msgstr "ค้นหาด้วยชื่อผู้ป่วย MRN หรืออาการ"
+
 #: src/features/patients/index.tsx
+#: src/features/visits/components/patient-picker.tsx
 msgid "Search by patient, MRN, owner or phone"
 msgstr "ค้นหาด้วยชื่อผู้ป่วย MRN เจ้าของ หรือเบอร์โทร"
 
 #: src/features/patients/index.tsx
-#: src/features/visits/index.tsx
+#: src/features/visits/components/patient-picker.tsx
 msgid "Search patients"
 msgstr "ค้นหาผู้ป่วย"
+
+#: src/features/visits/components/visit-agenda.tsx
+msgid "Search visits"
+msgstr "ค้นหาการรักษา"
+
+#: src/features/visits/encounter.tsx
+msgid "Section started"
+msgstr "เริ่มกรอกส่วนนี้แล้ว"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Selected file preview"
@@ -1052,10 +1188,6 @@ msgstr "ตั้งแต่ {0}"
 msgid "Skip to content"
 msgstr "ข้ามไปที่เนื้อหา"
 
-#: src/app/error-boundary.tsx
-msgid "Something went wrong while drawing the workspace"
-msgstr "เกิดข้อผิดพลาดขณะแสดงผลพื้นที่ทำงาน"
-
 #: src/features/patients/index.tsx
 msgid "Sort by"
 msgstr "เรียงตาม"
@@ -1065,15 +1197,31 @@ msgstr "เรียงตาม"
 msgid "Species"
 msgstr "ชนิดสัตว์"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/visits/encounter.tsx
+msgid "Split"
+msgstr "แยกส่วน"
+
 #: src/features/appointments/components/waiting-queue.tsx
-#: src/features/visits/index.tsx
+#: src/features/visits/components/patient-picker.tsx
 msgid "Start"
 msgstr "เริ่ม"
 
 #: src/features/patients/profile.tsx
+msgid "Start a visit from the profile header."
+msgstr "เริ่มการรักษาได้จากหัวหน้าข้อมูลผู้ป่วย"
+
+#: src/features/visits/components/visit-agenda.tsx
+msgid "Start one from a patient profile or the New visit button."
+msgstr "เริ่มได้จากหน้าข้อมูลผู้ป่วยหรือปุ่มการรักษาใหม่"
+
+#: src/features/appointments/components/appointment-details.tsx
+#: src/features/patients/profile.tsx
 msgid "Start visit"
 msgstr "เริ่มการรักษา"
+
+#: src/features/appointments/components/quick-create.tsx
+msgid "Starts"
+msgstr "เริ่ม"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Stored on this computer — nothing is uploaded anywhere."
@@ -1083,6 +1231,7 @@ msgstr "เก็บบนคอมพิวเตอร์นี้ — ไม�
 msgid "Storing…"
 msgstr "กำลังบันทึก…"
 
+#: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Sun"
@@ -1105,6 +1254,10 @@ msgstr "ตามระบบ"
 msgid "Temp (°C)"
 msgstr "อุณหภูมิ (°C)"
 
+#: src/features/appointments/components/booking-dialog.tsx
+msgid "That time is already booked. Pick another time or tick “Book anyway”."
+msgstr "ช่วงเวลานี้ถูกจองแล้ว เลือกเวลาอื่นหรือติ๊ก “จองต่อ”"
+
 #: src/features/settings/index.tsx
 msgid "The clinic name cannot be empty."
 msgstr "ชื่อคลินิกห้ามว่าง"
@@ -1116,6 +1269,10 @@ msgstr "ไม่พบข้อมูลเจ้าของ"
 #: src/features/visits/encounter.tsx
 msgid "The visit and its linked attachments are removed from this computer."
 msgstr "การรักษาและไฟล์แนบที่เกี่ยวข้องจะถูกลบออกจากเครื่องนี้"
+
+#: src/app/error-boundary.tsx
+msgid "The workspace could not be displayed"
+msgstr "ไม่สามารถแสดงพื้นที่ทำงานได้"
 
 #: src/features/settings/index.tsx
 msgid "Theme"
@@ -1131,10 +1288,19 @@ msgstr "ธีม: {0} — สลับเป็น {1}"
 msgid "This appointment starts in the past. Saving is allowed for record-keeping."
 msgstr "นัดหมายนี้เวลาเริ่มอยู่ในอดีต บันทึกได้เพื่อเก็บไว้เป็นหลักฐาน"
 
+#: src/features/patients/profile.tsx
+msgid "This profile is where the first one starts."
+msgstr "เริ่มการรักษาครั้งแรกได้จากหน้านี้"
+
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "This veterinarian"
 msgstr "สัตวแพทย์ท่านนี้"
 
+#: src/features/visits/components/visit-agenda.tsx
+msgid "This week"
+msgstr "สัปดาห์นี้"
+
+#: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Thu"
@@ -1145,6 +1311,7 @@ msgid "Time"
 msgstr "เวลา"
 
 #: src/features/appointments/index.tsx
+#: src/features/visits/components/visit-agenda.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Today"
 msgstr "วันนี้"
@@ -1153,10 +1320,19 @@ msgstr "วันนี้"
 msgid "Treatment given at the clinic"
 msgstr "การรักษาที่ทำในคลินิก"
 
+#: src/features/patients/index.tsx
+msgid "Try a different name, MRN, owner or phone."
+msgstr "ลองใช้ชื่อ MRN ชื่อเจ้าของ หรือเบอร์โทรอื่น"
+
 #: src/app/error-boundary.tsx
 msgid "Try again"
 msgstr "ลองอีกครั้ง"
 
+#: src/features/visits/components/visit-agenda.tsx
+msgid "Try another patient, MRN, complaint or period."
+msgstr "ลองชื่อผู้ป่วย MRN อาการ หรือช่วงเวลาอื่น"
+
+#: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Tue"
@@ -1170,11 +1346,15 @@ msgstr "TX — การรักษา"
 msgid "TX — Treatment performed"
 msgstr "TX — การรักษาที่ทำ"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
+#: src/features/visits/encounter.tsx
 msgid "Unassigned"
 msgstr "ยังไม่ได้มอบหมาย"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
+#: src/features/appointments/components/month-calendar.tsx
+#: src/features/appointments/components/time-grid.tsx
+#: src/features/visits/components/visit-agenda.tsx
 #: src/shared/lib/format.ts
 msgid "Unknown"
 msgstr "ไม่ระบุ"
@@ -1187,9 +1367,17 @@ msgstr "ไม่มีชื่อ"
 msgid "Upcoming"
 msgstr "กำลังจะถึง"
 
+#: src/features/appointments/components/appointment-details.tsx
+msgid "Veterinarian"
+msgstr "สัตวแพทย์"
+
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "Veterinarian (optional)"
 msgstr "สัตวแพทย์ (ไม่บังคับ)"
+
+#: src/features/patients/profile.tsx
+msgid "View all"
+msgstr "ดูทั้งหมด"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "visit"
@@ -1198,6 +1386,22 @@ msgstr "การรักษา"
 #: src/features/patients/profile.tsx
 msgid "Visit history"
 msgstr "ประวัติการรักษา"
+
+#: src/features/visits/encounter.tsx
+msgid "Visit layout"
+msgstr "รูปแบบหน้าตรวจ"
+
+#: src/features/visits/encounter.tsx
+msgid "Visit note"
+msgstr "บันทึกการตรวจ"
+
+#: src/features/visits/components/visit-agenda.tsx
+msgid "Visit period"
+msgstr "ช่วงเวลาของการรักษา"
+
+#: src/features/visits/encounter.tsx
+msgid "Visit sections"
+msgstr "ส่วนของการรักษา"
 
 #: src/app/layouts/index.tsx
 #: src/features/visits/index.tsx
@@ -1216,6 +1420,7 @@ msgstr "ผู้ป่วย walk-in"
 msgid "Walk-in reason"
 msgstr "เหตุผลที่มารักษา"
 
+#: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Wed"
@@ -1225,7 +1430,11 @@ msgstr "พ."
 msgid "Week"
 msgstr "สัปดาห์"
 
-#. placeholder {0}: dayLabel(weekDays(dayIso)[0])
+#: src/features/appointments/components/time-grid.tsx
+msgid "Week calendar"
+msgstr "ปฏิทินรายสัปดาห์"
+
+#. placeholder {0}: dayLabel(weekDaysOfIso[0])
 #: src/features/appointments/index.tsx
 msgid "Week of {0}"
 msgstr "สัปดาห์ของวันที่ {0}"
@@ -1246,6 +1455,26 @@ msgstr "น้ำหนัก (กก.)"
 #: src/features/onboarding/index.tsx
 msgid "Welcome to VetCare"
 msgstr "ยินดีต้อนรับสู่ VetCare"
+
+#: src/features/appointments/components/appointment-details.tsx
+msgid "When"
+msgstr "เวลา"
+
+#: src/features/visits/encounter.tsx
+msgid "Whole encounter"
+msgstr "การตรวจทั้งหมด"
+
+#: src/features/patients/index.tsx
+msgid "with medical alerts"
+msgstr "มีข้อควรระวังทางการแพทย์"
+
+#: src/features/onboarding/index.tsx
+msgid "Works offline"
+msgstr "ใช้งานได้แบบออฟไลน์"
+
+#: src/features/visits/components/visit-agenda.tsx
+msgid "Yesterday"
+msgstr "เมื่อวาน"
 
 #: src/app/error-boundary.tsx
 msgid "Your records are saved on this computer — nothing was lost."

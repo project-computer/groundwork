@@ -1,12 +1,15 @@
+import { useState } from 'react'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
-import { Field, NativeSelect } from '@/shared/ui/patterns/fields'
+import { Field } from '@/shared/ui/patterns/fields'
+import { Select } from '@/shared/ui/select'
 import { DatePicker } from '@/shared/ui/patterns/date-picker'
 import { Modal } from '@/shared/ui/patterns/modal'
 import { useClinic } from '@/app/store/store'
 import { formatTime } from '@/shared/lib/format'
 import { CLINIC_TZ_SUFFIX, findAppointmentConflict, isPastSlot, type AppointmentSlot } from '@/shared/lib/schedule'
 import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
 
 export interface BookingDraft {
   patientId: string
@@ -42,6 +45,7 @@ export const BookingDialog = ({
 }) => {
   const { t } = useLingui()
   const { data, dispatch } = useClinic()
+  const [error, setError] = useState<string | null>(null)
 
   const draftSlot: AppointmentSlot | null =
     state.draft.date && state.draft.time
@@ -60,9 +64,16 @@ export const BookingDialog = ({
 
   const submit = () => {
     const { mode, appointmentId, draft } = state
-    if (!draft.patientId || !draft.date || !draft.time) return
+    if (!draft.patientId || !draft.date || !draft.time) {
+      setError(t`Choose a patient, a date and a time.`)
+      return
+    }
     // A clash is only saved once the user has explicitly acknowledged it.
-    if (conflict && !state.override) return
+    if (conflict && !state.override) {
+      setError(t`That time is already booked. Pick another time or tick “Book anyway”.`)
+      return
+    }
+    setError(null)
     const startsAt = `${draft.date}T${draft.time}:00${CLINIC_TZ_SUFFIX}`
     if (mode === 'book') {
       dispatch({
@@ -90,22 +101,27 @@ export const BookingDialog = ({
     >
       <div className="form-grid">
         <Field label={t`Patient`} htmlFor="bk-patient">
-          <NativeSelect
+          <Select
             id="bk-patient"
+            name="patient"
             value={state.draft.patientId}
             disabled={state.mode === 'reschedule'}
-            onChange={(e) => onChange({ ...state, draft: { ...state.draft, patientId: e.target.value } })}
-          >
-            {data.patients.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} — {data.owners.find((o) => o.id === p.ownerId)?.name}
-              </option>
-            ))}
-          </NativeSelect>
+            onValueChange={(patientId) => onChange({ ...state, draft: { ...state.draft, patientId } })}
+            options={data.patients.map((p) => ({
+              value: p.id,
+              label: (
+                <>
+                  {p.name} — {data.owners.find((o) => o.id === p.ownerId)?.name}
+                </>
+              ),
+            }))}
+          />
         </Field>
         <Field label={t`Veterinarian (optional)`} htmlFor="bk-vet">
-          <input
+          <Input
             id="bk-vet"
+            name="vet-name"
+            autoComplete="off"
             value={state.draft.vetName}
             placeholder={t`e.g. Dr. Pim Chaiyasit`}
             onChange={(e) => onChange({ ...state, draft: { ...state.draft, vetName: e.target.value } })}
@@ -120,24 +136,27 @@ export const BookingDialog = ({
           />
         </Field>
         <Field label={t`Time`} htmlFor="bk-time">
-          <input id="bk-time" type="time" value={state.draft.time} onChange={(e) => onChange({ ...state, draft: { ...state.draft, time: e.target.value } })} />
+          <Input id="bk-time" name="appointment-time" type="time" value={state.draft.time} onChange={(e) => onChange({ ...state, draft: { ...state.draft, time: e.target.value } })} />
         </Field>
         <Field label={t`Duration`} htmlFor="bk-duration">
-          <NativeSelect id="bk-duration" value={state.draft.durationMin} onChange={(e) => onChange({ ...state, draft: { ...state.draft, durationMin: Number(e.target.value) } })}>
-            {[...new Set([15, 20, 30, 45, 60, state.draft.durationMin])].toSorted((a, b) => a - b).map((m) => (
-              <option key={m} value={m}>
-                <Plural value={m} one="# minute" other="# minutes" />
-              </option>
-            ))}
-          </NativeSelect>
+          <Select
+            id="bk-duration"
+            name="duration"
+            value={state.draft.durationMin}
+            onValueChange={(durationMin) => onChange({ ...state, draft: { ...state.draft, durationMin } })}
+            options={[...new Set([15, 20, 30, 45, 60, state.draft.durationMin])].toSorted((a, b) => a - b).map((m) => ({
+              value: m,
+              label: <Plural value={m} one="# minute" other="# minutes" />,
+            }))}
+          />
         </Field>
         <Field label={t`Reason`} htmlFor="bk-reason">
-          <input id="bk-reason" value={state.draft.reason} placeholder={t`e.g. Annual vaccination…`} onChange={(e) => onChange({ ...state, draft: { ...state.draft, reason: e.target.value } })} />
+          <Input id="bk-reason" name="appointment-reason" autoComplete="off" value={state.draft.reason} placeholder={t`e.g. Annual vaccination…`} onChange={(e) => onChange({ ...state, draft: { ...state.draft, reason: e.target.value } })} />
         </Field>
       </div>
       {conflict && (
         <div className="form-warning" role="alert">
-          <DangerTriangleIcon size={15} />
+          <DangerTriangleIcon size={15} aria-hidden />
           <div>
             <strong>
               {t`${conflictVetName} is already booked at ${formatTime(conflict.startsAt)}`}
@@ -148,6 +167,7 @@ export const BookingDialog = ({
             <label className="form-warning-override">
               <input
                 type="checkbox"
+                name="override"
                 checked={state.override}
                 onChange={(e) => onChange({ ...state, override: e.target.checked })}
               />
@@ -161,12 +181,16 @@ export const BookingDialog = ({
           <Trans>This appointment starts in the past. Saving is allowed for record-keeping.</Trans>
         </p>
       )}
+      {error && (
+        <p id="booking-error" className="form-hint is-bad" role="alert">
+          {error}
+        </p>
+      )}
       <div className="panel-footer">
         <Button variant="outline" onClick={onClose}>
           <Trans>Cancel</Trans>
         </Button>
-        <Button onClick={submit} data-testid="save-appointment"
-          disabled={!state.draft.patientId || !state.draft.date || !state.draft.time || (!!conflict && !state.override)}>
+        <Button onClick={submit} data-testid="save-appointment">
           {state.mode === 'book' ? <Trans>Book appointment</Trans> : <Trans>Save new time</Trans>}
         </Button>
       </div>

@@ -31,7 +31,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!this.state.error) return this.props.children
     return (
       <div className="flex flex-col items-center justify-center gap-2.5 min-h-[60vh] p-8 text-center" role="alert">
-        <strong className="text-[17px]">{i18n._(msg`Something went wrong while drawing the workspace`)}</strong>
+        <strong className="text-[17px]">{i18n._(msg`The workspace could not be displayed`)}</strong>
         <span className="font-mono text-muted-foreground text-[13px] [overflow-wrap:anywhere]">{this.state.error.message}</span>
         <span className="text-muted-foreground text-[13px]">{i18n._(msg`Your records are saved on this computer — nothing was lost.`)}</span>
         <div className="flex gap-2.5 mt-2">

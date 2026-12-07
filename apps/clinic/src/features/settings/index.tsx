@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { DatabaseIcon } from '@solar-icons/react/linear/database'
 import { DownloadIcon } from '@solar-icons/react/linear/download'
-import { Field, NativeSelect, PageHeader, Panel } from '@/shared/ui/patterns/fields'
+import { Field, PageHeader, Panel } from '@/shared/ui/patterns/fields'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
+import { Select } from '@/shared/ui/select'
 import { useClinic } from '@/app/store/store'
 import { formatTime, todayKey } from '@/shared/lib/format'
 import { getTheme, setTheme, subscribeTheme, THEME_CHOICES, type ThemeChoice } from '@/shared/lib/theme'
-import { LOCALES, localeLabel, useLocale, type Locale } from '@/shared/lib/i18n'
+import { LOCALES, localeLabel, useLocale } from '@/shared/lib/i18n'
 
 /**
  * Settings (design-plan IA): clinic profile and basic preferences. The
@@ -24,21 +25,23 @@ export const SettingsView = () => {
   const [phone, setPhone] = useState(data.clinic.phone ?? '')
   const [email, setEmail] = useState(data.clinic.email ?? '')
   const [address, setAddress] = useState(data.clinic.address ?? '')
-  const [notice, setNotice] = useState<string | null>(null)
+  const [profileNotice, setProfileNotice] = useState<string | null>(null)
+  const [dataNotice, setDataNotice] = useState<string | null>(null)
   const [theme, setThemeChoice] = useState<ThemeChoice>(getTheme)
   // The topbar toggle edits the same preference; mirror its changes here.
   useEffect(() => subscribeTheme(() => setThemeChoice(getTheme())), [])
 
   const saveClinic = () => {
     if (!name.trim()) {
-      setNotice(t`The clinic name cannot be empty.`)
+      setProfileNotice(t`The clinic name cannot be empty.`)
+      document.getElementById('clinic-name')?.focus()
       return
     }
     dispatch({
       type: 'clinicUpdate',
       patch: { name: name.trim(), phone: phone.trim(), email: email.trim(), address: address.trim() },
     })
-    setNotice(t`Clinic profile saved.`)
+    setProfileNotice(t`Clinic profile saved.`)
   }
 
   const exportData = () => {
@@ -60,7 +63,7 @@ export const SettingsView = () => {
       entityId: data.clinic.id,
       summary: `Exported the clinic records (${data.patients.length} patients, ${data.visits.length} visits).`,
     })
-    setNotice(t`Records exported as JSON. Photos stay on this computer, in the app's data folder.`)
+    setDataNotice(t`Records exported as JSON. Photos stay on this computer, in the app's data folder.`)
   }
 
   return (
@@ -86,6 +89,11 @@ export const SettingsView = () => {
             <Button type="button" data-testid="save-clinic" onClick={saveClinic}>
               <Trans>Save clinic profile</Trans>
             </Button>
+            {profileNotice && (
+              <span className="form-hint" role="status">
+                {profileNotice}
+              </span>
+            )}
             {session.savedAt && (
               <span className="form-hint">
                 <Trans>Last saved {formatTime(session.savedAt)}</Trans>
@@ -97,46 +105,28 @@ export const SettingsView = () => {
         <Panel title={t`Preferences`} description={t`Applied immediately on this computer.`}>
           <div className="form-grid">
             <Field label={t`Language`} htmlFor="pref-language">
-              <NativeSelect
-                id="pref-language"
-                name="language"
-                value={locale}
-                onChange={(event) => setLocale(event.target.value as Locale)}
-                aria-label={t`Language`}
-              >
-                {LOCALES.map((localeOption) => (
-                  <option key={localeOption} value={localeOption}>
-                    {localeLabel[localeOption]}
-                  </option>
-                ))}
-              </NativeSelect>
+              <Select id="pref-language" name="language" value={locale} onValueChange={setLocale} aria-label={t`Language`} options={LOCALES.map((localeOption) => ({ value: localeOption, label: localeLabel[localeOption] }))} />
             </Field>
             <Field label={t`Theme`} htmlFor="pref-theme">
-              <NativeSelect
+              <Select
                 id="pref-theme"
                 name="theme"
                 value={theme}
-                onChange={(event) => {
-                  const next = event.target.value as ThemeChoice
+                onValueChange={(next) => {
                   setThemeChoice(next)
                   setTheme(next)
                 }}
                 aria-label={t`Theme`}
-              >
-                {THEME_CHOICES.map((choice) => (
-                  <option key={choice} value={choice}>
-                    {choice}
-                  </option>
-                ))}
-              </NativeSelect>
+                options={THEME_CHOICES.map((choice) => ({ value: choice, label: choice }))}
+              />
             </Field>
           </div>
         </Panel>
 
         <Panel title={t`Data`} description={t`Your records live on this computer. Export keeps them portable.`}>
-          {notice && (
+          {dataNotice && (
             <p className="form-hint" role="status">
-              {notice}
+              {dataNotice}
             </p>
           )}
           <div className="export-card">

@@ -22,6 +22,7 @@ export default defineConfig({
       "react/jsx-runtime",
       "class-variance-authority",
       "vitest-browser-react",
+      "@base-ui/react/select",
     ],
   },
   test: {

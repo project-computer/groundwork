@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
+import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { ArrowLeftIcon } from '@solar-icons/react/linear/arrow-left'
+import { ClipboardListIcon } from '@solar-icons/react/linear/clipboard-list'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { PenIcon } from '@solar-icons/react/linear/pen'
 import { StethoscopeIcon } from '@solar-icons/react/linear/stethoscope'
-import { DataTable } from '@/shared/ui/patterns/data-table'
-import { Pill } from '@/shared/ui/patterns/fields'
+import { DataTable, TableRow } from '@/shared/ui/patterns/data-table'
+import { EmptyState, Panel, Pill } from '@/shared/ui/patterns/fields'
 import { useClinic } from '@/app/store/store'
-import { formatAge, formatDate, speciesLabel, sexLabel } from '@/shared/lib/format'
+import { formatAge, formatDate, initials, speciesLabel, sexLabel } from '@/shared/lib/format'
 import { newVisit, type Patient, type Visit } from '@/shared/domain/types'
 import { EditPatientDialog } from './register-dialog'
 import { FilesPanel } from '@/shared/ui/patterns/files-panel'
@@ -28,6 +30,18 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
   const visits = data.visits.filter((visit) => visit.patientId === patient.id).toSorted((a, b) => Date.parse(b.openedAt) - Date.parse(a.openedAt))
   const tab: ProfileTab = session.profileTab ?? 'overview'
 
+  // One separator and one fallback rule for every field: absent optional
+  // values are omitted instead of leaving a dangling '·'.
+  const summary = [
+    patient.breed,
+    sexLabel[patient.sex],
+    formatAge(patient.birthDate) || t`age unknown`,
+    patient.weightKg ? `${patient.weightKg} kg` : '',
+    patient.microchip ? `${t`Microchip`} ${patient.microchip}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
   const setTab = (profileTab: ProfileTab) => dispatch({ type: 'session', patch: { profileTab } })
 
   const startVisit = () => {
@@ -40,33 +54,27 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
 
   return (
     <>
-      <Button variant="ghost" type="button" onClick={onBack} data-testid="profile-back">
+      <Button variant="ghost" type="button" onClick={onBack} data-testid="profile-back" className="profile-back">
         <ArrowLeftIcon size={15} aria-hidden /> <Trans>All patients</Trans>
       </Button>
       <div className="profile-card">
         <div className="profile-card-main">
           <div className="profile-identity">
+            <span className="profile-avatar" aria-hidden="true">
+              {initials(patient.name)}
+            </span>
             <h1 className="profile-name" data-testid="profile-name">
               {patient.name}
             </h1>
             <span className="mono">{patient.mrn}</span>
             <Pill tone="info">{speciesLabel[patient.species]}</Pill>
-            {patient.medicalAlerts.length > 0 && (
-              <Pill tone="bad" dot>
-                <DangerTriangleIcon size={12} aria-hidden /> <Trans>alert</Trans>
-              </Pill>
-            )}
           </div>
-          <span className="profile-subline">
-            {patient.breed || '—'} · {sexLabel[patient.sex]} · {formatAge(patient.birthDate) || t`age unknown`}
-            {patient.weightKg ? ` · ${patient.weightKg} kg` : ''}
-            {patient.microchip ? ` · ${t`chip`} ${patient.microchip}` : ''}
-          </span>
+          <span className="profile-subline">{summary}</span>
           {(patient.allergies.length > 0 || patient.medicalAlerts.length > 0) && (
             <div className="alert-strip" role="note">
               {patient.medicalAlerts.length > 0 && (
                 <span className="alert-strip-item is-bad">
-                  <DangerTriangleIcon size={13} aria-hidden /> {patient.medicalAlerts.join(' · ')}
+                  <DangerTriangleIcon size={13} aria-hidden /> <Trans>Medical alerts:</Trans> {patient.medicalAlerts.join(' · ')}
                 </span>
               )}
               {patient.allergies.length > 0 && (
@@ -87,7 +95,7 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
         </div>
       </div>
 
-      <div className="segmented" role="group" aria-label={t`Profile sections`}>
+      <div className="segmented profile-tabs" role="group" aria-label={t`Profile sections`}>
         {(
           [
             ['overview', t`Overview`],
@@ -103,70 +111,70 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
 
       {tab === 'overview' && (
         <div className="profile-grid">
-          <section className="panel">
-            <h2>
-              <Trans>Owner</Trans>
-            </h2>
+          <Panel title={t`Owner`}>
             {owner ? (
-              <div className="status-stack">
-                <div className="status-line">
-                  <div>
-                    <strong>{owner.name}</strong>
-                    <span>{owner.phone}</span>
-                  </div>
-                </div>
-                {(owner.email || owner.address) && (
-                  <div className="status-line">
-                    <div>
-                      <span>{[owner.email, owner.address].filter(Boolean).join(' · ')}</span>
-                    </div>
-                  </div>
-                )}
+              <div className="owner-block">
+                <strong>{owner.name}</strong>
+                <a href={`tel:${owner.phone.replace(/[^\d+]/g, '')}`}>{owner.phone}</a>
+                {owner.email && <a href={`mailto:${owner.email}`}>{owner.email}</a>}
+                {owner.address && <span>{owner.address}</span>}
               </div>
             ) : (
               <p className="form-hint">
                 <Trans>The owner record is missing.</Trans>
               </p>
             )}
-          </section>
-          <section className="panel">
-            <h2>
-              <Trans>Recent visits</Trans>
-            </h2>
+          </Panel>
+          <Panel
+            title={t`Recent visits`}
+            action={
+              visits.length > 3 ? (
+                <Button variant="ghost" size="xs" type="button" onClick={() => setTab('history')}>
+                  <Trans>View all</Trans>
+                  <AltArrowRightIcon size={13} aria-hidden />
+                </Button>
+              ) : undefined
+            }
+          >
             {visits.length === 0 ? (
-              <p className="form-hint">
-                <Trans>No visits yet — this profile is where the first one starts.</Trans>
-              </p>
+              <EmptyState
+                icon={<StethoscopeIcon size={16} />}
+                title={<Trans>No visits yet</Trans>}
+                hint={<Trans>This profile is where the first one starts.</Trans>}
+              />
             ) : (
-              <div className="status-stack">
+              <div className="visit-list">
                 {visits.slice(0, 3).map((visit) => (
-                  <button key={visit.id} type="button" className="status-line row-link" onClick={() => openVisit(visit)}>
-                    <div>
-                      <strong>{formatDate(visit.openedAt)}</strong>
+                  <button key={visit.id} type="button" className="row-link visit-row" onClick={() => openVisit(visit)}>
+                    <span className="visit-row-main">
+                      <strong>
+                        <time dateTime={visit.openedAt}>{formatDate(visit.openedAt)}</time>
+                      </strong>
                       <span>{visit.cc || <Trans>(no chief complaint recorded)</Trans>}</span>
-                    </div>
+                    </span>
                     {visit.plan.followUpDate && (
                       <Pill tone="info">
                         <Trans>follow-up</Trans> {formatDate(visit.plan.followUpDate)}
                       </Pill>
                     )}
+                    <AltArrowRightIcon size={14} aria-hidden className="row-chevron" />
                   </button>
                 ))}
               </div>
             )}
-          </section>
+          </Panel>
         </div>
       )}
 
       {tab === 'history' && (
         <DataTable
-          className="visits-table"
+          className="visits-table history-table"
           columns={[t`Date`, t`Chief complaint`, t`Assessment`, t`RX`, t`Follow-up`, null]}
           isEmpty={visits.length === 0}
-          empty={<Trans>No visits yet.</Trans>}
+          empty={<EmptyState icon={<ClipboardListIcon size={16} />} title={<Trans>No visits yet</Trans>} hint={<Trans>Start a visit from the profile header.</Trans>} />}
         >
           {visits.map((visit) => (
-            <button key={visit.id} type="button" className="table-row" data-testid="history-row" onClick={() => openVisit(visit)}>
+            <TableRow key={visit.id} data-testid="history-row" onActivate={() => openVisit(visit)}>
               <strong>{formatDate(visit.openedAt)}</strong>
               <span>{visit.cc || '—'}</span>
               <span>{visit.assessment.diagnoses.map((d) => d.description).join(', ') || visit.assessment.notes || '—'}</span>
@@ -175,7 +183,7 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
               <span className="row-actions" aria-hidden>
                 ›
               </span>
-            </button>
+            </TableRow>
           ))}
         </DataTable>
       )}

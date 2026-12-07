@@ -70,7 +70,18 @@ export const setTheme = (choice: ThemeChoice) => {
   } catch {
     // Choice stays session-only when persistence is unavailable.
   }
+  // Suppress color transitions for one frame: otherwise every themed surface
+  // animates at once and the switch smears.
+  const root = document.documentElement
+  root.classList.add('theme-switching')
   applyTheme(choice)
+  // Force a style flush so the new colors commit while transitions are off.
+  void root.offsetWidth
+  if (typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(() => root.classList.remove('theme-switching'))
+  } else {
+    root.classList.remove('theme-switching')
+  }
   window.dispatchEvent(new Event(THEME_EVENT))
 }
 

@@ -50,7 +50,7 @@ export const isPastSlot = (slot: AppointmentSlot, now: number = Date.now()): boo
   return !Number.isNaN(start) && start < now
 }
 
-/* ---------- Calendar slot math (moved out of ScheduleView, phase 3) ---------- */
+/* ---------- Calendar slot math ---------- */
 
 /** Appointment timestamps share the clinic-offset convention used by seeds and bookings. */
 export const CLINIC_TZ_SUFFIX = '+07:00'
@@ -68,53 +68,120 @@ export const weekDays = (iso: string): string[] => {
 export const dayLabel = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })
 
-export const shortDayLabel = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })
-
 export const monthLabel = (iso: string) =>
   new Date(`${iso.slice(0, 7)}-01T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
 
-const HOUR_START = 8
-const HOUR_END = 18
-/** The rendered day: 08:00 through 18:00 inclusive. */
-export const HOURS: number[] = Array.from({ length: HOUR_END - HOUR_START + 1 }, (_, i) => HOUR_START + i)
+export const weekdayShort = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short' })
+
+/** One full day of hour rows: the time grid always renders 00:00–23:00. */
+export const HOURS: number[] = Array.from({ length: 24 }, (_, i) => i)
+
+/** Hour the time grid scrolls to when the selected day is not today. */
+export const DEFAULT_SCROLL_HOUR = 8
 
 /** Drag-to-create resolution and the duration used for a plain click on an empty slot. */
-const SLOT_SNAP_MIN = 15
+const SNAP_MIN = 15
 export const DEFAULT_SLOT_MIN = 30
-/** Latest a slot may start inside an hour, so a single snapped step still fits. */
-export const SLOT_LATEST_START_MIN = 60 - SLOT_SNAP_MIN
 
-/** Snaps minutes-past-the-hour to the drag grid, clamped to the hour. */
-export const snapMinute = (minute: number): number =>
-  Math.min(60, Math.max(0, Math.round(minute / SLOT_SNAP_MIN) * SLOT_SNAP_MIN))
+/** Minutes in one day of the time grid. */
+export const DAY_MINUTES = 24 * 60
 
-/** Renders minutes-from-midnight (may exceed 59 across hour boundaries) as HH:MM. */
+/** Clamps minutes-from-midnight into the rendered day. */
+export const clampMinutes = (minutes: number): number => Math.min(DAY_MINUTES, Math.max(0, minutes))
+
+/** Renders minutes-from-midnight as HH:MM (day overflow wraps for labels). */
 export const minutesLabel = (abs: number): string => `${pad(Math.floor(abs / 60) % 24)}:${pad(abs % 60)}`
 
-/** Active drag-to-create selection in minutes from midnight. */
-export interface SlotDraft {
-  iso: string
-  startAbs: number
-  endAbs: number
+/** Snaps minutes-from-midnight to the drag grid, clamped to the day. */
+export const snapMinutes = (minutes: number, step: number = SNAP_MIN): number =>
+  clampMinutes(Math.round(minutes / step) * step)
+
+/** Minutes from midnight of an appointment timestamp (clinic-offset ISO). */
+export const minutesIntoDay = (iso: string): number => {
+  const hour = Number(iso.slice(11, 13))
+  const minute = Number(iso.slice(14, 16))
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return 0
+  return clampMinutes(hour * 60 + minute)
 }
 
-export interface SlotSegment {
+/** `2026-12-07` plus minutes from midnight → clinic-offset timestamp. */
+export const isoAtMinutes = (dayIso: string, minutes: number): string => {
+  const clamped = Math.min(DAY_MINUTES - 1, clampMinutes(minutes))
+  return `${dayIso}T${pad(Math.floor(clamped / 60))}:${pad(clamped % 60)}:00${CLINIC_TZ_SUFFIX}`
+}
+
+/* ---------- Time-grid layout ---------- */
+
+/**
+ * One appointment placed in the day column. Overlapping appointments share
+ * the hour with `columns` equal lanes: `column` is the lane (0-based) and
+ * `columns` the lane count of the overlap group, so each block gets
+ * `width = 100 / columns` and `left = column * width`.
+ */
+export interface LaidOutAppointment {
+  appointment: Appointment
+  startMin: number
+  endMin: number
+  column: number
+  columns: number
+}
+
+/**
+ * Google-Calendar-style overlap layout: appointments are clustered into
+ * groups that transitively overlap, then greedily packed into lanes within
+ * each group. Non-overlapping appointments keep the full width.
+ */
+export const layoutDay = (appointments: Appointment[]): LaidOutAppointment[] => {
+  const items: LaidOutAppointment[] = appointments
+    .map((appointment) => {
+      const startMin = minutesIntoDay(appointment.startsAt)
+      const endMin = clampMinutes(startMin + Math.max(1, appointment.durationMin))
+      return { appointment, startMin, endMin, column: 0, columns: 1 }
+    })
+    .toSorted((a, b) => a.startMin - b.startMin || b.endMin - a.endMin || a.appointment.id.localeCompare(b.appointment.id))
+
+  let cluster: LaidOutAppointment[] = []
+  let clusterEnd = -1
+
+  const flush = () => {
+    const columnEnds: number[] = []
+    for (const item of cluster) {
+      const free = columnEnds.findIndex((end) => end <= item.startMin)
+      if (free === -1) {
+        item.column = columnEnds.length
+        columnEnds.push(item.endMin)
+      } else {
+        item.column = free
+        columnEnds[free] = item.endMin
+      }
+    }
+    const columns = Math.max(1, columnEnds.length)
+    for (const item of cluster) item.columns = columns
+    cluster = []
+    clusterEnd = -1
+  }
+
+  for (const item of items) {
+    if (cluster.length > 0 && item.startMin >= clusterEnd) flush()
+    cluster.push(item)
+    clusterEnd = Math.max(clusterEnd, item.endMin)
+  }
+  flush()
+  return items
+}
+
+/** Pixel box of an appointment inside a day column of `hourHeight` px per hour. */
+export interface EventBox {
   top: number
   height: number
-  label: string | null
 }
 
-/** Overlap of the active selection with one hour slot, for rendering the ghost. */
-export const ghostSegment = (draft: SlotDraft | null, iso: string, hour: number): SlotSegment | null => {
-  if (!draft || draft.iso !== iso) return null
-  const from = Math.max(draft.startAbs, hour * 60)
-  const to = Math.min(draft.endAbs, hour * 60 + 60)
-  if (to <= from) return null
-  const anchored = draft.startAbs >= hour * 60 && draft.startAbs < hour * 60 + 60
-  return {
-    top: ((from - hour * 60) / 60) * 100,
-    height: ((to - from) / 60) * 100,
-    label: anchored ? (draft.endAbs === draft.startAbs ? minutesLabel(draft.startAbs) : `${minutesLabel(draft.startAbs)}–${minutesLabel(draft.endAbs)}`) : null,
-  }
-}
+export const eventBox = (startMin: number, durationMin: number, hourHeight: number): EventBox => ({
+  top: (startMin / 60) * hourHeight,
+  height: (Math.max(0, durationMin) / 60) * hourHeight,
+})
+
+/** The visible range label of a drag selection, e.g. `09:15 – 10:00`. */
+export const rangeLabel = (startMin: number, endMin: number): string =>
+  endMin === startMin ? minutesLabel(startMin) : `${minutesLabel(startMin)} – ${minutesLabel(endMin)}`

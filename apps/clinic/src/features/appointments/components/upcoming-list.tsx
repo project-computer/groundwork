@@ -1,7 +1,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Panel } from '@/shared/ui/patterns/fields'
 import { useClinic } from '@/app/store/store'
-import { formatDate, formatTime } from '@/shared/lib/format'
+import { formatDate, formatTime, initials } from '@/shared/lib/format'
 import type { Appointment } from '@/shared/domain/types'
 
 /**
@@ -19,13 +19,19 @@ export const UpcomingList = ({ upcoming, onReschedule }: { upcoming: Appointment
           const patient = data.patients.find((p) => p.id === a.patientId)
           return (
             <div className="appointment-row" key={a.id}>
+              <div className="patient-mini" aria-hidden>
+                {patient ? initials(patient.name) : '?'}
+              </div>
               <div className="appointment-main">
                 <strong>{patient?.name}</strong>
                 <span>
-                  {formatDate(a.startsAt)} · {formatTime(a.startsAt)} · {a.reason}
+                  <time dateTime={a.startsAt}>
+                    {formatDate(a.startsAt)} · {formatTime(a.startsAt)}
+                  </time>{' '}
+                  · {a.reason}
                 </span>
               </div>
-              <button className="text-button" onClick={() => onReschedule(a.id)}>
+              <button type="button" className="text-button" onClick={() => onReschedule(a.id)}>
                 <Trans>Reschedule</Trans>
               </button>
             </div>

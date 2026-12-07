@@ -5,6 +5,7 @@ import { Field } from '@/shared/ui/patterns/fields'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { useClinic } from '@/app/store/store'
+import { prefersFinePointer } from '@/shared/lib/utils'
 
 /**
  * First run (issue 0006): the only thing the clinic must provide before the
@@ -22,6 +23,7 @@ export const Onboarding = () => {
   const start = () => {
     if (!name.trim()) {
       setError(t`Give the clinic a name to continue.`)
+      document.getElementById('onboarding-name')?.focus()
       return
     }
     dispatch({
@@ -54,7 +56,9 @@ export const Onboarding = () => {
             name="clinic-name"
             autoComplete="organization"
             value={name}
-            autoFocus
+            autoFocus={prefersFinePointer()}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'onboarding-error' : undefined}
             onChange={(event) => setName(event.target.value)}
             placeholder={t`e.g. Baan Sathorn Animal Clinic`}
           />
@@ -66,13 +70,24 @@ export const Onboarding = () => {
           <Input id="onboarding-address" name="clinic-address" autoComplete="street-address" value={address} onChange={(event) => setAddress(event.target.value)} />
         </Field>
         {error && (
-          <p className="form-hint is-bad" role="alert">
+          <p id="onboarding-error" className="form-hint is-bad" role="alert">
             {error}
           </p>
         )}
         <Button type="submit" data-testid="onboarding-start">
           <Trans>Open workspace</Trans>
         </Button>
+        <div className="onboarding-notes">
+          <span>
+            <Trans>Works offline</Trans>
+          </span>
+          <span>
+            <Trans>Data stays on this computer</Trans>
+          </span>
+          <span>
+            <Trans>English & Thai</Trans>
+          </span>
+        </div>
       </form>
     </div>
   )

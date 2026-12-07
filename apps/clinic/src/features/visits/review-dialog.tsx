@@ -9,6 +9,8 @@ interface ReviewDialogProps {
   visit: Visit
   patient: Patient
   onClose: () => void
+  /** Leaves the encounter for the visits list; the primary Close action. */
+  onCloseVisit?: () => void
 }
 
 /**
@@ -16,7 +18,7 @@ interface ReviewDialogProps {
  * encounter stays editable — this is a reading aid, not a gate; the record
  * is saved continuously either way.
  */
-export const ReviewDialog = ({ visit, patient, onClose }: ReviewDialogProps) => {
+export const ReviewDialog = ({ visit, patient, onClose, onCloseVisit }: ReviewDialogProps) => {
   const { data } = useClinic()
   const { t } = useLingui()
   const photos = data.attachments.filter((attachment) => attachment.patientId === patient.id).length
@@ -57,7 +59,7 @@ export const ReviewDialog = ({ visit, patient, onClose }: ReviewDialogProps) => 
         <Button variant="outline" type="button" onClick={onClose} data-testid="review-back">
           <Trans>Return to edit</Trans>
         </Button>
-        <Button type="button" onClick={onClose}>
+        <Button type="button" onClick={onCloseVisit ?? onClose} data-testid="review-close">
           <Trans>Close</Trans>
         </Button>
       </div>

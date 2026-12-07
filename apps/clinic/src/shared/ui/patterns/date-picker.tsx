@@ -92,18 +92,18 @@ export const DatePicker = ({ id, value, onChange, disabled, label, className, on
     }
   }, [open])
 
+  const days = useMemo(() => monthGrid(viewIso), [viewIso])
+  const weeks = useMemo(() => Array.from({ length: 6 }, (_, index) => days.slice(index * 7, index * 7 + 7)), [days])
+  const focusIso = days.includes(value) ? value : (days.find((iso) => iso.slice(0, 7) === viewIso.slice(0, 7)) ?? days[0])
+  const today = todayKey()
+
   // Focus lands on the selected day so arrow-key navigation starts there.
   useEffect(() => {
     if (!open) return
     const grid = gridRef.current
     if (!grid) return
-    grid.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus()
-  }, [open, viewIso])
-
-  const days = useMemo(() => monthGrid(viewIso), [viewIso])
-  const weeks = useMemo(() => Array.from({ length: 6 }, (_, index) => days.slice(index * 7, index * 7 + 7)), [days])
-  const focusIso = days.includes(value) ? value : (days.find((iso) => iso.slice(0, 7) === viewIso.slice(0, 7)) ?? days[0])
-  const today = todayKey()
+    grid.querySelector<HTMLButtonElement>(`[data-iso="${focusIso}"]`)?.focus()
+  }, [open, focusIso])
 
   const choose = (iso: string) => {
     onChange(iso)

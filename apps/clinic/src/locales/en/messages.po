@@ -15,30 +15,41 @@ msgstr "(no chief complaint recorded)"
 msgid "{0, plural, one {# appointment} other {# appointments}}"
 msgstr "{0, plural, one {# appointment} other {# appointments}}"
 
+#. placeholder {0}: results.length
+#: src/features/patients/index.tsx
+msgid "{0, plural, one {# patient matches the current filters} other {# patients match the current filters}}"
+msgstr "{0, plural, one {# patient matches the current filters} other {# patients match the current filters}}"
+
+#. placeholder {0}: data.patients.length
+#: src/features/patients/index.tsx
+msgid "{0, plural, one {# patient} other {# patients}}"
+msgstr "{0, plural, one {# patient} other {# patients}}"
+
+#. placeholder {0}: list.length
+#: src/features/visits/components/visit-agenda.tsx
+msgid "{0, plural, one {# visit} other {# visits}}"
+msgstr "{0, plural, one {# visit} other {# visits}}"
+
 #. placeholder {0}: dayLabel(iso)
 #. placeholder {1}: list.length
 #: src/features/appointments/components/month-calendar.tsx
 msgid "{0} — {1, plural, one {# appointment} other {# appointments}}"
 msgstr "{0} — {1, plural, one {# appointment} other {# appointments}}"
 
-#. placeholder {0}: patient?.name
-#. placeholder {1}: a.reason
-#: src/features/appointments/index.tsx
-msgid "{0} · {1}"
-msgstr "{0} · {1}"
-
-#. placeholder {0}: patient?.name
-#. placeholder {1}: a.reason
-#: src/features/appointments/index.tsx
-msgid "{0} · {1} · drag to another slot to reschedule"
-msgstr "{0} · {1} · drag to another slot to reschedule"
+#. placeholder {0}: patient?.name ?? a.reason
+#. placeholder {1}: formatTime(a.startsAt)
+#: src/features/appointments/components/time-grid.tsx
+msgid "{0} at {1}"
+msgstr "{0} at {1}"
 
 #. placeholder {0}: monthLabel(dayIso)
 #: src/features/appointments/components/month-calendar.tsx
 msgid "{0} calendar"
 msgstr "{0} calendar"
 
+#. placeholder {0}: a.durationMin
 #. placeholder {0}: conflict.durationMin
+#: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "{0} min"
 msgstr "{0} min"
@@ -50,10 +61,9 @@ msgstr "{0} min"
 msgid "{0} patients · {1} visits · {2} attachments stored locally."
 msgstr "{0} patients · {1} visits · {2} attachments stored locally."
 
-#. placeholder {0}: a.durationMin
-#: src/features/appointments/components/appointment-card.tsx
-msgid "{0}min"
-msgstr "{0}min"
+#: src/features/patients/index.tsx
+msgid "{alerts, plural, one {# alert} other {# alerts}}"
+msgstr "{alerts, plural, one {# alert} other {# alerts}}"
 
 #. placeholder {0}: formatTime(conflict.startsAt)
 #: src/features/appointments/components/booking-dialog.tsx
@@ -64,14 +74,26 @@ msgstr "{conflictVetName} is already booked at {0}"
 msgid "{m, plural, one {# minute} other {# minutes}}"
 msgstr "{m, plural, one {# minute} other {# minutes}}"
 
-#: src/features/visits/encounter.tsx
-msgid "A · Boxed"
-msgstr "A · Boxed"
+#: src/features/appointments/components/quick-create.tsx
+msgid "{minutes} min"
+msgstr "{minutes} min"
+
+#: src/app/layouts/index.tsx
+msgid "{openToday} open today"
+msgstr "{openToday} open today"
+
+#: src/features/appointments/components/month-calendar.tsx
+msgid "+{remaining} more"
+msgstr "+{remaining} more"
 
 #: src/features/appointments/components/walk-in-form.tsx
 #: src/features/visits/encounter.tsx
 msgid "Add"
 msgstr "Add"
+
+#: src/shared/ui/patterns/files-panel.tsx
+msgid "Add a photo or document to keep it with this patient."
+msgstr "Add a photo or document to keep it with this patient."
 
 #: src/features/visits/encounter.tsx
 msgid "Add diagnosis"
@@ -106,9 +128,9 @@ msgstr "Age"
 msgid "age unknown"
 msgstr "age unknown"
 
-#: src/features/patients/profile.tsx
-msgid "alert"
-msgstr "alert"
+#: src/features/visits/components/visit-agenda.tsx
+msgid "All"
+msgstr "All"
 
 #: src/features/patients/profile.tsx
 msgid "All patients"
@@ -117,10 +139,6 @@ msgstr "All patients"
 #: src/features/patients/index.tsx
 msgid "All species"
 msgstr "All species"
-
-#: src/features/visits/index.tsx
-msgid "All visits"
-msgstr "All visits"
 
 #: src/features/patients/register-dialog.tsx
 msgid "Allergies (comma-separated)"
@@ -146,6 +164,10 @@ msgstr "Applied immediately on this computer."
 msgid "Appointment date"
 msgstr "Appointment date"
 
+#: src/features/appointments/components/appointment-details.tsx
+msgid "Appointment details"
+msgstr "Appointment details"
+
 #: src/app/layouts/index.tsx
 msgid "Appointments"
 msgstr "Appointments"
@@ -153,10 +175,6 @@ msgstr "Appointments"
 #: src/features/appointments/index.tsx
 msgid "Appointments & queue"
 msgstr "Appointments & queue"
-
-#: src/features/appointments/index.tsx
-msgid "Appointments across the clinic week — click or drag empty space to book"
-msgstr "Appointments across the clinic week — click or drag empty space to book"
 
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "Appointments are saved to the local clinic database."
@@ -185,8 +203,8 @@ msgid "Attach photo"
 msgstr "Attach photo"
 
 #: src/features/visits/encounter.tsx
-msgid "B · Sheet"
-msgstr "B · Sheet"
+msgid "Back to patient profile"
+msgstr "Back to patient profile"
 
 #: src/shared/lib/format.ts
 msgid "Bird"
@@ -221,18 +239,18 @@ msgstr "Breed"
 msgid "Calendar mode"
 msgstr "Calendar mode"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/booking-dialog.tsx
 #: src/features/patients/register-dialog.tsx
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Cancel"
 msgstr "Cancel"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 msgid "Cancel appointment"
 msgstr "Cancel appointment"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 msgid "Cancel this appointment?"
 msgstr "Cancel this appointment?"
 
@@ -271,7 +289,7 @@ msgstr "Changes are not being saved to this computer"
 msgid "check free disk space before continuing. Your latest changes are still in this window."
 msgstr "check free disk space before continuing. Your latest changes are still in this window."
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 msgid "Check in"
 msgstr "Check in"
 
@@ -285,17 +303,20 @@ msgstr "Checked-in patients waiting for the vet"
 
 #: src/features/patients/profile.tsx
 #: src/features/visits/encounter.tsx
-#: src/features/visits/index.tsx
 msgid "Chief complaint"
 msgstr "Chief complaint"
-
-#: src/features/patients/profile.tsx
-msgid "chip"
-msgstr "chip"
 
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Choose a date"
 msgstr "Choose a date"
+
+#: src/features/patients/index.tsx
+msgid "Choose a different species."
+msgstr "Choose a different species."
+
+#: src/features/appointments/components/booking-dialog.tsx
+msgid "Choose a patient, a date and a time."
+msgstr "Choose a patient, a date and a time."
 
 #: src/features/patients/register-dialog.tsx
 msgid "Choose an owner for this patient."
@@ -308,6 +329,10 @@ msgstr "Clear"
 #: src/shared/ui/patterns/fields.tsx
 msgid "Clear search"
 msgstr "Clear search"
+
+#: src/features/patients/index.tsx
+msgid "Clear search and filters"
+msgstr "Clear search and filters"
 
 #: src/features/onboarding/index.tsx
 #: src/features/settings/index.tsx
@@ -343,6 +368,14 @@ msgstr "Clinical notes"
 msgid "Close"
 msgstr "Close"
 
+#: src/features/appointments/components/appointment-details.tsx
+msgid "Close appointment details"
+msgstr "Close appointment details"
+
+#: src/features/appointments/components/month-calendar.tsx
+msgid "Close day list"
+msgstr "Close day list"
+
 #: src/shared/ui/patterns/modal.tsx
 msgid "Close dialog"
 msgstr "Close dialog"
@@ -355,7 +388,11 @@ msgstr "Close menu"
 msgid "Close navigation"
 msgstr "Close navigation"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/quick-create.tsx
+msgid "Close quick create"
+msgstr "Close quick create"
+
+#: src/features/appointments/components/appointment-details.tsx
 msgid "Complete"
 msgstr "Complete"
 
@@ -380,9 +417,12 @@ msgstr "dark"
 msgid "Data"
 msgstr "Data"
 
+#: src/features/onboarding/index.tsx
+msgid "Data stays on this computer"
+msgstr "Data stays on this computer"
+
 #: src/features/appointments/components/booking-dialog.tsx
 #: src/features/patients/profile.tsx
-#: src/features/visits/index.tsx
 msgid "Date"
 msgstr "Date"
 
@@ -390,9 +430,17 @@ msgstr "Date"
 msgid "Day"
 msgstr "Day"
 
+#: src/features/appointments/components/time-grid.tsx
+msgid "Day calendar"
+msgstr "Day calendar"
+
 #: src/features/visits/encounter.tsx
 msgid "Diagnosis status"
 msgstr "Diagnosis status"
+
+#: src/features/visits/encounter.tsx
+msgid "Discard"
+msgstr "Discard"
 
 #: src/features/visits/encounter.tsx
 msgid "Discard visit"
@@ -407,6 +455,7 @@ msgid "document"
 msgstr "document"
 
 #: src/features/patients/profile.tsx
+#: src/features/visits/encounter.tsx
 msgid "Documents & photos"
 msgstr "Documents & photos"
 
@@ -418,11 +467,12 @@ msgstr "Dog"
 msgid "Dose"
 msgstr "Dose"
 
-#: src/features/appointments/components/appointment-card.tsx
-msgid "Drag to another hour to reschedule"
-msgstr "Drag to another hour to reschedule"
+#: src/features/appointments/index.tsx
+msgid "Drag empty space to book, drag an appointment to move it, or its bottom edge to resize."
+msgstr "Drag empty space to book, drag an appointment to move it, or its bottom edge to resize."
 
 #: src/features/appointments/components/booking-dialog.tsx
+#: src/features/appointments/components/quick-create.tsx
 #: src/features/visits/encounter.tsx
 msgid "Duration"
 msgstr "Duration"
@@ -451,6 +501,10 @@ msgstr "e.g. Nail trim…"
 msgid "e.g. Parasitic otitis externa"
 msgstr "e.g. Parasitic otitis externa"
 
+#: src/features/appointments/components/quick-create.tsx
+msgid "e.g. Vaccination…"
+msgstr "e.g. Vaccination…"
+
 #: src/features/patients/profile.tsx
 msgid "Edit"
 msgstr "Edit"
@@ -463,13 +517,9 @@ msgstr "Edit patient"
 msgid "Email"
 msgstr "Email"
 
-#: src/features/visits/encounter.tsx
-msgid "Encounter layout"
-msgstr "Encounter layout"
-
-#: src/features/visits/encounter.tsx
-msgid "Encounter sections"
-msgstr "Encounter sections"
+#: src/features/onboarding/index.tsx
+msgid "English & Thai"
+msgstr "English & Thai"
 
 #: src/features/patients/register-dialog.tsx
 msgid "Existing owner"
@@ -505,8 +555,7 @@ msgid "follow-up"
 msgstr "follow-up"
 
 #: src/features/patients/profile.tsx
-#: src/features/visits/encounter.tsx
-#: src/features/visits/index.tsx
+#: src/features/visits/components/visit-agenda.tsx
 msgid "Follow-up"
 msgstr "Follow-up"
 
@@ -514,10 +563,15 @@ msgstr "Follow-up"
 msgid "Follow-up date (optional)"
 msgstr "Follow-up date (optional)"
 
+#: src/features/visits/components/visit-agenda.tsx
+msgid "Follow-ups"
+msgstr "Follow-ups"
+
 #: src/features/visits/encounter.tsx
 msgid "Frequency"
 msgstr "Frequency"
 
+#: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Fri"
@@ -552,7 +606,7 @@ msgstr "in consultation"
 msgid "Instructions"
 msgstr "Instructions"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 msgid "It leaves today’s queue. The patient’s record stays untouched."
 msgstr "It leaves today’s queue. The patient’s record stays untouched."
 
@@ -560,11 +614,15 @@ msgstr "It leaves today’s queue. The patient’s record stays untouched."
 msgid "JSON file with patients, visits, attachments metadata and the audit trail."
 msgstr "JSON file with patients, visits, attachments metadata and the audit trail."
 
+#: src/features/appointments/components/mini-calendar.tsx
+msgid "Jump to a day"
+msgstr "Jump to a day"
+
 #: src/features/appointments/index.tsx
 msgid "Jump to date"
 msgstr "Jump to date"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 msgid "Keep appointment"
 msgstr "Keep appointment"
 
@@ -576,12 +634,12 @@ msgstr "Keep editing"
 msgid "Language"
 msgstr "Language"
 
-#. placeholder {0}: new Date(session.savedAt).toLocaleTimeString()
+#. placeholder {0}: formatTime(session.savedAt)
 #: src/features/settings/index.tsx
 msgid "Last saved {0}"
 msgstr "Last saved {0}"
 
-#: src/features/visits/index.tsx
+#: src/features/visits/components/patient-picker.tsx
 msgid "Last visit"
 msgstr "Last visit"
 
@@ -617,26 +675,36 @@ msgstr "Male"
 msgid "Male (neutered)"
 msgstr "Male (neutered)"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 msgid "Mark as no-show?"
 msgstr "Mark as no-show?"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 msgid "Mark no-show"
 msgstr "Mark no-show"
+
+#: src/features/patients/index.tsx
+msgid "matching"
+msgstr "matching"
 
 #: src/features/patients/register-dialog.tsx
 msgid "Medical alerts (comma-separated)"
 msgstr "Medical alerts (comma-separated)"
 
+#: src/features/patients/profile.tsx
+msgid "Medical alerts:"
+msgstr "Medical alerts:"
+
 #: src/features/visits/encounter.tsx
 msgid "Medication"
 msgstr "Medication"
 
+#: src/features/patients/profile.tsx
 #: src/features/patients/register-dialog.tsx
 msgid "Microchip"
 msgstr "Microchip"
 
+#: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Mon"
@@ -646,8 +714,16 @@ msgstr "Mon"
 msgid "Month"
 msgstr "Month"
 
+#. placeholder {0}: dayLabel(iso)
+#: src/features/appointments/components/month-calendar.tsx
+msgid "More appointments on {0}"
+msgstr "More appointments on {0}"
+
+#: src/features/appointments/components/quick-create.tsx
+msgid "More options"
+msgstr "More options"
+
 #: src/features/patients/index.tsx
-#: src/features/visits/index.tsx
 msgid "MRN"
 msgstr "MRN"
 
@@ -659,6 +735,10 @@ msgstr "Name"
 msgid "Name your clinic to open the workspace. You can change this later in Settings."
 msgstr "Name your clinic to open the workspace. You can change this later in Settings."
 
+#: src/features/appointments/components/quick-create.tsx
+msgid "New appointment"
+msgstr "New appointment"
+
 #: src/features/visits/encounter.tsx
 msgid "New diagnosis"
 msgstr "New diagnosis"
@@ -667,6 +747,7 @@ msgstr "New diagnosis"
 msgid "New owner"
 msgstr "New owner"
 
+#: src/features/visits/components/patient-picker.tsx
 #: src/features/visits/index.tsx
 msgid "New visit"
 msgstr "New visit"
@@ -679,6 +760,8 @@ msgstr "Next booked appointments after this day"
 msgid "Next day"
 msgstr "Next day"
 
+#: src/features/appointments/components/mini-calendar.tsx
+#: src/features/appointments/index.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Next month"
 msgstr "Next month"
@@ -688,8 +771,12 @@ msgid "Next steps, owner instructions"
 msgstr "Next steps, owner instructions"
 
 #: src/features/appointments/index.tsx
-msgid "No appointments scheduled for this day."
-msgstr "No appointments scheduled for this day."
+msgid "Next week"
+msgstr "Next week"
+
+#: src/features/visits/components/visit-agenda.tsx
+msgid "No chief complaint recorded"
+msgstr "No chief complaint recorded"
 
 #: src/features/visits/encounter.tsx
 msgid "No medication prescribed yet."
@@ -699,43 +786,44 @@ msgstr "No medication prescribed yet."
 msgid "No one waiting right now."
 msgstr "No one waiting right now."
 
-#: src/features/visits/index.tsx
+#: src/features/visits/components/patient-picker.tsx
 msgid "No patient matches — register them under Patients first."
 msgstr "No patient matches — register them under Patients first."
 
 #: src/features/patients/index.tsx
-msgid "No patient matches “{query}”. Register a new patient if this is a first visit."
-msgstr "No patient matches “{query}”. Register a new patient if this is a first visit."
+msgid "No patient matches “{query}”"
+msgstr "No patient matches “{query}”"
 
 #: src/features/patients/index.tsx
-msgid "No patients yet — register the first patient to begin."
-msgstr "No patients yet — register the first patient to begin."
+msgid "No patient matches the current filters"
+msgstr "No patient matches the current filters"
+
+#: src/features/patients/index.tsx
+msgid "No patients yet"
+msgstr "No patients yet"
 
 #: src/shared/ui/patterns/files-panel.tsx
-msgid "No photos or documents yet."
-msgstr "No photos or documents yet."
+msgid "No photos or documents yet"
+msgstr "No photos or documents yet"
 
 #: src/shared/lib/format.ts
 msgid "no show"
 msgstr "no show"
 
-#: src/features/visits/index.tsx
-msgid "No visits yet — start one from a patient profile or the New visit button."
-msgstr "No visits yet — start one from a patient profile or the New visit button."
+#: src/features/visits/components/visit-agenda.tsx
+msgid "No visit matches these filters"
+msgstr "No visit matches these filters"
 
 #: src/features/patients/profile.tsx
-msgid "No visits yet — this profile is where the first one starts."
-msgstr "No visits yet — this profile is where the first one starts."
-
-#: src/features/patients/profile.tsx
-msgid "No visits yet."
-msgstr "No visits yet."
+#: src/features/visits/components/visit-agenda.tsx
+msgid "No visits yet"
+msgstr "No visits yet"
 
 #: src/features/visits/encounter.tsx
 msgid "no weight"
 msgstr "no weight"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 msgid "No-show"
 msgstr "No-show"
 
@@ -747,9 +835,22 @@ msgstr "Not visit-specific"
 msgid "Nothing booked ahead."
 msgstr "Nothing booked ahead."
 
+#: src/features/visits/encounter.tsx
+msgid "One box"
+msgstr "One box"
+
+#: src/features/visits/encounter.tsx
+msgid "One line per entry. Section headers (CC:, Hx:, PE vitals:, TX:, RX: …) keep the structured record in step with the text."
+msgstr "One line per entry. Section headers (CC:, Hx:, PE vitals:, TX:, RX: …) keep the structured record in step with the text."
+
 #: src/features/visits/index.tsx
-msgid "One encounter per visit — CC, Hx, PE, Assessment, TX, RX and Plan on a single page."
-msgstr "One encounter per visit — CC, Hx, PE, Assessment, TX, RX and Plan on a single page."
+msgid "One visit per patient — CC, Hx, PE, Assessment, TX, RX and Plan on a single page."
+msgstr "One visit per patient — CC, Hx, PE, Assessment, TX, RX and Plan on a single page."
+
+#. placeholder {0}: dayLabel(day)
+#: src/features/appointments/components/time-grid.tsx
+msgid "Open {0} in the day view"
+msgstr "Open {0} in the day view"
 
 #: src/app/layouts/index.tsx
 msgid "Open menu"
@@ -771,6 +872,7 @@ msgstr "Other"
 msgid "Overview"
 msgstr "Overview"
 
+#: src/features/appointments/components/appointment-details.tsx
 #: src/features/patients/index.tsx
 #: src/features/patients/profile.tsx
 #: src/features/patients/register-dialog.tsx
@@ -797,22 +899,27 @@ msgstr "Owner name"
 msgid "Owner phone"
 msgstr "Owner phone"
 
-#: src/features/appointments/components/booking-dialog.tsx
 #: src/features/patients/index.tsx
-#: src/features/visits/index.tsx
+msgid "owners"
+msgstr "owners"
+
+#: src/features/appointments/components/booking-dialog.tsx
+#: src/features/appointments/components/quick-create.tsx
+#: src/features/patients/index.tsx
 msgid "Patient"
 msgstr "Patient"
+
+#: src/features/patients/register-dialog.tsx
+msgid "Patient details"
+msgstr "Patient details"
 
 #: src/features/patients/register-dialog.tsx
 msgid "Patient name"
 msgstr "Patient name"
 
-#: src/features/visits/encounter.tsx
-msgid "Patient profile"
-msgstr "Patient profile"
-
 #: src/app/layouts/index.tsx
 #: src/features/patients/index.tsx
+#: src/features/visits/components/patient-picker.tsx
 msgid "Patients"
 msgstr "Patients"
 
@@ -830,12 +937,11 @@ msgstr "Phone"
 msgid "photo"
 msgstr "photo"
 
-#: src/features/visits/encounter.tsx
 #: src/features/visits/review-dialog.tsx
 msgid "Photos & documents"
 msgstr "Photos & documents"
 
-#: src/features/visits/index.tsx
+#: src/features/visits/components/patient-picker.tsx
 msgid "Pick the patient this encounter belongs to."
 msgstr "Pick the patient this encounter belongs to."
 
@@ -861,9 +967,15 @@ msgstr "Preview {0}"
 msgid "Previous day"
 msgstr "Previous day"
 
+#: src/features/appointments/components/mini-calendar.tsx
+#: src/features/appointments/index.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Previous month"
 msgstr "Previous month"
+
+#: src/features/appointments/index.tsx
+msgid "Previous week"
+msgstr "Previous week"
 
 #: src/features/patients/profile.tsx
 msgid "Profile sections"
@@ -886,7 +998,9 @@ msgstr "Quantity"
 msgid "Rabbit"
 msgstr "Rabbit"
 
+#: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/booking-dialog.tsx
+#: src/features/appointments/components/quick-create.tsx
 msgid "Reason"
 msgstr "Reason"
 
@@ -906,6 +1020,10 @@ msgstr "Register a patient first — visits always belong to a patient."
 #: src/features/patients/register-dialog.tsx
 msgid "Register patient"
 msgstr "Register patient"
+
+#: src/features/patients/index.tsx
+msgid "Register the first patient to begin."
+msgstr "Register the first patient to begin."
 
 #: src/app/error-boundary.tsx
 msgid "Reload the app"
@@ -938,7 +1056,7 @@ msgstr "Remove medication"
 msgid "Removes “{0}” and its stored file from this computer. This cannot be undone."
 msgstr "Removes “{0}” and its stored file from this computer. This cannot be undone."
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/upcoming-list.tsx
 msgid "Reschedule"
 msgstr "Reschedule"
@@ -976,10 +1094,15 @@ msgstr "RX"
 msgid "RX — Prescription"
 msgstr "RX — Prescription"
 
+#: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Sat"
 msgstr "Sat"
+
+#: src/features/appointments/components/quick-create.tsx
+msgid "Save"
+msgstr "Save"
 
 #: src/features/patients/register-dialog.tsx
 msgid "Save changes"
@@ -1011,14 +1134,27 @@ msgstr "Saving…"
 msgid "Schedule — {0}"
 msgstr "Schedule — {0}"
 
+#: src/features/visits/components/visit-agenda.tsx
+msgid "Search by patient, MRN or complaint"
+msgstr "Search by patient, MRN or complaint"
+
 #: src/features/patients/index.tsx
+#: src/features/visits/components/patient-picker.tsx
 msgid "Search by patient, MRN, owner or phone"
 msgstr "Search by patient, MRN, owner or phone"
 
 #: src/features/patients/index.tsx
-#: src/features/visits/index.tsx
+#: src/features/visits/components/patient-picker.tsx
 msgid "Search patients"
 msgstr "Search patients"
+
+#: src/features/visits/components/visit-agenda.tsx
+msgid "Search visits"
+msgstr "Search visits"
+
+#: src/features/visits/encounter.tsx
+msgid "Section started"
+msgstr "Section started"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Selected file preview"
@@ -1052,10 +1188,6 @@ msgstr "Since {0}"
 msgid "Skip to content"
 msgstr "Skip to content"
 
-#: src/app/error-boundary.tsx
-msgid "Something went wrong while drawing the workspace"
-msgstr "Something went wrong while drawing the workspace"
-
 #: src/features/patients/index.tsx
 msgid "Sort by"
 msgstr "Sort by"
@@ -1065,15 +1197,31 @@ msgstr "Sort by"
 msgid "Species"
 msgstr "Species"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/visits/encounter.tsx
+msgid "Split"
+msgstr "Split"
+
 #: src/features/appointments/components/waiting-queue.tsx
-#: src/features/visits/index.tsx
+#: src/features/visits/components/patient-picker.tsx
 msgid "Start"
 msgstr "Start"
 
 #: src/features/patients/profile.tsx
+msgid "Start a visit from the profile header."
+msgstr "Start a visit from the profile header."
+
+#: src/features/visits/components/visit-agenda.tsx
+msgid "Start one from a patient profile or the New visit button."
+msgstr "Start one from a patient profile or the New visit button."
+
+#: src/features/appointments/components/appointment-details.tsx
+#: src/features/patients/profile.tsx
 msgid "Start visit"
 msgstr "Start visit"
+
+#: src/features/appointments/components/quick-create.tsx
+msgid "Starts"
+msgstr "Starts"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Stored on this computer — nothing is uploaded anywhere."
@@ -1083,6 +1231,7 @@ msgstr "Stored on this computer — nothing is uploaded anywhere."
 msgid "Storing…"
 msgstr "Storing…"
 
+#: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Sun"
@@ -1105,6 +1254,10 @@ msgstr "system"
 msgid "Temp (°C)"
 msgstr "Temp (°C)"
 
+#: src/features/appointments/components/booking-dialog.tsx
+msgid "That time is already booked. Pick another time or tick “Book anyway”."
+msgstr "That time is already booked. Pick another time or tick “Book anyway”."
+
 #: src/features/settings/index.tsx
 msgid "The clinic name cannot be empty."
 msgstr "The clinic name cannot be empty."
@@ -1116,6 +1269,10 @@ msgstr "The owner record is missing."
 #: src/features/visits/encounter.tsx
 msgid "The visit and its linked attachments are removed from this computer."
 msgstr "The visit and its linked attachments are removed from this computer."
+
+#: src/app/error-boundary.tsx
+msgid "The workspace could not be displayed"
+msgstr "The workspace could not be displayed"
 
 #: src/features/settings/index.tsx
 msgid "Theme"
@@ -1131,10 +1288,19 @@ msgstr "Theme: {0} — switch to {1}"
 msgid "This appointment starts in the past. Saving is allowed for record-keeping."
 msgstr "This appointment starts in the past. Saving is allowed for record-keeping."
 
+#: src/features/patients/profile.tsx
+msgid "This profile is where the first one starts."
+msgstr "This profile is where the first one starts."
+
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "This veterinarian"
 msgstr "This veterinarian"
 
+#: src/features/visits/components/visit-agenda.tsx
+msgid "This week"
+msgstr "This week"
+
+#: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Thu"
@@ -1145,6 +1311,7 @@ msgid "Time"
 msgstr "Time"
 
 #: src/features/appointments/index.tsx
+#: src/features/visits/components/visit-agenda.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Today"
 msgstr "Today"
@@ -1153,10 +1320,19 @@ msgstr "Today"
 msgid "Treatment given at the clinic"
 msgstr "Treatment given at the clinic"
 
+#: src/features/patients/index.tsx
+msgid "Try a different name, MRN, owner or phone."
+msgstr "Try a different name, MRN, owner or phone."
+
 #: src/app/error-boundary.tsx
 msgid "Try again"
 msgstr "Try again"
 
+#: src/features/visits/components/visit-agenda.tsx
+msgid "Try another patient, MRN, complaint or period."
+msgstr "Try another patient, MRN, complaint or period."
+
+#: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Tue"
@@ -1170,11 +1346,15 @@ msgstr "TX — Treatment"
 msgid "TX — Treatment performed"
 msgstr "TX — Treatment performed"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
+#: src/features/visits/encounter.tsx
 msgid "Unassigned"
 msgstr "Unassigned"
 
-#: src/features/appointments/components/appointment-card.tsx
+#: src/features/appointments/components/appointment-details.tsx
+#: src/features/appointments/components/month-calendar.tsx
+#: src/features/appointments/components/time-grid.tsx
+#: src/features/visits/components/visit-agenda.tsx
 #: src/shared/lib/format.ts
 msgid "Unknown"
 msgstr "Unknown"
@@ -1187,9 +1367,17 @@ msgstr "untitled"
 msgid "Upcoming"
 msgstr "Upcoming"
 
+#: src/features/appointments/components/appointment-details.tsx
+msgid "Veterinarian"
+msgstr "Veterinarian"
+
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "Veterinarian (optional)"
 msgstr "Veterinarian (optional)"
+
+#: src/features/patients/profile.tsx
+msgid "View all"
+msgstr "View all"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "visit"
@@ -1198,6 +1386,22 @@ msgstr "visit"
 #: src/features/patients/profile.tsx
 msgid "Visit history"
 msgstr "Visit history"
+
+#: src/features/visits/encounter.tsx
+msgid "Visit layout"
+msgstr "Visit layout"
+
+#: src/features/visits/encounter.tsx
+msgid "Visit note"
+msgstr "Visit note"
+
+#: src/features/visits/components/visit-agenda.tsx
+msgid "Visit period"
+msgstr "Visit period"
+
+#: src/features/visits/encounter.tsx
+msgid "Visit sections"
+msgstr "Visit sections"
 
 #: src/app/layouts/index.tsx
 #: src/features/visits/index.tsx
@@ -1216,6 +1420,7 @@ msgstr "Walk-in patient"
 msgid "Walk-in reason"
 msgstr "Walk-in reason"
 
+#: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Wed"
@@ -1225,7 +1430,11 @@ msgstr "Wed"
 msgid "Week"
 msgstr "Week"
 
-#. placeholder {0}: dayLabel(weekDays(dayIso)[0])
+#: src/features/appointments/components/time-grid.tsx
+msgid "Week calendar"
+msgstr "Week calendar"
+
+#. placeholder {0}: dayLabel(weekDaysOfIso[0])
 #: src/features/appointments/index.tsx
 msgid "Week of {0}"
 msgstr "Week of {0}"
@@ -1246,6 +1455,26 @@ msgstr "Weight (kg)"
 #: src/features/onboarding/index.tsx
 msgid "Welcome to VetCare"
 msgstr "Welcome to VetCare"
+
+#: src/features/appointments/components/appointment-details.tsx
+msgid "When"
+msgstr "When"
+
+#: src/features/visits/encounter.tsx
+msgid "Whole encounter"
+msgstr "Whole encounter"
+
+#: src/features/patients/index.tsx
+msgid "with medical alerts"
+msgstr "with medical alerts"
+
+#: src/features/onboarding/index.tsx
+msgid "Works offline"
+msgstr "Works offline"
+
+#: src/features/visits/components/visit-agenda.tsx
+msgid "Yesterday"
+msgstr "Yesterday"
 
 #: src/app/error-boundary.tsx
 msgid "Your records are saved on this computer — nothing was lost."

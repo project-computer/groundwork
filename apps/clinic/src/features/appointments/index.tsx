@@ -1,141 +1,52 @@
-import { useMemo, useRef, useState, type DragEvent, type PointerEvent } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { CalendarPlusIcon } from '@solar-icons/react/linear/calendar-plus'
-import { Panel, PageHeader } from '@/shared/ui/patterns/fields'
+import { PageHeader, Panel } from '@/shared/ui/patterns/fields'
 import { useClinic } from '@/app/store/store'
-import { compareTime, formatTime, pad, shiftDays, shiftMonth, todayKey } from '@/shared/lib/format'
+import { compareTime, shiftDays, shiftMonth, todayKey } from '@/shared/lib/format'
 import { DatePicker } from '@/shared/ui/patterns/date-picker'
 import {
   apptDay,
-  CLINIC_TZ_SUFFIX,
   dayLabel,
   DEFAULT_SLOT_MIN,
   findAppointmentConflict,
-  ghostSegment,
-  HOURS,
+  isoAtMinutes,
   monthLabel,
-  shortDayLabel,
-  SLOT_LATEST_START_MIN,
-  snapMinute,
   weekDays,
   type AppointmentSlot,
-  type SlotDraft,
 } from '@/shared/lib/schedule'
-import { AppointmentCard } from './components/appointment-card'
+import type { Appointment } from '@/shared/domain/types'
+import { Button } from '@/shared/ui/button'
+import { AppointmentDetails } from './components/appointment-details'
 import { BookingDialog, type BookingDialogState, type BookingDraft } from './components/booking-dialog'
+import { MiniCalendar } from './components/mini-calendar'
 import { MonthCalendar } from './components/month-calendar'
+import { QuickCreate } from './components/quick-create'
+import { TimeGrid, type SlotSelection } from './components/time-grid'
 import { UpcomingList } from './components/upcoming-list'
 import { WaitingQueue } from './components/waiting-queue'
-import { Button } from '@/shared/ui/button'
+import type { AnchorPoint } from './components/popover'
 
 /**
- * Appointments & queue View — the calendar composition root (day / week /
- * month grids, drag-to-reschedule, drag-to-book pointer machinery). The
- * appointment card, waiting queue, upcoming list, walk-in form and booking
- * dialog live in their own files beside (2026-10-30 plan, phase C).
+ * Appointments & queue View — the calendar composition root. The Google-
+ * Calendar-style time grid (day/week), month board, quick-create and details
+ * popovers live in components beside this file; this owns the selected date,
+ * mode, popover state and the reducer dispatches.
  */
 
-/** Drag-to-create resolution and the duration used for a plain click on an empty slot. */
-/** Minutes past the hour (0–60) for a pointer position inside an hour slot. */
-const minuteAtPointer = (slot: HTMLElement, clientY: number): number => {
-  const rect = slot.getBoundingClientRect()
-  return snapMinute(((clientY - rect.top) / (rect.height || 1)) * 60)
-}
-
-/** Hour slot under `clientY` inside a container, falling back to the nearest edge slot. */
-const locateSlot = (container: HTMLElement, clientY: number): { iso: string; hour: number; min: number } | null => {
-  const slots = [...container.querySelectorAll<HTMLElement>('[data-slot-iso]')]
-  let nearest: { iso: string; hour: number; min: number } | null = null
-  for (const slot of slots) {
-    const rect = slot.getBoundingClientRect()
-    if (rect.height === 0) continue
-    const found = { iso: slot.dataset.slotIso ?? '', hour: Number(slot.dataset.slotHour), min: 0 }
-    if (clientY < rect.top) return { ...found, min: 0 }
-    if (clientY <= rect.bottom) return { ...found, min: minuteAtPointer(slot, clientY) }
-    nearest = { ...found, min: 60 }
-  }
-  return nearest
-}
-
-/** Only appointments the reducer allows rescheduling are draggable. */
-const canDrag = (a: { status: string }) => a.status === 'booked' || a.status === 'no_show' || a.status === 'cancelled'
-
-/** The drag-to-create selection rendered inside one hour slot. */
-const SlotGhost = ({ draft, iso, hour }: { draft: SlotDraft | null; iso: string; hour: number }) => {
-  const ghost = ghostSegment(draft, iso, hour)
-  if (!ghost) return null
-  return (
-    <div className="cal-slot-ghost" aria-hidden="true" style={{ top: `${ghost.top}%`, height: `${ghost.height}%` }}>
-      {ghost.label && <span>{ghost.label}</span>}
-    </div>
-  )
-}
+type CalendarMode = 'day' | 'week' | 'month'
 
 export const ScheduleView = () => {
   const { t } = useLingui()
   const { data, dispatch } = useClinic()
   const [dayIso, setDayIso] = useState(todayKey())
-  const [mode, setMode] = useState<'day' | 'week' | 'month'>('day')
+  const [mode, setMode] = useState<CalendarMode>('day')
   const [dialog, setDialog] = useState<BookingDialogState | null>(null)
-  const [dragId, setDragId] = useState<string | null>(null)
-  const [dropTarget, setDropTarget] = useState<string | null>(null)
-  const [slotDraft, setSlotDraft] = useState<SlotDraft | null>(null)
-  const slotAnchorRef = useRef<{ iso: string; hour: number; min: number } | null>(null)
-  const slotContainerRef = useRef<HTMLElement | null>(null)
-
-  const startDrag = (e: DragEvent, id: string) => {
-    e.dataTransfer.effectAllowed = 'move'
-    e.dataTransfer.setData('text/plain', id)
-    setDragId(id)
-  }
-
-  const endDrag = () => {
-    setDragId(null)
-    setDropTarget(null)
-  }
-
-  const dragOver = (e: DragEvent, key: string) => {
-    if (!dragId) return
-    e.preventDefault()
-    e.dataTransfer.dropEffect = 'move'
-    setDropTarget(key)
-  }
-
-  const dragLeave = (key: string) => {
-    setDropTarget((prev) => (prev === key ? null : prev))
-  }
-
-  /** Drop on a slot: keep the appointment's minutes, change the day and hour. */
-  const dropOnSlot = (e: DragEvent, iso: string, hour: number) => {
-    e.preventDefault()
-    const id = dragId ?? e.dataTransfer.getData('text/plain')
-    const appt = data.appointments.find((a) => a.id === id)
-    if (appt) {
-      const minutes = appt.startsAt.slice(14, 16)
-      attemptReschedule(appt.id, {
-        vetName: appt.vetName,
-        startsAt: `${iso}T${pad(hour)}:${minutes}:00${CLINIC_TZ_SUFFIX}`,
-        durationMin: appt.durationMin,
-      })
-    }
-    endDrag()
-  }
-
-  /** Drag and pointer wiring shared by the day rows and the week slots. */
-  const slotHandlers = (iso: string, hour: number) => ({
-    'data-slot-iso': iso,
-    'data-slot-hour': hour,
-    onDragOver: (e: DragEvent) => dragOver(e, `${iso}-${hour}`),
-    onDragLeave: () => dragLeave(`${iso}-${hour}`),
-    onDrop: (e: DragEvent) => dropOnSlot(e, iso, hour),
-    onPointerDown: (e: PointerEvent<HTMLDivElement>) => startSlot(e, iso, hour),
-    onPointerMove: moveSlot,
-    onPointerUp: finishSlot,
-    onPointerCancel: cancelSlot,
-  })
+  const [quickCreate, setQuickCreate] = useState<{ slot: SlotSelection; anchor: AnchorPoint } | null>(null)
+  const [details, setDetails] = useState<{ id: string; anchor: AnchorPoint } | null>(null)
 
   const dayAppointments = useMemo(
     () =>
@@ -145,7 +56,7 @@ export const ScheduleView = () => {
     [data.appointments, dayIso],
   )
   const weekAppointments = useMemo(() => {
-    const byDay = new Map<string, typeof data.appointments>()
+    const byDay = new Map<string, Appointment[]>()
     for (const a of data.appointments) {
       const key = apptDay(a.startsAt)
       const list = byDay.get(key) ?? []
@@ -154,87 +65,54 @@ export const ScheduleView = () => {
     }
     return byDay
   }, [data.appointments])
+  const daysWithAppointments = useMemo(() => new Set(data.appointments.map((a) => apptDay(a.startsAt))), [data.appointments])
   const waiting = dayAppointments.filter((a) => a.status === 'checked_in')
   const upcoming = data.appointments
     .filter((a) => a.status === 'booked' && apptDay(a.startsAt) > dayIso)
     .toSorted((a, b) => compareTime(a.startsAt, b.startsAt))
     .slice(0, 6)
+  const detailsAppointment = details ? data.appointments.find((a) => a.id === details.id) : undefined
+  const detailsPatient = detailsAppointment ? data.patients.find((p) => p.id === detailsAppointment.patientId) : undefined
+  const detailsOwner = detailsPatient ? data.owners.find((o) => o.id === detailsPatient.ownerId) : undefined
 
-  const openBookingAt = (iso: string, time: string, durationMin: number) => {
+  const closeOverlays = () => {
+    setQuickCreate(null)
+    setDetails(null)
+  }
+
+  const navigate = (next: string) => {
+    setDayIso(next)
+    closeOverlays()
+  }
+
+  const changeMode = (next: CalendarMode) => {
+    setMode(next)
+    closeOverlays()
+  }
+
+  const step = (delta: number) =>
+    navigate(mode === 'week' ? shiftDays(dayIso, delta * 7) : mode === 'month' ? shiftMonth(dayIso, delta) : shiftDays(dayIso, delta))
+
+  const openBookingAt = (iso: string, time: string, durationMin: number, draftOverrides: Partial<BookingDraft> = {}) => {
+    closeOverlays()
     setDialog({
       mode: 'book',
       override: false,
-      draft: {
-        patientId: data.patients[0]?.id ?? '',
-        date: iso,
-        time,
-        durationMin,
-        reason: '',
-        vetName: '',
-      },
+      draft: { patientId: data.patients[0]?.id ?? '', date: iso, time, durationMin, reason: '', vetName: '', ...draftOverrides },
     })
   }
 
   const openBooking = () => openBookingAt(dayIso, '10:00', DEFAULT_SLOT_MIN)
 
-  /** Press on empty grid space and drag vertically to choose a start time and duration. */
-  const startSlot = (e: PointerEvent<HTMLDivElement>, iso: string, hour: number) => {
-    if (e.button !== 0 || e.pointerType === 'touch') return
-    if ((e.target as HTMLElement).closest('.cal-appt, button, a, input, select, textarea')) return
-    e.preventDefault()
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId)
-    } catch {
-      // Synthetic pointers (tests, some devices) have no active pointer to capture.
-    }
-    const min = Math.min(SLOT_LATEST_START_MIN, minuteAtPointer(e.currentTarget, e.clientY))
-    slotContainerRef.current = e.currentTarget.closest<HTMLElement>('[data-slot-container]')
-    slotAnchorRef.current = { iso, hour, min }
-    const startAbs = hour * 60 + min
-    setSlotDraft({ iso, startAbs, endAbs: startAbs })
-  }
-
-  const moveSlot = (e: PointerEvent<HTMLDivElement>) => {
-    const anchor = slotAnchorRef.current
-    const container = slotContainerRef.current
-    if (!anchor || !container) return
-    const located = locateSlot(container, e.clientY)
-    if (!located) return
-    const anchorAbs = anchor.hour * 60 + anchor.min
-    const locatedAbs = located.hour * 60 + located.min
-    setSlotDraft({ iso: anchor.iso, startAbs: Math.min(anchorAbs, locatedAbs), endAbs: Math.max(anchorAbs, locatedAbs) })
-  }
-
-  const finishSlot = (e: PointerEvent<HTMLDivElement>) => {
-    const anchor = slotAnchorRef.current
-    const container = slotContainerRef.current
-    if (!anchor || !container) return
-    // Without measurable layout (tests) the release counts as a click on the anchor slot.
-    const located = locateSlot(container, e.clientY) ?? anchor
-    slotAnchorRef.current = null
-    slotContainerRef.current = null
-    setSlotDraft(null)
-    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
-    const anchorAbs = anchor.hour * 60 + anchor.min
-    const locatedAbs = located.hour * 60 + located.min
-    const startAbs = Math.min(anchorAbs, locatedAbs)
-    const endAbs = Math.max(anchorAbs, locatedAbs)
-    openBookingAt(
-      anchor.iso,
-      `${pad(Math.floor(startAbs / 60))}:${pad(startAbs % 60)}`,
-      endAbs === startAbs ? DEFAULT_SLOT_MIN : endAbs - startAbs,
-    )
-  }
-
-  const cancelSlot = () => {
-    slotAnchorRef.current = null
-    slotContainerRef.current = null
-    setSlotDraft(null)
+  const openMoreOptions = (draft: BookingDraft) => {
+    closeOverlays()
+    setDialog({ mode: 'book', override: false, draft })
   }
 
   const openReschedule = (appointmentId: string, overrides: Partial<BookingDraft> = {}) => {
     const appt = data.appointments.find((a) => a.id === appointmentId)
     if (!appt) return
+    closeOverlays()
     setDialog({
       mode: 'reschedule',
       appointmentId,
@@ -251,28 +129,90 @@ export const ScheduleView = () => {
     })
   }
 
-  /** A drag that lands on an occupied slot reopens the dialog so the clash is visible. */
+  /** A drop or resize that lands on an occupied vet slot reopens the dialog so the clash is visible. */
   const attemptReschedule = (appointmentId: string, slot: AppointmentSlot) => {
-    const clash = findAppointmentConflict(data.appointments, slot, appointmentId)
-    if (clash) {
-      const appt = data.appointments.find((a) => a.id === appointmentId)
-      setDialog({
-        mode: 'reschedule',
-        appointmentId,
-        override: false,
-        draft: {
-          patientId: appt?.patientId ?? '',
-          date: apptDay(slot.startsAt),
-          time: slot.startsAt.slice(11, 16),
-          durationMin: slot.durationMin,
-          reason: appt?.reason ?? '',
-          vetName: slot.vetName,
-        },
+    if (findAppointmentConflict(data.appointments, slot, appointmentId)) {
+      openReschedule(appointmentId, {
+        date: apptDay(slot.startsAt),
+        time: slot.startsAt.slice(11, 16),
+        durationMin: slot.durationMin,
       })
       return
     }
     dispatch({ type: 'rescheduleAppointment', id: appointmentId, startsAt: slot.startsAt, durationMin: slot.durationMin })
   }
+
+  const moveAppointment = (appointment: Appointment, iso: string, startMin: number) =>
+    attemptReschedule(appointment.id, {
+      vetName: appointment.vetName,
+      startsAt: isoAtMinutes(iso, startMin),
+      durationMin: appointment.durationMin,
+    })
+
+  const resizeAppointment = (appointment: Appointment, durationMin: number) =>
+    attemptReschedule(appointment.id, { vetName: appointment.vetName, startsAt: appointment.startsAt, durationMin })
+
+  const selectSlot = (slot: SlotSelection, anchor: AnchorPoint) => {
+    setDetails(null)
+    setQuickCreate({ slot, anchor })
+  }
+
+  const selectAppointment = (appointment: Appointment, anchor: AnchorPoint) => {
+    setQuickCreate(null)
+    setDetails({ id: appointment.id, anchor })
+  }
+
+  // Google Calendar keyboard shortcuts: d/w/m switch views, t jumps to today,
+  // arrows step through the calendar, c/n start a booking. Ignored while a
+  // field, dialog or popover owns the keyboard.
+  useEffect(() => {
+    const go = (next: string) => {
+      setDayIso(next)
+      setQuickCreate(null)
+      setDetails(null)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input, select, textarea, [contenteditable="true"], [role="combobox"]')) return
+      if (dialog) return
+      if (quickCreate || details) {
+        if (event.key === 'Escape') {
+          setQuickCreate(null)
+          setDetails(null)
+        }
+        return
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'k') {
+        go(mode === 'week' ? shiftDays(dayIso, -7) : mode === 'month' ? shiftMonth(dayIso, -1) : shiftDays(dayIso, -1))
+      } else if (event.key === 'ArrowRight' || event.key === 'j') {
+        go(mode === 'week' ? shiftDays(dayIso, 7) : mode === 'month' ? shiftMonth(dayIso, 1) : shiftDays(dayIso, 1))
+      } else if (event.key === 'd') {
+        setMode('day')
+      } else if (event.key === 'w') {
+        setMode('week')
+      } else if (event.key === 'm') {
+        setMode('month')
+      } else if (event.key === 't') {
+        go(todayKey())
+      } else if (event.key === 'c' || event.key === 'n') {
+        setDialog({
+          mode: 'book',
+          override: false,
+          draft: { patientId: data.patients[0]?.id ?? '', date: dayIso, time: '10:00', durationMin: DEFAULT_SLOT_MIN, reason: '', vetName: '' },
+        })
+      } else {
+        return
+      }
+      event.preventDefault()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [dayIso, mode, dialog, quickCreate, details, data.patients])
+
+  const weekDaysOfIso = weekDays(dayIso)
+  const modeLabel =
+    mode === 'day' ? dayLabel(dayIso) : mode === 'week' ? <Trans>Week of {dayLabel(weekDaysOfIso[0])}</Trans> : monthLabel(dayIso)
 
   return (
     <>
@@ -281,35 +221,37 @@ export const ScheduleView = () => {
         description={t`Book, check in and run the day. Walk-ins land in the waiting queue.`}
         action={
           <Button onClick={openBooking}>
-            <CalendarPlusIcon size={16} /> <Trans>Book appointment</Trans>
+            <CalendarPlusIcon size={16} aria-hidden /> <Trans>Book appointment</Trans>
           </Button>
         }
       />
       <div className="toolbar">
         <div className="date-nav">
-          <button
-            className="icon-button"
-            onClick={() => setDayIso(mode === 'week' ? shiftDays(dayIso, -7) : mode === 'month' ? shiftMonth(dayIso, -1) : shiftDays(dayIso, -1))}
-            aria-label={t`Previous day`}
-          >
-            <AltArrowLeftIcon size={17} />
-          </button>
-          <strong>{mode === 'day' ? dayLabel(dayIso) : mode === 'week' ? <Trans>Week of {dayLabel(weekDays(dayIso)[0])}</Trans> : monthLabel(dayIso)}</strong>
-          <button
-            className="icon-button"
-            onClick={() => setDayIso(mode === 'week' ? shiftDays(dayIso, 7) : mode === 'month' ? shiftMonth(dayIso, 1) : shiftDays(dayIso, 1))}
-            aria-label={t`Next day`}
-          >
-            <AltArrowRightIcon size={17} />
-          </button>
-          <button className="small-button today-button" onClick={() => setDayIso(todayKey())}>
+          <button type="button" className="small-button today-button" onClick={() => navigate(todayKey())}>
             <Trans>Today</Trans>
           </button>
-          <DatePicker className="date-picker-inline" label={t`Jump to date`} value={dayIso} onChange={setDayIso} />
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => step(-1)}
+            aria-label={mode === 'week' ? t`Previous week` : mode === 'month' ? t`Previous month` : t`Previous day`}
+          >
+            <AltArrowLeftIcon size={17} aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => step(1)}
+            aria-label={mode === 'week' ? t`Next week` : mode === 'month' ? t`Next month` : t`Next day`}
+          >
+            <AltArrowRightIcon size={17} aria-hidden />
+          </button>
+          <strong>{modeLabel}</strong>
+          <DatePicker className="date-picker-inline" label={t`Jump to date`} value={dayIso} onChange={navigate} />
         </div>
-        <div className="seg" role="tablist" aria-label={t`Calendar mode`}>
+        <div className="seg" role="group" aria-label={t`Calendar mode`}>
           {(['day', 'week', 'month'] as const).map((m) => (
-            <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? 'active' : ''} onClick={() => setMode(m)}>
+            <button key={m} type="button" aria-pressed={mode === m} className={mode === m ? 'active' : ''} onClick={() => changeMode(m)}>
               {m === 'day' ? <Trans>Day</Trans> : m === 'week' ? <Trans>Week</Trans> : <Trans>Month</Trans>}
             </button>
           ))}
@@ -319,99 +261,66 @@ export const ScheduleView = () => {
       {mode === 'day' ? (
         <div className="dashboard-grid">
           <Panel title={t`Schedule — ${dayLabel(dayIso)}`} description={plural(dayAppointments.length, { one: '# appointment', other: '# appointments' })}>
-            <div className="cal-day" data-slot-container>
-              {dayAppointments.length === 0 && <p className="empty-state"><Trans>No appointments scheduled for this day.</Trans></p>}
-              {HOURS.map((hour) => {
-                const slot = `${pad(hour)}:00`
-                const inSlot = dayAppointments.filter((a) => a.startsAt.slice(11, 13) === slot.slice(0, 2))
-                return (
-                  <div className="cal-row" key={hour}>
-                    <time>{slot}</time>
-                    <div className={`cal-cells${dropTarget === `${dayIso}-${hour}` && dragId ? ' drop-target' : ''}`} {...slotHandlers(dayIso, hour)}>
-                      <SlotGhost draft={slotDraft} iso={dayIso} hour={hour} />
-                      {inSlot.map((a) => (
-                        <AppointmentCard
-                          key={a.id}
-                          appointment={a}
-                          patient={data.patients.find((p) => p.id === a.patientId)}
-                          draggable={canDrag(a)}
-                          dragging={dragId === a.id}
-                          onReschedule={openReschedule}
-                          onDragStart={startDrag}
-                          onDragEnd={endDrag}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+            <TimeGrid
+              days={[dayIso]}
+              appointments={dayAppointments}
+              patients={data.patients}
+              selectedId={details?.id}
+              onSlotSelect={selectSlot}
+              onAppointmentSelect={selectAppointment}
+              onAppointmentMove={moveAppointment}
+              onAppointmentResize={resizeAppointment}
+            />
           </Panel>
           <div className="side-stack">
+            <MiniCalendar key={dayIso.slice(0, 7)} dayIso={dayIso} daysWithAppointments={daysWithAppointments} onSelectDay={navigate} />
             <WaitingQueue waiting={waiting} />
             <UpcomingList upcoming={upcoming} onReschedule={openReschedule} />
           </div>
         </div>
       ) : mode === 'week' ? (
-        <Panel title={t`Week overview`} description={t`Appointments across the clinic week — click or drag empty space to book`}>
-          <div className="week-grid">
-            {weekDays(dayIso).map((iso) => {
-              const list = (weekAppointments.get(iso) ?? []).toSorted((a, b) => compareTime(a.startsAt, b.startsAt))
-              return (
-                <div className="week-col" key={iso}>
-                  <header className={iso === todayKey() ? 'today' : ''}>
-                    <strong>{shortDayLabel(iso)}</strong>
-                    <span>{list.length}</span>
-                  </header>
-                  <div className="week-cells" data-slot-container>
-                    {HOURS.map((hour) => {
-                      const inSlot = list.filter((a) => a.startsAt.slice(11, 13) === pad(hour))
-                      return (
-                        <div
-                          className={`week-slot${dropTarget === `${iso}-${hour}` && dragId ? ' drop-target' : ''}`}
-                          key={hour}
-                          data-hour-label={`${pad(hour)}:00`}
-                          {...slotHandlers(iso, hour)}
-                        >
-                          <SlotGhost draft={slotDraft} iso={iso} hour={hour} />
-                          {inSlot.map((a) => {
-                            const patient = data.patients.find((p) => p.id === a.patientId)
-                            const draggable = canDrag(a)
-                            return (
-                              <button
-                                className={`cal-appt compact status-${a.status}${dragId === a.id ? ' dragging' : ''}`}
-                                key={a.id}
-                                draggable={draggable}
-                                onDragStart={(e) => startDrag(e, a.id)}
-                                onDragEnd={endDrag}
-                                onClick={() => { setDayIso(iso); setMode('day') }}
-                                title={draggable ? t`${patient?.name} · ${a.reason} · drag to another slot to reschedule` : t`${patient?.name} · ${a.reason}`}
-                              >
-                                <strong>{formatTime(a.startsAt)}</strong>
-                                <span>{patient?.name}</span>
-                              </button>
-                            )
-                          })}
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              )
-             })}
-           </div>
-         </Panel>
+        <Panel title={t`Week overview`} description={t`Drag empty space to book, drag an appointment to move it, or its bottom edge to resize.`}>
+          <TimeGrid
+            days={weekDaysOfIso}
+            appointments={data.appointments}
+            patients={data.patients}
+            selectedId={details?.id}
+            onSlotSelect={selectSlot}
+            onAppointmentSelect={selectAppointment}
+            onAppointmentMove={moveAppointment}
+            onAppointmentResize={resizeAppointment}
+            onDaySelect={(iso) => {
+              navigate(iso)
+              setMode('day')
+            }}
+          />
+        </Panel>
       ) : (
         <MonthCalendar
           dayIso={dayIso}
           byDay={weekAppointments}
+          patients={data.patients}
           onSelectDay={(iso) => {
-            setDayIso(iso)
+            navigate(iso)
             setMode('day')
           }}
+          onAppointmentSelect={selectAppointment}
         />
       )}
 
+      {quickCreate && (
+        <QuickCreate slot={quickCreate.slot} anchor={quickCreate.anchor} onClose={() => setQuickCreate(null)} onMoreOptions={openMoreOptions} />
+      )}
+      {details && detailsAppointment && (
+        <AppointmentDetails
+          appointment={detailsAppointment}
+          patient={detailsPatient}
+          owner={detailsOwner}
+          anchor={details.anchor}
+          onClose={() => setDetails(null)}
+          onReschedule={openReschedule}
+        />
+      )}
       {dialog && <BookingDialog state={dialog} onChange={setDialog} onClose={() => setDialog(null)} />}
     </>
   )
