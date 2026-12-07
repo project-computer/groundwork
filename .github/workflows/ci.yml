@@ -62,8 +62,9 @@ jobs:
       - name: Lint (TS)
         run: make lint-ts
 
-      # `make lint-ts` is oxlint + knip only; keep the production build's
-      # typecheck in CI so unused-module regressions cannot ship.
+      # `make lint-ts` is strict oxlint (--deny-warnings) + knip; keep the
+      # production build's typecheck in CI so unused-module regressions
+      # cannot ship.
       - name: Typecheck (TS)
         run: make typecheck
 

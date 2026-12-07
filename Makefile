@@ -99,8 +99,8 @@ android: android-init ## build a debug APK (ANDROID_TARGET=aarch64|x86_64|…)
 
 lint: lint-ts lint-rust ## every linter (TS, Rust)
 
-lint-ts: ## oxlint in apps/clinic + knip (unused files/exports)
-	pnpm -C $(CLINIC) lint
+lint-ts: ## oxlint (deny warnings) in apps/clinic + knip (unused files/exports)
+	pnpm -C $(CLINIC) lint:strict
 	pnpm -C $(CLINIC) exec knip
 
 typecheck: ## TypeScript typecheck of the clinic app (tsc --noEmit)
