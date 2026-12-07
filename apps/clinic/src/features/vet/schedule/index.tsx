@@ -3,7 +3,7 @@ import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { CalendarPlus, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Panel, PageHeader } from '@/components/patterns/fields'
-import { useClinic, usePermission } from '@/lib/vet/store'
+import { useClinic } from '@/lib/vet/store'
 import { compareTime, formatTime, shiftDays, shiftMonth, todayKey } from '@/lib/vet/format'
 import { DatePicker } from '@/components/patterns/date-picker'
 import {
@@ -59,10 +59,12 @@ const locateSlot = (container: HTMLElement, clientY: number): { iso: string; hou
   return nearest
 }
 
+/** Only appointments the reducer allows rescheduling are draggable. */
+const canDrag = (a: { status: string }) => a.status === 'booked' || a.status === 'no_show' || a.status === 'cancelled'
+
 export const ScheduleView = () => {
   const { t } = useLingui()
   const { data, dispatch } = useClinic()
-  const permission = usePermission('appointments.write')
   const [dayIso, setDayIso] = useState(todayKey())
   const [mode, setMode] = useState<'day' | 'week' | 'month'>('day')
   const [dialog, setDialog] = useState<BookingDialogState | null>(null)
@@ -71,10 +73,6 @@ export const ScheduleView = () => {
   const [slotDraft, setSlotDraft] = useState<SlotDraft | null>(null)
   const slotAnchorRef = useRef<{ iso: string; hour: number; min: number } | null>(null)
   const slotContainerRef = useRef<HTMLElement | null>(null)
-
-  /** Only appointments the reducer allows rescheduling are draggable. */
-  const canDrag = (a: { id: string; status: string }) =>
-    permission.allowed && (a.status === 'booked' || a.status === 'no_show' || a.status === 'cancelled')
 
   const startDrag = (e: DragEvent, id: string) => {
     e.dataTransfer.effectAllowed = 'move'
@@ -106,7 +104,7 @@ export const ScheduleView = () => {
     if (appt) {
       const minutes = appt.startsAt.slice(14, 16)
       attemptReschedule(appt.id, {
-        vetId: appt.vetId,
+        vetName: appt.vetName,
         startsAt: `${dayIso}T${pad(hour)}:${minutes}:00${CLINIC_TZ_SUFFIX}`,
         durationMin: appt.durationMin,
       })
@@ -122,15 +120,13 @@ export const ScheduleView = () => {
     if (appt) {
       const minutes = appt.startsAt.slice(14, 16)
       attemptReschedule(appt.id, {
-        vetId: appt.vetId,
+        vetName: appt.vetName,
         startsAt: `${iso}T${pad(hour)}:${minutes}:00${CLINIC_TZ_SUFFIX}`,
         durationMin: appt.durationMin,
       })
     }
     endDrag()
   }
-
-  const defaultVet = data.users.find((u) => u.role === 'veterinarian')
 
   const dayAppointments = useMemo(
     () =>
@@ -165,7 +161,7 @@ export const ScheduleView = () => {
         time,
         durationMin,
         reason: '',
-        vetId: defaultVet?.id ?? '',
+        vetName: '',
       },
     })
   }
@@ -174,7 +170,7 @@ export const ScheduleView = () => {
 
   /** Press on empty grid space and drag vertically to choose a start time and duration. */
   const startSlot = (e: PointerEvent<HTMLDivElement>, iso: string, hour: number) => {
-    if (!permission.allowed || e.button !== 0 || e.pointerType === 'touch') return
+    if (e.button !== 0 || e.pointerType === 'touch') return
     if ((e.target as HTMLElement).closest('.cal-appt, button, a, input, select, textarea')) return
     e.preventDefault()
     try {
@@ -240,7 +236,7 @@ export const ScheduleView = () => {
         time: appt.startsAt.slice(11, 16),
         durationMin: appt.durationMin,
         reason: appt.reason,
-        vetId: appt.vetId,
+        vetName: appt.vetName,
         ...overrides,
       },
     })
@@ -261,7 +257,7 @@ export const ScheduleView = () => {
           time: slot.startsAt.slice(11, 16),
           durationMin: slot.durationMin,
           reason: appt?.reason ?? '',
-          vetId: slot.vetId,
+          vetName: slot.vetName,
         },
       })
       return
@@ -275,7 +271,7 @@ export const ScheduleView = () => {
         title={t`Appointments & queue`}
         description={t`Book, check in and run the day. Walk-ins land in the waiting queue.`}
         action={
-          <button className="button primary" onClick={openBooking} disabled={!permission.allowed} title={permission.reason || undefined}>
+          <button className="button primary" onClick={openBooking}>
             <CalendarPlus size={16} /> <Trans>Book appointment</Trans>
           </button>
         }
@@ -345,10 +341,8 @@ export const ScheduleView = () => {
                           key={a.id}
                           appointment={a}
                           patient={data.patients.find((p) => p.id === a.patientId)}
-                          vet={data.users.find((u) => u.id === a.vetId)}
                           draggable={canDrag(a)}
                           dragging={dragId === a.id}
-                          disabled={!permission.allowed}
                           onReschedule={openReschedule}
                           onDragStart={startDrag}
                           onDragEnd={endDrag}

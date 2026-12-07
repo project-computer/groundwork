@@ -1,18 +1,18 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Vet Clinic",
+  "productName": "VetCare",
   "version": "0.1.0",
   "identifier": "com.vetclinic.desktop",
   "build": {
-    "beforeDevCommand": "make -C ../.. sidecar && pnpm dev",
+    "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "make -C ../.. sidecar vetcare && pnpm build",
+    "beforeBuildCommand": "pnpm build",
     "frontendDist": "../dist"
   },
   "app": {
     "windows": [
       {
-        "title": "Vet Clinic",
+        "title": "VetCare",
         "width": 1280,
         "height": 800,
         "minWidth": 1024,
@@ -26,7 +26,6 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "externalBin": ["binaries/clinic-core", "binaries/vetcare"],
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"]
   }
 }

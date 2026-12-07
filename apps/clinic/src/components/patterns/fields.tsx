@@ -26,7 +26,7 @@ export const NativeSelect = ({ className, ...props }: ComponentProps<'select'>) 
 
 export const Panel = ({ title, description, action, children, className }: { title: string; description?: string; action?: ReactNode; children: ReactNode; className?: string }) => {
   return (
-    <section className={cn('flex flex-col rounded-xl border bg-card', className)}>
+    <section className={cn('flex flex-col rounded-lg border bg-card', className)}>
       <header className="flex flex-wrap items-start justify-between gap-2 border-b px-4 py-3">
         <div className="flex flex-col gap-0.5">
           <h2 className="text-sm font-semibold">{title}</h2>

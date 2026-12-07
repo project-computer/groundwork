@@ -1,304 +1,214 @@
 import { describe, expect, it } from 'vitest'
+import { createEmptyClinicState, newVisit, type ClinicState } from '../types'
 import { initialSession, reducer, type Store } from '../store'
-import { seedState } from '../seed'
-import type { CaseBundle, ClinicState, Encounter } from '../types'
 
 /**
- * Characterization tests for the write paths the 2026-10-29 frontend refactor
- * (phase 2) will change: payments, refunds, voids, walk-ins, case imports,
- * backup restores and prescriptions. They pin CURRENT behaviour — including
- * the known gaps called out per test — so the phase-2 diffs are deliberate.
- * See docs/plans/2026-10-29-frontend-refactor.md.
+ * Reducer tests for the P0 write paths: registration (owner + patient +
+ * MRN), the visit lifecycle (draft → patch → finalize, with immutability
+ * after finalization), the appointment flow (book → check in → start →
+ * finalize-completes) and attachments (dedupe by content hash).
  */
 
-const adminSession = { ...initialSession, currentUserId: 'u-mai' }
-
-const baseStore = (): Store => ({
-  data: structuredClone(seedState),
-  session: { ...adminSession },
+const baseStore = (data?: Partial<ClinicState>): Store => ({
+  data: { ...createEmptyClinicState(), ...data },
+  session: { ...initialSession },
 })
 
-/** 92000 subtotal + 7% VAT = 98440 minor units (see format.test.ts). */
-const seedInvoiceTotal = 98440
-
-/** inv-1 fully paid in one cash payment (posted → paid). */
-const paidStore = () => payInvoice(baseStore(), seedInvoiceTotal)
-
-const payInvoice = (store: Store, amount: number) =>
-  reducer(store, { type: 'recordPayment', payment: { invoiceId: 'inv-1', amount, method: 'cash' } })
-
-describe('recordPayment', () => {
-  it('flips posted→paid when the payment settles the full balance', () => {
-    // Phase 2: the reducer computes the paid flip from the ledger itself —
-    // the caller no longer passes a `settles` flag.
-    const next = payInvoice(baseStore(), 98440)
-    expect(next.data.payments).toHaveLength(1)
-    expect(next.data.invoices.find((i) => i.id === 'inv-1')!.status).toBe('paid')
-  })
-
-  it('keeps a partially paid invoice posted', () => {
-    const next = payInvoice(baseStore(), 40000)
-    expect(next.data.invoices.find((i) => i.id === 'inv-1')!.status).toBe('posted')
-    expect(next.data.payments).toHaveLength(1)
-  })
-
-  it('rejects an overpayment with a reason', () => {
-    // Was accepted before phase 2 — the reducer now knows the balance.
-    const next = payInvoice(baseStore(), 200000)
-    expect(next.data.payments).toHaveLength(0)
-    expect(next.session.lastRejection).toMatchObject({ code: 'payment.overpayment' })
-  })
-
-  it('rejects payments on draft invoices', () => {
-    const store = baseStore()
-    store.data.invoices = store.data.invoices.map((i) => (i.id === 'inv-1' ? { ...i, status: 'draft' } : i))
-    const next = payInvoice(store, 40000)
-    expect(next.data.payments).toHaveLength(0)
-    expect(next.data.invoices.find((i) => i.id === 'inv-1')!.status).toBe('draft')
-    expect(next.session.lastRejection).toMatchObject({ code: 'payment.not_posted' })
-  })
-})
-
-describe('refundPayment (characterisation)', () => {
-
-  it('records a negative payment linked to the original', () => {
-    const store = paidStore()
-    const original = store.data.payments[0]
-    const next = reducer(store, { type: 'refundPayment', invoiceId: 'inv-1', paymentId: original.id, amount: 48440, note: 'partial return' })
-    const refund = next.data.payments.find((p) => p.kind === 'refund')!
-    expect(refund).toMatchObject({ amount: -48440, refundOf: original.id, method: original.method })
-  })
-
-  it('reopens a paid invoice when the refund drops it below the total', () => {
-    const store = paidStore()
-    const original = store.data.payments[0]
-    const next = reducer(store, { type: 'refundPayment', invoiceId: 'inv-1', paymentId: original.id, amount: 48440, note: 'partial return' })
-    expect(next.data.invoices.find((i) => i.id === 'inv-1')!.status).toBe('posted')
-  })
-
-  it('rejects refunds beyond the remaining headroom', () => {
-    const store = paidStore()
-    const original = store.data.payments[0]
-    const next = reducer(store, { type: 'refundPayment', invoiceId: 'inv-1', paymentId: original.id, amount: 98441, note: 'too much' })
-    expect(next.data.payments).toHaveLength(store.data.payments.length)
-    expect(next.session.lastRejection).toMatchObject({ code: 'refund.exceeds_headroom' })
-  })
-
-  it('rejects refunds without a note', () => {
-    const store = paidStore()
-    const original = store.data.payments[0]
-    const next = reducer(store, { type: 'refundPayment', invoiceId: 'inv-1', paymentId: original.id, amount: 1000, note: '   ' })
-    expect(next.data.payments).toHaveLength(store.data.payments.length)
-    expect(next.session.lastRejection).toMatchObject({ code: 'refund.empty_note' })
-  })
-})
-
-describe('voidInvoice (characterisation)', () => {
-  it('refuses to void while money is still held', () => {
-    const store = payInvoice(baseStore(), 40000)
-    const next = reducer(store, { type: 'voidInvoice', invoiceId: 'inv-1' })
-    expect(next.data.invoices.find((i) => i.id === 'inv-1')!.status).toBe('posted')
-    expect(next.session.lastRejection).toMatchObject({ code: 'payment.void_has_payments' })
-  })
-
-  it('nets refunds against payments — a fully refunded invoice is voidable again', () => {
-    let store = payInvoice(baseStore(), 98440)
-    const original = store.data.payments[0]
-    store = reducer(store, { type: 'refundPayment', invoiceId: 'inv-1', paymentId: original.id, amount: 98440, note: 'full refund' })
-    // The refund reopened the invoice to posted; net money held is zero.
-    const next = reducer(store, { type: 'voidInvoice', invoiceId: 'inv-1' })
-    expect(next.data.invoices.find((i) => i.id === 'inv-1')!.status).toBe('void')
-  })
-})
-
-describe('walkIn (characterisation)', () => {
-  it('creates a checked-in slot with defaults for vet and reason', () => {
-    const store = baseStore()
-    const next = reducer(store, { type: 'walkIn', patientId: 'p-1', reason: '', vetId: '' })
-    const appt = next.data.appointments.find((a) => !store.data.appointments.some((s) => s.id === a.id))!
-    expect(appt).toMatchObject({ patientId: 'p-1', vetId: adminSession.currentUserId, reason: 'Walk-in', durationMin: 20, status: 'checked_in' })
-    expect(next.data.audit[0]).toMatchObject({ action: 'appointment.walk_in' })
-  })
-
-  it('ignores walk-ins for unknown patients', () => {
-    const store = baseStore()
-    const next = reducer(store, { type: 'walkIn', patientId: 'p-404', reason: '', vetId: '' })
-    expect(next).toBe(store)
-  })
-})
-
-const bundle = (token: string, ownerPhone: string): CaseBundle => ({
-  format: 'vetcare-case-bundle',
-  version: 1,
-  token,
-  sharedAt: '2026-10-28T08:00:00+07:00',
-  fromClinic: { id: 'clinic-02', name: 'Chiang Mai Pet Hospital' },
-  owner: { id: 'ox-1', name: 'Sara Long', phone: ownerPhone, version: 1 },
-  patient: {
-    id: 'px-1',
-    name: 'Luna',
-    ownerId: 'ox-1',
-    mrn: 'PT-2026-0099',
-    species: 'Cat',
-    sex: 'Female',
-    birthDate: '2023-05-01',
-    version: 1,
-  },
-  encounters: [
-    {
-      id: 'ex-1',
-      patientId: 'px-1',
-      attendingId: 'u-ext',
-      status: 'closed',
-      openedAt: '2026-09-01T09:00:00+07:00',
-      vitals: { weightKg: '4.2', tempC: '', heartRate: '', respRate: '' },
-      notes: [],
-      diagnoses: [],
-      prescriptions: [],
-      version: 1,
-    },
-  ],
-  vaccinations: [],
-})
-
-describe('importCaseBundle (characterisation)', () => {
-  it('copies the patient with a fresh MRN and stamps origin provenance', () => {
-    const next = reducer(baseStore(), { type: 'importCaseBundle', bundle: bundle('tok-wxyz9876abcd', '099 000 1111') })
-    const imported = next.data.patients.find((p) => p.name === 'Luna')!
-    expect(imported.mrn).not.toBe('PT-2026-0099')
-    expect(imported.originClinicId).toBe('clinic-02')
-    expect(next.data.encounters.find((e) => e.id !== 'e-1')!.originEncounterId).toBe('ex-1')
-    expect(next.data.audit[0]).toMatchObject({ action: 'case.import' })
-  })
-
-  it('reuses an existing owner matched by phone', () => {
-    // o-2 Somchai Prasert shares the phone below: no second owner row.
-    const next = reducer(baseStore(), { type: 'importCaseBundle', bundle: bundle('tok-phone-match01', '089 876 5432') })
-    expect(next.data.owners).toHaveLength(seedState.owners.length)
-    expect(next.data.patients.find((p) => p.name === 'Luna')!.ownerId).toBe('o-2')
-  })
-
-  it('refuses the same share token twice', () => {
-    const once = reducer(baseStore(), { type: 'importCaseBundle', bundle: bundle('tok-duplicate001', '099 000 1111') })
-    const twice = reducer(once, { type: 'importCaseBundle', bundle: bundle('tok-duplicate001', '099 000 1111') })
-    expect(twice.data.patients).toHaveLength(once.data.patients.length)
-    expect(twice.data.caseTransfers.filter((t) => t.token === 'tok-duplicate001')).toHaveLength(1)
-  })
-})
-
-const backupOf = (state: ClinicState) => ({
-  format: 'vetcare-clinic-backup' as const,
-  version: 1 as const,
-  createdAt: '2026-10-28T12:00:00+07:00',
-  state,
-})
-
-describe('restoreBackup (characterisation)', () => {
-  it('refuses restores from roles without data.export', () => {
-    const receptionist = { ...initialSession, currentUserId: 'u-nok' }
-    const store: Store = { data: structuredClone(seedState), session: receptionist }
-    const next = reducer(store, { type: 'restoreBackup', backup: backupOf(structuredClone(seedState)) })
-    expect(next.data).toBe(store.data)
-    expect(next.session.lastRejection).toMatchObject({ code: 'rbac.denied' })
-  })
-
-  it('keeps the signed-in admin when the backup contains them', () => {
-    const next = reducer(baseStore(), { type: 'restoreBackup', backup: backupOf(structuredClone(seedState)) })
-    expect(next.session.currentUserId).toBe('u-mai')
-    expect(next.data.audit[0]).toMatchObject({ action: 'backup.restore' })
-  })
-
-  it('falls back to the first active member and locks when they hold a PIN', () => {
-    const restored = structuredClone(seedState)
-    restored.users = restored.users.filter((u) => u.id !== 'u-mai')
-    restored.users[0] = { ...restored.users[0], pinHash: 'h', pinSalt: 's' } // u-nok, reception, PIN set
-    const next = reducer(baseStore(), { type: 'restoreBackup', backup: backupOf(restored) })
-    expect(next.session.currentUserId).toBe('u-nok')
-    expect(next.session.locked).toBe(true)
-  })
-})
-
-const openEncounterStore = (): Store => {
-  const encounter: Encounter = {
-    id: 'e-9',
-    patientId: 'p-1',
-    attendingId: 'u-pim',
-    status: 'open',
-    openedAt: '2026-10-28T10:05:00+07:00',
-    vitals: { weightKg: '', tempC: '', heartRate: '', respRate: '' },
-    notes: [],
-    diagnoses: [],
-    prescriptions: [],
-    version: 1,
-  }
-  return { data: { ...structuredClone(seedState), encounters: [encounter, ...seedState.encounters] }, session: { ...adminSession } }
+const clinicReady = () => {
+  const store = baseStore()
+  store.data.clinic = { ...store.data.clinic, name: 'Test Clinic', setupComplete: true }
+  return store
 }
 
-describe('addPrescription', () => {
-  it('rejects a prescription that exceeds the stock on hand', () => {
-    // Phase 2: the stock floor moved into the reducer — 30 tablets against 24
-    // on hand (lot-2) is refused with a reason, not left to the form.
-    const next = reducer(openEncounterStore(), {
-      type: 'addPrescription',
-      encounterId: 'e-9',
-      prescription: { productId: 'it-2', medication: 'Amoxicillin 250 mg tablet', dose: '1', route: 'oral', frequency: 'twice daily', duration: '5 days', quantity: 30 },
-    })
-    expect(next.data.encounters.find((e) => e.id === 'e-9')!.prescriptions).toHaveLength(0)
-    expect(next.session.lastRejection).toMatchObject({ code: 'stock.shortage' })
+const withOwner = () => {
+  const store = clinicReady()
+  store.data.owners = [{ id: 'o-1', name: 'Kanya', phone: '0810000000', version: 1 }]
+  return store
+}
+
+const withPatient = () => {
+  const store = withOwner()
+  store.data.patients = [
+    {
+      id: 'p-1',
+      ownerId: 'o-1',
+      mrn: `PT-${new Date().getFullYear()}-0001`,
+      name: 'Moo Daeng',
+      species: 'Dog',
+      breed: '',
+      sex: 'Male',
+      birthDate: '2021-03-12',
+      allergies: [],
+      medicalAlerts: [],
+      version: 1,
+    },
+  ]
+  return store
+}
+
+describe('clinicUpdate', () => {
+  it('completes first run when the identity is saved', () => {
+    const next = reducer(baseStore(), { type: 'clinicUpdate', patch: { name: 'Baan Sathorn', setupComplete: true } })
+    expect(next.data.clinic.name).toBe('Baan Sathorn')
+    expect(next.data.clinic.setupComplete).toBe(true)
   })
 
-  it('accepts a prescription within stock', () => {
-    const next = reducer(openEncounterStore(), {
-      type: 'addPrescription',
-      encounterId: 'e-9',
-      prescription: { productId: 'it-2', medication: 'Amoxicillin 250 mg tablet', dose: '1', route: 'oral', frequency: 'twice daily', duration: '5 days', quantity: 8 },
-    })
-    expect(next.data.encounters.find((e) => e.id === 'e-9')!.prescriptions).toHaveLength(1)
+  it('audits the change and clears a pending rejection', () => {
+    const store = reducer(baseStore(), { type: 'visitFinalize', visitId: 'missing' })
+    expect(store.session.lastRejection).toBeDefined()
+    const next = reducer(store, { type: 'clinicUpdate', patch: { phone: '02' } })
     expect(next.session.lastRejection).toBeUndefined()
-  })
-
-  it('never blocks free-text medications that carry no stock', () => {
-    const next = reducer(openEncounterStore(), {
-      type: 'addPrescription',
-      encounterId: 'e-9',
-      prescription: { medication: 'Cephalexin 250 mg (compounded)', dose: '1', route: 'oral', frequency: 'twice daily', duration: '7 days', quantity: 30 },
-    })
-    expect(next.data.encounters.find((e) => e.id === 'e-9')!.prescriptions).toHaveLength(1)
+    expect(next.data.audit[0].action).toBe('clinic.update')
   })
 })
 
-describe('rejection channel (ADR-0015)', () => {
-  it('clears lastRejection on the next successful commit', () => {
-    const refused = payInvoice(baseStore(), 200000)
-    expect(refused.session.lastRejection).toBeDefined()
-    const recovered = payInvoice(refused, 40000)
-    expect(recovered.session.lastRejection).toBeUndefined()
+describe('patientCreate', () => {
+  it('rejects an unknown owner', () => {
+    const next = reducer(clinicReady(), {
+      type: 'patientCreate',
+      ownerId: 'ghost',
+      patient: { name: 'Moo Daeng', species: 'Dog', breed: '', sex: 'Male', birthDate: '' },
+    })
+    expect(next.data.patients).toHaveLength(0)
+    expect(next.session.lastRejection).toMatchObject({ code: 'owner.not_found' })
   })
 
-  it('refuses inventory writes for roles without inventory.write', () => {
-    // The usePermission matrix and the reducer now share one source: a
-    // veterinarian holds no inventory.write, a pharmacist does.
-    const vet = { ...initialSession, currentUserId: 'u-pim' }
-    const vetStore: Store = { data: structuredClone(seedState), session: vet }
-    const refused = reducer(vetStore, {
-      type: 'recordStockMovement',
-      lotId: 'lot-2',
-      delta: -1,
-      reason: 'waste',
-      notes: 'broken vial',
-    })
-    expect(refused.session.lastRejection).toMatchObject({ code: 'rbac.inventory' })
+  it('assigns sequential MRNs for the year', () => {
+    let store = withOwner()
+    const year = new Date().getFullYear()
+    store = reducer(store, { type: 'patientCreate', ownerId: 'o-1', patient: { name: 'A', species: 'Cat', breed: '', sex: 'Female', birthDate: '' } })
+    store = reducer(store, { type: 'patientCreate', ownerId: 'o-1', patient: { name: 'B', species: 'Dog', breed: '', sex: 'Male', birthDate: '' } })
+    expect(store.data.patients.map((p) => p.mrn)).toEqual([`PT-${year}-0001`, `PT-${year}-0002`])
+  })
+})
 
-    const pharmacist = { ...initialSession, currentUserId: 'u-beer' }
-    const pharmacistStore: Store = { data: structuredClone(seedState), session: pharmacist }
-    const allowed = reducer(pharmacistStore, {
-      type: 'recordStockMovement',
-      lotId: 'lot-2',
-      delta: -1,
-      reason: 'waste',
-      notes: 'broken vial',
+describe('visit lifecycle', () => {
+  it('starts a draft, patches sections, and never touches finalized records', () => {
+    const store = withPatient()
+    const visit = newVisit('v-1', 'p-1', '2026-12-07T09:00:00Z')
+    let next = reducer(store, { type: 'visitStart', visit })
+    expect(next.data.visits[0].status).toBe('draft')
+
+    next = reducer(next, { type: 'visitPatch', visitId: 'v-1', patch: { cc: 'Vomiting for 2 days' } })
+    expect(next.data.visits[0].cc).toBe('Vomiting for 2 days')
+
+    next = reducer(next, { type: 'visitFinalize', visitId: 'v-1' })
+    expect(next.data.visits[0].status).toBe('finalized')
+    expect(next.data.visits[0].finalizedAt).toBeDefined()
+
+    const blocked = reducer(next, { type: 'visitPatch', visitId: 'v-1', patch: { cc: 'rewrite history' } })
+    expect(blocked.data.visits[0].cc).toBe('Vomiting for 2 days')
+    expect(blocked.session.lastRejection).toMatchObject({ code: 'visit.finalized_readonly' })
+
+    const secondFinalize = reducer(next, { type: 'visitFinalize', visitId: 'v-1' })
+    expect(secondFinalize.session.lastRejection).toMatchObject({ code: 'visit.already_finalized' })
+
+    const discarded = reducer(next, { type: 'visitDiscard', visitId: 'v-1' })
+    expect(discarded.data.visits).toHaveLength(1)
+    expect(discarded.session.lastRejection).toMatchObject({ code: 'visit.finalized_readonly' })
+  })
+
+  it('removes a draft and its attachments on discard', () => {
+    let store = withPatient()
+    store = reducer(store, { type: 'visitStart', visit: newVisit('v-1', 'p-1', '2026-12-07T09:00:00Z') })
+    store = reducer(store, {
+      type: 'attachmentAdd',
+      attachment: { id: 'att-1', patientId: 'p-1', visitId: 'v-1', kind: 'photo', caption: '', mime: 'image/jpeg', bytes: 10, storage: 'local-idb', createdAt: '2026-12-07T09:00:00Z' },
     })
-    expect(allowed.session.lastRejection).toBeUndefined()
-    expect(allowed.data.inventoryLots.find((l) => l.id === 'lot-2')!.quantity).toBe(23)
+    const next = reducer(store, { type: 'visitDiscard', visitId: 'v-1' })
+    expect(next.data.visits).toHaveLength(0)
+    expect(next.data.attachments).toHaveLength(0)
+  })
+
+  it('dedupes attachments by content hash per patient', () => {
+    let store = withPatient()
+    const attachment = {
+      id: 'att-1',
+      patientId: 'p-1',
+      kind: 'photo' as const,
+      caption: '',
+      mime: 'image/jpeg',
+      bytes: 10,
+      storage: 'local-idb' as const,
+      contentHash: 'abc123',
+      createdAt: '2026-12-07T09:00:00Z',
+    }
+    store = reducer(store, { type: 'attachmentAdd', attachment })
+    const retry = reducer(store, { type: 'attachmentAdd', attachment: { ...attachment, id: 'att-2' } })
+    expect(retry.data.attachments).toHaveLength(1)
+    expect(retry.session.lastRejection).toMatchObject({ code: 'attachment.duplicate' })
+  })
+})
+
+describe('appointment flow', () => {
+  it('books, checks in, starts the encounter and lands in it', () => {
+    let store = withPatient()
+    store = reducer(store, {
+      type: 'bookAppointment',
+      appointment: { patientId: 'p-1', startsAt: '2026-12-08T10:00:00+07:00', durationMin: 30, reason: 'Check-up', vetName: 'Dr. Pim' },
+    })
+    expect(store.data.appointments[0].status).toBe('booked')
+
+    store = reducer(store, { type: 'setAppointmentStatus', id: store.data.appointments[0].id, status: 'checked_in' })
+    store = reducer(store, { type: 'startEncounter', appointmentId: store.data.appointments[0].id })
+
+    const visit = store.data.visits[0]
+    expect(visit.status).toBe('draft')
+    expect(visit.appointmentId).toBe(store.data.appointments[0].id)
+    expect(store.data.appointments[0].status).toBe('in_consult')
+    // The calendar's Start lands the clinic in the encounter page.
+    expect(store.session.view).toBe('visits')
+    expect(store.session.visitId).toBe(visit.id)
+  })
+
+  it('completes the appointment when the visit is finalized', () => {
+    let store = withPatient()
+    store = reducer(store, {
+      type: 'bookAppointment',
+      appointment: { patientId: 'p-1', startsAt: '2026-12-08T10:00:00+07:00', durationMin: 30, reason: 'Check-up', vetName: 'Dr. Pim' },
+    })
+    const appointmentId = store.data.appointments[0].id
+    store = reducer(store, { type: 'startEncounter', appointmentId })
+    store = reducer(store, { type: 'visitFinalize', visitId: store.session.visitId! })
+    expect(store.data.appointments.find((a) => a.id === appointmentId)?.status).toBe('completed')
+  })
+
+  it('sends the patient back to the queue when a draft is discarded', () => {
+    let store = withPatient()
+    store = reducer(store, {
+      type: 'bookAppointment',
+      appointment: { patientId: 'p-1', startsAt: '2026-12-08T10:00:00+07:00', durationMin: 30, reason: 'Check-up', vetName: '' },
+    })
+    const appointmentId = store.data.appointments[0].id
+    store = reducer(store, { type: 'startEncounter', appointmentId })
+    store = reducer(store, { type: 'visitDiscard', visitId: store.session.visitId! })
+    expect(store.data.appointments.find((a) => a.id === appointmentId)?.status).toBe('checked_in')
+    expect(store.data.visits).toHaveLength(0)
+  })
+
+  it('adds walk-ins straight to the waiting queue', () => {
+    const next = reducer(withPatient(), { type: 'walkIn', patientId: 'p-1', reason: 'Nail trim' })
+    expect(next.data.appointments[0].status).toBe('checked_in')
+    expect(next.data.appointments[0].reason).toBe('Nail trim')
+  })
+
+  it('refuses to reschedule a completed appointment', () => {
+    let store = withPatient()
+    store = reducer(store, {
+      type: 'bookAppointment',
+      appointment: { patientId: 'p-1', startsAt: '2026-12-08T10:00:00+07:00', durationMin: 30, reason: '', vetName: '' },
+    })
+    const id = store.data.appointments[0].id
+    store = reducer(store, { type: 'setAppointmentStatus', id, status: 'completed' })
+    const blocked = reducer(store, { type: 'rescheduleAppointment', id, startsAt: '2026-12-09T10:00:00+07:00' })
+    expect(blocked.session.lastRejection).toMatchObject({ code: 'appointment.not_reschedulable' })
+  })
+})
+
+describe('session patch', () => {
+  it('does not dirty the store when patching with identical values', () => {
+    const store = baseStore()
+    const next = reducer(store, { type: 'session', patch: { view: initialSession.view } })
+    expect(next).toBe(store)
   })
 })

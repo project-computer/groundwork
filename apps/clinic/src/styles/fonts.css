@@ -1,0 +1,20 @@
+/* LINE Seed Sans TH — self-hosted (src/assets/fonts), no runtime CDN: the
+   clinic app must render correctly offline. © LINE 2020-2022, distributed
+   under the Dalton Maag EULA (free use).
+   Two files cover the UI weight range: `font-weight` range descriptors map
+   font-medium (500) onto Regular and font-semibold (600) onto Bold, so no
+   synthetic bolding is produced. */
+@font-face {
+  font-family: 'LINE Seed Sans TH';
+  src: url('../assets/fonts/LINESeedSansTH_Rg.otf') format('opentype');
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LINE Seed Sans TH';
+  src: url('../assets/fonts/LINESeedSansTH_Bd.otf') format('opentype');
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}

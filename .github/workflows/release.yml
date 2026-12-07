@@ -1,9 +1,7 @@
 # Cross-platform desktop builds for the Tauri shell (apps/clinic).
 #
-# Builds the Go clinic-core sidecar, bundles it via `bundle.externalBin`,
-# and produces installers for every desktop platform/arch pair GitHub
-# hosts a runner for (one job per pair, all native — no cross-compiling,
-# so the Makefile's host-triple sidecar staging always matches `--target`):
+# Produces installers for every desktop platform/arch pair GitHub
+# hosts a runner for (one job per pair, all native — no cross-compiling):
 #
 #   macOS   Apple Silicon (macos-latest)      .app/.dmg  — unsigned
 #   macOS   Intel         (macos-15-intel)    .app/.dmg  — unsigned
@@ -27,11 +25,11 @@
 # signing certificates are not configured yet (docs/RELEASE-READINESS.md).
 #
 # Triggered by pushed `v*` tags (draft GitHub release with bundle assets)
-# or manually (artifacts-only). The `make`/Go toolchain requirements come
-# from build.beforeBuildCommand in tauri.conf.json, which stages the
-# sidecar via the Makefile before every `tauri build`. The Android job
-# reuses the Makefile's `android-init` target (SDK/NDK/JDK/target checks +
-# `tauri android init --ci`, regenerating the gitignored `gen/` project).
+# or manually (artifacts-only). beforeBuildCommand in tauri.conf.json is
+# just `pnpm build` (the Rust backend compiles inside `tauri build`). The
+# Android job reuses the Makefile's `android-init` target (SDK/NDK/JDK/
+# target checks + `tauri android init --ci`, regenerating the gitignored
+# `gen/` project).
 #
 # Release choreography: on a tag push a single `create-release` job makes
 # (or reuses) the draft release once and hands its ID to the build jobs,
@@ -81,7 +79,7 @@ jobs:
             id="$(gh release create "$tag" \
               --draft \
               --target "$GITHUB_SHA" \
-              --title "Vet Clinic $tag" \
+              --title "VetCare $tag" \
               --json id --jq .id)"
             echo "Created draft release $id for $tag"
           fi
@@ -142,16 +140,6 @@ jobs:
           cache: pnpm
           cache-dependency-path: apps/clinic/pnpm-lock.yaml
 
-      # The Makefile stages both the sidecar (apps/sidecar) and vetcare
-      # (server) binaries, so cache both modules.
-      - name: Install Go
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: apps/sidecar/go.mod
-          cache-dependency-path: |
-            apps/sidecar/go.sum
-            server/go.sum
-
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
@@ -176,15 +164,6 @@ jobs:
             libayatana-appindicator3-dev \
             librsvg2-dev
 
-      - name: Install make (Windows)
-        # The Makefile drives the sidecar build; the Windows runners (x64 and
-        # ARM) ship without make. Git Bash provides the `bash`/`cp` the
-        # Makefile's `SHELL := bash` assumes, on both images.
-        if: runner.os == 'Windows'
-        run: |
-          choco install make --no-progress
-          Add-Content $env:GITHUB_PATH "C:\Program Files\Git\bin"
-
       - name: Install JS deps
         run: pnpm -C apps/clinic install --frozen-lockfile
 
@@ -200,7 +179,7 @@ jobs:
           # falls back to tagName/releaseName creation below.
           releaseId: ${{ needs.create-release.outputs.release_id }}
           tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-          releaseName: "Vet Clinic v__VERSION__"
+          releaseName: "VetCare v__VERSION__"
           releaseDraft: true
           prerelease: false
           retryAttempts: 3
@@ -210,7 +189,7 @@ jobs:
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: actions/upload-artifact@v4
         with:
-          name: vet-clinic-${{ matrix.target }}
+          name: vetcare-${{ matrix.target }}
           # `--target <triple>` moves the bundle output under target/<triple>/.
           path: apps/clinic/src-tauri/target/${{ matrix.target }}/release/bundle/**
           if-no-files-found: error
@@ -276,8 +255,8 @@ jobs:
       - name: Generate Android project
         run: make android-init
 
-      # Mobile builds stage no sidecar (tauri.android.conf.json has an empty
-      # externalBin); beforeBuildCommand is just the Vite production build.
+      # beforeBuildCommand is just the Vite production build; the Rust
+      # backend compiles inside the Tauri Android build.
       - name: Build release APK (ARM64)
         run: pnpm -C apps/clinic exec tauri android build --target aarch64 --apk --ci
 
@@ -293,7 +272,7 @@ jobs:
           set -euo pipefail
           tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           version="$(pnpm -C apps/clinic exec node -p "require('./src-tauri/tauri.conf.json').version")"
-          name="Vet Clinic_${version}_arm64.apk"
+          name="VetCare_${version}_arm64.apk"
           out="apps/clinic/src-tauri/gen/android/signed"
           mkdir -p "$out"
           apk="$(find apps/clinic/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | sort)"
@@ -324,6 +303,6 @@ jobs:
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: actions/upload-artifact@v4
         with:
-          name: vet-clinic-android-aarch64
+          name: vetcare-android-aarch64
           path: apps/clinic/src-tauri/gen/android/signed/*.apk
           if-no-files-found: error

@@ -1,4 +1,4 @@
-# CI — pushes + manual runs, four independent jobs (TS / Go / Rust / Android).
+# CI — pushes + manual runs, three independent jobs (TS / Rust / Android).
 #
 # `pull_request` is deliberately off: with this repo's public MIT posture, a
 # fork's PR would execute unreviewed code on our runners, and pushing to the
@@ -6,11 +6,9 @@
 # with an approval gate (e.g. label-gated workflow_run) once external
 # contributions become expected.
 #
-# Runs on GitHub-hosted runners (the self-hosted runner was retired — a
-# queue-for-hours CI is worse than a slower hosted one), same rationale as the
-# release workflow. Each job pins its toolchain and caches it; the languages
-# are independent (the Rust and Android jobs stage their own Go sidecar), so
-# they run in parallel and a failure in one never hides the others.
+# Runs on GitHub-hosted runners. Each job pins its toolchain and caches it;
+# the languages are independent, so they run in parallel and a failure in one
+# never hides the others.
 
 name: CI
 
@@ -44,18 +42,14 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: |
-            apps/clinic/pnpm-lock.yaml
-            apps/landing/pnpm-lock.yaml
+          cache-dependency-path: apps/clinic/pnpm-lock.yaml
 
       - name: Install JS deps
-        run: |
-          pnpm -C apps/clinic install --frozen-lockfile
-          pnpm -C apps/landing install --frozen-lockfile
+        run: pnpm -C apps/clinic install --frozen-lockfile
 
-      # Chromium for browser-mode vitest (component + screenshot) and the
-      # Playwright page tests; --with-deps also installs its OS libraries.
-      # Restored from cache first so a hit makes `playwright install` a no-op.
+      # Chromium for browser-mode vitest (component tests) and the Playwright
+      # page tests; --with-deps also installs its OS libraries. Restored from
+      # cache first so a hit makes `playwright install` a no-op.
       - name: Cache Playwright browsers
         uses: actions/cache@v4
         with:
@@ -66,7 +60,7 @@ jobs:
         run: pnpm -C apps/clinic exec playwright install --with-deps chromium
 
       - name: Lint (TS)
-        run: make lint-ts lint-landing
+        run: make lint-ts
 
       # `make lint-ts` is oxlint + knip only; keep the production build's
       # typecheck in CI so unused-module regressions cannot ship.
@@ -76,40 +70,14 @@ jobs:
       - name: i18n catalogs
         run: make i18n-compile
 
-      - name: Build (tsc + vite, clinic + landing)
+      - name: Build (tsc + vite)
         run: make build
 
       - name: Tests (TS)
-        run: make test-ts test-landing
+        run: make test-ts
 
       - name: Page tests (Playwright)
         run: make test-pages
-
-  go:
-    name: Go — lint, vuln, tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-
-      # Pins Go from the sidecar's go.mod (`toolchain go1.27.x` picks it up)
-      # and caches the module + build caches for both Go modules.
-      - name: Install Go + module cache
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: apps/sidecar/go.mod
-          cache-dependency-path: |
-            apps/sidecar/go.sum
-            server/go.sum
-
-      - name: Lint (Go)
-        run: make lint-go
-
-      - name: Go vulnerability scan
-        run: make vuln-go
-
-      - name: Go tests
-        run: make test-go
 
   rust:
     name: Rust — fmt, clippy, tests
@@ -127,16 +95,6 @@ jobs:
         uses: swatinem/rust-cache@v2
         with:
           workspaces: apps/clinic/src-tauri
-
-      # lint-rust / test-rust stage the Go sidecar first (make sidecar /
-      # make vetcare), so this job needs the Go toolchain for both modules.
-      - name: Install Go + module cache
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: apps/sidecar/go.mod
-          cache-dependency-path: |
-            apps/sidecar/go.sum
-            server/go.sum
 
       # cargo clippy/fmt compile the Tauri shell, which needs the webkit
       # system libraries on Linux (same list as the release workflow).

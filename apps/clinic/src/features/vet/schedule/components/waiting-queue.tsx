@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { DoorOpen, Stethoscope } from 'lucide-react'
 import { Panel } from '@/components/patterns/fields'
-import { useClinic, usePermission } from '@/lib/vet/store'
+import { useClinic } from '@/lib/vet/store'
 import { formatTime } from '@/lib/vet/format'
 import type { Appointment } from '@/lib/vet/types'
 import { WalkInForm } from './walk-in-form'
@@ -14,13 +14,12 @@ import { WalkInForm } from './walk-in-form'
  */
 export const WaitingQueue = ({ waiting }: { waiting: Appointment[] }) => {
   const { t } = useLingui()
-  const { data, session, dispatch } = useClinic()
-  const permission = usePermission('appointments.write')
+  const { data, dispatch } = useClinic()
   const [walkInOpen, setWalkInOpen] = useState(false)
 
   const submitWalkIn = (patientId: string, reason: string) => {
     if (!patientId) return
-    dispatch({ type: 'walkIn', patientId, reason, vetId: session.currentUserId })
+    dispatch({ type: 'walkIn', patientId, reason })
   }
 
   return (
@@ -36,7 +35,7 @@ export const WaitingQueue = ({ waiting }: { waiting: Appointment[] }) => {
                 <strong>{patient?.name}</strong>
                 <span><Trans>Since {formatTime(a.startsAt)}</Trans></span>
               </div>
-              <button className="small-button" onClick={() => dispatch({ type: 'startEncounter', appointmentId: a.id })} disabled={!permission.allowed}>
+              <button className="small-button" onClick={() => dispatch({ type: 'startEncounter', appointmentId: a.id })}>
                 <Stethoscope size={13} /> <Trans>Start</Trans>
               </button>
             </div>
@@ -45,9 +44,9 @@ export const WaitingQueue = ({ waiting }: { waiting: Appointment[] }) => {
       </div>
       <div className="panel-footer">
         {walkInOpen ? (
-          <WalkInForm patients={data.patients} onCancel={() => setWalkInOpen(false)} onSubmit={submitWalkIn} disabled={!permission.allowed} />
+          <WalkInForm patients={data.patients} onCancel={() => setWalkInOpen(false)} onSubmit={submitWalkIn} />
         ) : (
-          <button className="button secondary" onClick={() => setWalkInOpen(true)} disabled={!permission.allowed}>
+          <button className="button secondary" onClick={() => setWalkInOpen(true)}>
             <DoorOpen size={16} /> <Trans>Add walk-in</Trans>
           </button>
         )}

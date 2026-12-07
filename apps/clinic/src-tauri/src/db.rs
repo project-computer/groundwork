@@ -8,8 +8,11 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("../migrations/0001_init.sql")),
     (2, include_str!("../migrations/0002_vetdesk_model.sql")),
     (3, include_str!("../migrations/0003_clinic_state.sql")),
-    // 0004 (sync_meta) is sidecar-only; 0005 is shared with apps/sidecar.
+    // 0004 (sync_meta) belonged to the deleted Go sidecar. 0005 removed the
+    // VetDesk-era tables; 0006 removes the rest of the normalized schema —
+    // the document in clinic_state is the only store (0006_p0_scope.sql).
     (5, include_str!("../migrations/0005_drop_dead_tables.sql")),
+    (6, include_str!("../migrations/0006_p0_scope.sql")),
 ];
 
 pub struct Db {

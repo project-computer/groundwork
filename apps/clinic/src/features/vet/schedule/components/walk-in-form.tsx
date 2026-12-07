@@ -8,12 +8,10 @@ export const WalkInForm = ({
   patients,
   onSubmit,
   onCancel,
-  disabled,
 }: {
   patients: { id: string; name: string }[]
   onSubmit: (patientId: string, reason: string) => void
   onCancel: () => void
-  disabled: boolean
 }) => {
   const { t } = useLingui()
   const [patientId, setPatientId] = useState(patients[0]?.id ?? '')
@@ -28,7 +26,7 @@ export const WalkInForm = ({
         ))}
       </NativeSelect>
       <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t`e.g. Nail trim…`} aria-label={t`Walk-in reason`} />
-      <button className="button primary" disabled={disabled || !patientId} onClick={() => { onSubmit(patientId, reason); onCancel() }}>
+      <button className="button primary" disabled={!patientId} onClick={() => { onSubmit(patientId, reason); onCancel() }}>
         <Trans>Add</Trans>
       </button>
       <button className="icon-button" onClick={onCancel} aria-label={t`Cancel walk-in`}>

@@ -22,7 +22,7 @@ export const SaveErrorBanner = () => {
       <div>
         <strong className="block text-[13px] font-bold"><Trans>Changes are not being saved to this computer</Trans></strong>
         <span className="text-xs text-foreground/80">
-          {session.saveError} — <Trans>check free disk space or the clinic server before continuing.</Trans>
+          {session.saveError} — <Trans>check free disk space before continuing. Your latest changes are still in this window.</Trans>
         </span>
       </div>
       <button

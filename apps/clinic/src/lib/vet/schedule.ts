@@ -13,7 +13,7 @@ import type { Appointment, AppointmentStatus } from './types'
 const ACTIVE_STATUSES = new Set<AppointmentStatus>(['booked', 'checked_in', 'in_consult'])
 
 export interface AppointmentSlot {
-  vetId: string
+  vetName: string
   startsAt: string
   durationMin: number
 }
@@ -23,16 +23,20 @@ const toRange = (slot: AppointmentSlot) => {
   return { start, end: start + slot.durationMin * 60_000 }
 }
 
-/** The first active appointment for the same vet that overlaps the slot. */
+/**
+ * The first active appointment for the same veterinarian that overlaps the
+ * slot. An empty `vetName` (unassigned) never conflicts — in a clinic
+ * without a staff directory, unassigned slots are the common case.
+ */
 export const findAppointmentConflict = (
   appointments: Appointment[],
   slot: AppointmentSlot,
   excludeId?: string,
 ): Appointment | undefined => {
   const { start, end } = toRange(slot)
-  if (Number.isNaN(start)) return undefined
+  if (Number.isNaN(start) || !slot.vetName.trim()) return undefined
   return appointments.find((appt) => {
-    if (appt.id === excludeId || appt.vetId !== slot.vetId) return false
+    if (appt.id === excludeId || appt.vetName !== slot.vetName) return false
     if (!ACTIVE_STATUSES.has(appt.status)) return false
     const other = toRange(appt)
     if (Number.isNaN(other.start)) return false

@@ -1,77 +1,94 @@
 import { expect, test } from '@playwright/test'
-import { hashPin, newPinSalt } from '../../src/lib/vet/auth'
 
 // Page tests are intentionally minimal: they cover shell-level wiring only
-// (app boots, nav mounts the right view). View behavior — forms, tables,
-// search, mutations — is covered by component tests (vitest browser).
+// (first run, app boots, nav mounts the right view). View behavior — forms,
+// tables, search, mutations — is covered by component tests (vitest browser).
 
 // The app is a single page with state-driven views (no router). Navigate by
-// clicking the sidebar nav buttons.
+// clicking the sidebar nav buttons. No imports from src/ here: the dev
+// server serves the compiled app, and src/ modules carry build-time macros.
 
-test('app shell boots with dashboard', async ({ page }) => {
-  await page.goto('/')
-  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
-  await expect(page.getByText('Today’s appointments')).toBeVisible()
+const today = (() => {
+  const now = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+})()
+
+const documentFor = (appointments: object[] = []) => ({
+  clinic: { id: 'clinic-e2e', name: 'Reloaded Clinic', timezone: 'Asia/Bangkok', currency: 'THB', setupComplete: true },
+  owners: [{ id: 'o-1', name: 'Kanya', phone: '0810000000', version: 1 }],
+  patients: [{ id: 'p-1', ownerId: 'o-1', mrn: 'PT-2026-0001', name: 'Moo Daeng', species: 'Dog', breed: 'Thai Ridgeback', sex: 'Male', birthDate: '2021-03-12', allergies: [], medicalAlerts: [], version: 1 }],
+  appointments,
+  visits: [],
+  attachments: [],
+  audit: [],
 })
 
-test('nav mounts each view', async ({ page }) => {
+test('first run names the clinic, then the workspace opens', async ({ page }) => {
   await page.goto('/')
-
-  await page.getByRole('button', { name: 'Owners & Patients' }).click()
-  await expect(page.getByRole('heading', { name: 'Owners & patients' })).toBeVisible()
-
-  await page.getByRole('button', { name: 'Appointments & Queue' }).click()
-  await expect(page.getByRole('heading', { name: 'Appointments & Queue' })).toBeVisible()
-
-  await page.getByRole('button', { name: 'Medical Records' }).click()
-  await expect(page.getByRole('heading', { name: 'Medical Records' })).toBeVisible()
-
-  // Consultation sits as a sub-item under Medical Records.
-  await page.getByRole('button', { name: 'Consultation' }).click()
-  await expect(page.getByRole('heading', { name: 'Consultation', exact: true })).toBeVisible()
-
-  await page.getByRole('button', { name: 'Pharmacy & Inventory' }).click()
-  await expect(page.getByRole('heading', { name: 'Pharmacy & inventory' })).toBeVisible()
-
-  await page.getByRole('button', { name: 'Billing & Payments' }).click()
-  await expect(page.getByRole('heading', { name: 'Billing & payments' })).toBeVisible()
-
-  await page.getByRole('button', { name: 'Reports' }).click()
-  await expect(page.getByRole('heading', { name: 'Reports', exact: true })).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Report period' })).toBeVisible()
-
-  await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+  await page.getByTestId('first-run-start').click() // empty name → validation keeps us here
+  await page.getByLabel('Clinic name').fill('E2E Animal Clinic')
+  await page.getByTestId('first-run-start').click()
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
+  await expect(page.getByText('E2E Animal Clinic').first()).toBeVisible()
+  // The identity survives a reload through the local store — but only once
+  // the save indicator reports the write landed (drafts are recoverable).
+  await expect(page.getByText(/Saved \d\d:\d\d/)).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
+  await expect(page.getByText('E2E Animal Clinic').first()).toBeVisible()
 })
 
 test('a persisted clinic document loads and survives a reload', async ({ page }) => {
-  // Shell-level restart check (issue 0018): the web adapter persists one
-  // document in localStorage; a stored document must win over the demo seed.
-  // The renamed clinic proves hydration read the stored file, not the seed.
-  // Minimal valid document — the same shape fixtures/clinic-document.json pins.
-  // Production documents start locked (issues 0005/0006), so hydration shows
-  // the lock screen branded with the stored clinic; sign-in itself is covered
-  // by component tests.
-  const collections = [
-    'owners', 'patients', 'appointments', 'encounters', 'products',
-    'stockMovements', 'suppliers', 'inventoryItems', 'inventoryLots', 'invoices',
-    'payments', 'vaccinations', 'caseTransfers', 'audit', 'outbox',
-  ]
-  const pinSalt = newPinSalt()
-  const pinHash = await hashPin('2468', pinSalt)
-  const persisted = {
-    clinic: { id: 'clinic-e2e', name: 'Reloaded Clinic', timezone: 'Asia/Bangkok', currency: 'THB', vatRate: 0.07, setupComplete: true },
-    users: [{ id: 'u-admin', name: 'Dr. Admin', username: 'admin', role: 'admin', active: true, pinHash, pinSalt }],
-    ...Object.fromEntries(collections.map((key) => [key, []])),
-  }
   await page.addInitScript((state) => {
-    window.localStorage.setItem('clinicbook:state:v1', JSON.stringify(state))
-  }, persisted)
-
+    window.localStorage.setItem('vetcare:state:v1', JSON.stringify(state))
+  }, documentFor())
   await page.goto('/')
+
+  // No first run — the stored clinic is shown immediately.
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
   await expect(page.getByText('Reloaded Clinic').first()).toBeVisible()
-  await expect(page.getByText('Clinic locked')).toBeVisible()
+
   await page.reload()
-  await expect(page.getByText('Reloaded Clinic').first()).toBeVisible()
-  await expect(page.getByText('Clinic locked')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
+})
+
+test('nav mounts each view', async ({ page }) => {
+  await page.addInitScript((state) => {
+    window.localStorage.setItem('vetcare:state:v1', JSON.stringify(state))
+  }, documentFor([{ id: 'a-1', patientId: 'p-1', startsAt: `${today}T10:00:00+07:00`, durationMin: 30, reason: 'Check-up', vetName: 'Dr. Pim', status: 'booked', version: 1 }]))
+  await page.goto('/')
+  const nav = page.getByRole('navigation', { name: 'Main navigation' })
+
+  await nav.getByRole('button', { name: 'Patients' }).click()
+  await expect(page.getByRole('heading', { name: 'Patients', exact: true })).toBeVisible()
+  await expect(page.getByTestId('patient-search')).toBeVisible()
+
+  await nav.getByRole('button', { name: 'Visits', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Visits', exact: true })).toBeVisible()
+
+  await nav.getByRole('button', { name: 'Appointments', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Appointments & queue' })).toBeVisible()
+  await expect(page.getByText('Book appointment')).toBeVisible()
+
+  await nav.getByRole('button', { name: 'Settings', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
+})
+
+test('patient profile opens from search and holds the three tabs', async ({ page }) => {
+  await page.addInitScript((state) => {
+    window.localStorage.setItem('vetcare:state:v1', JSON.stringify(state))
+  }, documentFor())
+  await page.goto('/')
+
+  await page.getByTestId('patient-search').fill('Moo')
+  await page.getByTestId('patient-row').first().click()
+
+  await expect(page.getByTestId('profile-name')).toHaveText('Moo Daeng')
+  await expect(page.getByTestId('start-visit')).toBeVisible()
+  for (const tab of ['Overview', 'Visit history', 'Documents & photos']) {
+    // Sequential on purpose — each assertion targets the same rendered page.
+    // oxlint-disable-next-line no-await-in-loop
+    await expect(page.getByRole('tab', { name: tab })).toBeVisible()
+  }
 })

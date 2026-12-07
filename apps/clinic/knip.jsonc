@@ -24,7 +24,7 @@
   "playwright": false,
   "ignoreDependencies": ["@lingui/native-tools", "@vitest/browser"],
   "ignoreBinaries": ["make"],
-  "ignore": [
-    "src/lib/vet/rest.ts"
-  ]
+  // src/components/ui is owned by the parallel design migration (fonts/
+  // colors); it is not yet wired into the feature views.
+  "ignore": ["src/components/ui/**"]
 }

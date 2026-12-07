@@ -13,7 +13,8 @@ export interface BookingDraft {
   time: string
   durationMin: number
   reason: string
-  vetId: string
+  /** Free-text veterinarian name — the P0 build has no staff directory. */
+  vetName: string
 }
 
 export interface BookingDialogState {
@@ -40,12 +41,11 @@ export const BookingDialog = ({
 }) => {
   const { t } = useLingui()
   const { data, dispatch } = useClinic()
-  const vets = data.users.filter((u) => u.role === 'veterinarian')
 
   const draftSlot: AppointmentSlot | null =
     state.draft.date && state.draft.time
       ? {
-          vetId: state.draft.vetId,
+          vetName: state.draft.vetName.trim(),
           startsAt: `${state.draft.date}T${state.draft.time}:00${CLINIC_TZ_SUFFIX}`,
           durationMin: state.draft.durationMin,
         }
@@ -54,7 +54,7 @@ export const BookingDialog = ({
   const conflictPatientName = conflict
     ? (data.patients.find((p) => p.id === conflict.patientId)?.name ?? t`Another patient`)
     : undefined
-  const conflictVetName = conflict ? (data.users.find((u) => u.id === conflict.vetId)?.name ?? t`This vet`) : undefined
+  const conflictVetName = conflict?.vetName || t`This veterinarian`
   const inPast = draftSlot ? isPastSlot(draftSlot) : false
 
   const submit = () => {
@@ -71,7 +71,7 @@ export const BookingDialog = ({
           startsAt,
           durationMin: draft.durationMin,
           reason: draft.reason || 'Consultation',
-          vetId: draft.vetId || vets[0]?.id || data.users[0]?.id || '',
+          vetName: draft.vetName.trim(),
         },
       })
     } else if (appointmentId) {
@@ -102,14 +102,13 @@ export const BookingDialog = ({
             ))}
           </NativeSelect>
         </Field>
-        <Field label={t`Veterinarian`} htmlFor="bk-vet">
-          <NativeSelect id="bk-vet" value={state.draft.vetId} onChange={(e) => onChange({ ...state, draft: { ...state.draft, vetId: e.target.value } })}>
-            {vets.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-              </option>
-            ))}
-          </NativeSelect>
+        <Field label={t`Veterinarian (optional)`} htmlFor="bk-vet">
+          <input
+            id="bk-vet"
+            value={state.draft.vetName}
+            placeholder={t`e.g. Dr. Pim Chaiyasit`}
+            onChange={(e) => onChange({ ...state, draft: { ...state.draft, vetName: e.target.value } })}
+          />
         </Field>
         <Field label={t`Date`} htmlFor="bk-date">
           <DatePicker

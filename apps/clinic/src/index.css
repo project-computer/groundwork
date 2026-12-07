@@ -6,8 +6,8 @@
    The @import order below IS the cascade order — keep it stable, and keep
    every @import before any other statement. Per-view styles move to
    co-located files as views migrate to Tailwind utilities. */
+@import './styles/fonts.css';
 @import './styles/base.css';
 @import './styles/shell.css';
 @import './styles/schedule.css';
-@import './styles/workspace.css';
-@import './styles/records.css';
+@import './styles/features.css';

@@ -2,20 +2,22 @@
 
 Source of truth for the migration target: the approved design direction ("muted green, white-first, compact, 4px radii, minimal elevation"). Values below are starting points — tune during primitive migration (Phase 2), but keep names stable.
 
-## Strategy: one canonical palette + aliases
+## Strategy: one canonical palette (aliases fully removed)
 
-The two existing palettes merge under the **shadcn semantic names** (`--primary`, `--border`, `--foreground`, …) because that is what `components/ui/*` already consumes via Tailwind utilities. The VetDesk-era names (`--teal`, `--ink`, `--line`, `--paper`, `--surface`, `--canvas`, `--teal-*`) become **aliases**:
+The two palettes were merged under the **shadcn semantic names** (`--primary`, `--border`, `--foreground`, …) — what `components/ui/*` already consumes via Tailwind utilities. **Status: the alias layer no longer exists.** As of the Phase 4 rename, every `var(--teal)`-family reference in view CSS and TSX was renamed to its canonical token and the alias definitions were deleted from `base.css`. Canonical names are the only names:
 
-```css
---teal: var(--primary);
---ink: var(--foreground);
-/* etc. */
-```
+| Old (VetDesk) | Canonical |
+|---|---|
+| `--teal` / `--teal-dark` | `--primary` / `--primary-hover` |
+| `--teal-soft` / `--teal-wash` / `--teal-line` / `--teal-wash-border` | `--accent` / `--border` |
+| `--ink` / `--ink-muted` | `--foreground` / `--muted-foreground` |
+| `--line` | `--border` |
+| `--paper` / `--surface` | `--card` |
+| `--canvas` | `--background` |
+| `--danger` | `--destructive` |
+| `--navy` | *(deleted — had no consumers)* |
 
-- Aliases are declared **once in `:root`**; `var()` indirection resolves per theme, so `.dark` re-declares canonical values only. Maintenance drops from 6 value blocks to 3 (root / `.dark` / system-media FOUC copy).
-- View CSS and `@theme inline` keep working unchanged — views migrate to canonical names opportunistically (Phase 4), each alias deleted when its last consumer converts.
-- `--navy` is defined but referenced nowhere → deleted.
-- `--danger` (used in `records.css`, `workspace.css` with silent hex fallbacks) becomes a real alias of `--destructive`, fixing dark mode.
+Regression gate: `grep -rE -- '--teal|--ink:|--paper|--surface|--canvas|--line:|--danger|--navy' apps/clinic/src` must return nothing.
 
 ## Color tokens — light theme
 
@@ -26,8 +28,8 @@ The two existing palettes merge under the **shadcn semantic names** (`--primary`
 | `--background` | `#F7F8F7` | Page background |
 | `--foreground` | `#26332B` | Primary text |
 | `--card` / `--popover` | `#FFFFFF` | White surfaces |
-| `--primary` | `#668A6B` | Muted green brand/primary actions |
-| `--primary-hover` | `#55785A` | Primary hover/pressed (**new token**) |
+| `--primary` | `#55785A` | Muted green brand/primary actions (darkened from #668A6B — 5:1 contrast with white text) |
+| `--primary-hover` | `#4A6B50` | Primary hover/pressed (**new token**) |
 | `--primary-foreground` | `#FFFFFF` | Text on primary |
 | `--secondary` / `--muted` | `#F0F2F0` | Neutral fills |
 | `--muted-foreground` | `#69736C` | Secondary text |
@@ -67,31 +69,24 @@ The two existing palettes merge under the **shadcn semantic names** (`--primary`
 
 `--amber #C18B45` · `--amber-soft #F6EBDD` · `--violet #8B84B8` · `--violet-soft #EEEDF6` · `--blue #6D8FA6` · `--blue-soft #E7EFF4`
 
-## Dark theme (derived, same hue family)
+## Dark theme (official direction — applied)
+
+Surface ladder and green identity per the approved dark-mode direction:
 
 | Group | Values |
 |---|---|
-| Backgrounds | bg `#111513`, card/popover/sidebar `#171D1A` (sidebar-bg `#141917`), muted/secondary `#202824` |
-| Green | primary `#7FA384`, hover `#8FB293`, primary-fg `#101512`, accent `#1F2B21`, accent-fg `#A9C3AC`, ring `#7FA384` |
-| Text | fg `#E3EAE5`, muted-fg `#9AA79E`, faint `#6F7C73` |
-| Structure | border/input `#2A332D`, row-border `#212925`, nav-badge `#28392E`, avatar-bg `#223228`, topbar `rgba(17,21,19,0.85)` |
-| Status | destructive `#CE8080`, warning `#CFA05F`, warning-fg `#101512`, amber `#CFA05F`/`#2E2618`, violet `#A49ECB`/`#24223A`, blue `#8FB0C4`/`#1A2731` |
-| Charts | `#7FA384` `#8FB0C4` `#A49ECB` `#CFA05F` `#9AA79E` |
+| Backgrounds | bg `#101310`, card/surface `#171C18`, elevated (popover/secondary) `#1D241E`, sidebar `#131713`, thead `#161B17` |
+| Green | primary `#A5D6A7`, hover `#B8E5BA`, pressed `#83BD89` (`--primary-active`), primary-fg `#101310` (dark text on green), accent `#203124`, accent-fg `#CFE6D0`, ring `#A5D6A7` |
+| Text | fg `#EEF3EE`, muted-fg `#A0AAA1`, faint `#737E75` |
+| Structure | border/input `#2A332C`, row-border `#20261F`, nav-badge `#2C4130`, topbar `rgba(16,19,16,0.85)` |
+| Status | destructive `#CE8080`, warning `#CFA05F`, amber `#CFA05F`/`#2B2417`, violet `#A49ECB`/`#242238`, blue `#8FB0C4`/`#1A242E` |
+| Charts | `#A5D6A7` `#8FB0C4` `#A49ECB` `#CFA05F` `#737E75` |
 
-Dark values are proposals — validate contrast during Phase 2 component work.
+Button behavior in dark: primary = bright green fill + dark text (hover `#B8E5BA`, pressed `#83BD89`); secondary = elevated charcoal `#1D241E` + border; ghost = green text / subtle `#203124` hover (both themes use the accent hover); destructive = restrained red tint. Light theme gains `--primary-active: #4A6B50` so pressed states exist in both themes.
 
 ## Typography
 
-**One stack**: IBM Plex Sans (+ IBM Plex Sans Thai) — already the body default and the direction's preferred font.
-
-```css
-@theme inline {
-  --font-sans: 'IBM Plex Sans', 'IBM Plex Sans Thai', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-}
-```
-
-`--font-plex-sans` / `--font-plex-mono` are removed (used only inside `base.css`); body switches to `var(--font-sans)`. `font-sans` utility and body default stop diverging.
+**One stack**: LINE Seed Sans TH — Thai + Latin in one family, **self-hosted** in `src/assets/fonts/` (no runtime CDN; the clinic app must render offline). Wired via `styles/fonts.css` `@font-face`; weight-range descriptors map `font-medium` (500) → Regular and `font-semibold` (600) → Bold, so no synthetic bolding. `--font-mono` is the plain system mono stack. The Google Fonts link was removed from `index.html`; `theme-color` metas updated to the palette.
 
 New size tokens (Tailwind v4 `@theme`):
 
@@ -117,5 +112,5 @@ New size tokens (Tailwind v4 `@theme`):
 
 ## After this MR
 
-- `pnpm -C apps/clinic test:screenshot:update` regenerates the 4 baselines — **review the diffs**, they are the visual record of the retheme.
-- Grep gates for Phase 5: `var(--teal)`-family aliases, `--font-plex`, `--navy`, `--danger` hex fallbacks → all should trend to zero as views migrate.
+- Primitive-level screenshot baselines regenerated (button, input+label, badge, card, tabs, switch — light + dark). Feature-level baselines (receipt-dialog, records-view, settings-view) are **pending**: their suites cannot run while the concurrent auth/notification refactor has `@/lib/vet/seed` and `notification-center` deleted from the tree. Re-run `pnpm -C apps/clinic test:screenshot:update` once the tree is stable and review the diffs.
+- Grep gates all pass: zero alias tokens, zero hex fallbacks in view CSS, no `--navy`, no `--font-plex`.

@@ -153,8 +153,8 @@
     },
     {
       "files": [
-        "src/lib/vet/backend.ts",
-        "src/lib/vet/persistence.ts"
+        "src/lib/vet/persistence.ts",
+        "src/lib/vet/photos.ts"
       ],
       "rules": {
         "no-restricted-imports": "off"
@@ -171,11 +171,7 @@
             "paths": [
               {
                 "name": "@tauri-apps/api/core",
-                "message": "Persistence adapters live in @/lib/vet/persistence."
-              },
-              {
-                "name": "@/lib/vet/backend",
-                "message": "Sync orchestration lives in @/lib/vet/sync."
+                "message": "Persistence adapters live in @/lib/vet/persistence and @/lib/vet/photos."
               }
             ],
             "patterns": [
@@ -184,7 +180,7 @@
                   "@tauri-apps/*",
                   "@/platform"
                 ],
-                "message": "Persistence adapters live in @/lib/vet/persistence."
+                "message": "Persistence adapters live in @/lib/vet/persistence and @/lib/vet/photos."
               }
             ]
           }

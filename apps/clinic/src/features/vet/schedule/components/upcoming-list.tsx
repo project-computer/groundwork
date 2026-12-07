@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Panel } from '@/components/patterns/fields'
-import { useClinic, usePermission } from '@/lib/vet/store'
+import { useClinic } from '@/lib/vet/store'
 import { formatDate, formatTime } from '@/lib/vet/format'
 import type { Appointment } from '@/lib/vet/types'
 
@@ -11,7 +11,6 @@ import type { Appointment } from '@/lib/vet/types'
 export const UpcomingList = ({ upcoming, onReschedule }: { upcoming: Appointment[]; onReschedule: (appointmentId: string) => void }) => {
   const { t } = useLingui()
   const { data } = useClinic()
-  const permission = usePermission('appointments.write')
   return (
     <Panel title={t`Upcoming`} description={t`Next booked appointments after this day`}>
       <div className="appointment-list">
@@ -26,7 +25,7 @@ export const UpcomingList = ({ upcoming, onReschedule }: { upcoming: Appointment
                   {formatDate(a.startsAt)} · {formatTime(a.startsAt)} · {a.reason}
                 </span>
               </div>
-              <button className="text-button" onClick={() => onReschedule(a.id)} disabled={!permission.allowed}>
+              <button className="text-button" onClick={() => onReschedule(a.id)}>
                 <Trans>Reschedule</Trans>
               </button>
             </div>

@@ -1,36 +1,54 @@
 # Data Model
 
 Source of truth: the **clinic document** — one JSON blob in the `clinic_state`
-table (migration 0003), validated by the Go sidecar and written atomically.
-The TypeScript model lives in `apps/clinic/src/lib/vet/types.ts`; domain
-vocabulary lives in `CONTEXT.md`.
+table (migration 0003), validated by the Rust `validate_state` guard and
+written atomically on every committed change. The TypeScript model lives in
+`apps/clinic/src/lib/vet/types.ts`; domain vocabulary lives in `CONTEXT.md`.
 
 ## Tables
 
 - **clinic_state** — single row (`id = 1`), `content` JSON is the whole clinic
-  document (clinic settings, staff, owners, patients, appointments, encounters,
-  invoices, payments, inventory, audit log, outbox). The frontend reducer owns
-  the domain logic; storage just persists the committed document.
-- **sync_meta** — key/value pull cursor and device identity (sidecar only,
-  migration 0004). The outbox itself lives inside the clinic document.
-- **schema_migrations** — applied migration versions, written by the runner.
+  document: `clinic`, `owners`, `patients`, `appointments`, `visits`,
+  `attachments` (metadata only), `audit`. The frontend reducer owns the
+  domain logic; storage just persists the committed document. Attachment
+  *bytes* live beside the document — files under `<app data>/photos/`
+  (desktop) or IndexedDB (web) — keyed by attachment id.
+- **schema_migrations** — applied migration versions, written by the runner
+  in `src-tauri/src/db.rs`.
 
-Legacy VetDesk tables from 0002 (`patients`, `appointments`,
-`medical_records`, `clinic_settings`) were dropped by 0005 once the
-clinic_state document replaced them; nothing reads or writes them.
+Legacy tables from 0001/0002 and the sidecar's `sync_meta` were dropped by
+migrations 0005 and 0006; the document store is the only store.
 
-## Sync
+## Document shape
 
-The sync unit is an **entity** (`entityType` + `entityId`), not a table row.
-Each local commit appends an outbox envelope to the document; the sidecar
-pushes pending envelopes, pulls newer entities by cursor, merges
-last-write-wins on `updatedAt`/`occurredAt` with `version` for merged
-top-level entities, then prunes acknowledged entries.
+```text
+Clinic        id, name, contact, address, timezone, currency, setupComplete
+Owner         id, name, phone, email?, address?
+Patient       id, ownerId, mrn (PT-<year>-NNNN), name, species, breed, sex,
+              birthDate, weightKg?, microchip?, allergies[], medicalAlerts[]
+Appointment   id, patientId, startsAt, durationMin, reason, vetName,
+              status (booked | checked_in | in_consult | completed |
+              cancelled | no_show)
+Visit         id, patientId, appointmentId?, status (draft | finalized),
+              openedAt, finalizedAt?,
+              cc, hx,
+              pe { weightKg, tempC, heartRate, respRate, notes },
+              assessment { notes, diagnoses[] },
+              tx { items[] }, rx { items[] },
+              plan { text, followUpDate? }
+Attachment    id, patientId, visitId?, kind (photo | document), caption,
+              mime, bytes, storage (local-file | local-idb | cloud),
+              storageKey?, contentHash?, createdAt
+AuditEvent    id, action, entityType, entityId, summary, occurredAt
+```
 
-## Backup format
+Key invariants live in the reducer: MRNs sequence per year; drafts patch
+freely; finalized visits are read-only; finalizing completes the linked
+appointment; discarding a draft reverts it to checked_in; identical
+attachment content hashes never duplicate.
 
-`vetcare-clinic-backup` **v1** envelope (`apps/clinic/src/lib/vet/backup.ts`):
-`{ format, version, createdAt, state }` where `state` is the full clinic
-document. Restores are validated with `isClinicState` before replacing
-anything. Distinct from a CaseBundle, which carries one Patient's selected
-Visits for transfer to another clinic.
+## Export format
+
+`vetcare-export` **v1** (`{ format, version, exportedAt, state }`) — the
+full clinic document as JSON, from Settings → Data. Data portability is a
+free feature; photos stay in the local photos directory.

@@ -1,4 +1,4 @@
-use serde_json::{json, Value};
+use serde_json::Value;
 
 use crate::db::{self, Db};
 
@@ -6,30 +6,21 @@ fn lock(db: &Db) -> Result<std::sync::MutexGuard<'_, rusqlite::Connection>, Stri
     db.conn.lock().map_err(|e| e.to_string())
 }
 
-/// Structural guard mirroring the frontend `isClinicState` and the sidecar
-/// `store.Validate`: the document must carry every collection listed in
-/// fixtures/clinic-document.json before it is accepted for persistence.
+/// Structural guard mirroring the frontend `isClinicState`: the document must
+/// carry `clinic` and every collection listed in `CLINIC_STATE_COLLECTIONS`
+/// (types.ts) — the same list fixtures/clinic-document.json is pinned to by
+/// tests on both sides.
 fn validate_state(state: &Value) -> Result<(), String> {
     let obj = state
         .as_object()
         .ok_or_else(|| "state must be a JSON object".to_string())?;
     for key in [
-        "users",
         "owners",
         "patients",
         "appointments",
-        "encounters",
-        "products",
-        "stockMovements",
-        "suppliers",
-        "inventoryItems",
-        "inventoryLots",
-        "invoices",
-        "payments",
-        "vaccinations",
-        "caseTransfers",
+        "visits",
+        "attachments",
         "audit",
-        "outbox",
     ] {
         let value = obj
             .get(key)
@@ -67,10 +58,4 @@ pub fn state_save(db: &Db, state: &Value) -> Result<(), String> {
     )
     .map_err(|e| e.to_string())?;
     tx.commit().map_err(|e| e.to_string())
-}
-
-/// Convenience for tests and tooling: the document as a tagged envelope.
-pub fn state_envelope(db: &Db) -> Result<Value, String> {
-    let state = state_load(db)?;
-    Ok(json!({ "loadedAt": db::utc_now(), "state": state }))
 }

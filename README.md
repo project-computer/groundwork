@@ -13,8 +13,10 @@ their data.
 
 `groundwork` is the repository codename. The first application built on the
 foundation is **VetCare** (`apps/clinic`): local-first management software for
-veterinary clinics. New industry applications share this foundation as real
-use cases justify it — not before (see docs below).
+veterinary clinics — patients, clinical visits (CC, Hx, PE, Assessment, TX,
+RX, Plan), appointments, documents & photos, and clinic settings. New
+industry applications share this foundation as real use cases justify it —
+not before (see docs below).
 
 ## Principles
 
@@ -22,15 +24,16 @@ use cases justify it — not before (see docs below).
   subscription.
 - **Own your data.** Local-first where practical; access, export, back up and
   keep data without depending on anyone's cloud.
-- **Modular, not monolithic.** Inventory, reporting, staff management and
-  industry workflows are added as separate applications, not one generic ERP.
+- **Local is the product.** The local database is the operational database;
+  the cloud is an additional capability, never a dependency for everyday
+  clinical work.
 - **Enterprise quality, small-business simplicity.** Reliable, secure,
   polished — without enterprise complexity.
-- **Pay for convenience, not permission.** Managed hosting, cloud sync,
-  automated backup and premium support are paid services; data portability,
-  security updates and basic reliability never are.
-- **Built for real operators.** Designed for the receptionist, cashier and
-  owner who use the software every day.
+- **Pay for convenience, not permission.** Managed hosting, cloud sync and
+  automated backup will be paid services; data portability, security updates
+  and basic reliability never are.
+- **Built for real operators.** Designed for the veterinarian and reception
+  staff who use the software every day.
 
 Agents (and humans) working in this repo: read [`AGENT.md`](AGENT.md) first —
 it sets the code, structure, and workflow standard and links the canonical
@@ -40,17 +43,19 @@ sources (`CONTEXT.md`, `.agents/skills/`, `docs/decisions/`).
 
 | Path | Purpose |
 |---|---|
-| `apps/clinic` | VetCare — Tauri 2 + React app (the desktop UI) |
-| `apps/landing` | Public download page for the desktop binaries (React + Vite, EN/ไทย) |
-| `apps/sidecar/` | Go sidecar `clinic-core`: local SQLite + sync engine |
-| `server/` | Go API module: cloud API (Fiber + Postgres) for optional sync, plus the offline-MVP REST backend `server/cmd/vetcare` (`server/internal/offlineapi/` — normalized SQLite + sqlc, not yet wired into the shell) |
-| `docs/` | Architecture, data model, ADRs, plans |
+| `apps/clinic` | VetCare — Tauri 2 + React app: React UI, Rust local backend (SQLite document store + photo files) |
+| `docs/` | Architecture, data model, ADRs, design system |
 | `docs/assets/groundwork-mark.jpeg` | Foundation mark (concept) |
+
+The scope is the P0 validation build (see `docs/design-plan` context in
+`docs/`): Patients, Visits, Appointments, Settings. Cloud sync, inventory,
+billing and RBAC return as validated layers — the cloud tier is planned as
+Rust + Axum + PostgreSQL with a transactional outbox, replacing the retired
+Go modules.
 
 ## Prerequisites
 
-- Node 20+ and pnpm (JS package manager — used inside `apps/clinic` and `apps/landing`)
-- Go 1.27+
+- Node 20+ and pnpm (JS package manager — used inside `apps/clinic`)
 - Rust stable (Tauri 2 prerequisites: webkit2gtk on Linux)
 - GNU make — the task runner across all languages
 - Android builds only: JDK 17, Android SDK + NDK 27.2.12479018, and the four
@@ -59,34 +64,28 @@ sources (`CONTEXT.md`, `.agents/skills/`, `docs/decisions/`).
 ## Commands
 
 `make` is the entrypoint for everything that crosses language boundaries;
-`make help` prints the current list. Each JS app owns its own tooling
+`make help` prints the current list. The JS app owns its own tooling
 (package.json, lockfile, node_modules) — the repo root has no JS.
 
 ```bash
-make install       # pnpm install (all JS deps, clinic + landing)
+make install       # pnpm install (apps/clinic)
 make help          # list every target
 
-make dev           # Vite dev server (browser, localStorage)
-make dev-landing   # download page dev server (port 1421)
-make tauri         # desktop shell (builds the sidecar first, then SQLite)
-make build         # web build (clinic + landing)
-
-make sidecar    # build + stage the Go sidecar binary (incremental)
-make api        # build the offline REST backend (server/cmd/vetcare)
+make dev           # Vite dev server (browser, localStorage + IndexedDB)
+make tauri         # desktop shell (SQLite + photo files)
+make build         # web build (tsc + vite)
 
 make android-init  # generate the (gitignored) Android project
 make android       # Android debug APK (ANDROID_TARGET=aarch64 by default)
 
-make lint       # every linter (TS + Go + Rust)
+make lint       # every linter (TS + Rust)
 make lint-ts    # oxlint + knip (unused files, deps, exports)
-make lint-go    # server: go vet + golangci-lint + gofmt check
 make lint-rust  # Tauri shell: cargo fmt --check + clippy -D warnings
-make fmt        # format everything (fmt-go, fmt-rust)
-make vuln-go    # govulncheck (known Go CVEs reachable from code)
+make fmt        # format everything (rustfmt)
+make typecheck  # tsc --noEmit
 
-make test       # TS + Go + Rust tests (builds the sidecar first)
-make test-ts    # vitest (unit + component + screenshot)
-make test-go    # go test -race in every Go module (sidecar + cloud server)
+make test       # TS + Rust tests
+make test-ts    # vitest (unit + component; screenshots local-only)
 make test-rust  # cargo tests for the Tauri shell
 make test-pages # Playwright page tests
 make ci         # exactly what the CI workflow runs
@@ -94,11 +93,10 @@ make ci         # exactly what the CI workflow runs
 
 ## Android (mobile)
 
-The Android app is a **local-only** launch: the APK bundles no Go sidecar, so
-cloud sync, LAN/server mode, daily automatic backups and the sidecar backup
-history are desktop-only. Settings labels that state and the Android theme
-follows the system setting, keeping the status-bar icons readable (the in-app
-theme toggle is hidden there).
+The Android app is **local-only**: the APK stores its document in the
+on-device SQLite database and photo files in the app data directory, exactly
+like the desktop build. The theme follows the system setting, keeping the
+status-bar icons readable (the in-app theme toggle is hidden there).
 
 `apps/clinic/src-tauri/gen/android` is **generated and gitignored** — the repo
 does not commit the Android project. Regenerate it on demand; any local edits
@@ -176,8 +174,8 @@ The UI ships in English (`en`, source) and Thai (`th`) via
 `<Trans>…</Trans>` / `t` macros; catalogs are PO files under
 `apps/clinic/src/locales/{en,th}/messages.po`. English renders from the
 source strings; the Thai catalog is lazy-loaded on first use. The language
-toggle is in the top bar and the choice persists per device (`vet.locale`,
-defaults to the OS language).
+toggle is in the top bar and Settings, and the choice persists per device
+(`vet.locale`, defaults to the OS language).
 
 ```bash
 make i18n-extract    # sync catalogs with source (new strings appear in both PO files)
@@ -188,31 +186,18 @@ Workflow for new UI strings: write the English source string inside a
 `Trans`/`t` macro, run `i18n:extract`, then fill `msgstr` in
 `src/locales/th/messages.po`. Untranslated Thai entries fall back to English.
 
-## Cloud sync
-
-The sidecar stays quiet unless configured:
-
-```bash
-export VET_CLOUD_URL=http://localhost:8080
-export VET_DEVICE_TOKEN=<bearer JWT from /api/v1/auth/login>
-```
-
-It pushes pending outbox entries and pulls newer entities on every local
-commit (debounced) and every 60 s. Without `VET_CLOUD_URL` the app is purely
-local. See `docs/plans/2026-10-25-cloud-sync-architecture.md`.
-
 ## Where local data is stored
 
-Desktop: OS app-data dir + `clinic.db`, e.g. on Windows
-`%APPDATA%/com.vetclinic.desktop/clinic.db`. Visible in-app under
-Settings → Database. Backup/restore arrives in Phase 3.
+Desktop: the OS app-data dir holds `clinic.db` (one JSON document in SQLite —
+clinic, owners, patients, appointments, visits, attachment metadata, audit)
+and a `photos/` directory with the attachment files, e.g. on Windows
+`%APPDATA%/com.vetclinic.desktop/`. Browser builds keep the document in
+localStorage and attachment bytes in IndexedDB. Settings → Data exports the
+records as JSON.
 
 ## Decisions
 
 See `docs/decisions/` (ADRs), `docs/architecture.md`, `docs/data-model.md`.
-
-The prioritized path to a pilot release is tracked in
-[`docs/RELEASE-READINESS.md`](docs/RELEASE-READINESS.md).
 
 ## License
 

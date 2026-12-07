@@ -1,114 +1,59 @@
-import { useMemo, useState } from 'react'
-import {
-  BarChart3,
-  CalendarDays,
-  ClipboardList,
-  CreditCard,
-  LayoutDashboard,
-  Lock,
-  Menu,
-  Package,
-  PawPrint,
-  ShieldCheck,
-  Stethoscope,
-  Settings2,
-  Users,
-  X,
-} from 'lucide-react'
+import { useState } from 'react'
+import { CalendarDays, Menu, PawPrint, Settings2, Stethoscope, X } from 'lucide-react'
 import { msg } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { useClinic, usePermission, type View } from '@/lib/vet/store'
-import { initials, roleLabel, todayKey } from '@/lib/vet/format'
-import { NotificationCenter } from './notification-center'
+import { useClinic, type View } from '@/lib/vet/store'
+import { initials } from '@/lib/vet/format'
 import { ThemeToggle } from './theme-toggle'
-import { ReportsView } from '../reports'
-import { ScheduleView } from '../schedule'
-import { Dashboard } from '../dashboard'
-import { Owners } from '../owners'
-import { Consultations } from '../consultations'
-import { Billing } from '../billing'
-import { Inventory } from '../inventory'
-import { RecordsView } from '../records'
-import { SettingsView } from '../settings'
-import { StaffView } from '../staff'
-import { SetupView } from '../setup'
-
-import { LockScreen } from '@/features/vet/session'
-import { LanguageToggle } from '@/features/vet/session'
-import { SaveErrorBanner } from '@/components/patterns/save-error-banner'
+import { LanguageToggle } from './language-toggle'
+import { SaveStatus } from './save-status'
 import { RejectionBanner } from './rejection-banner'
-import { WorkspaceDialog, type WorkspaceTab } from '../workspace'
+import { SaveErrorBanner } from '@/components/patterns/save-error-banner'
 import { BootScreen } from './boot-screen'
+import { FirstRun } from '../first-run'
+import { PatientsView } from '../patients'
+import { VisitsView } from '../visits'
+import { ScheduleView } from '../schedule'
+import { SettingsView } from '../settings'
 
 interface NavEntry {
   id: View
   label: MessageDescriptor
-  icon: typeof LayoutDashboard
-  /** Rendered as a sub-item beneath the preceding top-level entry. */
-  nested?: boolean
+  icon: typeof PawPrint
 }
 
+/** Navigation stays shallow — the main task is completing a visit. */
 const nav: readonly NavEntry[] = [
-  { id: 'dashboard', label: msg`Dashboard`, icon: LayoutDashboard },
-  { id: 'schedule', label: msg`Appointments & Queue`, icon: CalendarDays },
-  { id: 'owners', label: msg`Owners & Patients`, icon: Users },
-  { id: 'records', label: msg`Medical Records`, icon: Stethoscope },
-  { id: 'consult', label: msg`Consultation`, icon: ClipboardList, nested: true },
-  { id: 'inventory', label: msg`Pharmacy & Inventory`, icon: Package },
-  { id: 'billing', label: msg`Billing & Payments`, icon: CreditCard },
-  { id: 'reports', label: msg`Reports`, icon: BarChart3 },
-  { id: 'staff', label: msg`Staff & Permissions`, icon: ShieldCheck },
+  { id: 'patients', label: msg`Patients`, icon: PawPrint },
+  { id: 'visits', label: msg`Visits`, icon: Stethoscope },
+  { id: 'appointments', label: msg`Appointments`, icon: CalendarDays },
   { id: 'settings', label: msg`Settings`, icon: Settings2 },
 ]
 
 type SetView = (view: View) => void
 
 export const ClinicApp = () => {
-  const { data, session, user, dispatch, hydrated, signOut } = useClinic()
+  const { data, session, dispatch, hydrated } = useClinic()
   const { t, i18n } = useLingui()
   const [mobileNav, setMobileNav] = useState(false)
-  const [query, setQuery] = useState('')
-  const [showOwnerForm, setShowOwnerForm] = useState(false)
-  const [workspace, setWorkspace] = useState<WorkspaceTab | null>(null)
-  const canWrite = usePermission('records.write').allowed
-  const activeView = session.view
-  const setView: SetView = (view) => {
-    // Entering Consultation from the sidebar starts from the current open visit
-    // (or the picker) rather than reopening whichever encounter was last viewed.
-    const patch: { view: View; activeEncounterId?: string } = { view }
-    if (view === 'consult') patch.activeEncounterId = undefined
-    dispatch({ type: 'session', patch })
-    setShowOwnerForm(false)
-    setMobileNav(false)
-  }
-  const openRegistration = () => {
-    setView('owners')
-    if (canWrite) setShowOwnerForm(true)
-  }
-  const openConsult = (encounterId: string) => {
-    dispatch({ type: 'session', patch: { view: 'consult', activeEncounterId: encounterId } })
-    setMobileNav(false)
-  }
-  const today = todayKey()
-  const counts = useMemo(
-    () => ({
-      today: data.appointments.filter((a) => a.startsAt.startsWith(today)).length,
-      pending: data.outbox.length,
-    }),
-    [data, today],
-  )
 
-  // Never paint the demo seed: hold on a neutral splash until the persisted
-  // document has been restored (ADR 0012).
+  // Never paint clinic data before the persisted document is restored.
   if (!hydrated) return <BootScreen />
 
-  // A genuinely empty document — or one created by the first-run flow but not
-  // completed — renders setup instead of the clinic (issue 0006).
-  if (data.clinic.setupComplete === false || data.users.length === 0) return <SetupView />
+  // A document that has not completed first run renders the identity form
+  // instead of the workspace (issue 0006).
+  if (data.clinic.setupComplete === false) return <FirstRun />
 
-  // A locked session never renders clinic data — the gate is the only screen.
-  if (session.locked) return <LockScreen />
+  const setView: SetView = (view) => {
+    // Entering Visits starts from the picker rather than reopening whichever
+    // encounter was last viewed; Patients starts from search.
+    const patch: { view: View; visitId?: string; patientId?: string } = { view }
+    if (view === 'visits') patch.visitId = undefined
+    if (view === 'patients') patch.patientId = undefined
+    dispatch({ type: 'session', patch })
+    setMobileNav(false)
+  }
 
   return (
     <div className="app-shell">
@@ -118,66 +63,37 @@ export const ClinicApp = () => {
             <PawPrint size={19} />
           </div>
           <div>
-            <strong>Vettera</strong>
-            <span><Trans>Clinic workspace</Trans></span>
+            <strong>VetCare</strong>
+            <span>
+              <Trans>Clinic workspace</Trans>
+            </span>
           </div>
           <button className="icon-button mobile-close" onClick={() => setMobileNav(false)} aria-label={t`Close menu`}>
             <X size={18} />
           </button>
         </div>
-        <button
-          type="button"
-          className="clinic-switch"
-          onClick={() => setWorkspace('clinic')}
-          aria-haspopup="dialog"
-          aria-label={t`Manage ${data.clinic.name} and account`}
-          title={t`Clinic & account`}
-        >
-          <div className="clinic-avatar">{initials(data.clinic.name)}</div>
-          <div>
-            <strong>{data.clinic.name}</strong>
-            <span><Trans>Local clinic</Trans></span>
-          </div>
-          <span className="chevron" aria-hidden="true">⌄</span>
-        </button>
         <nav className="main-nav" aria-label={t`Main navigation`}>
-          {nav.map(({ id, label, icon: Icon, nested }) => (
-            <button
-              key={id}
-              onClick={() => setView(id)}
-              className={`nav-item${activeView === id ? ' active' : ''}${nested ? ' nav-item-nested' : ''}`}
-            >
-              <Icon size={nested ? 15 : 18} />
+          {nav.map(({ id, label, icon: Icon }) => (
+            <button key={id} onClick={() => setView(id)} className={`nav-item${session.view === id ? ' active' : ''}`}>
+              <Icon size={18} />
               <span>{i18n._(label)}</span>
-              {id === 'dashboard' && <em>{counts.today}</em>}
-              {id === 'settings' && counts.pending > 0 && <em className="nav-dot">{counts.pending}</em>}
             </button>
           ))}
         </nav>
         <div className="sidebar-foot">
-          <button
-            type="button"
-            className="profile profile-button"
-            onClick={() => setWorkspace('account')}
-            aria-haspopup="dialog"
-            aria-label={t`Open my account (${user.name})`}
-            title={t`My account`}
-          >
-            <div className="avatar">{initials(user.name)}</div>
+          <div className="profile">
+            <div className="avatar">{initials(data.clinic.name)}</div>
             <div>
-              <strong>{user.name}</strong>
-              <span>{roleLabel[user.role]}</span>
+              <strong>{data.clinic.name}</strong>
+              <span>
+                <Trans>Local-first · your data stays here</Trans>
+              </span>
             </div>
-            <span className="more" aria-hidden="true">•••</span>
-          </button>
+          </div>
         </div>
       </aside>
       {mobileNav && (
-        <button
-          className="sidebar-backdrop"
-          onClick={() => setMobileNav(false)}
-          aria-label={t`Close navigation`}
-        />
+        <button className="sidebar-backdrop" onClick={() => setMobileNav(false)} aria-label={t`Close navigation`} />
       )}
       <main className="main-content">
         <header className="topbar">
@@ -187,82 +103,23 @@ export const ClinicApp = () => {
           <div className="breadcrumbs">
             <span>{data.clinic.name}</span>
             <span>/</span>
-            <strong>{activeView === 'consult' ? t`Consultation` : i18n._(nav.find((item) => item.id === activeView)?.label ?? msg`Dashboard`)}</strong>
+            <strong>{i18n._(nav.find((item) => item.id === session.view)?.label ?? msg`Patients`)}</strong>
           </div>
           <div className="top-actions">
-            <NotificationCenter setView={setView} />
+            <SaveStatus />
             <LanguageToggle />
             <ThemeToggle />
-            <button
-              className="icon-button"
-              onClick={signOut}
-              aria-label={t`Sign out and lock`}
-              title={t`Sign out and lock`}
-            >
-              <Lock size={18} />
-            </button>
-            <div className="connection">
-              <span className="pulse" />{' '}
-              <span>
-                {session.device === 'mobile'
-                  ? t`On this device`
-                  : session.lanOnline
-                    ? t`Local server`
-                    : t`Server offline`}
-              </span>
-            </div>
-            <button
-              className="avatar top-avatar"
-              onClick={() => setWorkspace('account')}
-              aria-haspopup="dialog"
-              aria-label={t`Account settings for ${user.name}`}
-              title={t`My account`}
-            >
-              {initials(user.name)}
-            </button>
           </div>
         </header>
         <SaveErrorBanner />
         <RejectionBanner />
         <div className="page-wrap">
-          {activeView === 'dashboard' && (
-            <Dashboard
-              onNavigate={setView}
-              onStart={(id) => dispatch({ type: 'startEncounter', appointmentId: id })}
-              onRegisterPatient={openRegistration}
-              canRegister={canWrite}
-            />
-          )}
-          {activeView === 'schedule' && <ScheduleView />}
-          {activeView === 'owners' && (
-            <Owners
-              query={query}
-              setQuery={setQuery}
-              showForm={showOwnerForm}
-              setShowForm={setShowOwnerForm}
-              canWrite={canWrite}
-            />
-          )}
-          {activeView === 'records' && <RecordsView onOpenConsult={openConsult} />}
-          {activeView === 'consult' && <Consultations onOpen={openConsult} />}
-          {activeView === 'inventory' && <Inventory />}
-          {activeView === 'billing' && <Billing />}
-          {activeView === 'reports' && <ReportsView />}
-          {activeView === 'staff' && <StaffView />}
-          {activeView === 'settings' && <SettingsView onManageClinic={() => setWorkspace('clinic')} />}
+          {session.view === 'patients' && <PatientsView />}
+          {session.view === 'visits' && <VisitsView />}
+          {session.view === 'appointments' && <ScheduleView />}
+          {session.view === 'settings' && <SettingsView />}
         </div>
       </main>
-      {workspace && (
-        <WorkspaceDialog
-          initialTab={workspace}
-          onClose={() => setWorkspace(null)}
-          onNavigate={(view) => {
-            setWorkspace(null)
-            setView(view)
-          }}
-        />
-      )}
     </div>
   )
 }
-

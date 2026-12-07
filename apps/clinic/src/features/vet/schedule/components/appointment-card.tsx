@@ -4,30 +4,27 @@ import { Stethoscope, UserX } from 'lucide-react'
 import { Pill } from '@/components/patterns/fields'
 import { useClinic } from '@/lib/vet/store'
 import { formatTime, statusLabel, statusTone } from '@/lib/vet/format'
-import type { Appointment, Patient, StaffUser } from '@/lib/vet/types'
+import type { Appointment, Patient } from '@/lib/vet/types'
 
 /**
  * Day-view appointment card (2026-10-30 plan, phase C): status chip plus the
  * check-in / start / reschedule / no-show / cancel actions, extracted verbatim
  * from the ScheduleView body. The week grid keeps its own compact button.
+ * Start opens the clinical encounter — the reducer lands the clinic there.
  */
 export const AppointmentCard = ({
   appointment: a,
   patient,
-  vet,
   draggable,
   dragging,
-  disabled,
   onReschedule,
   onDragStart,
   onDragEnd,
 }: {
   appointment: Appointment
   patient: Patient | undefined
-  vet: StaffUser | undefined
   draggable: boolean
   dragging: boolean
-  disabled: boolean
   onReschedule: (appointmentId: string) => void
   onDragStart: (e: DragEvent, id: string) => void
   onDragEnd: () => void
@@ -47,7 +44,7 @@ export const AppointmentCard = ({
           {patient?.name ?? <Trans>Unknown</Trans>} <span className="cal-time-chip">{formatTime(a.startsAt)} · <Trans>{a.durationMin}min</Trans></span>
         </strong>
         <span>
-          {a.reason} · {vet?.name ?? <Trans>Unassigned</Trans>}
+          {a.reason} · {a.vetName || <Trans>Unassigned</Trans>}
         </span>
       </div>
       <Pill tone={statusTone(a.status)} dot>
@@ -55,24 +52,24 @@ export const AppointmentCard = ({
       </Pill>
       <div className="cal-actions">
         {a.status === 'booked' && (
-          <button className="small-button" onClick={() => dispatch({ type: 'setAppointmentStatus', id: a.id, status: 'checked_in' })} disabled={disabled}>
+          <button className="small-button" onClick={() => dispatch({ type: 'setAppointmentStatus', id: a.id, status: 'checked_in' })}>
             <Trans>Check in</Trans>
           </button>
         )}
         {(a.status === 'booked' || a.status === 'checked_in') && (
-          <button className="small-button" onClick={() => dispatch({ type: 'startEncounter', appointmentId: a.id })} disabled={disabled}>
+          <button className="small-button" data-testid="start-visit-appt" onClick={() => dispatch({ type: 'startEncounter', appointmentId: a.id })}>
             <Stethoscope size={13} /> <Trans>Start</Trans>
           </button>
         )}
         {a.status === 'booked' && (
           <>
-            <button className="text-button" onClick={() => onReschedule(a.id)} disabled={disabled}>
+            <button className="text-button" onClick={() => onReschedule(a.id)}>
               <Trans>Reschedule</Trans>
             </button>
-            <button className="text-button" onClick={() => dispatch({ type: 'setAppointmentStatus', id: a.id, status: 'no_show' })} disabled={disabled} title={t`Mark no-show`}>
+            <button className="text-button" onClick={() => dispatch({ type: 'setAppointmentStatus', id: a.id, status: 'no_show' })} title={t`Mark no-show`}>
               <UserX size={13} /> <Trans>No-show</Trans>
             </button>
-            <button className="text-button" onClick={() => dispatch({ type: 'setAppointmentStatus', id: a.id, status: 'cancelled' })} disabled={disabled}>
+            <button className="text-button" onClick={() => dispatch({ type: 'setAppointmentStatus', id: a.id, status: 'cancelled' })}>
               <Trans>Cancel</Trans>
             </button>
           </>

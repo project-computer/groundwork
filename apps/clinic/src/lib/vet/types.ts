@@ -1,117 +1,108 @@
-export type Role = 'reception' | 'veterinarian' | 'pharmacist' | 'admin'
-
-export type Permission =
-  | 'records.write'
-  | 'appointments.write'
-  | 'clinical.write'
-  | 'billing.write'
-  | 'inventory.write'
-  | 'staff.manage'
-  | 'clinic.manage'
-  | 'data.export'
-
-/** A clinic staff account (see CONTEXT.md: User). */
-export interface StaffUser {
-  id: string
-  name: string
-  role: Role
-  active: boolean
-  /** REST login name (ADR 0024); the document store does not require it. */
-  username?: string
-  email?: string
-  phone?: string
-  /** PBKDF2-SHA-256 hash of the member's PIN; absent until one is set. */
-  pinHash?: string
-  /** Per-member random salt used to derive pinHash. */
-  pinSalt?: string
-}
+/**
+ * The clinic document (ADR 0012): one JSON document in the local store —
+ * SQLite on the desktop, localStorage in the browser. Scope is the P0
+ * validation build: Patients, Visits (the clinical encounter) and Settings.
+ * Cloud sync, inventory, billing, scheduling and RBAC return after the core
+ * workflow is validated (see docs/design-plan).
+ */
 
 /** Clinic identity — the tenant record shown across the workspace. */
-export interface Clinic {
+interface Clinic {
   id: string
   name: string
-  timezone: string
-  currency: string
-  vatRate: number
   address?: string
   phone?: string
   email?: string
-  /** Daily automatic backup (ADR 0021). Undefined counts as on — the safe
-   * default for documents written before the toggle existed. */
-  autoBackup?: boolean
-  /** False only on a freshly created document that has not completed first-run
-   * setup (issue 0006). Undefined means a pre-setup-era document — treated as
-   * initialised so existing installs never see the setup screen. */
+  timezone: string
+  currency: string
+  /** False only on a freshly created document until first-run names the
+   * clinic (issue 0006). Undefined counts as initialised so documents from
+   * before the flag existed never see the first-run screen. */
   setupComplete?: boolean
-  /** Marks the bundled demo document. Demo documents keep the developer
-   * conveniences (open shell, PIN-free account switching) that production
-   * documents deliberately do not. */
-  demo?: boolean
 }
 
+/** The person responsible for one or more Patients (see CONTEXT.md). */
 export interface Owner {
   id: string
   name: string
   phone: string
-  email: string
+  email?: string
   address?: string
   version: number
 }
 
-export const SPECIES: Patient['species'][] = ['Dog', 'Cat', 'Rabbit', 'Bird', 'Other']
-export const SEXES: Patient['sex'][] = ['Male', 'Female', 'Male (neutered)', 'Female (spayed)', 'Unknown']
+export const SPECIES = ['Dog', 'Cat', 'Rabbit', 'Bird', 'Other'] as const
+export type Species = (typeof SPECIES)[number]
 
+export const SEXES = ['Male', 'Female', 'Male (neutered)', 'Female (spayed)', 'Unknown'] as const
+export type Sex = (typeof SEXES)[number]
+
+/** An animal receiving care at the clinic. Identified by its MRN. */
 export interface Patient {
   id: string
   ownerId: string
   mrn: string
   name: string
-  species: 'Dog' | 'Cat' | 'Rabbit' | 'Bird' | 'Other'
+  species: Species
   breed: string
-  sex: 'Male' | 'Female' | 'Male (neutered)' | 'Female (spayed)' | 'Unknown'
+  sex: Sex
   birthDate: string
   weightKg?: string
   microchip?: string
   allergies: string[]
   medicalAlerts: string[]
-  lastVisit?: string
-  weightUnit?: string
-  /** Provenance (case transfer): set when this Patient is a copy received
-   * from another clinic. NULL/undefined = registered locally. */
-  originClinicId?: string
-  originClinicName?: string
-  originPatientId?: string
   version: number
 }
 
-export type AppointmentStatus = 'booked' | 'checked_in' | 'in_consult' | 'completed' | 'cancelled' | 'no_show'
+export type AppointmentStatus =
+  | 'booked'
+  | 'checked_in'
+  | 'in_consult'
+  | 'completed'
+  | 'cancelled'
+  | 'no_show'
 
+/**
+ * A scheduled future encounter between a Patient and a veterinarian
+ * (see CONTEXT.md). The veterinarian is recorded as a free-text name —
+ * the P0 build has no staff directory; the identity field returns when
+ * accounts do.
+ */
 export interface Appointment {
   id: string
   patientId: string
   startsAt: string
   durationMin: number
   reason: string
-  vetId: string
-  assignedUserId?: string
+  vetName: string
   status: AppointmentStatus
   version: number
 }
 
-export interface Vitals {
+/** Structured PE measurements (all strings — the form owns parsing). */
+interface Vitals {
   weightKg: string
   tempC: string
   heartRate: string
   respRate: string
 }
 
-interface ClinicalNote {
+/** One prescribed medication row (RX). */
+interface Prescription {
   id: string
-  authorId: string
-  body: string
-  createdAt: string
-  amends?: string
-  amendReason?: string
+  medication: string
+  dose: string
+  route: string
+  frequency: string
+  duration: string
+  quantity?: string
+  instructions?: string
+}
+
+/** One treatment performed at the clinic (TX). */
+interface Treatment {
+  id: string
+  description: string
 }
 
 export interface Diagnosis {
@@ -120,189 +111,65 @@ export interface Diagnosis {
   status: 'provisional' | 'confirmed'
 }
 
-export interface Prescription {
-  id: string
-  productId?: string
-  medication: string
-  dose: string
-  route: string
-  frequency: string
-  duration: string
-  quantity: number
-  prescriberId: string
-}
+type VisitStatus = 'draft' | 'finalized'
 
-export interface Encounter {
+/**
+ * A single clinical encounter (see CONTEXT.md). One page, seven labelled
+ * sections — CC, Hx, PE, Assessment, TX, RX, Plan. A draft saves freely and
+ * is recoverable; finalization is deliberate and makes the record read-only
+ * (corrections await the amendment policy, an open design decision).
+ */
+export interface Visit {
   id: string
   patientId: string
+  /** Set when the visit was opened from an appointment. */
   appointmentId?: string
-  attendingId: string
-  status: 'open' | 'closed'
+  status: VisitStatus
   openedAt: string
-  closedAt?: string
-  vitals: Vitals
-  notes: ClinicalNote[]
-  diagnoses: Diagnosis[]
-  prescriptions: Prescription[]
-  /** Provenance (case transfer): origin of a copied encounter. */
-  originClinicId?: string
-  originEncounterId?: string
-  version: number
-}
-
-interface Product {
-  id: string
-  sku: string
-  name: string
-  unit: string
-  unitPrice: number
-  reorderThreshold: number
-  kind: 'medication' | 'service' | 'supply'
-}
-
-export type StockReason = 'stock_in' | 'stock_out' | 'adjustment' | 'waste'
-
-export interface StockMovement {
-  id: string
-  productId?: string
-  lotId?: string
-  delta: number
-  reason: StockReason | 'receipt' | 'dispense'
-  referenceId?: string
-  notes?: string
-  createdAt: string
-}
-
-export type InventoryCategory = 'medicine' | 'vaccine' | 'equipment' | 'supply'
-
-/** Supplier is an external vendor an InventoryLot was purchased from. */
-export interface Supplier {
-  id: string
-  name: string
-  phone?: string
-  email?: string
-  address?: string
-}
-
-/** InventoryItem is a clinic's stock-keeping definition (e.g. "Amoxicillin 250mg"). */
-export interface InventoryItem {
-  id: string
-  name: string
-  category: InventoryCategory
-  unit: string
-  reorderLevel: number
-  sellingPrice: number // minor units
-  notes?: string
-}
-
-/** InventoryLot is a specific batch of an InventoryItem from a Supplier. */
-export interface InventoryLot {
-  id: string
-  itemId: string
-  lotNumber: string
-  quantity: number
-  expiryDate?: string // YYYY-MM-DD
-  supplierId?: string
-  costPerUnit?: number // minor units
-  receivedDate: string // YYYY-MM-DD
-}
-
-export interface InvoiceItem {
-  id: string
-  description: string
-  quantity: number
-  unitPrice: number
-  productId?: string
-}
-
-type InvoiceStatus = 'draft' | 'posted' | 'paid' | 'void'
-
-export interface Invoice {
-  id: string
-  number: string
-  ownerId: string
-  encounterId?: string
-  status: InvoiceStatus
-  items: InvoiceItem[]
-  createdAt: string
-  version: number
-}
-
-type PaymentMethod = 'cash' | 'card' | 'promptpay' | 'transfer'
-
-export interface Payment {
-  id: string
-  invoiceId: string
-  /**
-   * Positive for money received, negative for a refund. Keeping refunds as
-   * negative ledger entries means every total is a plain sum over the ledger.
-   */
-  amount: number
-  method: PaymentMethod
-  receivedAt: string
-  /** Absent on legacy rows, which are treated as payments. */
-  kind?: 'payment' | 'refund'
-  /** The payment a refund reverses. */
-  refundOf?: string
-  /** Free-text reason, required by the UI for refunds. */
-  note?: string
-}
-
-/** Vaccination is a discrete clinical event where a vaccine was administered
- * (see CONTEXT.md). Carries vaccine name, lot, date, vet and next-due date. */
-export interface Vaccination {
-  id: string
-  patientId: string
-  encounterId?: string
-  vaccineName: string
-  lotNumber?: string
-  administeredAt: string
-  nextDueAt?: string
-  vetId: string
-  notes?: string
-  /** Provenance (case transfer): origin of a copied vaccination. */
-  originClinicId?: string
-  originVaccinationId?: string
+  finalizedAt?: string
+  /** Chief complaint — the main reason for the visit. */
+  cc: string
+  /** History — present illness and relevant background. */
+  hx: string
+  /** Physical examination — structured measurements plus findings. */
+  pe: Vitals & { notes: string }
+  /** Clinical impression — diagnosis list plus notes. */
+  assessment: { notes: string; diagnoses: Diagnosis[] }
+  /** Treatment performed at the clinic. */
+  tx: { items: Treatment[] }
+  /** Medication prescribed or dispensed. */
+  rx: { items: Prescription[] }
+  /** Next steps, owner instructions and follow-up. */
+  plan: { text: string; followUpDate?: string }
   version: number
 }
 
 /**
- * CaseBundle is the shareable payload of a CaseTransfer (see CONTEXT.md): one
- * Patient's encounters and vaccinations, carried from one clinic to another.
- * The receiving clinic creates its own copies stamped with origin fields —
- * no rows are shared. The unguessable token guards against double-import.
+ * A photo or document attached to a patient (optionally to one visit).
+ * Metadata lives in the document; the image bytes live beside it — the
+ * filesystem under the desktop app's data directory ('local-file'),
+ * IndexedDB in the browser ('local-idb') — see lib/vet/photos.ts. The cloud
+ * tier later adds 'cloud' plus an upload queue without a migration.
  */
-export interface CaseBundle {
-  format: 'vetcare-case-bundle'
-  version: 1
-  token: string
-  sharedAt: string
-  fromClinic: { id: string; name: string }
-  owner: Owner
-  patient: Patient
-  encounters: Encounter[]
-  vaccinations: Vaccination[]
-}
-
-export const isCaseBundle = (value: unknown): value is CaseBundle => {
-  if (!value || typeof value !== 'object') return false
-  const v = value as Record<string, unknown>
-  return (
-    v.format === 'vetcare-case-bundle' &&
-    v.version === 1 &&
-    typeof v.token === 'string' &&
-    v.token.length > 0 &&
-    !!v.fromClinic &&
-    !!v.owner &&
-    !!v.patient &&
-    Array.isArray(v.encounters) &&
-    Array.isArray(v.vaccinations)
-  )
-}
-
-interface AuditEvent {
+export interface Attachment {
   id: string
-  actorId: string
+  patientId: string
+  visitId?: string
+  kind: 'photo' | 'document'
+  caption: string
+  mime: string
+  bytes: number
+  storage: 'local-file' | 'local-idb' | 'cloud'
+  /** File name inside the app's photos directory ('local-file' only). */
+  storageKey?: string
+  /** SHA-256 of the bytes — retrying the same photo never duplicates it. */
+  contentHash?: string
+  createdAt: string
+}
+
+/** Append-only trail of who changed what, for the clinical record. */
+export interface AuditEvent {
+  id: string
   action: string
   entityType: string
   entityId: string
@@ -310,56 +177,75 @@ interface AuditEvent {
   occurredAt: string
 }
 
-interface SyncChange {
-  changeId: string
-  entityType: string
-  entityId: string
-  operation: 'upsert' | 'append'
-  occurredAt: string
-}
-
 export interface ClinicState {
   clinic: Clinic
-  users: StaffUser[]
   owners: Owner[]
   patients: Patient[]
   appointments: Appointment[]
-  encounters: Encounter[]
-  products: Product[]
-  stockMovements: StockMovement[]
-  suppliers: Supplier[]
-  inventoryItems: InventoryItem[]
-  inventoryLots: InventoryLot[]
-  invoices: Invoice[]
-  payments: Payment[]
-  vaccinations: Vaccination[]
-  caseTransfers: CaseBundle[]
+  visits: Visit[]
+  attachments: Attachment[]
   audit: AuditEvent[]
-  outbox: SyncChange[]
-  lastSyncedAt?: string
 }
 
 /**
- * The collection keys every clinic document must carry. Single source of truth
- * for the shape guards; mirrored by fixtures/clinic-document.json, the Go
- * sidecar's store.Validate and the Rust validate_state — all three are pinned
- * to the fixture by tests, so a key added here without the others fails CI.
+ * The collection keys every clinic document must carry — one home for the
+ * document shape, pinned by tests to `fixtures/clinic-document.json` and by
+ * the Rust `validate_state`. A collection added here without the others
+ * fails CI.
  */
 export const CLINIC_STATE_COLLECTIONS = [
-  'users',
   'owners',
   'patients',
   'appointments',
-  'encounters',
-  'products',
-  'stockMovements',
-  'suppliers',
-  'inventoryItems',
-  'inventoryLots',
-  'invoices',
-  'payments',
-  'vaccinations',
-  'caseTransfers',
+  'visits',
+  'attachments',
   'audit',
-  'outbox',
 ] as const
+
+/** An empty, uninitialised document — first-run fills the clinic identity. */
+export const createEmptyClinicState = (): ClinicState => ({
+  clinic: {
+    id: crypto.randomUUID(),
+    name: '',
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    currency: 'THB',
+    setupComplete: false,
+  },
+  owners: [],
+  patients: [],
+  appointments: [],
+  visits: [],
+  attachments: [],
+  audit: [],
+})
+
+/** A blank draft visit with every section present — the reducer never
+ * sees undefined section objects on documents saved by older builds. */
+export const newVisit = (id: string, patientId: string, openedAt: string): Visit => ({
+  id,
+  patientId,
+  status: 'draft',
+  openedAt,
+  cc: '',
+  hx: '',
+  pe: { weightKg: '', tempC: '', heartRate: '', respRate: '', notes: '' },
+  assessment: { notes: '', diagnoses: [] },
+  tx: { items: [] },
+  rx: { items: [] },
+  plan: { text: '' },
+  version: 1,
+})
+
+/** Backfills sections a document saved by an older build may be missing. */
+export const normalizeVisit = (visit: Visit): Visit => {
+  const blank = newVisit(visit.id, visit.patientId, visit.openedAt)
+  return {
+    ...blank,
+    ...visit,
+    pe: { ...blank.pe, ...visit.pe },
+    assessment: { ...blank.assessment, ...visit.assessment },
+    tx: { items: visit.tx?.items ?? [] },
+    rx: { items: visit.rx?.items ?? [] },
+    plan: { ...blank.plan, ...visit.plan },
+  }
+}

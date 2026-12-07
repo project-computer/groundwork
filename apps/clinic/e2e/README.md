@@ -30,26 +30,22 @@ Notes:
   buttons (state-driven). Tests navigate via `getByRole('button', ...)`.
 - Traces for failed runs are kept in `playwright-report/` / `test-results/`
   (gitignored).
-- Full Tauri E2E (restart persistence, backup/restore) remains Phase 2+.
+- Full Tauri E2E (restart persistence, photo round-trip) remains Phase 2+.
 
 Intended Tauri E2E workflow test (Phase 2):
 
-1. Create an owner.
-2. Register a pet.
-3. Create an appointment.
-4. Open a visit.
-5. Add medical notes.
-6. Add billable items.
-7. Record payment.
-8. Generate a receipt.
-9. Close and restart the application.
-10. Verify that the records remain available.
-
-Plus: backup and restore against a disposable test database (Phase 3).
+1. Register an owner and patient.
+2. Book an appointment.
+3. Check in and start the visit from the queue.
+4. Fill CC/Hx/PE/Assessment, add one TX and one RX, write the plan.
+5. Attach a photo.
+6. Review and finalize the encounter.
+7. Close and restart the application.
+8. Verify the finalized record, appointment completion and photo remain.
 
 Unit/integration layers that already exist:
 
-- `src/domain/*.test.ts`, `src/validation/*.test.ts`, `src/data/*.test.ts`
+- `src/lib/vet/__tests__/*.test.ts` and `<view>/__tests__/*.component.test.tsx`
   — run with `pnpm -C apps/clinic test`.
 - `src-tauri/tests/*.rs` — run with
   `cargo test --manifest-path apps/clinic/src-tauri/Cargo.toml`.

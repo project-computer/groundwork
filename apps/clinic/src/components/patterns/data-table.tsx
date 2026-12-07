@@ -35,27 +35,3 @@ export const DataTable = ({ className, columns, isEmpty = false, empty, emptyCla
     {isEmpty && empty !== undefined && <p className={cn('empty-state', emptyClassName)}>{empty}</p>}
   </div>
 )
-
-/** The stat tile used by Dashboard, Billing and Reports. */
-export const StatCard = ({
-  label,
-  value,
-  note,
-  icon,
-  tone,
-}: {
-  label: ReactNode
-  value: ReactNode
-  note?: ReactNode
-  icon: ReactNode
-  tone: 'teal' | 'blue' | 'violet' | 'amber' | 'red'
-}) => (
-  <div className="stat-card">
-    <span className={`stat-icon ${tone}`}>{icon}</span>
-    <div>
-      <small>{label}</small>
-      <strong>{value}</strong>
-      {note !== undefined && <span className="stat-note">{note}</span>}
-    </div>
-  </div>
-)

@@ -1,0 +1,549 @@
+/* Features: patients (search/profile/files), visits (encounter/review),
+   settings, first-run. Written against the tokens in base.css; shell.css
+   supplies the shared primitives (buttons, tables, modals, status lines). */
+
+/* ---------- shared bits ---------- */
+
+.form-hint {
+  margin: 10px 0 0;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.form-hint.is-bad {
+  color: var(--destructive);
+}
+.form-divider {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 16px 0;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.input {
+  width: 100%;
+}
+textarea.input {
+  resize: vertical;
+  line-height: 1.55;
+}
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.list-heading {
+  margin: 26px 0 10px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.back-button {
+  margin-bottom: 12px;
+  padding-left: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.back-button:hover {
+  color: var(--primary-hover);
+}
+.button.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.button.ghost:hover {
+  color: var(--primary-hover);
+  background: var(--nav-active-bg);
+}
+.button.destructive {
+  background: color-mix(in srgb, var(--destructive) 12%, var(--card));
+  border-color: color-mix(in srgb, var(--destructive) 45%, transparent);
+  color: var(--destructive);
+}
+.button.destructive:hover {
+  background: color-mix(in srgb, var(--destructive) 22%, var(--card));
+}
+.lang-button span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* Two-state segmented control (profile tabs, owner mode). */
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 14px;
+}
+.segmented button {
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  padding: 6px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.segmented button.active {
+  background: var(--nav-active-bg);
+  color: var(--accent-foreground);
+}
+.segmented button:disabled {
+  opacity: 0.45;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  margin-bottom: 14px;
+  color: var(--muted-foreground);
+}
+.search-bar .input {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.search-bar :focus-within {
+  border-color: var(--primary);
+}
+
+/* ---------- patients ---------- */
+
+.patients-table .table-head,
+.patients-table .table-row {
+  grid-template-columns: 1fr 1.1fr 0.6fr 1fr 0.5fr 1fr 0.7fr;
+}
+button.table-row {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-top: 1px solid var(--row-border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 8px 0;
+}
+button.table-row:hover {
+  background: color-mix(in srgb, var(--nav-active-bg) 55%, transparent);
+}
+.visits-table .table-head,
+.visits-table .table-row {
+  grid-template-columns: 1.1fr 0.9fr 1.8fr 0.8fr 0.4fr;
+}
+
+.profile-card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.profile-identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.profile-name {
+  font-size: 17px;
+}
+.profile-subline {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.profile-card-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.alert-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.alert-strip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 7px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.alert-strip-item.is-bad {
+  background: color-mix(in srgb, var(--destructive) 12%, transparent);
+  color: var(--destructive);
+}
+.alert-strip-item.is-warn {
+  background: color-mix(in srgb, var(--warning) 16%, transparent);
+  color: var(--warning-foreground);
+}
+.profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 14px;
+}
+.profile-grid .panel {
+  padding: 16px;
+}
+.profile-grid .panel h2 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted-foreground);
+}
+
+/* ---------- files & photos ---------- */
+
+.files-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.files-actions label.button {
+  cursor: pointer;
+}
+.attachment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+}
+.attachment-tile {
+  position: relative;
+  margin: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.attachment-thumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 0;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  padding: 0;
+}
+.attachment-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.attachment-tile figcaption {
+  padding: 8px 10px;
+  font-size: 11px;
+  display: grid;
+  gap: 2px;
+}
+.attachment-tile figcaption span {
+  color: var(--muted-foreground);
+}
+.attachment-delete {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+}
+.attachment-full {
+  max-width: 100%;
+  max-height: 65vh;
+  border-radius: 8px;
+  display: block;
+  margin: 0 auto;
+}
+
+/* ---------- first run ---------- */
+
+.first-run {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}
+.first-run-card {
+  display: grid;
+  gap: 12px;
+  width: min(420px, 92vw);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 28px;
+  text-align: center;
+}
+.first-run-card .brand-mark {
+  margin: 0 auto;
+}
+.first-run-card h1 {
+  margin: 0;
+}
+.first-run-card .form-grid {
+  text-align: left;
+}
+.first-run-card button[type='submit'] {
+  margin-top: 6px;
+}
+
+/* ---------- clinical encounter ---------- */
+
+.encounter {
+  display: grid;
+  gap: 14px;
+}
+.encounter-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 13px 16px;
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  box-shadow: var(--overlay-shadow);
+}
+.encounter-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.encounter-context strong {
+  font-size: 14px;
+  color: var(--foreground);
+}
+.encounter-actions {
+  display: flex;
+  gap: 8px;
+}
+.section-nav {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.section-nav a {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted-foreground);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 11px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.section-nav a:hover {
+  color: var(--primary-hover);
+  border-color: var(--primary);
+}
+.encounter-section {
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  scroll-margin-top: 90px;
+}
+.encounter-section h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+.read-text {
+  white-space: pre-wrap;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 11px;
+  margin: 0;
+}
+.read-text.is-empty {
+  color: var(--faint);
+}
+.vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+.vital {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 11px;
+}
+.vital small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.vital strong {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.diagnosis-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.diagnosis-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.diagnosis-status {
+  width: auto;
+  padding: 3px 6px;
+  font-size: 11px;
+}
+.item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.item-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+.inline-add {
+  display: flex;
+  gap: 8px;
+}
+.inline-add .input {
+  flex: 1;
+}
+.rx-table {
+  display: grid;
+  gap: 0;
+}
+.rx-table .table-head,
+.rx-table .table-row {
+  grid-template-columns: 1.4fr 0.8fr 0.7fr 0.9fr 0.8fr 0.5fr 1.4fr 36px;
+  gap: 8px;
+}
+.rx-table .table-row .input {
+  padding: 6px 8px;
+  font-size: 11px;
+}
+
+/* ---------- review & finalize ---------- */
+
+.review-summary {
+  display: grid;
+  gap: 10px;
+  max-height: 46vh;
+  overflow: auto;
+  padding-right: 4px;
+}
+.review-row {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 10px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--row-border);
+  padding-bottom: 9px;
+}
+.review-row strong {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+}
+.review-row span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- settings ---------- */
+
+.settings-grid {
+  display: grid;
+  gap: 14px;
+  max-width: 760px;
+}
+.settings-grid .panel {
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+}
+.settings-grid .panel > header {
+  padding: 0;
+  border: 0;
+}
+.settings-grid .data-actions {
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .profile-grid,
+  .review-row {
+    grid-template-columns: 1fr;
+  }
+  .review-row strong {
+    margin-bottom: 2px;
+  }
+  .patients-table .table-head,
+  .patients-table .table-row,
+  .visits-table .table-head,
+  .visits-table .table-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .patients-table .table-head span:nth-child(n + 3),
+  .patients-table .table-row > *:nth-child(n + 3):not(.row-actions) {
+    display: none;
+  }
+  .rx-table .table-head,
+  .rx-table .table-row {
+    grid-template-columns: 1.2fr 0.8fr 0.9fr 36px;
+  }
+  .rx-table .table-head span:nth-child(n + 5),
+  .rx-table .table-row > *:nth-child(n + 5):not(:last-child) {
+    display: none;
+  }
+  .encounter-header {
+    position: static;
+  }
+}
