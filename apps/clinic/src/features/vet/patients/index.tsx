@@ -2,16 +2,16 @@ import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
-import { CalendarClock, ChevronRight, PawPrint, RotateCcw, Stethoscope, Users } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { DataTable } from '@/components/patterns/data-table'
 import { PageHeader } from '@/components/patterns/fields'
 import { useClinic } from '@/lib/vet/store'
-import { formatAge, sexLabel, speciesLabel, todayKey } from '@/lib/vet/format'
-import type { Patient } from '@/lib/vet/types'
+import { formatAge, sexLabel, speciesLabel } from '@/lib/vet/format'
+import { SPECIES, type Patient, type Species } from '@/lib/vet/types'
 import { PatientProfile } from './profile'
 import { RegisterDialog } from './register-dialog'
 
-type SpeciesTab = 'all' | 'dog' | 'cat' | 'other'
+type SpeciesFilter = 'all' | Species
 type SortKey = 'name' | 'mrn' | 'age'
 
 /**
@@ -19,15 +19,15 @@ type SortKey = 'name' | 'mrn' | 'age'
  * name, MRN, owner name or owner phone, with enough context to avoid
  * picking the wrong one — then open the profile, which is where visits start.
  *
- * Layout follows the approved table reference: tabs + primary action, a KPI
- * band, a right-aligned toolbar, then a grouped two-tier header over the rows.
+ * One toolbar (search + species + sort) above the table keeps the page light:
+ * the list is the task, so nothing competes with it.
  */
 export const PatientsView = () => {
   const { data, session, dispatch } = useClinic()
   const { t } = useLingui()
   const [query, setQuery] = useState('')
   const [registering, setRegistering] = useState(false)
-  const [tab, setTab] = useState<SpeciesTab>('all')
+  const [species, setSpecies] = useState<SpeciesFilter>('all')
   const [sort, setSort] = useState<SortKey>('name')
 
   const patient = data.patients.find((p) => p.id === session.patientId)
@@ -35,17 +35,10 @@ export const PatientsView = () => {
 
   const ownerById = new Map(data.owners.map((owner) => [owner.id, owner]))
 
-  const inTab = (row: Patient) => {
-    if (tab === 'all') return true
-    if (tab === 'dog') return row.species === 'Dog'
-    if (tab === 'cat') return row.species === 'Cat'
-    return row.species !== 'Dog' && row.species !== 'Cat'
-  }
-
   const needle = query.trim().toLowerCase()
   const results = data.patients
     .filter((row) => {
-      if (!inTab(row)) return false
+      if (species !== 'all' && row.species !== species) return false
       if (!needle) return true
       const owner = ownerById.get(row.ownerId)
       return (
@@ -63,52 +56,17 @@ export const PatientsView = () => {
 
   const open = (row: Patient) => dispatch({ type: 'session', patch: { patientId: row.id, profileTab: 'overview' } })
 
-  const today = todayKey()
-  const followUps = data.visits.filter((visit) => visit.plan.followUpDate && visit.plan.followUpDate >= today).length
-
-  const counts = {
-    all: data.patients.length,
-    dog: data.patients.filter((row) => row.species === 'Dog').length,
-    cat: data.patients.filter((row) => row.species === 'Cat').length,
-    other: data.patients.filter((row) => row.species !== 'Dog' && row.species !== 'Cat').length,
-  }
-
-  const reset = () => {
-    setQuery('')
-    setTab('all')
-    setSort('name')
-  }
-
   return (
     <>
-      <PageHeader title={t`Patients`} description={t`Find a patient by name, MRN, owner name or phone — then start a visit from the profile.`} />
-
-      <div className="section-bar">
-        <div className="list-tabs" role="group" aria-label={t`Filter by species`}>
-          {(
-            [
-              ['all', t`All`, counts.all],
-              ['dog', t`Dogs`, counts.dog],
-              ['cat', t`Cats`, counts.cat],
-              ['other', t`Other animals`, counts.other],
-            ] as const
-          ).map(([key, label, count]) => (
-            <button key={key} type="button" className="list-tab" aria-pressed={tab === key} onClick={() => setTab(key)}>
-              {label} <span className="list-tab-count">{count}</span>
-            </button>
-          ))}
-        </div>
-        <button type="button" className="button primary" data-testid="open-register" onClick={() => setRegistering(true)}>
-          <AddIcon size={16} /> <Trans>Register patient</Trans>
-        </button>
-      </div>
-
-      <div className="kpi-grid">
-        <KpiCard tone="green" icon={<PawPrint size={19} />} label={t`Patients`} value={data.patients.length} pill={t`Registered`} />
-        <KpiCard tone="blue" icon={<Users size={19} />} label={t`Owners`} value={data.owners.length} pill={t`Households`} />
-        <KpiCard tone="violet" icon={<Stethoscope size={19} />} label={t`Visits recorded`} value={data.visits.length} pill={t`All time`} />
-        <KpiCard tone="amber" icon={<CalendarClock size={19} />} label={t`Follow-ups due`} value={followUps} pill={t`Upcoming`} />
-      </div>
+      <PageHeader
+        title={t`Patients`}
+        description={t`Find a patient by name, MRN, owner name or phone — then start a visit from the profile.`}
+        action={
+          <button type="button" className="button primary" data-testid="open-register" onClick={() => setRegistering(true)}>
+            <AddIcon size={16} /> <Trans>Register patient</Trans>
+          </button>
+        }
+      />
 
       <div className="table-toolbar">
         <div className="search-bar toolbar-search">
@@ -122,23 +80,23 @@ export const PatientsView = () => {
             data-testid="patient-search"
           />
         </div>
+        <select className="input toolbar-select" value={species} onChange={(event) => setSpecies(event.target.value as SpeciesFilter)} aria-label={t`Filter by species`}>
+          <option value="all">{t`All species`}</option>
+          {SPECIES.map((option) => (
+            <option key={option} value={option}>
+              {speciesLabel[option]}
+            </option>
+          ))}
+        </select>
         <select className="input toolbar-select" value={sort} onChange={(event) => setSort(event.target.value as SortKey)} aria-label={t`Sort by`}>
           <option value="name">{t`Name`}</option>
           <option value="mrn">MRN</option>
           <option value="age">{t`Age`}</option>
         </select>
-        <button type="button" className="button secondary toolbar-reset" onClick={reset} aria-label={t`Reset filters`} title={t`Reset filters`}>
-          <RotateCcw size={15} />
-        </button>
       </div>
 
       <DataTable
         className="patients-table"
-        groups={[
-          { label: t`Patient record`, span: 5 },
-          { label: t`Owner`, span: 1 },
-          { label: null, span: 1 },
-        ]}
         columns={[t`MRN`, t`Patient`, t`Species`, t`Sex`, t`Age`, t`Owner`, null]}
         isEmpty={results.length === 0}
         empty={
@@ -186,20 +144,3 @@ export const PatientsView = () => {
     </>
   )
 }
-
-type KpiTone = 'green' | 'blue' | 'violet' | 'amber'
-
-const KpiCard = ({ tone, icon, label, value, pill }: { tone: KpiTone; icon: React.ReactNode; label: string; value: number; pill: string }) => (
-  <div className="kpi-card">
-    <span className={`kpi-icon is-${tone}`} aria-hidden>
-      {icon}
-    </span>
-    <span className="kpi-body">
-      <span className="kpi-label">{label}</span>
-      <span className="kpi-line">
-        <span className="kpi-value">{value}</span>
-        <span className="kpi-pill">{pill}</span>
-      </span>
-    </span>
-  </div>
-)

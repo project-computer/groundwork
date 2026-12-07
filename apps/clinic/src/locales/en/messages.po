@@ -106,17 +106,13 @@ msgstr "age unknown"
 msgid "alert"
 msgstr "alert"
 
-#: src/features/vet/patients/index.tsx
-msgid "All"
-msgstr "All"
-
 #: src/features/vet/patients/profile.tsx
 msgid "All patients"
 msgstr "All patients"
 
 #: src/features/vet/patients/index.tsx
-msgid "All time"
-msgstr "All time"
+msgid "All species"
+msgstr "All species"
 
 #: src/features/vet/visits/index.tsx
 msgid "All visits"
@@ -239,10 +235,6 @@ msgstr "Caption (optional)"
 #: src/lib/vet/format.ts
 msgid "Cat"
 msgstr "Cat"
-
-#: src/features/vet/patients/index.tsx
-msgid "Cats"
-msgstr "Cats"
 
 #: src/features/vet/visits/encounter.tsx
 #: src/features/vet/visits/review-dialog.tsx
@@ -397,10 +389,6 @@ msgstr "Documents & photos"
 msgid "Dog"
 msgstr "Dog"
 
-#: src/features/vet/patients/index.tsx
-msgid "Dogs"
-msgstr "Dogs"
-
 #: src/features/vet/visits/encounter.tsx
 msgid "Dose"
 msgstr "Dose"
@@ -496,10 +484,6 @@ msgstr "Follow-up"
 msgid "Follow-up date (optional)"
 msgstr "Follow-up date (optional)"
 
-#: src/features/vet/patients/index.tsx
-msgid "Follow-ups due"
-msgstr "Follow-ups due"
-
 #: src/features/vet/visits/encounter.tsx
 msgid "Frequency"
 msgstr "Frequency"
@@ -524,10 +508,6 @@ msgstr "Heart rate"
 #: src/features/vet/visits/encounter.tsx
 msgid "History"
 msgstr "History"
-
-#: src/features/vet/patients/index.tsx
-msgid "Households"
-msgstr "Households"
 
 #: src/features/vet/visits/encounter.tsx
 #: src/features/vet/visits/review-dialog.tsx
@@ -745,10 +725,6 @@ msgstr "Opening clinic…"
 msgid "Other"
 msgstr "Other"
 
-#: src/features/vet/patients/index.tsx
-msgid "Other animals"
-msgstr "Other animals"
-
 #: src/features/vet/patients/profile.tsx
 msgid "Overview"
 msgstr "Overview"
@@ -780,10 +756,6 @@ msgid "Owner phone"
 msgstr "Owner phone"
 
 #: src/features/vet/patients/index.tsx
-msgid "Owners"
-msgstr "Owners"
-
-#: src/features/vet/patients/index.tsx
 #: src/features/vet/schedule/components/booking-dialog.tsx
 #: src/features/vet/visits/index.tsx
 msgid "Patient"
@@ -796,10 +768,6 @@ msgstr "Patient name"
 #: src/features/vet/visits/encounter.tsx
 msgid "Patient profile"
 msgstr "Patient profile"
-
-#: src/features/vet/patients/index.tsx
-msgid "Patient record"
-msgstr "Patient record"
 
 #: src/features/vet/patients/index.tsx
 #: src/features/vet/shell/index.tsx
@@ -897,10 +865,6 @@ msgstr "Register a patient first — visits always belong to a patient."
 msgid "Register patient"
 msgstr "Register patient"
 
-#: src/features/vet/patients/index.tsx
-msgid "Registered"
-msgstr "Registered"
-
 #: src/app/error-boundary.tsx
 msgid "Reload the app"
 msgstr "Reload the app"
@@ -940,10 +904,6 @@ msgstr "Reschedule"
 #: src/features/vet/schedule/components/booking-dialog.tsx
 msgid "Reschedule appointment"
 msgstr "Reschedule appointment"
-
-#: src/features/vet/patients/index.tsx
-msgid "Reset filters"
-msgstr "Reset filters"
 
 #: src/features/vet/visits/encounter.tsx
 msgid "Resp rate"
@@ -1177,7 +1137,6 @@ msgstr "Unknown"
 msgid "untitled"
 msgstr "untitled"
 
-#: src/features/vet/patients/index.tsx
 #: src/features/vet/schedule/components/upcoming-list.tsx
 msgid "Upcoming"
 msgstr "Upcoming"
@@ -1198,10 +1157,6 @@ msgstr "Visit history"
 #: src/features/vet/visits/index.tsx
 msgid "Visits"
 msgstr "Visits"
-
-#: src/features/vet/patients/index.tsx
-msgid "Visits recorded"
-msgstr "Visits recorded"
 
 #: src/features/vet/schedule/components/waiting-queue.tsx
 msgid "Waiting queue"

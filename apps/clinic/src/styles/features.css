@@ -122,138 +122,19 @@ textarea.input {
   border-color: var(--primary);
 }
 
-/* ---------- patients: tabs, KPI band, table toolbar ---------- */
-
-.section-bar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  border-bottom: 1px solid var(--border);
-  margin-top: 18px;
-}
-.list-tabs {
-  display: flex;
-  gap: 26px;
-}
-.list-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: -1px;
-  padding: 9px 0 11px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--muted-foreground);
-  font-size: 12.5px;
-  font-weight: 500;
-}
-.list-tab:hover {
-  color: var(--foreground);
-}
-.list-tab[aria-pressed='true'] {
-  border-bottom-color: var(--primary);
-  color: var(--foreground);
-  font-weight: 650;
-}
-.list-tab-count {
-  min-width: 19px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--secondary);
-  color: var(--muted-foreground);
-  font-size: 10px;
-  font-weight: 600;
-  text-align: center;
-}
-.list-tab[aria-pressed='true'] .list-tab-count {
-  background: var(--accent);
-  color: var(--accent-foreground);
-}
-
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin: 16px 0;
-}
-.kpi-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-.kpi-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-}
-.kpi-icon.is-green {
-  background: var(--accent);
-  color: var(--accent-foreground);
-}
-.kpi-icon.is-blue {
-  background: var(--blue-soft);
-  color: var(--blue);
-}
-.kpi-icon.is-violet {
-  background: var(--violet-soft);
-  color: var(--violet);
-}
-.kpi-icon.is-amber {
-  background: var(--amber-soft);
-  color: var(--amber);
-}
-.kpi-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.kpi-label {
-  overflow: hidden;
-  color: var(--muted-foreground);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.kpi-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.kpi-value {
-  font-size: 20px;
-  font-weight: 650;
-  line-height: 24px;
-  font-variant-numeric: tabular-nums;
-}
-.kpi-pill {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--secondary);
-  color: var(--muted-foreground);
-  font-size: 10px;
-  white-space: nowrap;
-}
+/* ---------- patients: one toolbar above the table ---------- */
 
 .table-toolbar {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  margin-bottom: 12px;
+  margin: 18px 0 12px;
 }
 .toolbar-search {
-  width: 300px;
-  margin: 0;
+  flex: 1;
+  max-width: 340px;
+  margin: 0 auto 0 0;
   padding: 5px 10px;
   border-radius: 8px;
 }
@@ -265,30 +146,13 @@ textarea.input {
   padding: 6px 8px;
   font-size: 12px;
 }
-.toolbar-reset {
-  padding: 6px 8px;
-}
 
-@media (max-width: 1180px) {
-  .kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @media (max-width: 640px) {
-  .kpi-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .section-bar {
-    flex-wrap: wrap;
-  }
-  .list-tabs {
-    gap: 18px;
-    overflow-x: auto;
-  }
   .table-toolbar {
     flex-wrap: wrap;
   }
   .toolbar-search {
+    max-width: none;
     width: 100%;
   }
 }
@@ -740,9 +604,6 @@ button.table-row:hover {
   .visits-table .table-head,
   .visits-table .table-row {
     grid-template-columns: 1fr 1fr;
-  }
-  .patients-table .table-groups {
-    display: none;
   }
   .patients-table .table-head span:nth-child(n + 3),
   .patients-table .table-row > *:nth-child(n + 3):not(.row-actions),

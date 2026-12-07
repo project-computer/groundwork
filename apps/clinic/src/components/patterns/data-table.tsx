@@ -14,8 +14,6 @@ export interface DataTableProps {
   className?: string
   /** Header cells, positionally matched to the row cells. `null` = blank. */
   columns: Array<ReactNode | null>
-  /** Optional tier-1 header: groups spanning several columns (e.g. Patient 5). */
-  groups?: Array<{ label: ReactNode | null; span: number }>
   /** True when there is nothing to list; renders `empty` instead of a message. */
   isEmpty?: boolean
   empty?: ReactNode
@@ -24,19 +22,8 @@ export interface DataTableProps {
   children: ReactNode
 }
 
-export const DataTable = ({ className, columns, groups, isEmpty = false, empty, emptyClassName, children }: DataTableProps) => (
+export const DataTable = ({ className, columns, isEmpty = false, empty, emptyClassName, children }: DataTableProps) => (
   <div className={cn('records-table', className)}>
-    {groups && (
-      <div className="table-groups">
-        {groups.map((group, index) => (
-          // Columns are positional by construction: the grid template follows order.
-          // oxlint-disable-next-line no-array-index-key
-          <span key={index} style={{ gridColumn: `span ${group.span}` }}>
-            {group.label}
-          </span>
-        ))}
-      </div>
-    )}
     <div className="table-head">
       {columns.map((label, index) => (
         // Columns are positional by construction: the grid template follows order.

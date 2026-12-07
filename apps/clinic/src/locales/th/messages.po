@@ -106,17 +106,13 @@ msgstr "อายุไม่ทราบ"
 msgid "alert"
 msgstr "แจ้งเตือน"
 
-#: src/features/vet/patients/index.tsx
-msgid "All"
-msgstr "ทั้งหมด"
-
 #: src/features/vet/patients/profile.tsx
 msgid "All patients"
 msgstr "ผู้ป่วยทั้งหมด"
 
 #: src/features/vet/patients/index.tsx
-msgid "All time"
-msgstr "ทั้งหมด"
+msgid "All species"
+msgstr "ทุกชนิด"
 
 #: src/features/vet/visits/index.tsx
 msgid "All visits"
@@ -238,10 +234,6 @@ msgstr "คำบรรยาย (ไม่บังคับ)"
 
 #: src/lib/vet/format.ts
 msgid "Cat"
-msgstr "แมว"
-
-#: src/features/vet/patients/index.tsx
-msgid "Cats"
 msgstr "แมว"
 
 #: src/features/vet/visits/encounter.tsx
@@ -397,10 +389,6 @@ msgstr "เอกสารและรูปภาพ"
 msgid "Dog"
 msgstr "หมา"
 
-#: src/features/vet/patients/index.tsx
-msgid "Dogs"
-msgstr "สุนัข"
-
 #: src/features/vet/visits/encounter.tsx
 msgid "Dose"
 msgstr "ขนาดยา"
@@ -496,10 +484,6 @@ msgstr "นัดติดตาม"
 msgid "Follow-up date (optional)"
 msgstr "วันนัดติดตาม (ไม่บังคับ)"
 
-#: src/features/vet/patients/index.tsx
-msgid "Follow-ups due"
-msgstr "นัดติดตาม"
-
 #: src/features/vet/visits/encounter.tsx
 msgid "Frequency"
 msgstr "ความถี่"
@@ -524,10 +508,6 @@ msgstr "อัตราการเต้นของหัวใจ"
 #: src/features/vet/visits/encounter.tsx
 msgid "History"
 msgstr "ประวัติ"
-
-#: src/features/vet/patients/index.tsx
-msgid "Households"
-msgstr "ครอบครัว"
 
 #: src/features/vet/visits/encounter.tsx
 #: src/features/vet/visits/review-dialog.tsx
@@ -745,10 +725,6 @@ msgstr "กำลังเปิดคลินิก…"
 msgid "Other"
 msgstr "อื่น ๆ"
 
-#: src/features/vet/patients/index.tsx
-msgid "Other animals"
-msgstr "สัตว์ชนิดอื่น"
-
 #: src/features/vet/patients/profile.tsx
 msgid "Overview"
 msgstr "ภาพรวม"
@@ -780,10 +756,6 @@ msgid "Owner phone"
 msgstr "โทรศัพท์เจ้าของ"
 
 #: src/features/vet/patients/index.tsx
-msgid "Owners"
-msgstr "เจ้าของ"
-
-#: src/features/vet/patients/index.tsx
 #: src/features/vet/schedule/components/booking-dialog.tsx
 #: src/features/vet/visits/index.tsx
 msgid "Patient"
@@ -795,10 +767,6 @@ msgstr "ชื่อผู้ป่วย"
 
 #: src/features/vet/visits/encounter.tsx
 msgid "Patient profile"
-msgstr "ข้อมูลผู้ป่วย"
-
-#: src/features/vet/patients/index.tsx
-msgid "Patient record"
 msgstr "ข้อมูลผู้ป่วย"
 
 #: src/features/vet/patients/index.tsx
@@ -897,10 +865,6 @@ msgstr "ลงทะเบียนผู้ป่วยก่อน — กา�
 msgid "Register patient"
 msgstr "ลงทะเบียนผู้ป่วย"
 
-#: src/features/vet/patients/index.tsx
-msgid "Registered"
-msgstr "ลงทะเบียนแล้ว"
-
 #: src/app/error-boundary.tsx
 msgid "Reload the app"
 msgstr "โหลดแอปใหม่"
@@ -940,10 +904,6 @@ msgstr "เลื่อนนัด"
 #: src/features/vet/schedule/components/booking-dialog.tsx
 msgid "Reschedule appointment"
 msgstr "เลื่อนนัดหมาย"
-
-#: src/features/vet/patients/index.tsx
-msgid "Reset filters"
-msgstr "ล้างตัวกรอง"
 
 #: src/features/vet/visits/encounter.tsx
 msgid "Resp rate"
@@ -1177,7 +1137,6 @@ msgstr "ไม่ระบุ"
 msgid "untitled"
 msgstr "ไม่มีชื่อ"
 
-#: src/features/vet/patients/index.tsx
 #: src/features/vet/schedule/components/upcoming-list.tsx
 msgid "Upcoming"
 msgstr "กำลังจะถึง"
@@ -1198,10 +1157,6 @@ msgstr "ประวัติการรักษา"
 #: src/features/vet/visits/index.tsx
 msgid "Visits"
 msgstr "การรักษา"
-
-#: src/features/vet/patients/index.tsx
-msgid "Visits recorded"
-msgstr "การรักษาที่บันทึก"
 
 #: src/features/vet/schedule/components/waiting-queue.tsx
 msgid "Waiting queue"

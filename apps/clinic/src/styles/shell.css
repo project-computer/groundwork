@@ -651,22 +651,6 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
-.table-groups {
-  display: grid;
-  gap: 14px;
-  padding: 7px 0 5px;
-  border-bottom: 1px solid var(--border);
-  background: var(--thead-bg);
-  color: var(--muted-foreground);
-  font-size: 9.5px;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-.table-groups span + span {
-  border-left: 1px solid var(--border);
-  padding-left: 12px;
-}
 .table-row {
   border-top: 1px solid var(--row-border);
   font-size: 12px;
