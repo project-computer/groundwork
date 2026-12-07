@@ -1,6 +1,6 @@
 ---
 name: repo-structure
-description: VetCare repo architecture rules — where code belongs, the UI → store → persistence → adapter layering, clinic-document and sync invariants, migration sync rules, and test placement. Use when adding, moving, or reviewing files in this repo; changing migrations, sync entities, the store, or persistence; deciding where new code belongs; or when oxlint complains about restricted imports.
+description: VetCare repo architecture rules — where code belongs, the UI → store → persistence → adapter layering, clinic-document invariants, migration rules, and test placement. Use when adding, moving, or reviewing files in this repo; changing migrations, the store, or persistence; deciding where new code belongs; or when oxlint complains about restricted imports.
 ---
 
 # Repo Structure — VetCare
@@ -64,16 +64,17 @@ src/lib/vet/persistence.ts                       src/lib/vet/photos.ts
 
 ## Invariants belong in the reducer
 
-New business rules (stock floors, refund headroom, RBAC, transitions) go in
-the reducer, not in a disabled button. If two places compute the same rule,
-one of them is a bug waiting to happen. Use `CONTEXT.md` terms, not synonyms
-(Patient, Owner, Visit, Vaccination, InventoryItem, InventoryLot…).
+New business rules (MRN sequencing, appointment transitions, attachment
+dedupe, visit discard) go in the reducer, not in a disabled button. If two
+places compute the same rule, one of them is a bug waiting to happen. Use
+`CONTEXT.md` terms, not synonyms (Patient, Owner, Visit, Appointment,
+Attachment…). The retired terms (`Vaccination`, `InventoryItem`,
+`StockMovement`, `StaffUser`…) are reserved for later layers — don't
+repurpose them.
 
 When the reducer refuses an action it records why — `session.lastRejection`
 with a stable `code` (ADR-0015) — and `commit` clears it on the next
 success. Never add a new silent `return store` guard. The UI renders it via
-`shell/rejection-banner.tsx`; enforcement is never duplicated in components —
-disabled buttons are presentation only. The UI renders it via
 `shell/rejection-banner.tsx` and derives dialogs from it; enforcement is
 never duplicated in components — disabled buttons are presentation only.
 
@@ -89,8 +90,8 @@ Dialogs, tables and panels go through `components/patterns/`:
   markup. Per-table grid templates live in the stylesheets, keyed by
   the `className` you pass (`patients-table`, `visits-table`, …).
 - `Field`/`Panel`/`Pill`/`PageHeader` (`fields.tsx`) own the form and panel
-  shells; feature styles go in `src/styles/features.css` against the token
-  variables — never redefine tokens (`base.css` is the color/font source and
+  shells; feature styles go in `src/index.css` against the token variables —
+  never redefine tokens (`index.css` `@theme` is the color/font source and
   may be owned by a parallel design migration).
 
 Keep the existing class hooks (`.modal-backdrop`, `.modal`, `.form-heading`,

@@ -88,7 +88,7 @@ Button behavior in dark: primary = `#55785A` fill + white text (hover `#4A6B50`,
 
 ## Typography
 
-**One stack**: LINE Seed Sans TH — Thai + Latin in one family, **self-hosted** in `src/assets/fonts/` (no runtime CDN; the clinic app must render offline). Wired via `styles/fonts.css` `@font-face`; weight-range descriptors map `font-medium` (500) → Regular and `font-semibold` (600) → Bold, so no synthetic bolding. `--font-mono` is the plain system mono stack. The Google Fonts link was removed from `index.html`; `theme-color` metas updated to the palette.
+**One stack**: LINE Seed Sans TH — Thai + Latin in one family, **self-hosted** in `src/assets/fonts/` (no runtime CDN; the clinic app must render offline). Wired via `@font-face` in `src/index.css`; weight-range descriptors map `font-medium` (500) → Regular and `font-semibold` (600) → Bold, so no synthetic bolding. `--font-mono` is the plain system mono stack. The Google Fonts link was removed from `index.html`; `theme-color` metas updated to the palette.
 
 New size tokens (Tailwind v4 `@theme`):
 

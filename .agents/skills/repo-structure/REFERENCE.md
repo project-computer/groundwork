@@ -7,11 +7,12 @@ apps/clinic/                  Tauri 2 + React + TS desktop app
 ├── src/
 │   ├── app/                    App.tsx (root) + error-boundary.tsx — composition
 │   ├── components/
-│   │   └── patterns/           clinic shells + fields: modal.tsx (the one
-│   │                           dialog shell), data-table.tsx (DataTable),
-│   │                           fields.tsx (Field/NativeSelect/Panel/Pill/
-│   │                           PageHeader/ReadOnlyNote), date-picker.tsx,
-│   │                           save-error-banner.tsx
+│   │   ├── ui/                low-level primitives (button, input, switch, …)
+│   │   └── patterns/          clinic shells + fields: modal.tsx (the one
+│   │                         dialog shell), data-table.tsx (DataTable),
+│   │                         fields.tsx (Field/NativeSelect/Panel/Pill/
+│   │                         PageHeader), date-picker.tsx,
+│   │                         save-error-banner.tsx
 │   ├── features/vet/           folder per View — shell/ (nav + topbar +
 │   │                           boot-screen + save-status + toggles),
 │   │                           first-run/, patients/ (search, profile,
@@ -35,10 +36,11 @@ apps/clinic/                  Tauri 2 + React + TS desktop app
 │   │   ├── i18n.tsx          lingui wrapper
 │   │   └── theme.ts · utils.ts
 │   ├── locales/              lingui catalogs (en source, th translated)
-│   ├── styles/               base.css (tokens), shell.css (chrome + shared
-│   │                         primitives), schedule.css, features.css
-│   │                         (patients/visits/settings) — order matters,
-│   │                         see index.css
+│   ├── index.css             the single stylesheet: Tailwind imports,
+│   │                         @theme tokens, palette :root/.dark, base
+│   │                         resets, then unlayered app classes (shell,
+│   │                         schedule, features) in one file
+│   │                         (src/styles/ no longer exists)
 │   └── test/setup.ts
 ├── e2e/pages/                Playwright page tests
 ├── src-tauri/                Rust local backend
@@ -51,8 +53,14 @@ apps/clinic/                  Tauri 2 + React + TS desktop app
 └── .oxlintrc.json            lint + layering enforcement
 
 fixtures/clinic-document.json  the document-shape single source
-docs/                          architecture.md · data-model.md
-├── decisions/                 ADRs (governing series, append-only)
+docs/
+├── README.md                 docs map: plan / living reference / decisions / history
+├── PLAN.md                   the active P0 plan (goal, scope, milestones, next)
+├── HISTORY.md                frozen record of the move to P0 (never updated)
+├── architecture.md           how the app is wired
+├── data-model.md             clinic document + storage tables
+├── decisions/                ADRs (governing series, append-only) + index
+└── design-system/            design tokens + UI inventory
 ```
 
 ## Store seams
