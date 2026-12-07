@@ -39,7 +39,7 @@ const seedDocument = () =>
   ])
 
 const renderApp = async () => {
-  render(<App />)
+  await render(<App />)
   await new Promise((r) => setTimeout(r, 50))
 }
 

@@ -38,7 +38,7 @@ const savedCc = () => {
 const encounter = () => document.querySelector('[data-testid="encounter"]')
 
 const openEncounter = async () => {
-  render(<App />)
+  await render(<App />)
   await new Promise((r) => setTimeout(r, 50))
   await page.getByRole("button", { name: "Visits", exact: true }).click()
   await page.getByTestId("visit-row").click()

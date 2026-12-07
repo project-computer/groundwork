@@ -2,8 +2,10 @@ import { useState, type ReactNode } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ClipboardList, Trash2 } from 'lucide-react'
 import { Field, NativeSelect } from '@/shared/ui/patterns/fields'
+import { Modal } from '@/shared/ui/patterns/modal'
 import { useClinic } from '@/app/store/store'
 import { formatDate, speciesLabel } from '@/shared/lib/format'
+import { readEncounterLayout, saveEncounterLayout, type EncounterLayout } from '@/shared/lib/encounter-layout'
 import type { Diagnosis, Patient, Visit } from '@/shared/domain/types'
 import { FilesPanel } from '@/shared/ui/patterns/files-panel'
 import { ReviewDialog } from './review-dialog'
@@ -21,19 +23,6 @@ import { ReviewDialog } from './review-dialog'
  * sheet with a label gutter and borderless inline fields. The choice is a
  * per-device preference stored outside the clinic document.
  */
-
-type EncounterLayout = 'boxed' | 'sheet'
-
-const LAYOUT_KEY = 'vetcare:encounter-layout:v1'
-
-const readLayout = (): EncounterLayout => {
-  try {
-    return localStorage.getItem(LAYOUT_KEY) === 'sheet' ? 'sheet' : 'boxed'
-  } catch {
-    // Storage can be blocked (private mode); fall back to the boxed layout.
-    return 'boxed'
-  }
-}
 
 const SECTION_ANCHORS = [
   ['cc', 'CC'],
@@ -58,18 +47,13 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
   const { t } = useLingui()
   const [reviewing, setReviewing] = useState(false)
   const [discarding, setDiscarding] = useState(false)
-  const [layout, setLayout] = useState<EncounterLayout>(readLayout)
+  const [layout, setLayout] = useState<EncounterLayout>(readEncounterLayout)
 
   const patch = (part: Partial<Visit>) => dispatch({ type: 'visitPatch', visitId: visit.id, patch: part })
 
   const chooseLayout = (next: EncounterLayout) => {
     setLayout(next)
-    try {
-      localStorage.setItem(LAYOUT_KEY, next)
-    } catch {
-      // The preference is cosmetic — a blocked storage API must not break
-      // the encounter.
-    }
+    saveEncounterLayout(next)
   }
 
   return (
@@ -214,35 +198,28 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
 
       {reviewing && <ReviewDialog visit={visit} patient={patient} onClose={() => setReviewing(false)} />}
       {discarding && (
-        <div className="modal-backdrop" onClick={(event) => event.target === event.currentTarget && setDiscarding(false)}>
-          <div className="modal" role="dialog" aria-modal="true" aria-label={t`Discard visit`}>
-            <div className="form-heading">
-              <div>
-                <strong>
-                  <Trans>Discard visit</Trans>
-                </strong>
-                <span>
-                  <Trans>The visit and its linked attachments are removed from this computer.</Trans>
-                </span>
-              </div>
-            </div>
-            <div className="panel-footer">
-              <button type="button" className="button secondary" onClick={() => setDiscarding(false)}>
-                <Trans>Keep editing</Trans>
-              </button>
-              <button
-                type="button"
-                className="button destructive"
-                onClick={() => {
-                  dispatch({ type: 'visitDiscard', visitId: visit.id })
-                  onCloseVisit()
-                }}
-              >
-                <Trash2 size={15} /> <Trans>Discard visit</Trans>
-              </button>
-            </div>
+        <Modal
+          label={t`Discard visit`}
+          title={<Trans>Discard visit</Trans>}
+          subtitle={<Trans>The visit and its linked attachments are removed from this computer.</Trans>}
+          onClose={() => setDiscarding(false)}
+        >
+          <div className="panel-footer">
+            <button type="button" className="button secondary" onClick={() => setDiscarding(false)}>
+              <Trans>Keep editing</Trans>
+            </button>
+            <button
+              type="button"
+              className="button destructive"
+              onClick={() => {
+                dispatch({ type: 'visitDiscard', visitId: visit.id })
+                onCloseVisit()
+              }}
+            >
+              <Trash2 size={15} /> <Trans>Discard visit</Trans>
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )
