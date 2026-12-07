@@ -22,6 +22,5 @@
   "vite": false,
   "vitest": false,
   "playwright": false,
-  "ignoreDependencies": ["@lingui/native-tools", "@vitest/browser"],
-
+  "ignoreDependencies": ["@lingui/native-tools", "@vitest/browser"]
 }

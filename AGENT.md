@@ -141,4 +141,4 @@ Read the matching skill before its kind of work:
 | `component-testing` | Component or screenshot tests in `apps/clinic` |
 | `add-page-test` | Playwright page tests |
 | `deploy-poc` | Cloudflare Pages PoC deploys |
-| `responsive-design`, `web-design-guidelines` | Responsive layouts, UI review |
+| `web-design-guidelines` | UI review |

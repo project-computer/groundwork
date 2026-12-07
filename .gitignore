@@ -3,10 +3,7 @@ node_modules/
 
 # Build output
 apps/clinic/dist/
-apps/landing/dist/
 apps/clinic/src-tauri/target/
-apps/clinic/src-tauri/binaries/
-server/bin/
 
 # Environment files
 .env
@@ -27,13 +24,6 @@ Thumbs.db
 *.swp
 *.swo
 
-# Go
-server/tmp/
-server/uploads/
-
-# Docker volumes
-postgres_data/
-
 # Vitest reports and artifacts
 .vitest/
 
@@ -44,12 +34,6 @@ playwright/.cache/
 # Vitest browser screenshots: keep baselines, ignore failure artifacts
 __screenshots__/**/*-diff-*.png
 __screenshots__/**/*-failed-*.png
-
-# Go sidecar artifacts
-apps/sidecar/bin/
-
-# Go API artifacts
-server/bin/
 
 # Cloudflare (deploy tooling artifacts)
 .wrangler/

@@ -46,7 +46,6 @@
     {
       "files": [
         "src/features/**",
-        "src/components/**",
         "src/app/**"
       ],
       "rules": {
@@ -100,7 +99,6 @@
     {
       "files": [
         "src/features/**/*.test.tsx",
-        "src/components/**/*.test.tsx",
         "src/app/**/*.test.tsx"
       ],
       "rules": {

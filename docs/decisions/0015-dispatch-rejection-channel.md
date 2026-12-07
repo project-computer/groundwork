@@ -13,8 +13,8 @@ Three rules currently exist only in the UI (`addPrescription` performs no
 stock check at all; the caller decides whether a payment settles;
 `usePermission` grants `inventory.write` to veterinarians while the reducer's
 role matrix drops those dispatches silently). The frontend refactor plan
-([2026-10-29](../plans/2026-10-29-frontend-refactor.md)) moves these invariants
-into the reducer; they need a rejection channel.
+(2026-10-29, since removed) moves these invariants into the reducer; they need
+a rejection channel.
 
 Alternatives considered during planning: making `guardedDispatch` return a
 result (every caller must opt in; the rejection is invisible to anything not

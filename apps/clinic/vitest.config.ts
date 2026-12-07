@@ -20,7 +20,6 @@ export default defineConfig({
       "react",
       "react-dom",
       "react/jsx-runtime",
-      "cn",
       "class-variance-authority",
       "vitest-browser-react",
     ],
