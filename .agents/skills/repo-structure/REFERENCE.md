@@ -11,6 +11,7 @@ apps/clinic/                  Tauri 2 + React + TS desktop app
 │   │   ├── layouts/            shell: nav, topbar, boot screen, save status,
 │   │   │                       rejection banner, language/theme toggles
 │   │   ├── store/              store.tsx: reducer + ClinicProvider + save loop
+│   │   │                       (tests in store/__tests__/)
 │   │   └── __tests__/          app-shell tests
 │   ├── features/               one folder per View
 │   │   ├── onboarding/         clinic identity on first run (gates the shell)
@@ -30,8 +31,10 @@ apps/clinic/                  Tauri 2 + React + TS desktop app
 │   │   │                       :root/.dark values, app classes
 │   │   └── ui/                 primitives (button, input, switch, tabs, card,
 │   │       │                   badge, label)
-│   │       └── patterns/       Modal, DataTable, fields, DatePicker,
-│   │                           SaveErrorBanner, FilesPanel
+│   │       ├── patterns/       Modal, DataTable, fields, DatePicker,
+│   │       │                   SaveErrorBanner, FilesPanel
+│   │       ├── __tests__/      component tests
+│   │       └── __componentTests__/  screenshot tests + baselines
 │   ├── assets/fonts/           self-hosted LINE Seed Sans TH
 │   ├── locales/                lingui catalogs (en source, th translated)
 │   ├── test/setup.ts

@@ -101,7 +101,7 @@ Don't add a one-off dialog or table wrapper; extend the primitive.
 
 | Area | Location |
 |---|---|
-| Pure logic | beside the module: `src/shared/**/__tests__/*.test.ts`, `src/app/store/__tests__/` (plain Node) |
+| Unit (jsdom / Node) | beside the module: `src/**/__tests__/*.test.{ts,tsx}` |
 | Components | `<feature\|component>/__tests__/*.component.test.tsx` |
 | Visual | `<folder>/__componentTests__/*.screenshot.test.tsx` (Vitest browser; `__screenshots__/` baselines beside them) |
 | Pages | `apps/clinic/e2e/pages/` (Playwright) |
@@ -134,3 +134,5 @@ Many mocks are a signal the seam is in the wrong place.
 - [ ] New invariant lives in the reducer, not the UI
 - [ ] Dialogs/tables/panels use the `Modal`/`DataTable`/`fields.tsx` primitives, not new markup
 - [ ] Test placed per the table above; `make lint-ts` passes
+- [ ] No throwaway debug scripts (`debug-*.mjs`) or one-off harnesses
+      left in the tree
