@@ -19,6 +19,12 @@ Letter-spacing, pairing and scale ratios are heuristics. Report them only where 
 
 Rarely use more than three fonts; marketing pages can carry more than apps. Weight and size carry hierarchy, so each extra weight or size dilutes it. Pair for contrast. A serif headline over a sans body reads as deliberate, two near-identical sans-serifs read as a mistake.
 
+For an interface, one sans-serif is the safest default: it is the most legible, the most neutral and the simplest. Choose a popular family with several weights, a tall x-height, OpenType features and coverage of every language the product ships, or fall back to the system font, which is fast and tested. Add a second face for headings only when the brand needs personality, where small-size legibility stops mattering.
+
+A face carries a mood: serif reads traditional or classic, a rounded sans playful, a script personal or elegant, a light sans luxurious. Match it to the brand, and keep the interface face neutral so the content stays the focal point.
+
+Two weights go a long way. Regular and bold cover almost every interface, and each extra weight dilutes the hierarchy and makes consistent use harder.
+
 Below `18px`, use weight `400` or heavier. Weights `100`–`300` belong at `28px` and up, checked against the background even there. `Display` and `Text` cuts, formats and fallback stacks are in [choosing-fonts.md](choosing-fonts.md).
 
 ## Load the faces the design uses
@@ -37,6 +43,8 @@ Define a small set of sizes and deviate from it as little as possible. Pair each
 
 Solo, default names like `text-sm` are fine when the usage rules are clear. On a team, name sizes by use (`text-body-sm`) so the rules survive other people. A [role-based starting scale](spacing-and-sizing.md#type-scale) is in the reference.
 
+Build the scale from a base body size times one ratio: `1.125`–`1.25` for dense apps and dashboards, `1.333`–`1.5` for marketing pages. Round the results to whole pixels, and use a smaller ratio on mobile so large headings don't wrap.
+
 ## Heading sizes descend with level
 
 Map heading levels to descending steps of the scale, so a subordinate heading never overpowers its parent. Deep levels may share a size where the scale runs out of steps, as long as weight or letter-spacing keeps them distinct. A heading is never smaller than body text unless it is a deliberate overline. See the [level mapping](spacing-and-sizing.md#heading-hierarchy).
@@ -51,6 +59,8 @@ Tight line-height is for short text. Anything that wraps to three or more lines 
 
 Headings at `24px` and up take `-0.01em` to `-0.02em`. Uppercase labels at `14px` or smaller take `0.05em`. Body copy stays at `0`. Use `em` so tracking scales with the size.
 
+Uppercase is for short labels only, in bold at a small size with added tracking. A sentence in uppercase is harder to read, because every word has the same rectangular shape and the eye can no longer recognise words by outline.
+
 Kerning is built into the font and on by default. `font-kerning: none` is never a fix.
 
 ## Cap the measure
@@ -64,7 +74,7 @@ Cap long-form text at 60–75 characters per line. Any unit works, as long as a 
 - `overflow-wrap: break-word` where a long word, link or ID could escape the container.
 - `white-space: nowrap` on labels and badges where a line break looks broken.
 
-Keep interface text at `text-align: start`. `justify` belongs only in specific editorial layouts.
+Keep interface text at `text-align: start`. `justify` belongs only in specific editorial layouts. Centre alignment is for short blocks only: a centred paragraph moves its starting point on every line, so the eye has to hunt for each one.
 
 ## Tabular numbers on changing values
 
@@ -99,7 +109,7 @@ Both recipes, plus placeholder and caret styling, are in [details-and-accessibil
 
 ## Size floors
 
-Start long-form body text at `16px`, the browser default. Move off it only for a reason you can name, such as a typeface that runs small, a narrow measure or a dense professional tool.
+Start long-form body text at `18px` for most typefaces, read at arm's length. `16px`, the browser default, is the floor: go below it only for a reason you can name, such as a dense professional tool.
 
 UI text can go smaller. Start inputs and menus at `14px` and captions at `13px`, and rarely go below `12px`. Set `font-size` in `rem` so the reader's browser font size still applies.
 
@@ -118,6 +128,10 @@ In buttons and badges, the space a font reserves above and below its letters mak
 ## Decorative text in CSS, not images
 
 Build drop caps, gradient text, outlines and text shadows in CSS so the text stays selectable and searchable. The [properties and their support](details-and-accessibility.md#decorative-text) are in the reference.
+
+## Text over imagery needs a controlled background
+
+Text placed directly on a photo has no single background to measure against. Give it one: a gradient overlay in the palette's darkest step, from 90% opacity at the text to 0% halfway up, a flat 50% overlay, a blurred image, or a solid caption bar. Then measure the text against that overlay, in its worst region, with `better-colors`.
 
 ## Keep useful text selectable
 
@@ -148,6 +162,10 @@ Keep text selectable by default. `::selection` can carry brand into the reading 
 | `-webkit-font-smoothing` or `antialiased` inside a component | Move it to the root |
 | Mixed-direction value such as a name, number or URL without `<bdi>` or `dir` | Wrap it in `<bdi>` |
 | `user-select: none` or `select-none` on a layout root or text container | Remove it; keep it only on a drag or gesture surface |
+| White text directly on a photo | A scrim, overlay or caption bar under it |
+| `text-align: center` on a long paragraph | `text-align: start` |
+| A sentence set in uppercase | Sentence case; uppercase only for short labels |
+| Five weights across one interface | Regular and bold |
 
 ## Reporting
 

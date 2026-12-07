@@ -17,6 +17,8 @@ Reuse the project's tokens and notation. A consistent hex system beats hex with 
 
 For a new system, `oklch()` is the best default, because its numbers behave the way the ramp rules below describe. Everywhere else, a color library produces the same ramp in the project's own notation ([color-formats.md](color-formats.md)).
 
+Design in black and white first. It forces spacing, size, position and contrast to carry the hierarchy, and shows where color would only decorate. Then introduce one brand color, applied where it means something, usually interactive elements. A tint of the brand through the neutral ramp keeps the interface cohesive without adding a second hue.
+
 ## A system is ramps, not colors
 
 One neutral ramp, one accent ramp and only the status ramps the product actually renders. A `warning` ramp nothing imports is maintenance for zero pixels. A second accent hue earns its place only when two things must be distinguishable at a glance. Otherwise use more steps of the one accent ramp.
@@ -24,6 +26,10 @@ One neutral ramp, one accent ramp and only the status ramps the product actually
 ## Every step has a job
 
 A ramp is not a gradient to pick from by eye. Each step exists because a role needs it: page background, component hover, border, solid fill, body text. Do not generate a step no role consumes. Both the Tailwind `50`–`950` and Radix `1`–`12` conventions map to those roles ([palette-structure.md](palette-structure.md)).
+
+Five steps of one hue plus white carry most light interfaces: action, primary text, secondary text, non-decorative border, decorative border and alternate background. Give each step a role and a contrast rule, as the action step must reach 4.5:1 against the lightest. Use opacity for hover states before adding a sixth step.
+
+Test the palette in one interface that uses every step. The only way to know the steps work together is to see them together.
 
 ## Name primitives by hue, semantics by role
 
@@ -40,6 +46,16 @@ A ramp holds one hue end to end, peaks in vividness mid-ramp and steps more fine
 ## One color, one meaning
 
 Use a color for one purpose across the whole interface, treating anything within `15°` of OKLCH hue as the same color ([color-usage.md](color-usage.md)). Never let color be the only carrier of meaning. Pair it with an icon or a label, a requirement `better-accessibility` owns.
+
+Apply the accent to interactive elements and keep it off non-interactive ones, because a colored heading reads as a link. Where the product already uses a hue for a system meaning, such as red for errors, choose a different hue for actions or take the brand ramp's darkest step.
+
+## Color carries no fixed meaning
+
+Treat color associations as a loose guide, never a guarantee. Meanings differ by culture, personal experience and color blindness, and shift with the surrounding colors, shapes and type. The exception is the system meaning the audience already expects: red for error, amber for warning, green for success, each still paired with an icon or label. Test a brand color rather than arguing from a color wheel.
+
+## Light and dark are two systems
+
+A dark interface is not the light ramp reversed. A brand color needs 4.5:1 against the background it actually sits on in each appearance. When it is too light for text on white, use its darkest step for text and add a border for the 3:1 component boundary. When it is too dark for a dark interface, use white for text and the light step for borders. Light and dark areas can also group and rank content, not just set a theme.
 
 ## Fill exactly one action per view
 
@@ -76,6 +92,9 @@ The space is a look, not a correctness setting. Default to `in oklab`, and reach
 | Text on a color with alpha, such as `/50`, `rgba(` or `color-mix(` with `transparent` | Measure the rendered result, or use a solid token |
 | `text-white` on a Tailwind `500` fill | Measure and report it; white on most `500` hues and several `600` hues fails 4.5:1 |
 | `oklch()` chroma beyond sRGB with no sRGB value declared before it | Declare the sRGB value first, then the vivid one inside `@media (color-gamut: p3)` |
+| The accent color on a non-interactive heading or decoration | Keep it on interactive elements, or drop it |
+| A status color with no icon or label | Pair it with a second cue |
+| A new ramp step that exists only for a hover state | An opacity of the existing step |
 
 ## Reporting
 

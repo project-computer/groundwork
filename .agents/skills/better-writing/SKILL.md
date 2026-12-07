@@ -40,11 +40,33 @@ In instructional copy, write "you", not "the user". In errors, "we" reads as def
 
 Use possessives sparingly: "Favorites" beats "Your favorites". Never mix perspectives in one flow, such as "My account" beside "Your settings".
 
+On form labels, drop both where you can. "Email" beats "My email", which reads as the interface's own address, and is shorter than "Your email".
+
 ## Plain words over clever ones
 
 Choose words a tired reader gets on the first pass, and delete every word that does no work. No idioms, no colloquialisms and no humor that won't translate.
 
 Skip unnecessary gender: "Subscribers can post recipes", not "each subscriber can post his or her recipes". Match the input device: "tap" on touch, "click" with a pointer, "select" when both are possible.
+
+More words do not communicate more, because people won't read a wall of text. Cut intensifiers and filler ("actually", "basically", "really", "quite"), introductory phrases ("would you like to", "in order to", "when it comes to", "are you sure", "there are"), and any word whose removal changes nothing. Keep sentences under about 20 words, since long comma-chained ones lose focus. Skip the full stop unless the text is a full sentence with commas, and use punctuation consistently across parallel elements.
+
+## Front-load the point
+
+People scan from the start and stop early, so the important information goes first, in a heading, a list item or a link. "Learn UI design by subscribing" beats "Subscribe to my newsletter to learn UI design".
+
+Scale the same idea up with the inverted pyramid: the main point, then supporting detail, then background. A reader who stops after one sentence still has what they need, and the rest is there for those who want it.
+
+## Spell out the uncommon
+
+Abbreviations and acronyms save space but cost a thought. Use them only for terms the audience already knows, and expand the rest on first use: "ETA (estimated time of arrival)". Where the full phrase is not much longer, write it out.
+
+## Break up text with descriptive headings and bullets
+
+A wall of text gets skipped. Split it into bullets under headings that state the point, not the topic: "Free secure parking" over "Parking". A heading must also make sense on its own, because screen-reader users navigate by a list of them.
+
+## Numerals are easier to scan
+
+Write numbers as numerals, "245" over "two hundred and forty five". They have a distinct shape, are quicker to read and are what people scan for. Group them with commas ("1,000"), and shorten very large ones ("1 billion") rather than making people count digits.
 
 ## Build strings whole
 
@@ -68,7 +90,7 @@ Pick title case or sentence case per element type, then apply it to every instan
 
 ## Settings describe the ON state
 
-Label a toggle for what happens when it is on. "Send read receipts" lets users infer the off state; "Don't send read receipts" turns the toggle into a double negative.
+Label a toggle for what happens when it is on. "Send read receipts" lets users infer the off state; "Don't send read receipts" turns the toggle into a double negative. The same goes for a checkbox: describe what checking it does, never what unchecking it avoids.
 
 Link straight to a referenced setting rather than describing the path to it: a "Notification settings" link, not "Go to Settings > Notifications > Email".
 
@@ -94,6 +116,8 @@ Confirm before acting when the action cannot be reversed, affects other people o
 - The body says what is lost and what cannot be recovered, with counts where they apply.
 - The buttons are verb plus object, `Delete project` and `Cancel`, never `Yes` and `No`.
 - For an account, a workspace or a repository, ask the person to type the object's name.
+
+Friction scales with the loss. Before the action, make it less prominent and keep it off the primary path; never color it red to make it stand out. A small loss needs only a plain confirmation. A larger one marks the confirm button with the danger color and an icon. The largest adds a checkbox the person must tick. Undo still beats all of them, because it removes the risk instead of warning about it.
 
 Templates are in [patterns.md](patterns.md#destructive-flows). The destructive button's distinct color is `better-colors`'.
 
@@ -134,6 +158,13 @@ A placeholder shows a realistic example in the format the field accepts, `name@e
 | `aria-label="Trash"`, `"Close icon"` or `"X"` | Name the action: "Delete project", "Close dialog" |
 | `toLocaleDateString()` with no locale, or a date built from `getMonth()` | `Intl.DateTimeFormat` with the user's locale |
 | `Save Changes` beside `Discard changes` | One case per element type |
+| `Would you like to…`, `In order to…`, `Please…` | Cut the phrase and state the action |
+| `My email` or `Your email` on a form label | `Email` |
+| `two hundred and forty five` | `245` |
+| `1000` or `1000000` | `1,000` or `1 million` |
+| A heading naming a topic, such as `Parking` | The point: `Free secure parking` |
+| An abbreviation on first use with no expansion | `ETA (estimated time of arrival)` once |
+| Parallel cards whose body copy differs wildly in length | Trim them to a similar length |
 
 ## Reporting
 

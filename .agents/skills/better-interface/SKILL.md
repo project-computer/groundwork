@@ -17,6 +17,18 @@ Press hard on the escalation triggers and leave deliberate project choices alone
 
 The bar for reporting is evidence. The bar for `Approve` is that you inspected what you claim to have inspected.
 
+## Minimise risk, cost and load
+
+Three measures outrank taste. **Usability risk** is the chance someone cannot use the interface at all, highest for people with low vision, low computer literacy, reduced dexterity or cognitive impairment. **Interaction cost** is the effort a task takes: looking, scrolling, searching, reading, clicking, waiting, typing, thinking and remembering. **Cognitive load** is how much brain power the screen demands to be understood.
+
+- Every detail needs a logical reason. "It looks nice" is not one.
+- Keep related actions close to what they act on and targets large enough to hit (Fitts's Law).
+- Fewer, grouped, ordered or recommended choices are decided faster (Hick's Law).
+- Prefer established patterns, which people already know (Jakob's Law), and spend originality on the product's one unique value.
+- Optimise for the tasks most people do, and leave the edge cases until the main path is right (80/20).
+- Minimal is not simple. A sparse screen that hides labels, states or actions is harder to use, not easier. Remove what carries no information and keep what carries the task.
+- Progressive disclosure trades a little interaction cost for a large drop in cognitive load: show the field only when it applies.
+
 ## 1. Resolve the scope first
 
 Infer the screen, flow, feature or repository scope from the request and current workspace. State the resolved scope in the output.

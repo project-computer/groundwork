@@ -23,6 +23,8 @@ The first rule of ARIA: don't use ARIA when a native element exists. `<button>` 
 
 Use native `disabled` when a control is genuinely unavailable. Reach for `aria-disabled="true"` only when it should stay focusable, then block pointer, keyboard and form behavior in code and style the state explicitly. The rules are in [semantics-and-aria.md](semantics-and-aria.md).
 
+Before disabling, try the alternatives in order: remove the action and say why it is unavailable, keep it enabled and validate on submit, or keep it enabled with a lock icon for premium features. A disabled button explains nothing and leaves people stuck. If one is unavoidable, put the reason beside it, keep it focusable and let a tooltip or message state what unlocks it.
+
 ## Visible focus rings
 
 Style `:focus-visible`, not bare `:focus`. Keyboard users get a ring and mouse users usually don't. Prefer the browser's unmodified indicator.
@@ -55,11 +57,17 @@ Every drag interaction needs a single-pointer alternative, such as buttons or a 
 
 Every input gets a `<label for>` or a wrapping `<label>`. A placeholder is never a label. Label and control share one hit target, with no dead zone between a checkbox and its text.
 
+Ask only for what the product uses. Every extra field lowers completion, adds work and raises the chance of mistakes.
+
+Mark both required and optional fields, with an asterisk or the word "required" and "optional" on the rest. Never mark required fields with a red asterisk alone, since red already means error. Put a hint above its field, where autofill menus and on-screen keyboards cannot cover it, and keep a label close enough that label and field are read in one focus.
+
+Prefer the familiar control: radio buttons over a dropdown up to about ten options, an autocomplete over a long list, a stepper for small numeric changes, and a toggle only when the change takes effect immediately. Stack checkbox and radio groups rather than running them inline.
+
 Give fields about the user a valid `autocomplete` token. Add a descriptive `name` attribute, plus the `type` and `inputmode` that summon the right keyboard. Never block paste; users paste passwords and one-time codes. See [forms.md](forms.md).
 
 ## Errors that announce
 
-Validate on submit, never by disabling submit until the form is valid. A destructive confirmation whose label states its one requirement, such as typing the object's name, may keep its button disabled until that is met. Mark failing fields `aria-invalid="true"`, point `aria-describedby` at the inline error text and focus the first invalid field. Submit behavior while the request runs is in [forms.md](forms.md).
+Validate on submit, never by disabling submit until the form is valid. A destructive confirmation whose label states its one requirement, such as typing the object's name, may keep its button disabled until that is met. Mark failing fields `aria-invalid="true"`, point `aria-describedby` at the inline error text and focus the first invalid field. Put the inline error above its field, where autofill and the keyboard cannot cover it, and repeat the failures in a linked summary at the top of the form. Submit behavior while the request runs is in [forms.md](forms.md).
 
 ## Accessible names everywhere
 
@@ -77,7 +85,11 @@ This skill decides which contrast requirement applies:
 | 1.4.3 AA | Large text, at least `24px` or `18.67px` bold | 3:1 |
 | 1.4.11 AA | UI component boundaries, states and meaningful graphics | 3:1 |
 
-Inactive controls and logos are exempt. Use `better-colors` to measure the rendered pair. When it fails, report the pair and the criterion it misses, and leave the colors alone unless asked.
+Inactive controls and logos are exempt. Use `better-colors` to measure the rendered pair. When it fails, report the pair and the criterion it misses, and leave the colors alone unless asked. Adjacent controls that share one style also need 3:1 between each other, not only against the background, or they cannot be told apart.
+
+## Magnifiers see a fragment
+
+Screen magnification is more widely used than screen readers, and a magnified viewport shows a fraction of the screen at a time. Keep what belongs together physically together, never park a critical action at the far edge where it can be missed, and prefer left-aligned content that keeps a predictable starting point. The reflow requirements in **Survive zoom and text resize** are the same problem at a fixed zoom.
 
 ## Honor prefers-reduced-motion
 
@@ -122,6 +134,11 @@ Text must survive 200% resize (1.4.4), and the page must reflow at 320px width w
 | `maximum-scale=1` or `user-scalable=no` | Remove it |
 | Tooltip on a natively `disabled` control | Text beside it, or `aria-disabled` so it stays focusable |
 | `onDragStart` or a drag library with no button alternative | Add a single-pointer path to the same result |
+| A required field marked only by a red asterisk | The asterisk or "required", plus "optional" on the rest |
+| An error below a field that autofill can cover | Above the field, with a linked summary at the top |
+| A disabled submit with no explanation | Enable and validate on submit, or explain beside it |
+| Checkbox or radio options laid out inline | Stack them |
+| A dropdown with 10 or fewer options | Radio buttons |
 
 ## Reporting
 
