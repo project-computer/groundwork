@@ -64,6 +64,10 @@ msgstr "{conflictVetName} is already booked at {0}"
 msgid "{m, plural, one {# minute} other {# minutes}}"
 msgstr "{m, plural, one {# minute} other {# minutes}}"
 
+#: src/features/vet/visits/encounter.tsx
+msgid "A · Boxed"
+msgstr "A · Boxed"
+
 #: src/features/vet/schedule/components/walk-in-form.tsx
 #: src/features/vet/visits/encounter.tsx
 msgid "Add"
@@ -179,6 +183,10 @@ msgstr "Attach document"
 #: src/features/vet/patients/files-panel.tsx
 msgid "Attach photo"
 msgstr "Attach photo"
+
+#: src/features/vet/visits/encounter.tsx
+msgid "B · Sheet"
+msgstr "B · Sheet"
 
 #: src/lib/vet/format.ts
 msgid "Bird"
@@ -439,6 +447,10 @@ msgid "Email"
 msgstr "Email"
 
 #: src/features/vet/visits/encounter.tsx
+msgid "Encounter layout"
+msgstr "Encounter layout"
+
+#: src/features/vet/visits/encounter.tsx
 msgid "Encounter sections"
 msgstr "Encounter sections"
 
@@ -476,6 +488,7 @@ msgid "follow-up"
 msgstr "follow-up"
 
 #: src/features/vet/patients/profile.tsx
+#: src/features/vet/visits/encounter.tsx
 #: src/features/vet/visits/index.tsx
 msgid "Follow-up"
 msgstr "Follow-up"

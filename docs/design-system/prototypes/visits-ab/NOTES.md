@@ -43,5 +43,9 @@ in form presentation; the header, section nav and app shell are identical.
 
 ## Verdict
 
-_Pending founder feedback (2026-12-07)._ Record the decision here, then delete
-the prototype or port the chosen layout.
+_Superseded 2026-12-07._ The real encounter page now carries the A/B switch
+(`apps/clinic/src/features/vet/visits/encounter.tsx`: header **A · Boxed** /
+**B · Sheet**), rendering the live visit in either layout — no demo data, and
+the choice is remembered per device. This standalone page stays only as a
+static reference; delete it (and record the final choice) once the layout
+question is settled.

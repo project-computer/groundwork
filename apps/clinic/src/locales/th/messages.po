@@ -64,6 +64,10 @@ msgstr "{conflictVetName} มีนัดอยู่แล้วที่ {0}"
 msgid "{m, plural, one {# minute} other {# minutes}}"
 msgstr "{m, plural, other {# นาที}}"
 
+#: src/features/vet/visits/encounter.tsx
+msgid "A · Boxed"
+msgstr "A · กล่อง"
+
 #: src/features/vet/schedule/components/walk-in-form.tsx
 #: src/features/vet/visits/encounter.tsx
 msgid "Add"
@@ -179,6 +183,10 @@ msgstr "แนบเอกสาร"
 #: src/features/vet/patients/files-panel.tsx
 msgid "Attach photo"
 msgstr "แนบรูปภาพ"
+
+#: src/features/vet/visits/encounter.tsx
+msgid "B · Sheet"
+msgstr "B · หน้าเดียว"
 
 #: src/lib/vet/format.ts
 msgid "Bird"
@@ -439,6 +447,10 @@ msgid "Email"
 msgstr "อีเมล"
 
 #: src/features/vet/visits/encounter.tsx
+msgid "Encounter layout"
+msgstr "รูปแบบหน้าตรวจ"
+
+#: src/features/vet/visits/encounter.tsx
 msgid "Encounter sections"
 msgstr "ส่วนของการตรวจรักษา"
 
@@ -476,6 +488,7 @@ msgid "follow-up"
 msgstr "นัดติดตาม"
 
 #: src/features/vet/patients/profile.tsx
+#: src/features/vet/visits/encounter.tsx
 #: src/features/vet/visits/index.tsx
 msgid "Follow-up"
 msgstr "นัดติดตาม"
