@@ -1,4 +1,4 @@
-# CI — pushes + manual runs. One `changes` job diffs the pushed range and
+# CI — pushes + manual runs. One `changes` job filters the pushed paths and
 # gates the stacks, then each stack runs as independent parallel jobs:
 # TS splits into lint/typecheck/i18n, build, unit+component tests and page
 # tests; Rust stays one job (clippy and tests share the compiled target
@@ -34,53 +34,42 @@ permissions:
   contents: read
 
 jobs:
-  # Cheap gate (no toolchains): classify the pushed files so unrelated stacks
-  # never start. On workflow_dispatch, the first push of a branch, or any
-  # range we cannot diff, every stack runs rather than guessing.
+  # Cheap gate (no toolchains): filter the pushed files so unrelated stacks
+  # never start. Manual runs force every stack on.
   changes:
     name: Detect changed stacks
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      ts: ${{ steps.filter.outputs.ts }}
-      rust: ${{ steps.filter.outputs.rust }}
-      android: ${{ steps.filter.outputs.android }}
+      ts: ${{ steps.filter.outputs.ts == 'true' || github.event_name == 'workflow_dispatch' }}
+      rust: ${{ steps.filter.outputs.rust == 'true' || github.event_name == 'workflow_dispatch' }}
+      android: ${{ steps.filter.outputs.android == 'true' || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v7
         with:
           # The base commit of the push is only reachable with full history.
           fetch-depth: 0
 
-      - name: Classify changed paths
+      - uses: dorny/paths-filter@v3
         id: filter
-        env:
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          ts=false; rust=false; android=false
-          if [ -n "${BEFORE:-}" ] \
-             && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
-             && git cat-file -e "$BEFORE^{commit}" 2>/dev/null \
-             && files="$(git diff --name-only "$BEFORE" "$AFTER")"; then
-            while IFS= read -r file; do
-              case "$file" in
-                # The Tauri shell: Rust checks, and the APK compiles it too.
-                apps/clinic/src-tauri/*)                          rust=true; android=true ;;
-                # Dependency changes can move the Tauri CLI/Gradle template.
-                apps/clinic/pnpm-lock.yaml|apps/clinic/package.json) ts=true; android=true ;;
-                # The web app.
-                apps/clinic/*)                                    ts=true ;;
-                # Orchestration: every stack can be affected.
-                Makefile|.github/workflows/ci.yml)                 ts=true; rust=true; android=true ;;
-              esac
-            done <<< "$files"
-          else
-            ts=true; rust=true; android=true
-          fi
-          echo "ts=$ts" >> "$GITHUB_OUTPUT"
-          echo "rust=$rust" >> "$GITHUB_OUTPUT"
-          echo "android=$android" >> "$GITHUB_OUTPUT"
+        with:
+          # A stack runs only when a file that can affect it changed.
+          filters: |
+            ts:
+              - 'apps/clinic/**'
+              - '!apps/clinic/src-tauri/**'
+              - 'Makefile'
+              - '.github/workflows/ci.yml'
+            rust:
+              - 'apps/clinic/src-tauri/**'
+              - 'Makefile'
+              - '.github/workflows/ci.yml'
+            android:
+              - 'apps/clinic/src-tauri/**'
+              - 'apps/clinic/pnpm-lock.yaml'
+              - 'apps/clinic/package.json'
+              - 'Makefile'
+              - '.github/workflows/ci.yml'
 
   # ---------- TypeScript: four parallel jobs ----------
   #
