@@ -123,7 +123,7 @@ const AttachmentTile = ({ attachment, visits, onDelete }: { attachment: Attachme
     <>
       <figure className="attachment-tile">
         <button type="button" className="attachment-thumb" onClick={() => setPreviewing(true)} aria-label={t`Preview ${attachment.caption || 'attachment'}`}>
-          {url && attachment.kind === 'photo' ? <img src={url} alt={attachment.caption || ''} /> : <DocumentTextIcon size={26} aria-hidden />}
+          {url && attachment.kind === 'photo' ? <img src={url} alt={attachment.caption || ''} loading="lazy" decoding="async" /> : <DocumentTextIcon size={26} aria-hidden />}
         </button>
         <figcaption>
           <strong>{attachment.caption || t`untitled`}</strong>
@@ -143,7 +143,7 @@ const AttachmentTile = ({ attachment, visits, onDelete }: { attachment: Attachme
 
 const PreviewModal = ({ attachment, url, onClose }: { attachment: Attachment; url: string; onClose: () => void }) => (
   <Modal title={attachment.caption || attachment.kind} subtitle={`${formatDate(attachment.createdAt)} · ${formatBytes(attachment.bytes)}`} onClose={onClose} wide>
-    {attachment.kind === 'photo' ? <img src={url} alt={attachment.caption || ''} className="attachment-full" /> : <embed src={url} type={attachment.mime} className="attachment-full" />}
+    {attachment.kind === 'photo' ? <img src={url} alt={attachment.caption || ''} className="attachment-full" decoding="async" /> : <embed src={url} type={attachment.mime} className="attachment-full" />}
   </Modal>
 )
 
@@ -210,7 +210,7 @@ const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: Att
 
   return (
     <Modal title={isPhoto ? <Trans>Attach photo</Trans> : <Trans>Attach document</Trans>} subtitle={patient.name} onClose={busy ? () => {} : onClose}>
-      {pending.preview && <img src={pending.preview} alt={t`Selected file preview`} className="attachment-full" />}
+      {pending.preview && <img src={pending.preview} alt={t`Selected file preview`} className="attachment-full" decoding="async" />}
       {!pending.preview && (
         <p className="form-hint">
           <Trans>Selected: {pending.file.name}</Trans>

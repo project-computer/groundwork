@@ -49,6 +49,8 @@ export const Onboarding = () => {
         <Field label={t`Clinic name`} htmlFor="onboarding-name">
           <input
             id="onboarding-name"
+            name="clinic-name"
+            autoComplete="organization"
             className="input"
             value={name}
             autoFocus
@@ -57,10 +59,10 @@ export const Onboarding = () => {
           />
         </Field>
         <Field label={t`Phone`} htmlFor="onboarding-phone">
-          <input id="onboarding-phone" className="input" value={phone} onChange={(event) => setPhone(event.target.value)} />
+          <input id="onboarding-phone" name="clinic-phone" type="tel" autoComplete="tel" className="input" value={phone} onChange={(event) => setPhone(event.target.value)} />
         </Field>
         <Field label={t`Address`} htmlFor="onboarding-address">
-          <input id="onboarding-address" className="input" value={address} onChange={(event) => setAddress(event.target.value)} />
+          <input id="onboarding-address" name="clinic-address" autoComplete="street-address" className="input" value={address} onChange={(event) => setAddress(event.target.value)} />
         </Field>
         {error && (
           <p className="form-hint is-bad" role="alert">

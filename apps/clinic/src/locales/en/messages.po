@@ -228,6 +228,14 @@ msgstr "Calendar mode"
 msgid "Cancel"
 msgstr "Cancel"
 
+#: src/features/appointments/components/appointment-card.tsx
+msgid "Cancel appointment"
+msgstr "Cancel appointment"
+
+#: src/features/appointments/components/appointment-card.tsx
+msgid "Cancel this appointment?"
+msgstr "Cancel this appointment?"
+
 #: src/features/appointments/components/walk-in-form.tsx
 msgid "Cancel walk-in"
 msgstr "Cancel walk-in"
@@ -535,6 +543,10 @@ msgstr "in consultation"
 msgid "Instructions"
 msgstr "Instructions"
 
+#: src/features/appointments/components/appointment-card.tsx
+msgid "It leaves today’s queue. The patient’s record stays untouched."
+msgstr "It leaves today’s queue. The patient’s record stays untouched."
+
 #: src/features/settings/index.tsx
 msgid "JSON file with patients, visits, attachments metadata and the audit trail."
 msgstr "JSON file with patients, visits, attachments metadata and the audit trail."
@@ -542,6 +554,10 @@ msgstr "JSON file with patients, visits, attachments metadata and the audit trai
 #: src/features/appointments/index.tsx
 msgid "Jump to date"
 msgstr "Jump to date"
+
+#: src/features/appointments/components/appointment-card.tsx
+msgid "Keep appointment"
+msgstr "Keep appointment"
 
 #: src/features/visits/encounter.tsx
 msgid "Keep editing"
@@ -591,6 +607,10 @@ msgstr "Male"
 #: src/shared/lib/format.ts
 msgid "Male (neutered)"
 msgstr "Male (neutered)"
+
+#: src/features/appointments/components/appointment-card.tsx
+msgid "Mark as no-show?"
+msgstr "Mark as no-show?"
 
 #: src/features/appointments/components/appointment-card.tsx
 msgid "Mark no-show"
@@ -1018,6 +1038,10 @@ msgstr "Shown across the workspace and in exports."
 #: src/features/appointments/components/waiting-queue.tsx
 msgid "Since {0}"
 msgstr "Since {0}"
+
+#: src/app/layouts/index.tsx
+msgid "Skip to content"
+msgstr "Skip to content"
 
 #: src/app/error-boundary.tsx
 msgid "Something went wrong while drawing the workspace"

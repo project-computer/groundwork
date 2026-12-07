@@ -62,6 +62,12 @@ export const ClinicApp = () => {
 
   return (
     <div className="app-shell">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow"
+      >
+        <Trans>Skip to content</Trans>
+      </a>
       <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
         <div className="brand">
           <div className="brand-mark">
@@ -100,7 +106,7 @@ export const ClinicApp = () => {
       {mobileNav && (
         <button className="sidebar-backdrop" onClick={() => setMobileNav(false)} aria-label={t`Close navigation`} />
       )}
-      <main className="main-content">
+      <main id="main-content" tabIndex={-1} className="main-content">
         <header className="topbar">
           <button className="icon-button menu-button" onClick={() => setMobileNav(true)} aria-label={t`Open menu`}>
             <HamburgerMenuIcon size={20} />

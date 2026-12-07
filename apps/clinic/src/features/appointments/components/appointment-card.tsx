@@ -1,9 +1,10 @@
-import type { DragEvent } from 'react'
+import { useState, type DragEvent } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
 import { StethoscopeIcon } from '@solar-icons/react/linear/stethoscope'
 import { UserCrossIcon } from '@solar-icons/react/linear/user-cross'
 import { Pill } from '@/shared/ui/patterns/fields'
+import { Modal } from '@/shared/ui/patterns/modal'
 import { useClinic } from '@/app/store/store'
 import { formatTime, statusLabel, statusTone } from '@/shared/lib/format'
 import type { Appointment, Patient } from '@/shared/domain/types'
@@ -33,6 +34,7 @@ export const AppointmentCard = ({
 }) => {
   const { t } = useLingui()
   const { dispatch } = useClinic()
+  const [ending, setEnding] = useState<'no_show' | 'cancelled' | null>(null)
   return (
     <div
       className={`cal-appt status-${a.status}${dragging ? ' dragging' : ''}`}
@@ -73,15 +75,40 @@ export const AppointmentCard = ({
             <button className="text-button" onClick={() => onReschedule(a.id)}>
               <Trans>Reschedule</Trans>
             </button>
-            <button className="text-button" onClick={() => dispatch({ type: 'setAppointmentStatus', id: a.id, status: 'no_show' })} title={t`Mark no-show`}>
+            <button className="text-button" onClick={() => setEnding('no_show')} title={t`Mark no-show`}>
               <UserCrossIcon size={13} /> <Trans>No-show</Trans>
             </button>
-            <button className="text-button" onClick={() => dispatch({ type: 'setAppointmentStatus', id: a.id, status: 'cancelled' })}>
+            <button className="text-button" onClick={() => setEnding('cancelled')}>
               <Trans>Cancel</Trans>
             </button>
           </>
         )}
       </div>
+      {ending && (
+        <Modal
+          label={ending === 'no_show' ? t`Mark no-show` : t`Cancel appointment`}
+          title={ending === 'no_show' ? <Trans>Mark as no-show?</Trans> : <Trans>Cancel this appointment?</Trans>}
+          subtitle={<Trans>It leaves today’s queue. The patient’s record stays untouched.</Trans>}
+          onClose={() => setEnding(null)}
+        >
+          <div className="panel-footer">
+            <button type="button" className="button secondary" onClick={() => setEnding(null)}>
+              <Trans>Keep appointment</Trans>
+            </button>
+            <button
+              type="button"
+              className="button destructive"
+              data-testid="confirm-appt-end"
+              onClick={() => {
+                dispatch({ type: 'setAppointmentStatus', id: a.id, status: ending })
+                setEnding(null)
+              }}
+            >
+              {ending === 'no_show' ? <Trans>Mark no-show</Trans> : <Trans>Cancel appointment</Trans>}
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }
