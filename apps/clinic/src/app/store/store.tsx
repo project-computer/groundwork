@@ -54,6 +54,17 @@ export const initialSession: Session = { view: 'patients', saveStatus: 'idle' }
 const uid = () => crypto.randomUUID()
 const now = () => new Date().toISOString()
 
+/** `2026-12-07T10:30:00…` → `2026-12-07 10:30`, for audit summaries. */
+const stamp = (iso: string) => iso.slice(0, 16).replace('T', ' ')
+
+/** Applies a patch to one appointment and bumps its version. */
+const patchAppointment = (data: ClinicState, id: string, patch: Partial<Appointment>): ClinicState => ({
+  ...data,
+  appointments: data.appointments.map((appointment) =>
+    appointment.id === id ? { ...appointment, ...patch, version: appointment.version + 1 } : appointment,
+  ),
+})
+
 export type Action =
   | { type: 'session'; patch: Partial<Session> }
   | { type: 'hydrate'; data: ClinicState }
@@ -191,7 +202,7 @@ export const reducer = (store: Store, action: Action): Store => {
       action: 'appointment.book',
       entityType: 'appointment',
       entityId: appointment.id,
-      summary: `Booked ${action.appointment.startsAt.slice(0, 16).replace('T', ' ')} — ${action.appointment.reason || 'consultation'}.`,
+      summary: `Booked ${stamp(action.appointment.startsAt)} — ${action.appointment.reason || 'consultation'}.`,
     })
   }
   if (action.type === 'rescheduleAppointment') {
@@ -200,29 +211,26 @@ export const reducer = (store: Store, action: Action): Store => {
     if (target.status === 'completed' || target.status === 'cancelled' || target.status === 'no_show') {
       return reject(store, 'appointment.not_reschedulable', `A ${target.status.replace('_', ' ')} appointment cannot be rescheduled.`)
     }
-    const appointments = data.appointments.map((appointment) =>
-      appointment.id === action.id
-        ? { ...appointment, startsAt: action.startsAt, durationMin: action.durationMin ?? appointment.durationMin, version: appointment.version + 1 }
-        : appointment,
-    )
-    return commit(store, { ...data, appointments }, {
+    const appointments = patchAppointment(data, action.id, {
+      startsAt: action.startsAt,
+      durationMin: action.durationMin ?? target.durationMin,
+    })
+    return commit(store, appointments, {
       action: 'appointment.reschedule',
       entityType: 'appointment',
       entityId: action.id,
-      summary: `Rescheduled to ${action.startsAt.slice(0, 16).replace('T', ' ')}.`,
+      summary: `Rescheduled to ${stamp(action.startsAt)}.`,
     })
   }
   if (action.type === 'setAppointmentStatus') {
     const target = data.appointments.find((appointment) => appointment.id === action.id)
     if (!target) return reject(store, 'appointment.not_found', 'That appointment no longer exists.')
-    const appointments = data.appointments.map((appointment) =>
-      appointment.id === action.id ? { ...appointment, status: action.status, version: appointment.version + 1 } : appointment,
-    )
-    return commit(store, { ...data, appointments }, {
+    const appointments = patchAppointment(data, action.id, { status: action.status })
+    return commit(store, appointments, {
       action: 'appointment.status',
       entityType: 'appointment',
       entityId: action.id,
-      summary: `Appointment ${target.startsAt.slice(0, 16).replace('T', ' ')} → ${action.status.replace('_', ' ')}.`,
+      summary: `Appointment ${stamp(target.startsAt)} → ${action.status.replace('_', ' ')}.`,
     })
   }
   if (action.type === 'walkIn') {
@@ -257,11 +265,8 @@ export const reducer = (store: Store, action: Action): Store => {
     const visit = newVisit(uid(), patient.id, now())
     visit.appointmentId = appointment.id
     const nextData: ClinicState = {
-      ...data,
+      ...patchAppointment(data, appointment.id, { status: 'in_consult' }),
       visits: [visit, ...data.visits],
-      appointments: data.appointments.map((a) =>
-        a.id === appointment.id ? { ...a, status: 'in_consult', version: a.version + 1 } : a,
-      ),
     }
     const committed = commit(store, nextData, {
       action: 'visit.start',

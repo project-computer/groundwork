@@ -35,8 +35,12 @@
   font-display: swap;
 }
 
+/* `dark` as a class variant: index.html sets .dark on <html> before paint. */
 @custom-variant dark (&:is(.dark *));
 
+/* `inline` keeps every utility pointing straight at the :root/.dark
+   variables below, so flipping the theme needs no rebuild and no extra
+   indirection. */
 @theme inline {
     /* Self-hosted LINE Seed Sans TH (declared above) — Thai + Latin in
      one family; Noto Sans Thai stays as a loaded-last-resort fallback. */
@@ -122,7 +126,7 @@
    Two layers of naming, one set of values:
 
    - Canonical tokens use the shadcn semantic names (--primary, --border,
-     --foreground…) that components/ui/* consume through Tailwind utilities.
+     --foreground…) that shared/ui/* consume through Tailwind utilities.
    - Role tokens name a surface or piece of anatomy (--sidebar-bg,
      --topbar-bg, --row-border…). Wherever the mapping is theme-independent
      a role token aliases a canonical one, so .dark only re-declares the
@@ -376,6 +380,8 @@ button:disabled {
   position: sticky;
   top: 0;
   height: 100vh;
+  /* dvh follows the mobile browser's collapsing chrome; vh stays as the
+     fallback for engines that don't know dvh. */
   height: 100dvh;
   width: 244px;
   flex: none;

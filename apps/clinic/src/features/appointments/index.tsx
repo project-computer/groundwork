@@ -6,7 +6,7 @@ import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { CalendarPlusIcon } from '@solar-icons/react/linear/calendar-plus'
 import { Panel, PageHeader } from '@/shared/ui/patterns/fields'
 import { useClinic } from '@/app/store/store'
-import { compareTime, formatTime, shiftDays, shiftMonth, todayKey } from '@/shared/lib/format'
+import { compareTime, formatTime, pad, shiftDays, shiftMonth, todayKey } from '@/shared/lib/format'
 import { DatePicker } from '@/shared/ui/patterns/date-picker'
 import {
   apptDay,
@@ -36,8 +36,6 @@ import { WaitingQueue } from './components/waiting-queue'
  * appointment card, waiting queue, upcoming list, walk-in form and booking
  * dialog live in their own files beside (2026-10-30 plan, phase C).
  */
-
-const pad = (n: number) => String(n).padStart(2, '0')
 
 /** Drag-to-create resolution and the duration used for a plain click on an empty slot. */
 /** Minutes past the hour (0–60) for a pointer position inside an hour slot. */

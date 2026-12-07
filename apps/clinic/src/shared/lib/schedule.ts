@@ -1,4 +1,4 @@
-import { shiftDays } from '@/shared/lib/format'
+import { pad, shiftDays } from '@/shared/lib/format'
 import type { Appointment, AppointmentStatus } from '@/shared/domain/types'
 
 /**
@@ -56,8 +56,6 @@ export const isPastSlot = (slot: AppointmentSlot, now: number = Date.now()): boo
 export const CLINIC_TZ_SUFFIX = '+07:00'
 
 export const apptDay = (iso: string): string => iso.slice(0, 10)
-
-const pad = (n: number) => String(n).padStart(2, '0')
 
 /** The seven day-keys (YYYY-MM-DD) of the Monday-start week containing `iso`. */
 export const weekDays = (iso: string): string[] => {

@@ -27,7 +27,8 @@ export const initials = (name: string) => {
     .toUpperCase()
 }
 
-const pad = (n: number) => String(n).padStart(2, '0')
+/** Two-digit number, for date keys and clock labels. */
+export const pad = (n: number) => String(n).padStart(2, '0')
 
 /** Local calendar date (YYYY-MM-DD) used to scope "today" views. */
 export const todayKey = (now = new Date()) => {
