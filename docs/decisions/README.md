@@ -21,7 +21,6 @@ This file is the index; each ADR is a separate file.
 | [0001](0001-tauri-local-first.md) | Tauri 2 local-first app | active |
 | [0002](0002-single-app-no-packages.md) | Single app, no workspace packages | active |
 | [0003](0003-sqlite-via-rust.md) | SQLite in Rust behind Tauri commands | active |
-| [0004](0004-domain-purity.md) | Domain purity by convention | active |
 | [0005](0005-money-and-time.md) | Integer minor-unit money, UTC timestamps, UUID ids | active |
 | [0007](0007-migrations.md) | Hand-rolled versioned SQL migrations | active |
 | [0008](0008-ui-primitives.md) | UI primitives + semantic design tokens | active |
@@ -32,8 +31,10 @@ This file is the index; each ADR is a separate file.
 
 ## Retired in the P0 reset
 
-Removed because the system they describe no longer exists: 0006 (Zod),
-0009 (VetDesk model), 0010 (Go sidecar sync), 0011 (staff PIN auth), 0014
+Removed because the system they describe no longer exists: 0004 (a
+`src/domain/` folder and a sync phase; the surviving principle is
+AGENT.md's "invariants live in the reducer"), 0006 (Zod), 0009 (VetDesk
+model), 0010 (Go sidecar sync), 0011 (staff PIN auth), 0014
 (backup/restore), 0017 (vaccine protocols), 0018 (inventory ledger), 0019
 (multi-tenancy), 0020 (sidecar secret), 0021 (scheduled backups), 0022
 (weight history), 0023 (normalized REST architecture), 0024 (REST
