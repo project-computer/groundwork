@@ -9,31 +9,33 @@ metadata:
 
 # Web Interface Guidelines
 
-Review files for compliance with Web Interface Guidelines.
+Review files for compliance with the Web Interface Guidelines.
 
-## How It Works
+## How it works
 
-1. Fetch the latest guidelines from the source URL below
-2. Read the specified files (or prompt user for files/pattern)
-3. Check against all rules in the fetched guidelines
-4. Output findings in the terse `file:line` format
+1. Fetch the latest guidelines from the source URL below.
+2. Read the specified files (or ask the user for a file/pattern).
+3. Check every rule against the fetched guidelines.
+4. Report findings in the terse `file:line` format.
 
-## Guidelines Source
+## Guidelines source
 
-Fetch fresh guidelines before each review:
+Always fetch fresh rules before a review:
 
 ```
 https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md
 ```
 
-Use WebFetch to retrieve the latest rules. The fetched content contains all the rules and output format instructions.
+Use WebFetch to retrieve it; the fetched content contains both the rules and
+the required output format.
 
 ## Usage
 
-When a user provides a file or pattern argument:
-1. Fetch guidelines from the source URL above
-2. Read the specified files
-3. Apply all rules from the fetched guidelines
-4. Output findings using the format specified in the guidelines
+When the user provides a file or pattern:
 
-If no files specified, ask the user which files to review.
+1. Fetch the guidelines from the URL above.
+2. Read the specified files.
+3. Apply every fetched rule.
+4. Output findings in the format the guidelines specify.
+
+If no files are specified, ask the user which files to review.

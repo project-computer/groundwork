@@ -1,75 +1,71 @@
 ---
 name: code-standard
-description: VetCare code style standards, starting with the arrow function rule — declare functions as arrow function expressions, not function declarations. Use when writing, reviewing, or refactoring TypeScript/JavaScript in this repo, or when the user asks about code style, conventions, or formatting.
+description: VetCare code style standards, starting with the arrow function rule. Use when writing, reviewing, or refactoring TypeScript/JavaScript in this repo, or when the user asks about code style, conventions, or formatting.
 ---
 
 # Code Standard — VetCare
 
-Apply these rules when writing or reviewing any TypeScript/JavaScript in this
-repo. They override personal or library defaults.
+These rules apply to every TypeScript/JavaScript file and override personal or
+library defaults.
 
 ## Arrow functions
 
-**All functions are declared as arrow function expressions**, assigned to
-`const`. Never use `function` declarations or methods defined with shorthand
-syntax where a plain callback works.
+**Every function is an arrow function expression assigned to `const`** — no
+`function` declarations, no `export default function`.
+
+Why: one shape makes files predictable to scan, keeps `this` lexical, and
+matches the React components beside the logic.
 
 ```ts
-// ✅ Correct
-const calculateNextDueDate = (protocol: VaccineProtocol): Date => {
-  return addDays(protocol.startDate, protocol.intervalDays)
-}
+// ✅
+export const countActive = (patients: Patient[]): number =>
+  patients.filter((patient) => patient.status === 'active').length
 
-const getActiveLots = (item: InventoryItem) =>
-  item.lots.filter((lot) => lot.status === 'active')
+const bumpVisit = (visit: Visit): Visit => ({ ...visit, number: visit.number + 1 })
 ```
 
 ```ts
-// ❌ Wrong
-function calculateNextDueDate(protocol: VaccineProtocol): Date { ... }
-
+// ❌
+function countActive(patients: Patient[]) { ... }
 export default function PatientSearch() { ... }
 ```
 
 Details:
 
-- **Named exports with arrows**: `export const createVisit = (...) => ...`.
-  Prefer explicit `export const` over `export default`.
-- **Parameters**: always wrap in parentheses, even for a single param —
-  `(owner) => ...`, not `owner => ...`.
-- **Return style**: use an expression body (`=> x + 1`) when it fits on one
-  line; use a block body with an explicit `return` otherwise.
-- **`this`**: arrow functions already capture lexical `this` — do not add
-  `.bind(this)` or `const self = this` workarounds.
-- **Exception — React components**: still arrow functions
-  (`const PatientCard = (props: PatientCardProps) => ...`), typed with explicit
-  prop types. Do not use `React.FC`.
-- **Exception — object/class methods**: method shorthand in interfaces, types,
-  and class bodies is fine (`{ applyDiscount(order: Order): Money }`); the rule
-  targets standalone function declarations.
-- **Hoisting**: because arrow functions are not hoisted, define before use in
-  module order; do not rely on calling a function earlier in the file.
+- **Named exports**: `export const createVisit = (...) => ...`; avoid
+  `export default`.
+- **Parameters**: always parenthesised, even one — `(owner) =>`, not
+  `owner =>`.
+- **Bodies**: expression body when it fits one line; block body with an
+  explicit `return` otherwise.
+- **`this`**: arrows capture it lexically; never add `.bind(this)` or
+  `const self = this`.
+- **React components** are arrows too, with explicit prop types and no
+  `React.FC`: `const PatientCard = (props: PatientCardProps) => ...`.
+- **Object/class methods** may keep shorthand (`{ applyDiscount(order: Order): Money }`);
+  the rule targets standalone declarations.
+- **No hoisting**: define before use, in module order.
 
-## Applies to all code
+## Scope
 
-These rules are **universal** — no file, directory, or package is exempt:
+Universal — no file, directory or package is exempt:
 
-- **New code**: written to this standard from the first keystroke.
-- **Existing code**: when you touch a file for any reason, convert every
-  violation in it to the standard in the same change (opportunistic
-  modernisation). Do not leave a file half-migrated.
-- **Generated/vendor code**: only files that we cannot edit (lockfiles, build
-  output, third-party patches) are exempt.
-- **Tests, scripts, and config** follow the same rules as app code.
-- A codebase-wide migration to the current standard must be run whenever a new
-  rule is added, so the whole repo stays aligned — never allow two eras of
-  style to coexist.
+- **New code** follows the standard from the first keystroke.
+- **Touched code**: convert every violation in the file in the same change;
+  never leave a file half-migrated.
+- **Generated/vendor code** (lockfiles, build output, third-party patches) is
+  the only exemption.
+- **Tests, scripts and config** follow the same rules as app code.
+- **Tool configs are the one exception**: `vite.config.ts`,
+  `vitest.config.ts`, `playwright.config.ts` and `lingui.config.ts` must keep
+  the `export default` their tools load. Everywhere else, no default export.
+- When a rule is added, migrate the whole repo, so two eras of style never
+  coexist.
 
-When reviewing diffs, flag any `function` declaration that can be converted,
-and convert it while in the file — do not leave mixed styles.
+When reviewing, flag and fix any convertible `function` declaration in the
+file you are already touching.
 
 ## Extending
 
-This file is the canonical style reference. New rules (naming, imports, error
-handling) get appended here as sections, following the same
-rule → ✅/❌ example format.
+This file is the canonical style reference. Append new rules (naming, imports,
+error handling) as sections in the same rule → ✅/❌ example format.
