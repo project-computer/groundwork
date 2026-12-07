@@ -76,13 +76,15 @@ Surface ladder and green identity per the approved dark-mode direction:
 | Group | Values |
 |---|---|
 | Backgrounds | bg `#101310`, card/surface `#171C18`, elevated (popover/secondary) `#1D241E`, sidebar `#131713`, thead `#161B17` |
-| Green | primary `#A5D6A7`, hover `#B8E5BA`, pressed `#83BD89` (`--primary-active`), primary-fg `#101310` (dark text on green), accent `#203124`, accent-fg `#CFE6D0`, ring `#A5D6A7` |
+| Green | primary `#55785A` (same brand green as light), hover `#4A6B50`, pressed `#3F5E45` (`--primary-active`), primary-fg `#FFFFFF`, accent `#203124`, accent-fg `#CFE6D0`, ring `#A5D6A7` (green accents only) |
 | Text | fg `#EEF3EE`, muted-fg `#A0AAA1`, faint `#737E75` |
 | Structure | border/input `#2A332C`, row-border `#20261F`, nav-badge `#2C4130`, topbar `rgba(16,19,16,0.85)` |
 | Status | destructive `#CE8080`, warning `#CFA05F`, amber `#CFA05F`/`#2B2417`, violet `#A49ECB`/`#242238`, blue `#8FB0C4`/`#1A242E` |
 | Charts | `#A5D6A7` `#8FB0C4` `#A49ECB` `#CFA05F` `#737E75` |
 
-Button behavior in dark: primary = bright green fill + dark text (hover `#B8E5BA`, pressed `#83BD89`); secondary = elevated charcoal `#1D241E` + border; ghost = green text / subtle `#203124` hover (both themes use the accent hover); destructive = restrained red tint. Light theme gains `--primary-active: #4A6B50` so pressed states exist in both themes.
+Button behavior in dark: primary = `#55785A` fill + white text (hover `#4A6B50`, pressed `#3F5E45`); secondary = elevated charcoal `#1D241E` + border; ghost = green text / subtle `#203124` hover (both themes use the accent hover); destructive = restrained red tint. Both themes share `--primary-active` `#3F5E45` so pressed states exist everywhere.
+
+> **Decision change:** the earlier dark direction's bright-green primary (`#A5D6A7` fill, dark text) was retired in favour of the same dark green as light mode (`#55785A`, white text). A mid-migration state left dark `--primary` at `#55785A` while `--primary-hover` stayed `#B8E5BA` — white text on that hover measures 1.4:1 contrast, so the hover state now uses `#4A6B50` (5.9:1) instead. `#A5D6A7` remains only as the dark `--ring`/`--chart-1` accent.
 
 ## Typography
 

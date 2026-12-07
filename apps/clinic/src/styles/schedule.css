@@ -3,8 +3,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 4px 8px;
 }
@@ -20,7 +20,7 @@
 .seg {
   display: inline-flex;
   background: var(--tile-bg);
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 3px;
   gap: 3px;
@@ -31,11 +31,11 @@
   border-radius: 6px;
   padding: 6px 14px;
   font-size: 12px;
-  color: var(--ink-muted);
+  color: var(--muted-foreground);
 }
 .seg button.active {
-  background: var(--paper);
-  color: var(--teal-dark);
+  background: var(--card);
+  color: var(--primary-hover);
   font-weight: 650;
   box-shadow: var(--shadow);
 }
@@ -59,7 +59,7 @@
   border-top: 0;
 }
 .cal-row time {
-  color: var(--ink-muted);
+  color: var(--muted-foreground);
   font-size: 11px;
   padding-top: 10px;
   text-align: right;
@@ -77,13 +77,13 @@
   left: 0;
   right: 0;
   z-index: 1;
-  border: 1px dashed var(--teal);
+  border: 1px dashed var(--primary);
   border-radius: 8px;
-  background: var(--teal-soft);
+  background: var(--accent);
   padding: 4px 8px;
   font-size: 11px;
   font-weight: 650;
-  color: var(--teal-dark);
+  color: var(--primary-hover);
   pointer-events: none;
   overflow: hidden;
   min-height: 4px;
@@ -96,10 +96,10 @@
 }
 .cal-cells.drop-target,
 .week-slot.drop-target {
-  outline: 2px dashed var(--teal);
+  outline: 2px dashed var(--primary);
   outline-offset: -4px;
   border-radius: 8px;
-  background: var(--teal-soft);
+  background: var(--accent);
 }
 .cal-appt {
   position: relative;
@@ -108,8 +108,8 @@
   align-items: center;
   gap: 10px;
   background: var(--tile-bg);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--teal);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
   border-radius: 8px;
   padding: 8px 10px;
   flex: 1;
@@ -125,14 +125,14 @@
   border-left-color: var(--violet);
 }
 .cal-appt.status-completed {
-  border-left-color: var(--teal);
+  border-left-color: var(--primary);
 }
 .cal-appt.status-booked {
   border-left-color: var(--blue);
 }
 .cal-appt.status-cancelled,
 .cal-appt.status-no_show {
-  border-left-color: var(--ink-muted);
+  border-left-color: var(--muted-foreground);
   opacity: 0.75;
 }
 .cal-appt.compact {
@@ -144,11 +144,11 @@
 }
 .cal-appt.compact strong {
   font-size: 10px;
-  color: var(--teal-dark);
+  color: var(--primary-hover);
 }
 .cal-appt.compact span {
   font-size: 11px;
-  color: var(--ink);
+  color: var(--foreground);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -156,7 +156,7 @@
 }
 .cal-appt .cal-time-chip {
   font-weight: 400;
-  color: var(--ink-muted);
+  color: var(--muted-foreground);
   font-size: 10px;
 }
 .cal-actions {
@@ -184,14 +184,14 @@
   align-items: center;
   justify-content: space-between;
   font-size: 11px;
-  color: var(--ink-muted);
+  color: var(--muted-foreground);
   padding: 6px 8px;
   border-radius: 8px;
   background: var(--tile-bg);
 }
 .week-col > header.today {
-  background: var(--teal-soft);
-  color: var(--teal-dark);
+  background: var(--accent);
+  color: var(--primary-hover);
 }
 .week-cells {
   display: flex;
@@ -230,7 +230,7 @@
   top: 2px;
   right: 4px;
   font-size: 10px;
-  color: var(--ink-muted);
+  color: var(--muted-foreground);
   pointer-events: none;
   opacity: 0.7;
 }
@@ -248,9 +248,9 @@
 .walkin-form input {
   flex: 1;
   min-width: 110px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
   border-radius: 7px;
   padding: 8px 9px;
   font-size: 12px;
@@ -267,8 +267,8 @@
 }
 .modal {
   width: min(560px, 100%);
-  background: var(--paper);
-  border: 1px solid var(--line);
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: var(--shadow);
   padding: 18px;
@@ -295,20 +295,20 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 7px;
-  background: var(--surface);
-  color: var(--ink);
+  background: var(--card);
+  color: var(--foreground);
   padding: 9px 10px;
   font-size: 12px;
   text-align: left;
 }
 .date-picker-trigger:hover,
 .date-picker-trigger[aria-expanded='true'] {
-  border-color: var(--teal);
+  border-color: var(--primary);
 }
 .date-picker-trigger svg {
-  color: var(--ink-muted);
+  color: var(--muted-foreground);
   flex-shrink: 0;
 }
 .date-picker-trigger span {
@@ -324,8 +324,8 @@
   z-index: 60;
   width: 252px;
   padding: 10px;
-  background: var(--paper);
-  border: 1px solid var(--line);
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 10px;
   box-shadow: var(--shadow);
 }
@@ -350,7 +350,7 @@
 }
 .date-picker-weekdays span {
   font-size: 10px;
-  color: var(--ink-muted);
+  color: var(--muted-foreground);
   text-align: center;
   padding: 2px 0;
 }
@@ -361,22 +361,22 @@
   min-height: 28px;
   padding: 0;
   font-size: 12px;
-  color: var(--ink);
+  color: var(--foreground);
 }
 .date-picker-grid button:hover {
-  background: var(--teal-soft);
+  background: var(--accent);
 }
 .date-picker-grid button[data-outside] {
-  color: var(--ink-muted);
+  color: var(--muted-foreground);
   opacity: 0.6;
 }
 .date-picker-grid button[data-today] {
-  border-color: var(--teal);
+  border-color: var(--primary);
 }
 .date-picker-grid button[data-selected] {
-  background: var(--teal);
-  border-color: var(--teal);
-  color: #fff;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 650;
 }
 .date-picker-foot {

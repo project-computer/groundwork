@@ -31,7 +31,7 @@
   height: 34px;
   border-radius: 11px;
   background: var(--primary);
-  color: white;
+  color: var(--primary-foreground);
 }
 .brand strong,
 .brand span,
@@ -294,7 +294,7 @@
 }
 .button.primary {
   background: var(--primary);
-  color: white;
+  color: var(--primary-foreground);
   border-color: var(--primary);
 }
 .button.primary:hover {

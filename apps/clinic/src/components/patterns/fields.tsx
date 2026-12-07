@@ -58,10 +58,6 @@ export const Pill = ({ tone, children, dot }: { tone: Tone; children: ReactNode;
   )
 }
 
-export const ReadOnlyNote = ({ reason }: { reason: string }) => {
-  return <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">{reason}</p>
-}
-
 export const PageHeader = ({ title, description, action }: { title: string; description: string; action?: ReactNode }) => {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
