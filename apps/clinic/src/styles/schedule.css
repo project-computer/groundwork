@@ -35,7 +35,7 @@
 }
 .seg button.active {
   background: var(--card);
-  color: var(--primary-hover);
+  color: var(--accent-foreground);
   font-weight: 650;
   box-shadow: var(--shadow);
 }
@@ -83,7 +83,7 @@
   padding: 4px 8px;
   font-size: 11px;
   font-weight: 650;
-  color: var(--primary-hover);
+  color: var(--accent-foreground);
   pointer-events: none;
   overflow: hidden;
   min-height: 4px;
@@ -144,7 +144,7 @@
 }
 .cal-appt.compact strong {
   font-size: 10px;
-  color: var(--primary-hover);
+  color: var(--accent-foreground);
 }
 .cal-appt.compact span {
   font-size: 11px;
@@ -191,7 +191,7 @@
 }
 .week-col > header.today {
   background: var(--accent);
-  color: var(--primary-hover);
+  color: var(--accent-foreground);
 }
 .week-cells {
   display: flex;

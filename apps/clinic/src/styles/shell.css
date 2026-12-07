@@ -84,7 +84,7 @@
   display: grid;
   place-items: center;
   background: var(--avatar-bg);
-  color: var(--primary-hover);
+  color: var(--accent-foreground);
   font-weight: 700;
   border-radius: 9px;
   width: 31px;
@@ -127,7 +127,7 @@
 .nav-item:hover,
 .nav-item.active {
   background: var(--nav-active-bg);
-  color: var(--primary-hover);
+  color: var(--accent-foreground);
 }
 .nav-item.active {
   font-weight: 700;
@@ -147,7 +147,7 @@
   text-align: center;
   border-radius: 10px;
   background: var(--nav-badge-bg);
-  color: var(--primary-hover);
+  color: var(--accent-foreground);
   font-size: 10px;
   padding: 2px 6px;
 }
@@ -308,13 +308,13 @@
 .text-button {
   border: 0;
   background: transparent;
-  color: var(--primary-hover);
+  color: var(--accent-foreground);
   padding: 5px;
 }
 .small-button {
   padding: 6px 9px;
   background: var(--card);
-  color: var(--primary-hover);
+  color: var(--accent-foreground);
   font-size: 11px;
   margin-left: auto;
 }
@@ -330,7 +330,7 @@
 }
 .icon-button:hover {
   background: var(--nav-active-bg);
-  color: var(--primary-hover);
+  color: var(--accent-foreground);
 }
 .menu-button,
 .mobile-close {
@@ -466,7 +466,7 @@
   display: grid;
   place-items: center;
   background: var(--avatar-bg);
-  color: var(--primary-hover);
+  color: var(--accent-foreground);
   border-radius: 9px;
   width: 31px;
   height: 31px;
@@ -688,7 +688,7 @@
 .row-action {
   border: 0;
   background: transparent;
-  color: var(--primary-hover);
+  color: var(--accent-foreground);
   font-size: 11px;
   text-align: right;
 }
@@ -700,10 +700,10 @@
 }
 .filter-chip:hover {
   border-color: var(--border);
-  color: var(--primary-hover);
+  color: var(--accent-foreground);
 }
 .seg button:hover {
-  color: var(--primary-hover);
+  color: var(--accent-foreground);
 }
 .patient-cell {
   display: flex;
@@ -730,7 +730,7 @@
   place-items: center;
   border-radius: 17px;
   background: var(--avatar-bg);
-  color: var(--primary-hover);
+  color: var(--accent-foreground);
   font-size: 25px;
   font-weight: 700;
 }
