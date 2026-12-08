@@ -76,11 +76,13 @@ jobs:
           if id="$(gh release view "$tag" --json id --jq .id 2>/dev/null)"; then
             echo "Reusing existing release $id for $tag"
           else
-            id="$(gh release create "$tag" \
+            gh release create "$tag" \
               --draft \
               --target "$GITHUB_SHA" \
-              --title "VetCare $tag" \
-              --json id --jq .id)"
+              --title "VetCare $tag"
+            # `gh release create` has no --json on every runner's gh, so the
+            # id is read back from the release it just made.
+            id="$(gh release view "$tag" --json id --jq .id)"
             echo "Created draft release $id for $tag"
           fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
