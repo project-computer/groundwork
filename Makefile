@@ -8,11 +8,16 @@
 CLINIC := apps/clinic
 TAURI  := $(CLINIC)/src-tauri
 SYNC   := apps/sync-server
+CLOUD  := apps/cloud
 
 # The throwaway server `test-sync-e2e` starts. Its database lives under the
 # server's own (gitignored) build directory.
 SYNC_E2E_ADDR ?= 127.0.0.1:8799
 SYNC_E2E_DB   ?= $(SYNC)/target/sync-e2e.db
+
+# The Worker dev server `test-sync-e2e-worker` starts (in-memory D1).
+WORKER_E2E_PORT ?= 8798
+WORKER_E2E_ADDR ?= 127.0.0.1:$(WORKER_E2E_PORT)
 
 # Cloudflare Pages hosting for the PoC: pinned wrangler, one Pages project.
 WRANGLER     := wrangler@4.156.0
@@ -26,7 +31,8 @@ SHELL := bash
 .PHONY: android-check android-init android
 .PHONY: lint lint-ts lint-rust
 .PHONY: fmt fmt-rust
-.PHONY: test test-ts test-rust test-sync-e2e test-pages test-screenshots
+.PHONY: test test-ts test-rust test-sync-e2e test-pages test-pwa test-screenshots
+.PHONY: lint-worker test-worker test-sync-e2e-worker worker-dev deploy-worker deploy-worker-check cloud-init
 .PHONY: pages-init deploy deploy-clinic
 .PHONY: i18n-extract i18n-compile typecheck ci
 
@@ -164,6 +170,9 @@ test-sync-e2e: ## clinic app syncing against a real sync server
 test-pages: ## Playwright page tests against the Vite dev server
 	pnpm -C $(CLINIC) test:pages
 
+test-pwa: ## offline end-to-end against the production build (service worker)
+	pnpm -C $(CLINIC) exec playwright test --config playwright.pwa.config.ts
+
 # ---------- i18n ----------
 
 i18n-extract: ## sync lingui catalogs with source strings
@@ -171,6 +180,44 @@ i18n-extract: ## sync lingui catalogs with source strings
 
 i18n-compile: ## compile catalogs, strict ICU validation
 	pnpm -C $(CLINIC) i18n:compile
+
+# ---------- Cloudflare Worker (apps/cloud) ----------
+#
+# The hosted web deployment: one Worker serves the clinic SPA and the sync API
+# over D1 (ADR-0033). Cloudflare Pages (`make deploy`) stays as the static PoC.
+# The Worker code has no dependencies of its own: Node runs and tests it
+# directly (type stripping), with node:sqlite standing in for D1.
+
+lint-worker: ## oxlint + tsc for the Worker app
+	cd $(CLOUD) && ../clinic/node_modules/.bin/oxlint .
+	pnpm -C $(CLINIC) exec tsc -p ../cloud/tsconfig.json
+	pnpm -C $(CLINIC) exec tsc -p ../cloud/tsconfig.test.json
+
+test-worker: ## node --test for the Worker (D1 over node:sqlite)
+	cd $(CLOUD) && node --test test/*.test.ts
+
+test-sync-e2e-worker: ## clinic app syncing against the Worker's sync API
+	@PORT=$(WORKER_E2E_PORT) SYNC_TOKEN=e2e-token node $(CLOUD)/scripts/dev-server.ts >/dev/null 2>&1 & \
+		server=$$!; \
+		for _ in $$(seq 1 60); do \
+			node -e "fetch('http://$(WORKER_E2E_ADDR)/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" && break; \
+			sleep 0.5; \
+		done; \
+		SYNC_LIVE_URL=http://$(WORKER_E2E_ADDR) SYNC_LIVE_TOKEN=e2e-token \
+			pnpm -C $(CLINIC) exec vitest run --project unit src/app/store/__tests__/sync.live.test.ts; \
+		status=$$?; kill $$server 2>/dev/null; wait $$server 2>/dev/null; exit $$status
+
+worker-dev: ## run the Worker's sync API locally (SYNC_TOKEN defaults to dev-token)
+	cd $(CLOUD) && SYNC_TOKEN=$${SYNC_TOKEN:-dev-token} node scripts/dev-server.ts
+
+cloud-init: ## one-time: create the D1 database, then paste its id into wrangler.toml
+	pnpm dlx $(WRANGLER) d1 create vetcare-cloud
+
+deploy-worker: build-clinic ## build + deploy the Worker (serves the app + sync)
+	pnpm dlx $(WRANGLER) deploy --config $(CLOUD)/wrangler.toml
+
+deploy-worker-check: build-clinic ## dry-run the Worker deploy
+	pnpm dlx $(WRANGLER) deploy --dry-run --config $(CLOUD)/wrangler.toml
 
 # ---------- deploy (Cloudflare Pages) ----------
 #
@@ -192,4 +239,4 @@ deploy-clinic: build-clinic ## upload the clinic app (browser/localStorage build
 
 # ---------- CI ----------
 
-ci: lint-ts typecheck i18n-compile build test-ts lint-rust test-rust test-sync-e2e test-pages ## every check the CI workflow runs, in sequence (CI runs them as parallel jobs: TS/Rust/Android plus a dedicated sync-e2e job for this target)
+ci: lint-ts typecheck i18n-compile build test-ts lint-rust test-rust test-sync-e2e test-pages test-pwa lint-worker test-worker test-sync-e2e-worker ## every check the CI workflow runs, in sequence (CI runs them as parallel jobs: TS/Rust/Android plus a dedicated sync-e2e job for this target)

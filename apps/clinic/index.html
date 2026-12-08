@@ -8,18 +8,13 @@
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64x64.png" />
-    <link rel="apple-touch-icon" href="/icon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="VetCare" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f8f7" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111513" />
-    <script>
-      var stored = null;
-      try {
-        stored = localStorage.getItem('clinicbook:theme');
-      } catch (e) {}
-      var systemDark = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-      var dark = stored === 'dark' || (stored !== 'light' && systemDark);
-      document.documentElement.classList.add(dark ? 'dark' : 'light');
-    </script>
+    <script src="/theme-boot.js"></script>
   </head>
   <body>
     <div id="root"></div>

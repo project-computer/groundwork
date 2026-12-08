@@ -93,3 +93,18 @@ test('patient profile opens from search and holds the three tabs', async ({ page
     await expect(page.getByRole('button', { name: tab })).toBeVisible()
   }
 })
+
+test('ships an installable web app manifest', async ({ page, request }) => {
+  await page.goto('/')
+  // A manifest link has no accessible role, so this one reads the head directly.
+  const href = await page.evaluate(() =>
+    document.querySelector('link[rel="manifest"]')?.getAttribute('href'),
+  )
+  expect(href).toBe('/manifest.webmanifest')
+
+  const response = await request.get('/manifest.webmanifest')
+  expect(response.ok()).toBe(true)
+  const manifest = (await response.json()) as { name: string; icons: unknown[] }
+  expect(manifest.name).toBe('VetCare — Clinic workspace')
+  expect(manifest.icons.length).toBeGreaterThan(0)
+})

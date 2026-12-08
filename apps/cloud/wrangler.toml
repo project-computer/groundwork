@@ -1,0 +1,25 @@
+name = "vetcare-cloud"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# One Worker serves the clinic SPA and the sync API on one origin. Set the
+# real D1 id after `make cloud-init` (it prints the database_id).
+[assets]
+directory = "../clinic/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/", "/index.html", "/api/*", "/v1/*", "/health"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vetcare-cloud"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[triggers]
+crons = ["15 3 * * *"]
+
+[vars]
+APP_NAME = "VetCare"
+
+[observability]
+enabled = true

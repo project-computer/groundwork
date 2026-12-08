@@ -50,6 +50,7 @@ jobs:
       # The sync contract has two implementations (clinic app, server); either
       # side changing means the live e2e must run.
       sync: ${{ steps.filter.outputs.ts == 'true' || steps.filter.outputs.rust == 'true' || github.event_name == 'workflow_dispatch' }}
+      worker: ${{ steps.filter.outputs.worker == 'true' || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -77,6 +78,15 @@ jobs:
               - 'apps/clinic/src-tauri/**'
               - 'apps/clinic/pnpm-lock.yaml'
               - 'apps/clinic/package.json'
+              - 'Makefile'
+              - '.github/workflows/ci.yml'
+            worker:
+              - 'apps/cloud/**'
+              # The live test drives the clinic app's real sync client.
+              - 'apps/clinic/src/shared/api/**'
+              - 'apps/clinic/src/shared/domain/**'
+              - 'apps/clinic/src/app/store/**'
+              - 'fixtures/**'
               - 'Makefile'
               - '.github/workflows/ci.yml'
 
@@ -226,6 +236,11 @@ jobs:
       - name: Page tests (Playwright)
         run: make test-pages
 
+      # The production build installs the service worker; this reopens the app
+      # with the network off (playwright.pwa.config.ts builds and previews it).
+      - name: Offline e2e (service worker)
+        run: make test-pwa
+
   # ---------- Sync e2e ----------
 
   # The clinic app's real sync cycle against a real sync server on a throwaway
@@ -268,6 +283,47 @@ jobs:
 
       - name: Clinic app against a real sync server
         run: make test-sync-e2e
+
+  # ---------- Cloud Worker ----------
+  #
+  # The hosted web app + sync API (apps/cloud, ADR-0033). It has no
+  # dependencies of its own: Node runs the TypeScript directly and the tests
+  # use node:sqlite as D1. Node 24 is the minimum (type stripping and
+  # node:sqlite without flags). The last step drives the clinic app's real
+  # sync client against the Worker's dev server.
+
+  worker:
+    name: Worker — lint, test, sync e2e
+    needs: changes
+    if: needs.changes.outputs.worker == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Install Node + pnpm store cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: apps/clinic/pnpm-lock.yaml
+
+      - name: Install JS deps
+        run: pnpm -C apps/clinic install --frozen-lockfile
+
+      - name: Lint (Worker)
+        run: make lint-worker
+
+      - name: Tests (Worker)
+        run: make test-worker
+
+      - name: Clinic app against the Worker's sync API
+        run: make test-sync-e2e-worker
 
   # ---------- Rust ----------
 

@@ -30,7 +30,7 @@ Register pet → Book appointment → Check in → Record exam & photos → Find
 * **In Progress (M3):** Design polish, Dark Mode, and testing two note-taking layouts.
 * **Up Next (M4):** App installers, importing old clinic records, and running the 1-week clinic trial.
 * **Backend (B1–B3, see [BACKEND.md](BACKEND.md)):** full backup/restore with daily snapshots, the browser document moved to IndexedDB, and the spreadsheet/VetCare importer are built. The cloud (B4) waits for the trial.
-* **Web deployment (W → D → S, decided Dec 8):** the web build becomes an installable PWA, a Cloudflare Worker hosts the app and sync (Pages stays for the PoC), then the sync server is ported onto the Worker. ADR-0033; plan in [`BACKEND.md` §11](BACKEND.md).
+* **Web deployment (W → D → S, decided Dec 8):** W and the code for D/S are built: the web build is an installable PWA with one writing tab, and `apps/cloud` is a Cloudflare Worker serving the app and the sync API over D1 (ADR-0033, [`BACKEND.md` §11](BACKEND.md)). Deploying it and the production-D1 spike wait on Cloudflare credentials; the shared live sync test is currently blocked by the pharmacy-removal refactor.
 * **Future (M5):** Optional paid cloud services — automatic cloud backup first, then multi-device sync.
 
 ---

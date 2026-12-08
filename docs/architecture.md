@@ -37,6 +37,8 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
              |         revisions, device tokens (SQLite; PostgreSQL for a
              |         shared self-hosted server; the hosted Worker uses D1,
              |         ADR-0033)
+             +---> apps/cloud (Cloudflare Worker, ADR-0033): the web app
+             |         (installable PWA) and the same sync contract over D1
              +---> device bookkeeping in localStorage: device id, server
                        version, unsynced flag
 ```
@@ -89,6 +91,12 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
   fingerprint, and a stale push becomes a visible conflict the user resolves
   (keep this device / use the other device). Device tokens scope a device to
   its clinic; the sync server never accepts another clinic's id from a device.
+- The web build is an installable PWA (`apps/clinic/pwa.config.ts` emits
+  `sw.js`): the shell is precached, `/api/` and `/v1/` are never cached, and
+  one tab writes at a time (Web Locks; a second tab is read-only).
+- `apps/cloud` is the hosted deployment: one Cloudflare Worker serving the
+  built SPA and the same sync contract over D1 (ADR-0033). The document is
+  chunked under D1's 2 MB row limit. `apps/sync-server` stays for self-hosting.
   A push body is capped well above what a growing document needs
   (`SYNC_MAX_BODY_BYTES`, default 64 MiB): the document grows monotonically
   (append-only audit, stock ledger), and crossing the cap would strand a

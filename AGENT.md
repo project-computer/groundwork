@@ -82,6 +82,8 @@ Root layout:
 | Path | Purpose |
 |---|---|
 | `apps/clinic` | Tauri 2 + React app: UI, Rust store (`src-tauri/`) |
+| `apps/cloud` | Cloudflare Worker: serves the web app and the sync API over D1 (ADR-0033) |
+| `apps/sync-server` | Self-hosted sync server (Axum) |
 | `fixtures` | Pinned single-source: clinic document shape |
 | `docs` | Plan, history, architecture, data model, ADRs, design system |
 

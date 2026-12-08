@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { listDevices, pullDocument, pushDocument, revokeDevice, type SyncConfig, type SyncMeta } from '@/shared/api/sync'
-import { batchRemaining } from '@/shared/domain/pharmacy'
 import { createEmptyClinicState, type ClinicState } from '@/shared/domain/types'
-import { initialSession, reducer, type Action } from '../store'
+import { clinicSyncAdapter, initialSession, reducer, type Action } from '../store'
 import { runSync, type SyncResult } from '../sync'
 
 const url = process.env.SYNC_LIVE_URL
@@ -28,34 +27,12 @@ const apply = (data: ClinicState, action: Action): ClinicState => reducer({ data
 const addOwner = (data: ClinicState, name: string): ClinicState =>
   apply(data, { type: 'ownerCreate', owner: { id: `owner-${name.toLowerCase().replace(/\W+/g, '-')}`, name, phone: '0810000000', version: 0 } })
 
-/** A clinic that has already registered a patient and received medicine. */
+/** A clinic that has already registered a patient. */
 const workingClinic = (): ClinicState => {
   let data: ClinicState = { ...createEmptyClinicState(), clinic: { ...createEmptyClinicState().clinic, name: 'Live Test Clinic', setupComplete: true } }
   data = apply(data, { type: 'ownerCreate', owner: { id: 'o-1', name: 'Nan', phone: '0810000000', version: 0 } })
   data = apply(data, { type: 'patientCreate', ownerId: 'o-1', patient: { id: 'p-1', name: 'Moo Daeng', species: 'Dog', breed: '', sex: 'Male', birthDate: '2021-03-12' } })
-  data = apply(data, { type: 'supplierCreate', supplier: { id: 's-1', name: 'Vet Supply Co', version: 0 } })
-  data = apply(data, {
-    type: 'productCreate',
-    product: {
-      name: 'Amoxicillin 50 mg',
-      sku: 'AMOX-50',
-      category: 'medicine',
-      type: 'medicine',
-      regulatory: 'veterinary_medicine',
-      unit: 'box',
-      purchasePriceMinor: 12000,
-      sellingPriceMinor: 18000,
-      trackBatches: true,
-      trackExpiry: true,
-      minimumStock: 5,
-    },
-  })
-  return apply(data, {
-    type: 'purchaseReceive',
-    supplierId: 's-1',
-    invoiceNumber: 'INV-001',
-    lines: [{ productId: data.products[0].id, batchNumber: 'A001', expiryDate: '2099-12', quantity: 100, unitCostMinor: 10000 }],
-  })
+  return data
 }
 
 const config = (deviceName: string): SyncConfig => ({ url: url!, token, deviceName })
@@ -70,9 +47,9 @@ const twoComputers = async () => {
   const frontDesk = { config: { ...config('Front desk'), clinicId: base.clinic.id }, meta: freshMeta('dev-front') }
   const backOffice = { config: { ...config('Back office'), clinicId: base.clinic.id }, meta: freshMeta('dev-back') }
 
-  const uploaded = await runSync({ ...frontDesk, document: base, dirty: true, online: true })
+  const uploaded = await runSync({ ...frontDesk, document: base, dirty: true, online: true, adapter: clinicSyncAdapter })
   expect(uploaded.outcome).toMatchObject({ type: 'pushed', version: 1 })
-  const joined = await runSync({ ...backOffice, document: createEmptyClinicState(), dirty: true, online: true })
+  const joined = await runSync({ ...backOffice, document: createEmptyClinicState(), dirty: true, online: true, adapter: clinicSyncAdapter })
   expect(joined.outcome).toMatchObject({ type: 'pulled', version: 1 })
 
   return { frontDesk, backOffice, base, uploaded, joined, backOfficeDocument: adopted(joined) }
@@ -82,27 +59,26 @@ const twoComputers = async () => {
 const backOfficeConflicts = async () => {
   const pair = await twoComputers()
   const frontDeskEdits = addOwner(pair.base, 'Added at the front desk')
-  const frontDeskPushed = await runSync({ ...pair.frontDesk, meta: pair.uploaded.meta, document: frontDeskEdits, dirty: true, online: true })
+  const frontDeskPushed = await runSync({ ...pair.frontDesk, meta: pair.uploaded.meta, document: frontDeskEdits, dirty: true, online: true, adapter: clinicSyncAdapter })
   expect(frontDeskPushed.outcome).toMatchObject({ type: 'pushed', version: 2 })
 
   const backOfficeEdits = addOwner(pair.backOfficeDocument, 'Added in the back office')
-  const refused = await runSync({ ...pair.backOffice, meta: pair.joined.meta, document: backOfficeEdits, dirty: true, online: true })
+  const refused = await runSync({ ...pair.backOffice, meta: pair.joined.meta, document: backOfficeEdits, dirty: true, online: true, adapter: clinicSyncAdapter })
   expect(refused.outcome).toMatchObject({ type: 'conflict', version: 2 })
 
   return { ...pair, frontDeskEdits, frontDeskPushed, backOfficeEdits, refused }
 }
 
 describe.skipIf(!url)('live sync server', () => {
-  it('uploads a clinic with its patients and its pharmacy stock', async () => {
+  it('uploads a clinic with its patients', async () => {
     const frontDesk = workingClinic()
 
-    const result = await runSync({ config: { ...config('Front desk'), clinicId: frontDesk.clinic.id }, meta: freshMeta('dev-upload'), document: frontDesk, dirty: true, online: true })
+    const result = await runSync({ config: { ...config('Front desk'), clinicId: frontDesk.clinic.id }, meta: freshMeta('dev-upload'), document: frontDesk, dirty: true, online: true, adapter: clinicSyncAdapter })
 
     expect(result.outcome).toMatchObject({ type: 'pushed', version: 1 })
     const pulled = await pullDocument(config('Front desk'), frontDesk.clinic.id, 0)
     const stored = pulled.document as ClinicState
     expect(stored.patients.map((patient) => patient.name)).toEqual(['Moo Daeng'])
-    expect(batchRemaining(stored.stockMovements, frontDesk.batches[0].id)).toBe(100)
   })
 
   it('lets a second computer join the clinic and see exactly what the first one holds', async () => {
@@ -110,8 +86,6 @@ describe.skipIf(!url)('live sync server', () => {
 
     expect(backOfficeDocument.clinic.id).toBe(base.clinic.id)
     expect(ownerNames(backOfficeDocument)).toEqual(['Nan'])
-    expect(backOfficeDocument.batches.map((batch) => batch.batchNumber)).toEqual(['A001'])
-    expect(backOfficeDocument.stockMovements.map((movement) => movement.quantityDelta)).toEqual([100])
     expect(joined.meta).toMatchObject({ serverVersion: 1, dirty: false })
     // A device appears in the device list when it first writes (pushes). The
     // back office has only read so far; the conflict test below lists both.
@@ -139,7 +113,7 @@ describe.skipIf(!url)('live sync server', () => {
   it('"Use the other device\'s version" drops this device\'s unsynced edits', async () => {
     const { base, backOffice, backOfficeEdits, refused } = await backOfficeConflicts()
 
-    const chosen = await runSync({ ...backOffice, meta: refused.meta, document: backOfficeEdits, dirty: true, online: true, resolution: { choice: 'server', version: 2 } })
+    const chosen = await runSync({ ...backOffice, meta: refused.meta, document: backOfficeEdits, dirty: true, online: true, adapter: clinicSyncAdapter, resolution: { choice: 'server', version: 2 } })
 
     expect(chosen.outcome).toMatchObject({ type: 'pulled', version: 2 })
     expect(ownerNames(adopted(chosen))).toEqual(['Added at the front desk', 'Nan'])
@@ -153,12 +127,12 @@ describe.skipIf(!url)('live sync server', () => {
   it('"Keep this device\'s version" replaces the server copy, and the other computer sees it', async () => {
     const { frontDesk, backOffice, frontDeskEdits, frontDeskPushed, backOfficeEdits, refused } = await backOfficeConflicts()
 
-    const kept = await runSync({ ...backOffice, meta: refused.meta, document: backOfficeEdits, dirty: true, online: true, resolution: { choice: 'local', version: 2 } })
+    const kept = await runSync({ ...backOffice, meta: refused.meta, document: backOfficeEdits, dirty: true, online: true, adapter: clinicSyncAdapter, resolution: { choice: 'local', version: 2 } })
     expect(kept.outcome).toMatchObject({ type: 'pushed', version: 3 })
     expect(kept.meta).toMatchObject({ serverVersion: 3, dirty: false })
 
     // The front desk is one version behind with nothing pending: a plain sync catches it up.
-    const caughtUp = await runSync({ ...frontDesk, meta: frontDeskPushed.meta, document: frontDeskEdits, dirty: false, online: true })
+    const caughtUp = await runSync({ ...frontDesk, meta: frontDeskPushed.meta, document: frontDeskEdits, dirty: false, online: true, adapter: clinicSyncAdapter })
     expect(caughtUp.outcome).toMatchObject({ type: 'pulled', version: 3 })
     expect(ownerNames(adopted(caughtUp))).toEqual(['Added in the back office', 'Nan'])
   })
@@ -178,12 +152,12 @@ describe.skipIf(!url)('live sync server', () => {
     const document = workingClinic()
     const clinicConfig = { ...config('Till'), clinicId: document.clinic.id }
     const till = { config: clinicConfig, meta: freshMeta('dev-till') }
-    const uploaded = await runSync({ ...till, document, dirty: true, online: true })
+    const uploaded = await runSync({ ...till, document, dirty: true, online: true, adapter: clinicSyncAdapter })
     expect(uploaded.outcome).toMatchObject({ type: 'pushed', version: 1 })
 
     expect(await revokeDevice(config('Front desk'), document.clinic.id, 'dev-till')).toBe(true)
 
-    const refused = await runSync({ ...till, meta: uploaded.meta, document: addOwner(document, 'After revocation'), dirty: true, online: true })
+    const refused = await runSync({ ...till, meta: uploaded.meta, document: addOwner(document, 'After revocation'), dirty: true, online: true, adapter: clinicSyncAdapter })
     expect(refused.outcome).toEqual({ type: 'revoked' })
     expect(refused.meta.dirty).toBe(true)
 

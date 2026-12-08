@@ -6,16 +6,19 @@ description: Deploy the VetCare clinic web build to Cloudflare Pages (free tier)
 # Deploy POC frontend
 
 Ship the VetCare browser build to Cloudflare Pages (free tier) as a static
-site. No server is involved: the browser build uses the localStorage document
-adapter and IndexedDB for attachment bytes.
+site. No server is involved: the browser build keeps its document in
+IndexedDB (localStorage is the legacy fallback) and attachment bytes in
+IndexedDB too. The build is an installable PWA: the service worker precaches
+the shell, so the deployed site reopens offline.
 
 ## Background
 
 - Frontend: `apps/clinic` (Vite + React SPA). Views are state-driven (no
   router): navigation is the sidebar, not URLs.
 - The app is browser-safe: every Tauri/IPC call is guarded by `isTauri()`,
-  falling back to localStorage + IndexedDB.
-- Data is per-browser, which is fine for PoC demos and design review.
+  falling back to IndexedDB (the document and the attachment bytes).
+- Data is per-browser, which is fine for PoC demos and design review. One tab
+  writes at a time (a Web Locks lease); a second tab is read-only.
 - Deploy tooling lives in the root `Makefile`: `WRANGLER` is pinned and
   `PAGES_CLINIC` defaults to `vetcare-clinic` (override with `PAGES_CLINIC=…`).
 
