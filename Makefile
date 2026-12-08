@@ -7,6 +7,12 @@
 
 CLINIC := apps/clinic
 TAURI  := $(CLINIC)/src-tauri
+SYNC   := apps/sync-server
+
+# The throwaway server `test-sync-e2e` starts. Its database lives under the
+# server's own (gitignored) build directory.
+SYNC_E2E_ADDR ?= 127.0.0.1:8799
+SYNC_E2E_DB   ?= $(SYNC)/target/sync-e2e.db
 
 # Cloudflare Pages hosting for the PoC: pinned wrangler, one Pages project.
 WRANGLER     := wrangler@4.156.0
@@ -16,11 +22,11 @@ PAGES_CLINIC ?= vetcare-clinic
 SHELL := bash
 .DELETE_ON_ERROR:
 
-.PHONY: help install dev build build-clinic tauri
+.PHONY: help install dev build build-clinic tauri sync-server
 .PHONY: android-check android-init android
 .PHONY: lint lint-ts lint-rust
 .PHONY: fmt fmt-rust
-.PHONY: test test-ts test-rust test-pages test-screenshots
+.PHONY: test test-ts test-rust test-sync-e2e test-pages test-screenshots
 .PHONY: pages-init deploy deploy-clinic
 .PHONY: i18n-extract i18n-compile typecheck ci
 
@@ -41,6 +47,9 @@ build-clinic: ## production web build of the clinic app
 
 tauri: ## desktop shell (SQLite + photo files), via the Tauri CLI
 	pnpm -C $(CLINIC) tauri dev
+
+sync-server: ## run the sync server locally (SYNC_DB, SYNC_TOKEN, SYNC_ADDR)
+	cargo run --manifest-path $(SYNC)/Cargo.toml
 
 # ---------- Android (Tauri mobile) ----------
 #
@@ -106,13 +115,16 @@ lint-ts: ## oxlint (deny warnings) in apps/clinic + knip (unused files/exports)
 typecheck: ## TypeScript typecheck of the clinic app (tsc --noEmit)
 	pnpm -C $(CLINIC) typecheck
 
-lint-rust: ## Tauri shell: cargo fmt --check + clippy -D warnings
+lint-rust: ## Rust crates (Tauri shell + sync server): cargo fmt --check + clippy -D warnings
 	cargo fmt --check --manifest-path $(TAURI)/Cargo.toml
 	cargo clippy --manifest-path $(TAURI)/Cargo.toml --all-targets -- -D warnings
+	cargo fmt --check --manifest-path $(SYNC)/Cargo.toml
+	cargo clippy --manifest-path $(SYNC)/Cargo.toml --all-targets -- -D warnings
 
 fmt: fmt-rust ## format everything
-fmt-rust: ## rustfmt the Tauri shell
+fmt-rust: ## rustfmt the Rust crates (Tauri shell + sync server)
 	cargo fmt --manifest-path $(TAURI)/Cargo.toml
+	cargo fmt --manifest-path $(SYNC)/Cargo.toml
 
 # ---------- tests ----------
 
@@ -126,8 +138,28 @@ test-ts: ## vitest in apps/clinic (unit + component; screenshots are local-only)
 test-screenshots: ## visual baselines — dev machine only (pnpm test:screenshot:update to re-pin)
 	pnpm -C $(CLINIC) test:screenshot
 
-test-rust: ## cargo tests for the Tauri shell
+test-rust: ## cargo tests for the Rust crates (Tauri shell + sync server)
 	cargo test --manifest-path $(TAURI)/Cargo.toml
+	cargo test --manifest-path $(SYNC)/Cargo.toml
+
+# Starts a real sync server on a throwaway database and drives it with the
+# clinic app's real transport and sync cycle (src/app/store/__tests__/
+# sync.live.test.ts is skipped unless SYNC_LIVE_URL is set). The server binary
+# is started directly — not through cargo — so `kill` reaches it.
+test-sync-e2e: ## clinic app syncing against a real sync server
+	cargo build --manifest-path $(SYNC)/Cargo.toml
+	@rm -f $(SYNC_E2E_DB)*
+	@SYNC_DB=$(SYNC_E2E_DB) SYNC_TOKEN=e2e-token SYNC_ADDR=$(SYNC_E2E_ADDR) \
+		$(SYNC)/target/debug/vetcare-sync >/dev/null 2>&1 & \
+		server=$$!; \
+	for _ in $$(seq 1 60); do \
+		node -e "fetch('http://$(SYNC_E2E_ADDR)/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" && break; \
+		sleep 0.5; \
+	done; \
+	SYNC_LIVE_URL=http://$(SYNC_E2E_ADDR) SYNC_LIVE_TOKEN=e2e-token \
+		pnpm -C $(CLINIC) exec vitest run --project unit src/app/store/__tests__/sync.live.test.ts; \
+	status=$$?; kill $$server 2>/dev/null; wait $$server 2>/dev/null; \
+	rm -f $(SYNC_E2E_DB)*; exit $$status
 
 test-pages: ## Playwright page tests against the Vite dev server
 	pnpm -C $(CLINIC) test:pages
@@ -160,4 +192,4 @@ deploy-clinic: build-clinic ## upload the clinic app (browser/localStorage build
 
 # ---------- CI ----------
 
-ci: lint-ts typecheck i18n-compile build test-ts lint-rust test-rust test-pages ## every check the CI workflow runs, in sequence (CI splits it into parallel TS/Rust jobs; same targets)
+ci: lint-ts typecheck i18n-compile build test-ts lint-rust test-rust test-sync-e2e test-pages ## every check the CI workflow runs, in sequence (CI splits it into parallel TS/Rust jobs; same targets)

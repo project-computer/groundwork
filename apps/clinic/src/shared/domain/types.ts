@@ -6,6 +6,19 @@
  * workflow is validated (see docs/design-plan).
  */
 
+/** The ข.ย.3 license profile kept on the clinic record (see CONTEXT.md).
+ * Recording it is not proof of compliance: the operator validates it. */
+interface PharmacyLicense {
+  licenseNumber: string
+  licenseType: string
+  responsiblePractitioner: string
+  premisesAddress: string
+  validFrom?: string
+  validUntil?: string
+  conditions?: string
+  updatedAt?: string
+}
+
 /** Clinic identity — the tenant record shown across the workspace. */
 interface Clinic {
   id: string
@@ -19,6 +32,8 @@ interface Clinic {
    * clinic (issue 0006). Undefined counts as initialised so documents from
    * before the flag existed never see the onboarding screen. */
   setupComplete?: boolean
+  /** The pharmacy license profile, when the clinic keeps one. */
+  license?: PharmacyLicense
 }
 
 /** The person responsible for one or more Patients (see CONTEXT.md). */
@@ -165,6 +180,220 @@ export interface Attachment {
   createdAt: string
 }
 
+/**
+ * Pharmacy catalog and stock (see CONTEXT.md). The pharmacy shares the clinic
+ * document so a medicine dispensed in a visit and one sold at the counter
+ * debit the same ledger. Quantities are always the sum of `StockMovement`
+ * rows for a batch — no record stores an editable "current stock".
+ */
+
+export const PRODUCT_CATEGORIES = ['medicine', 'veterinary_food', 'pet_food', 'accessory', 'medical_supply'] as const
+export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number]
+
+export const PRODUCT_TYPES = ['medicine', 'food', 'accessory', 'supply'] as const
+export type ProductType = (typeof PRODUCT_TYPES)[number]
+
+/**
+ * What a product legally is. This records the operator's classification; it
+ * is never proof of compliance or of ข.ย.3 eligibility by itself.
+ */
+export const REGULATORY_CLASSIFICATIONS = ['veterinary_medicine', 'veterinary_food', 'general_retail', 'medical_supply', 'controlled', 'unclassified'] as const
+export type RegulatoryClassification = (typeof REGULATORY_CLASSIFICATIONS)[number]
+
+/** A catalog item: medicine, food, accessory or medical supply. */
+export interface Product {
+  id: string
+  name: string
+  sku: string
+  barcode?: string
+  category: ProductCategory
+  type: ProductType
+  brand?: string
+  activeIngredient?: string
+  strength?: string
+  dosageForm?: string
+  species?: string
+  registrationNumber?: string
+  regulatory: RegulatoryClassification
+  /** Stock unit, e.g. bottle, box, tablet. */
+  unit: string
+  /** Integer minor units (satang for THB) — ADR 0005. */
+  purchasePriceMinor: number
+  sellingPriceMinor: number
+  trackBatches: boolean
+  trackExpiry: boolean
+  /** Dispensed through a prescription (visit), never sold at the retail counter. */
+  requiresPrescription?: boolean
+  minimumStock: number
+  storageRequirements?: string
+  version: number
+}
+
+export interface Supplier {
+  id: string
+  name: string
+  phone?: string
+  email?: string
+  address?: string
+  version: number
+}
+
+/** One received lot. Remaining quantity is derived from its movements. */
+export interface Batch {
+  id: string
+  productId: string
+  /** Supplier lot number; `N/A` for products that do not track batches. */
+  batchNumber: string
+  /** Expiry month (`YYYY-MM`) when the product tracks expiry. */
+  expiryDate?: string
+  receivedAt: string
+  /** Integer minor units per stock unit. */
+  unitCostMinor: number
+  purchaseId?: string
+  version: number
+}
+
+const STOCK_MOVEMENT_TYPES = [
+  'purchase_received',
+  'retail_sale',
+  'clinical_dispensing',
+  'customer_return',
+  'supplier_return',
+  'expired',
+  'damaged',
+  'stock_count',
+  'internal_consumption',
+] as const
+export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number]
+
+type StockSourceType = 'purchase' | 'sale' | 'dispensing' | 'adjustment' | 'refund'
+
+/**
+ * One append-only change to a batch's quantity. Positive adds stock, negative
+ * removes it; the business transaction that caused it is kept in `sourceId`.
+ */
+export interface StockMovement {
+  id: string
+  productId: string
+  batchId: string
+  type: StockMovementType
+  quantityDelta: number
+  occurredAt: string
+  sourceType: StockSourceType
+  sourceId: string
+  reason?: string
+  version: number
+}
+
+/** One received product within a Purchase. */
+export interface PurchaseLine {
+  id: string
+  productId: string
+  batchId: string
+  quantity: number
+  unitCostMinor: number
+}
+
+/** A supplier invoice received into stock. */
+export interface Purchase {
+  id: string
+  supplierId: string
+  invoiceNumber: string
+  receivedAt: string
+  totalMinor: number
+  lines: PurchaseLine[]
+  version: number
+}
+
+export const PAYMENT_METHODS = ['cash', 'bank_transfer', 'qr', 'card', 'other'] as const
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
+
+/** One line of a sale. Stock lines carry the batch the ledger actually consumed. */
+export interface SaleLine {
+  id: string
+  productId?: string
+  batchId?: string
+  description: string
+  quantity: number
+  unitPriceMinor: number
+  /** What this line bills, so one source transaction can never be billed twice. */
+  sourceType?: 'dispensing' | 'visit' | 'manual'
+  sourceId?: string
+}
+
+/** Money received for a sale. A payment is a record, never an editable total. */
+export interface Payment {
+  id: string
+  method: PaymentMethod
+  amountMinor: number
+  paidAt: string
+  reference?: string
+  status: 'confirmed' | 'reversed'
+}
+
+export type SaleStatus = 'open' | 'paid' | 'voided'
+export type SaleKind = 'retail' | 'clinical'
+
+/**
+ * A financial transaction: either a retail POS sale or a clinical bill. An
+ * open sale is a held bill; settling it allocates stock and records payment.
+ */
+export interface Sale {
+  id: string
+  /** Human-readable sequence, e.g. SL-2026-0001. */
+  number: string
+  kind: SaleKind
+  customerName?: string
+  patientId?: string
+  /** The clinical encounter this bill came from, when applicable. */
+  visitId?: string
+  lines: SaleLine[]
+  discountMinor: number
+  totalMinor: number
+  status: SaleStatus
+  payments: Payment[]
+  createdAt: string
+  closedAt?: string
+  version: number
+}
+
+/** A refund against a paid sale. Restocking the stock is a separate decision. */
+export interface Refund {
+  id: string
+  saleId: string
+  amountMinor: number
+  reason: string
+  restocked: boolean
+  refundedAt: string
+  version: number
+}
+
+/** One supplied item within a Dispensing, tied to the batch it came from. */
+export interface DispensingLine {
+  id: string
+  productId: string
+  batchId: string
+  quantity: number
+  unitPriceMinor: number
+  /** The RX row this line supplies, when it came from a visit. */
+  prescriptionItemId?: string
+}
+
+/**
+ * What was actually supplied, kept apart from the prescription (what the
+ * veterinarian wrote). Never assume a prescription was dispensed or billed.
+ */
+export interface Dispensing {
+  id: string
+  visitId: string
+  patientId: string
+  lines: DispensingLine[]
+  dispensedAt: string
+  /** Set once this dispensing was billed, so it can never be billed twice. */
+  saleId?: string
+  version: number
+}
+
 /** Append-only trail of who changed what, for the clinical record. */
 export interface AuditEvent {
   id: string
@@ -182,6 +411,14 @@ export interface ClinicState {
   appointments: Appointment[]
   visits: Visit[]
   attachments: Attachment[]
+  products: Product[]
+  suppliers: Supplier[]
+  purchases: Purchase[]
+  batches: Batch[]
+  stockMovements: StockMovement[]
+  dispensings: Dispensing[]
+  sales: Sale[]
+  refunds: Refund[]
   audit: AuditEvent[]
 }
 
@@ -197,6 +434,14 @@ export const CLINIC_STATE_COLLECTIONS = [
   'appointments',
   'visits',
   'attachments',
+  'products',
+  'suppliers',
+  'purchases',
+  'batches',
+  'stockMovements',
+  'dispensings',
+  'sales',
+  'refunds',
   'audit',
 ] as const
 
@@ -214,6 +459,14 @@ export const createEmptyClinicState = (): ClinicState => ({
   appointments: [],
   visits: [],
   attachments: [],
+  products: [],
+  suppliers: [],
+  purchases: [],
+  batches: [],
+  stockMovements: [],
+  dispensings: [],
+  sales: [],
+  refunds: [],
   audit: [],
 })
 

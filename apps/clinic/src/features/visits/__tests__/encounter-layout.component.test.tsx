@@ -5,18 +5,15 @@ import { page } from "vitest/browser"
 import { ClinicProvider, useClinic } from "@/app/store/store"
 import { LocaleProvider } from "@/shared/lib/i18n"
 import { Encounter } from "@/features/visits/encounter"
+import { readDocument, seedDocument as persistDocument } from "@/test/document"
 
 /**
  * The encounter is one structured page: every section is on it, the section
  * index jumps between them, and edits save straight into the visit.
  */
 
-const STORAGE_KEY = "vetcare:state:v1"
-
 const seed = () =>
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify({
+  persistDocument({
       clinic: { id: "c-1", name: "Layout Clinic", timezone: "Asia/Bangkok", currency: "THB", setupComplete: true },
       owners: [{ id: "o-1", name: "Kanya", phone: "0810000000", version: 1 }],
       patients: [{ id: "p-1", ownerId: "o-1", mrn: "PT-2026-0001", name: "Moo Daeng", species: "Dog", breed: "", sex: "Male", birthDate: "2021-03-12", allergies: [], medicalAlerts: [], version: 1 }],
@@ -38,13 +35,9 @@ const seed = () =>
       ],
       attachments: [],
       audit: [],
-    }),
-  )
+    })
 
-const savedCc = () => {
-  const raw = localStorage.getItem(STORAGE_KEY)
-  return raw ? (JSON.parse(raw).visits[0]?.cc as string) : undefined
-}
+const savedCc = async () => (await readDocument<{ visits?: { cc?: string }[] }>())?.visits?.[0]?.cc
 
 const encounter = () => document.querySelector('[data-testid="encounter"]')
 
@@ -75,7 +68,7 @@ afterEach(() => {
 
 it("renders every section on one page with a matching section index", async () => {
   await page.viewport(1280, 900)
-  seed()
+  await seed()
   await openEncounter()
 
   const ids = ["cc", "hx", "pe", "assessment", "tx", "rx", "plan", "photos"]
@@ -88,7 +81,7 @@ it("renders every section on one page with a matching section index", async () =
 
 it("switches between split sections and one document, and remembers the choice", async () => {
   await page.viewport(1280, 900)
-  seed()
+  await seed()
   await openEncounter()
 
   expect(document.querySelector('[data-testid="encounter-document"]')).toBeNull()
@@ -110,7 +103,7 @@ it("switches between split sections and one document, and remembers the choice",
 
 it("saves an edit into the visit", async () => {
   await page.viewport(1280, 900)
-  seed()
+  await seed()
   await openEncounter()
 
   const cc = document.querySelector('[data-testid="cc-input"]') as HTMLTextAreaElement
@@ -121,7 +114,7 @@ it("saves an edit into the visit", async () => {
 
 it("opens the review summary", async () => {
   await page.viewport(1280, 900)
-  seed()
+  await seed()
   await openEncounter()
 
   await page.getByTestId("open-review").click()

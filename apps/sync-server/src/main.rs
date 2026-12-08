@@ -1,0 +1,34 @@
+use std::path::PathBuf;
+
+use vetcare_sync::app;
+use vetcare_sync::store::Store;
+
+#[tokio::main]
+async fn main() {
+    tracing_subscriber::fmt::init();
+    let token = std::env::var("SYNC_TOKEN")
+        .ok()
+        .filter(|value| !value.is_empty());
+    let address = std::env::var("SYNC_ADDR").unwrap_or_else(|_| "127.0.0.1:8787".into());
+
+    // PostgreSQL when a connection string is given (the shared deployment);
+    // SQLite otherwise (the embedded default).
+    let store = match std::env::var("SYNC_DATABASE_URL") {
+        Ok(url) if !url.trim().is_empty() => Store::open_postgres(url.trim())
+            .await
+            .expect("open the PostgreSQL sync store"),
+        _ => {
+            let database = std::env::var("SYNC_DB").unwrap_or_else(|_| "sync.db".into());
+            Store::open(&PathBuf::from(database)).expect("open the sync store")
+        }
+    };
+
+    let router = app(store, token);
+    let listener = tokio::net::TcpListener::bind(&address)
+        .await
+        .expect("bind the sync server");
+    tracing::info!("sync server listening on {address}");
+    axum::serve(listener, router)
+        .await
+        .expect("run the sync server");
+}

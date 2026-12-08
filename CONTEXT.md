@@ -4,7 +4,7 @@ VetCare is the first application built on the Groundwork foundation — free, lo
 
 A veterinary clinic management system covering patient medical records, clinical visits, appointments, and patient photos. Single-clinic at launch; cloud sync is a planned future layer, not a dependency.
 
-**Scope (P0 validation build):** Patients (search, profile: overview / visit history / documents & photos), Visits (clinical encounter: CC, Hx, PE, Assessment, TX, RX, Plan), Appointments (calendar, waiting queue, walk-ins), Settings (clinic profile, preferences, export). Inventory, billing, vaccinations, RBAC and sync return after validation — see the bottom of this file.
+**Scope (P0 validation build):** Patients (search, profile: overview / visit history / documents & photos), Visits (clinical encounter: CC, Hx, PE, Assessment, TX, RX, Plan), Appointments (calendar, waiting queue, walk-ins), Pharmacy (catalog, shared stock ledger, POS, dispensing, billing, reports, compliance workspace), Settings (clinic profile, preferences, sync, export). Vaccinations, RBAC and the cloud tier beyond document sync return after validation — see the bottom of this file.
 
 ## Language
 
@@ -58,6 +58,61 @@ The checked-in Appointments of the selected day, plus walk-ins — a checked-in 
 **Clinic**:
 A tenant in the system. Every operational record (Patient, Visit, Appointment) belongs to exactly one Clinic. In the P0 build there is exactly one clinic per device, created on first run and edited in Settings.
 
+**Backup**:
+One file holding the clinic document and every Attachment file, restorable on any device. Local backups and restores are free; the planned cloud tier uploads the same file.
+_Avoid_: export (that is the one-way JSON download), dump.
+
+**Snapshot**:
+An automatic local Backup taken once a day at startup, the last seven kept. Restored exactly like a Backup.
+_Avoid_: autosave, checkpoint.
+
+**Import**:
+Bringing records from a spreadsheet or another VetCare file into this clinic. One file is one audited change; existing records are never overwritten.
+_Avoid_: upload, merge (the user-facing word is import).
+
+### Pharmacy & Billing
+
+**Product**:
+A catalog item the pharmacy stocks: medicine, veterinary or pet food, accessory or medical supply. Identified by a unique SKU and classified by what it legally is (a Regulatory Classification).
+_Avoid_: InventoryItem, item.
+
+**Batch**:
+One received lot of a Product (a supplier lot number and, when tracked, one expiry month). Its remaining quantity is always the sum of its Stock Movements, never an editable balance.
+_Avoid_: InventoryLot, lot.
+
+**Stock Movement**:
+One append-only change to a Batch's quantity: purchase received, retail sale, clinical dispensing, customer return, supplier return, expiry write-off, damage, stock count or internal use. Every movement names the transaction that caused it.
+_Avoid_: adjustment (that is one kind of movement), transaction.
+
+**Supplier**:
+The business a Purchase is received from.
+_Avoid_: vendor, distributor.
+
+**Purchase**:
+A received supplier invoice: one or more lines, each creating a Batch and a Stock Movement together.
+
+**Regulatory Classification**:
+What a Product legally is, recorded per Product (veterinary medicine, veterinary food, general retail, medical supply, controlled, unclassified). It is an operator record, not proof of ข.ย.3 eligibility or of compliance.
+
+**License profile**:
+The ข.ย.3 license recorded on the Clinic: number, premises, responsible practitioner, validity and conditions. Recording it does not make the pharmacy compliant.
+
+**Dispensing**:
+What was actually supplied from stock for a Visit's prescription, with the batches consumed. A Dispensing is not the prescription and not a bill.
+_Avoid_: prescription (what was written), dispense order.
+
+**Sale**:
+A financial transaction: a retail sale at the counter or a clinical bill from a dispensing. The user-facing word is bill. An open Sale is a held bill that reserves no stock.
+_Avoid_: order, invoice (that is the supplier's).
+
+**Payment**:
+Money received for a Sale, with its method, amount and time. A QR code on screen is not a Payment.
+_Avoid_: transaction.
+
+**Refund**:
+Money returned against a paid Sale. Returning the stock is a separate decision; the original Sale is never deleted.
+_Avoid_: reversal (the payment status word), return (the stock decision).
+
 **Retired vocabulary (validate-first scope reset)**:
 The concepts below existed in earlier builds and are expected to return as validated layers — the words are reserved, don't repurpose them:
-`Vaccination`, `Vaccine Protocol`, `InventoryItem`, `InventoryLot`, `StockMovement`, `Supplier`, invoice/payment terms, `CaseTransfer`, `NotificationLog`, `StaffUser`/roles. The veterinarian is currently recorded as a free-text name on Appointments until accounts return.
+`Vaccination`, `Vaccine Protocol`, `CaseTransfer`, `NotificationLog`, `StaffUser`/roles. The veterinarian is currently recorded as a free-text name on Appointments until accounts return.

@@ -1,0 +1,107 @@
+import { webcrypto } from 'node:crypto'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createEmptyClinicState, type Attachment, type ClinicState } from '@/shared/domain/types'
+
+/**
+ * The browser backup adapter (docs/BACKEND.md B1.1): pack the document and
+ * photo bytes into the shared container, then restore it. The desktop packs
+ * and unpacks the same schema in Rust. IndexedDB itself is the browser
+ * boundary, so the photo-bytes seam is mocked here; the container logic is
+ * the real code.
+ */
+
+const photoBytes = new Map<string, Uint8Array>()
+
+vi.mock('@/shared/api/photos', () => ({
+  loadPhotoBlob: async (attachment: Attachment) => {
+    const bytes = photoBytes.get(attachment.id)
+    return bytes ? new Blob([bytes as BlobPart], { type: attachment.mime }) : null
+  },
+  putPhotoBytes: async (id: string, blob: Blob) => {
+    photoBytes.set(id, new Uint8Array(await blob.arrayBuffer()))
+    return true
+  },
+  prunePhotos: async () => undefined,
+}))
+
+if (!globalThis.crypto?.subtle) vi.stubGlobal('crypto', webcrypto)
+
+// Imported after the mock is registered.
+const { createBackup, restoreBackup } = await import('../backup')
+
+const PHOTO_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
+
+const attachment = (id: string): Attachment => ({
+  id,
+  patientId: 'p-1',
+  kind: 'photo',
+  caption: 'wound',
+  mime: 'image/jpeg',
+  bytes: PHOTO_BYTES.length,
+  storage: 'local-idb',
+  contentHash: 'aa',
+  createdAt: '2026-12-07T09:00:00.000Z',
+})
+
+const document = (): ClinicState => ({
+  ...createEmptyClinicState(),
+  clinic: { ...createEmptyClinicState().clinic, name: 'Baan Sathorn', setupComplete: true },
+  attachments: [attachment('att-1')],
+})
+
+/** Runs createBackup and captures the ZIP it would download. */
+const packBackup = async (state: ClinicState): Promise<File> => {
+  let captured: Blob | null = null
+  vi.spyOn(URL, 'createObjectURL').mockImplementation((blob: Blob | MediaSource) => {
+    captured = blob as Blob
+    return 'blob:test'
+  })
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+  await createBackup(state)
+  expect(captured).not.toBeNull()
+  const bytes = await captured!.arrayBuffer()
+  return new File([bytes], 'vetcare-backup.zip', { type: 'application/zip' })
+}
+
+beforeEach(() => {
+  vi.restoreAllMocks()
+  photoBytes.clear()
+  photoBytes.set('att-1', PHOTO_BYTES)
+})
+
+describe('browser backup adapter', () => {
+  it('round-trips the document and its photo bytes', async () => {
+    const file = await packBackup(document())
+    const outcome = await restoreBackup({ platform: 'web', file })
+    expect(outcome.manifest.format).toBe('vetcare-backup')
+    expect(outcome.manifest.counts.attachments).toBe(1)
+    expect(outcome.manifest.entries.map((entry) => entry.name)).toEqual(['photos/att-1.jpg'])
+    expect(outcome.state.clinic.name).toBe('Baan Sathorn')
+    expect(outcome.state.attachments[0].storage).toBe('local-idb')
+    expect(photoBytes.get('att-1')).toEqual(PHOTO_BYTES)
+  })
+
+  it('lists attachments whose bytes are already gone instead of skipping them silently', async () => {
+    const state = { ...document(), attachments: [attachment('att-gone')] }
+    const file = await packBackup(state)
+    const outcome = await restoreBackup({ platform: 'web', file })
+    expect(outcome.manifest.missing).toEqual(['att-gone'])
+    expect(outcome.manifest.entries).toEqual([])
+  })
+
+  it('refuses a file that is not a backup', async () => {
+    const file = new File([new TextEncoder().encode('nope')], 'x.zip', { type: 'application/zip' })
+    await expect(restoreBackup({ platform: 'web', file })).rejects.toThrow(/not a readable backup|not a VetCare backup/)
+  })
+
+  it('refuses a tampered photo', async () => {
+    const file = await packBackup(document())
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    // Flip one byte inside the stored photo payload.
+    const index = bytes.lastIndexOf(PHOTO_BYTES[PHOTO_BYTES.length - 1])
+    bytes[index] ^= 0xff
+    const tampered = new File([bytes as BlobPart], 'x.zip', { type: 'application/zip' })
+    await expect(restoreBackup({ platform: 'web', file: tampered })).rejects.toThrow(/integrity check/)
+  })
+})

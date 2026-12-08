@@ -87,6 +87,18 @@
               },
               {
                 "group": [
+                  "@/shared/api/backup"
+                ],
+                "message": "UI backs up and restores through @/app/store/store only."
+              },
+              {
+                "group": [
+                  "@/shared/api/sync"
+                ],
+                "message": "UI syncs through @/app/store/store only."
+              },
+              {
+                "group": [
                   "@/shared/lib/platform"
                 ],
                 "message": "UI must not detect the platform. Go through @/app/store/store."
@@ -130,6 +142,18 @@
               },
               {
                 "group": [
+                  "@/shared/api/backup"
+                ],
+                "message": "Tests drive backup and restore through the store."
+              },
+              {
+                "group": [
+                  "@/shared/api/sync"
+                ],
+                "message": "Tests drive sync through the store."
+              },
+              {
+                "group": [
                   "@/shared/lib/platform"
                 ],
                 "message": "UI must not detect the platform. Go through @/app/store/store."
@@ -142,7 +166,8 @@
     {
       "files": [
         "src/shared/api/persistence.ts",
-        "src/shared/api/photos.ts"
+        "src/shared/api/photos.ts",
+        "src/shared/api/backup.ts"
       ],
       "rules": {
         "no-restricted-imports": "off"
@@ -150,7 +175,10 @@
     },
     {
       "files": [
-        "src/app/store/store.tsx"
+        "src/app/store/store.tsx",
+        "src/app/store/sync.ts",
+        "src/app/store/__tests__/sync.test.ts",
+        "src/app/store/__tests__/sync.live.test.ts"
       ],
       "rules": {
         "no-restricted-imports": [

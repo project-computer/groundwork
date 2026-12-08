@@ -1,15 +1,14 @@
 # Architecture
 
-Single app: `apps/clinic` — a local-first Tauri 2 desktop/mobile shell
-(React + TypeScript UI, Rust local backend). The scope is the **P0
-validation build**: Patients, Visits (the clinical encounter), Appointments,
-and Settings. The Go sidecar and cloud-server modules were removed in the
-scope reset; the cloud tier (Rust + Axum + PostgreSQL, transactional-outbox
-sync) is a planned future layer — the local database is the operational
-database, never a cache of the cloud.
+Two Rust-backed apps share one repository and one document shape:
+`apps/clinic` is the local-first Tauri 2 desktop/mobile shell (React +
+TypeScript UI, Rust local backend), and `apps/sync-server` is the optional
+authoritative sync service (Axum over SQLite for the MVP, PostgreSQL for the
+cloud tier). The local database stays the operational database: the app works
+with no server, and sync only shares the same whole document between devices.
 
 ```
-React UI (src/features — patients, visits, appointments, settings; app shell in src/app/layouts)
+React UI (src/features — patients, visits, appointments, pharmacy, settings; app shell in src/app/layouts)
    |
    v
 Store (src/app/store/store.tsx — reducer owns every invariant; debounced
@@ -19,12 +18,23 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
    +---> document: shared/api/persistence.ts
    |         +---> Tauri desktop/mobile: invoke() -> Rust commands
    |         |         (src-tauri/src/clinic.rs -> SQLite clinic_state, WAL)
-   |         +---> Web: localStorage
+   |         +---> Web: IndexedDB (the legacy localStorage key is migrated once)
    |
    +---> attachment bytes: shared/api/photos.ts
-             +---> Tauri: invoke() -> Rust photo_* commands
-             |         (src-tauri/src/photos.rs -> <app data>/photos/ files)
-             +---> Web: IndexedDB
+   |         +---> Tauri: invoke() -> Rust photo_* commands
+   |         |         (src-tauri/src/photos.rs -> <app data>/photos/ files)
+   |         +---> Web: IndexedDB
+   |
+   +---> backup / restore / snapshots: shared/api/backup.ts
+   |         +---> Tauri: invoke() -> Rust backup_* commands
+   |         |         (src-tauri/src/backup.rs -> one ZIP: document + photos)
+   |         +---> Web: the same ZIP built with fflate, photos in IndexedDB
+   |
+   +---> sync: shared/api/sync.ts (whole document, never a partial merge)
+             +---> apps/sync-server (Axum): versioned authoritative copies,
+             |         revisions, device tokens (SQLite now, PostgreSQL later)
+             +---> device bookkeeping in localStorage: device id, server
+                       version, unsynced flag
 ```
 
 ## Rules
@@ -52,12 +62,29 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
   only saved once explicitly overridden. An empty veterinarian name never
   conflicts.
 - `src/shared/lib/platform/` detects Tauri vs browser (`isTauri`);
-  `shared/api/persistence.ts` and `shared/api/photos.ts` are the only
+  `shared/api/persistence.ts`, `shared/api/photos.ts`,
+  `shared/api/backup.ts` and `shared/api/sync.ts` are the only
   transport-aware modules.
+- Backup and restore are one audited reducer transition (`restore`): the
+  file is verified (hashes, document guard, version) before anything is
+  replaced, and the desktop keeps the replaced data as a rollback backup.
+  Daily snapshots are taken at startup (last seven kept) and a corrupt
+  database is moved aside, never deleted, so the clinic is never locked out.
 - Schema: migrations are append-only under `src-tauri/migrations/` and
   registered explicitly in `src-tauri/src/db.rs`. 0001–0005 are history
   (0003 introduced the document store); 0006 dropped the retired normalized
-  tables, leaving `clinic_state` + `schema_migrations`.
+  tables, leaving `clinic_state` + `schema_migrations`. The connection is
+  opened with WAL and `synchronous=FULL` for durability.
+- Pharmacy records are part of the same document: stock is the sum of
+  append-only movements per Batch, money is integer minor units, and every
+  sale, dispensing and refund is a reducer transition with its audit event.
+  A dispensing and a sale are separate records; billing a dispensing is
+  guarded so it can happen once.
+- Sync is whole-document, never a merge: a device pushes only against the
+  server version it last matched, retries are idempotent by content
+  fingerprint, and a stale push becomes a visible conflict the user resolves
+  (keep this device / use the other device). Device tokens scope a device to
+  its clinic; the sync server never accepts another clinic's id from a device.
 
 ## Migration history
 

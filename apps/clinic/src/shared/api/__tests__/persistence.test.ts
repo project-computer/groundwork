@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import 'fake-indexeddb/auto'
 
 // The desktop path reads the SQLite document through this command.
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
@@ -26,10 +27,16 @@ const document = (overrides: Partial<ClinicState> = {}): ClinicState => ({
   ...overrides,
 })
 
-beforeEach(() => {
+beforeEach(async () => {
   window.localStorage.clear()
   mockInvoke.mockReset()
   vi.mocked(window.__TAURI_INTERNALS__ = undefined)
+  await new Promise<void>((done) => {
+    const request = indexedDB.deleteDatabase('vetcare-document')
+    request.addEventListener('success', () => done())
+    request.addEventListener('error', () => done())
+    request.addEventListener('blocked', () => done())
+  })
 })
 
 describe('isClinicState / parseClinicState', () => {
@@ -70,8 +77,8 @@ describe('isClinicState / parseClinicState', () => {
 })
 
 describe('loadState (web adapter)', () => {
-  it('returns the stored document', async () => {
-    window.localStorage.setItem('vetcare:state:v1', JSON.stringify(document()))
+  it('round-trips the document through IndexedDB', async () => {
+    saveState(document())
     const loaded = await loadState()
     expect(loaded?.clinic.name).toBe('Baan Sathorn')
   })
@@ -81,8 +88,29 @@ describe('loadState (web adapter)', () => {
   })
 
   it('returns null on corrupt JSON', async () => {
-    window.localStorage.setItem('vetcare:state:v1', '{not json')
+    await new Promise<void>((done) => {
+      const open = indexedDB.open('vetcare-document', 1)
+      open.addEventListener('upgradeneeded', () => open.result.createObjectStore('document'))
+      open.addEventListener('success', () => {
+        const tx = open.result.transaction('document', 'readwrite')
+        tx.objectStore('document').put('{not json', 'state')
+        tx.addEventListener('complete', () => {
+          open.result.close()
+          done()
+        })
+        tx.addEventListener('error', () => console.error(tx.error))
+      })
+    })
     expect(await loadState()).toBeNull()
+  })
+
+  it('migrates a document from the old localStorage build', async () => {
+    window.localStorage.setItem('vetcare:state:v1', JSON.stringify(document()))
+    const loaded = await loadState()
+    expect(loaded?.clinic.name).toBe('Baan Sathorn')
+    expect(window.localStorage.getItem('vetcare:state:v1')).toBeNull()
+    // The migrated copy is what the next load reads.
+    expect((await loadState())?.clinic.name).toBe('Baan Sathorn')
   })
 })
 
@@ -114,19 +142,21 @@ describe('saveState/loadState (desktop adapter)', () => {
 })
 
 describe('saveState (web adapter)', () => {
-  it('reports when the browser store refuses the write', () => {
-    const onResult = vi.fn()
+  it('reports when every browser store refuses the write', async () => {
+    vi.stubGlobal('indexedDB', undefined)
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota exceeded')
     })
+    const onResult = vi.fn()
     saveState(document(), onResult)
-    expect(onResult).toHaveBeenCalledWith('quota exceeded')
+    await vi.waitFor(() => expect(onResult).toHaveBeenCalledWith(expect.any(String)))
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
-  it('reports success with null', () => {
+  it('reports success with null', async () => {
     const onResult = vi.fn()
     saveState(document(), onResult)
-    expect(onResult).toHaveBeenCalledWith(null)
+    await vi.waitFor(() => expect(onResult).toHaveBeenCalledWith(null))
   })
 })

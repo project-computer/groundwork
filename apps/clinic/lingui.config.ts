@@ -4,6 +4,9 @@ import { formatter } from '@lingui/format-po'
 const config: LinguiConfig = {
   locales: ['en', 'th'],
   sourceLocale: 'en',
+  // The README promises untranslated Thai falls back to English; strict
+  // compilation needs the fallback declared, not just assumed.
+  fallbackLocales: { th: 'en' },
   catalogs: [
     {
       path: 'src/locales/{locale}/messages',

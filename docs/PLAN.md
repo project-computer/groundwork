@@ -29,7 +29,8 @@ Register pet → Book appointment → Check in → Record exam & photos → Find
 * **Done (M0–M2):** App foundation, local database, simplified core screens (-84% code), and freely editable visit notes.
 * **In Progress (M3):** Design polish, Dark Mode, and testing two note-taking layouts.
 * **Up Next (M4):** App installers, importing old clinic records, and running the 1-week clinic trial.
-* **Future (M5):** Optional paid cloud sync.
+* **Backend (B1–B3, see [BACKEND.md](BACKEND.md)):** full backup/restore with daily snapshots, the browser document moved to IndexedDB, and the spreadsheet/VetCare importer are built. The cloud (B4) waits for the trial.
+* **Future (M5):** Optional paid cloud services — automatic cloud backup first, then multi-device sync.
 
 ---
 
@@ -39,4 +40,6 @@ Register pet → Book appointment → Check in → Record exam & photos → Find
 2. **Package the app:** Build easy-to-install desktop and Android versions.
 3. **Build a data importer:** Let clinics easily move their existing pet records into VetCare.
 4. **Run the trial:** Watch 1–2 clinics use it for a week to spot any friction.
-5. **Plan cloud sync:** Only after the offline trial succeeds.
+5. **Plan the cloud:** Cloud backup first, then sync — only after the offline trial succeeds.
+
+The backend side of steps 2–5 (backup and restore, the importer, and the cloud plan — backup first) is planned in [`BACKEND.md`](BACKEND.md).

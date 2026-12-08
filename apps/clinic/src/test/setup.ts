@@ -1,5 +1,14 @@
+import { beforeEach } from "vitest";
+import { clearDocument } from "./document";
+
 // React 19 requires this flag for act() outside a testing renderer.
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
+
+// Every test starts from an empty document store: it now lives in IndexedDB
+// (B1.2), where state would otherwise leak from one test into the next.
+beforeEach(async () => {
+  await clearDocument();
+});
 
 // Unit tests exercise code that reads translated labels (roleLabel,
 // statusLabel…). Activating the source locale makes `i18n._` fall back to the

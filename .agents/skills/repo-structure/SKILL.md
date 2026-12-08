@@ -22,7 +22,11 @@ src/shared/api/persistence.ts                 src/shared/api/photos.ts
         │  interface: loadState · saveState        │  putPhoto · loadPhotoUrl
         │  owns: isClinicState · parseClinicState  │  · deletePhoto
         ├── Rust invoke()  (desktop)               ├── Rust photo_* commands
-        └── localStorage    (web)                  └── IndexedDB      (web)
+        └── IndexedDB      (web)                  └── IndexedDB      (web)
+
+src/shared/api/backup.ts  (third transport seam: backup · restore · snapshots)
+        ├── Rust backup_* commands (ZIP of document + photos)
+        └── fflate ZIP + IndexedDB (web)
 ```
 
 Imports point one way: a layer may know the layer below it, never the one

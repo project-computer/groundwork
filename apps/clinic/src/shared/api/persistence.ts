@@ -2,15 +2,15 @@ import { invoke } from '@tauri-apps/api/core'
 import { isTauri } from '@/shared/lib/platform'
 import { formatMrn } from '@/shared/lib/format'
 import { CLINIC_STATE_COLLECTIONS, createEmptyClinicState, normalizeVisit, type ClinicState, type Patient } from '@/shared/domain/types'
+import { withStore } from './idb'
 
 /**
  * Persistence seam (ADR 0012): where the clinic document lives. One
  * interface — loadState/saveState — over two adapters: the Tauri SQLite
- * store (desktop) and localStorage (browser build). The store imports only
- * this module for document I/O; the cloud tier plugs in beside it later.
+ * store (desktop) and IndexedDB (browser build, B1.2; localStorage is the
+ * legacy fallback). The store imports only this module for document I/O;
+ * the cloud tier plugs in beside it later.
  */
-
-const STORAGE_KEY = 'vetcare:state:v1'
 
 /** Legacy documents (pre-P0 builds) carry collections that no longer exist
  * and patients/visits missing later fields — backfilled here so the reducer
@@ -61,7 +61,49 @@ export const parseClinicState = (raw: unknown): ClinicState | null => {
 /** The document to boot with when nothing valid is persisted. */
 export const initialDocument = createEmptyClinicState
 
-/** Load order: SQLite first (desktop), localStorage in the browser. */
+/**
+ * Where the browser build keeps the clinic document (docs/BACKEND.md B1.2):
+ * IndexedDB, the same store family as the photo bytes. It has no practical
+ * size limit and does not block the page, unlike localStorage's ~5 MB and
+ * synchronous writes. The old localStorage key is read once and migrated.
+ */
+const IDB_NAME = 'vetcare-document'
+const IDB_STORE = 'document'
+const IDB_KEY = 'state'
+const LEGACY_STORAGE_KEY = 'vetcare:state:v1'
+
+const readLocalDocument = (): unknown => {
+  try {
+    const raw = window.localStorage.getItem(LEGACY_STORAGE_KEY)
+    return raw === null ? null : JSON.parse(raw)
+  } catch {
+    return null
+  }
+}
+
+/** IndexedDB first; localStorage only when IndexedDB is unavailable, so the
+ * clinic can always save somewhere. */
+const loadWebDocument = async (): Promise<unknown> => {
+  try {
+    const stored = await withStore<unknown>(IDB_NAME, IDB_STORE, 'readonly', (store) => store.get(IDB_KEY))
+    if (stored !== undefined) return stored
+  } catch {
+    return readLocalDocument()
+  }
+  // One-time migration of a document written by the localStorage build.
+  const legacy = readLocalDocument()
+  if (legacy !== null) {
+    try {
+      await withStore(IDB_NAME, IDB_STORE, 'readwrite', (store) => store.put(legacy, IDB_KEY))
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY)
+    } catch {
+      // Keep the old copy if the move fails.
+    }
+  }
+  return legacy
+}
+
+/** Load order: SQLite first (desktop), IndexedDB in the browser. */
 export const loadState = async (): Promise<ClinicState | null> => {
   if (isTauri()) {
     try {
@@ -72,7 +114,7 @@ export const loadState = async (): Promise<ClinicState | null> => {
     }
   }
   try {
-    return parseClinicState(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? 'null'))
+    return parseClinicState(await loadWebDocument())
   } catch {
     return null
   }
@@ -80,6 +122,20 @@ export const loadState = async (): Promise<ClinicState | null> => {
 
 /** Reports why a save failed so the shell can tell the clinic something is wrong. */
 export type SaveResult = (error: string | null) => void
+
+const saveWebDocument = async (data: ClinicState): Promise<void> => {
+  try {
+    await withStore(IDB_NAME, IDB_STORE, 'readwrite', (store) => store.put(data, IDB_KEY))
+  } catch (idbError) {
+    // Last resort: the old synchronous store, so a browser without
+    // IndexedDB still keeps the clinic's work.
+    try {
+      window.localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(data))
+    } catch {
+      throw idbError
+    }
+  }
+}
 
 export const saveState = (data: ClinicState, onResult?: SaveResult): void => {
   if (isTauri()) {
@@ -91,10 +147,7 @@ export const saveState = (data: ClinicState, onResult?: SaveResult): void => {
       })
     return
   }
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-    onResult?.(null)
-  } catch (error) {
-    onResult?.(error instanceof Error ? error.message : String(error))
-  }
+  void saveWebDocument(data)
+    .then(() => onResult?.(null))
+    .catch((error: unknown) => onResult?.(error instanceof Error ? error.message : String(error)))
 }

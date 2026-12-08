@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use base64::Engine as _;
+use serde_json::Value;
 
 /// Attachment bytes live on the filesystem beside the SQLite document: one
 /// file per attachment under `<app data dir>/photos/`, named by the
@@ -88,6 +89,72 @@ pub fn delete(store: &PhotoStore, key: &str) -> Result<(), String> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(e) => Err(format!("failed to delete photo: {e}")),
     }
+}
+
+/// The photo directory, for modules that bundle files next to it (backups,
+/// snapshots live in sibling directories).
+pub fn dir(store: &PhotoStore) -> PathBuf {
+    store
+        .dir
+        .lock()
+        .map(|dir| dir.clone())
+        .unwrap_or_else(|_| PathBuf::from("photos"))
+}
+
+/// Raw bytes of one photo file — the backup container packs exactly these.
+pub fn read_bytes(store: &PhotoStore, key: &str) -> Result<Vec<u8>, String> {
+    fs::read(key_path(store, key)?).map_err(|e| format!("failed to read photo: {e}"))
+}
+
+/// Writes raw bytes under a storage key, atomically like `save`.
+pub fn write_bytes(store: &PhotoStore, key: &str, bytes: &[u8]) -> Result<(), String> {
+    let path = key_path(store, key)?;
+    let temp = path.with_extension("tmp");
+    fs::write(&temp, bytes).map_err(|e| format!("failed to write photo: {e}"))?;
+    fs::rename(&temp, &path).map_err(|e| format!("failed to finalize photo: {e}"))
+}
+
+/// Removes files no attachment refers to any more, and reports what went.
+pub fn prune_except(store: &PhotoStore, keys: &[String]) -> Result<Vec<String>, String> {
+    let dir = dir(store);
+    let entries = match fs::read_dir(&dir) {
+        Ok(entries) => entries,
+        Err(_) => return Ok(Vec::new()),
+    };
+    let mut removed = Vec::new();
+    for entry in entries.filter_map(|entry| entry.ok()) {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().to_string();
+        if keys.iter().any(|key| key == &name) {
+            continue;
+        }
+        if fs::remove_file(&path).is_ok() {
+            removed.push(name);
+        }
+    }
+    Ok(removed)
+}
+
+/// Storage keys of local-file Attachments whose file has disappeared
+/// (docs/BACKEND.md B1.3) — shown in Settings → Data, never guessed.
+pub fn missing_files(state: &Value, store: &PhotoStore) -> Vec<String> {
+    let mut missing = Vec::new();
+    let Some(list) = state.get("attachments").and_then(Value::as_array) else {
+        return missing;
+    };
+    for attachment in list {
+        let storage = attachment.get("storage").and_then(Value::as_str);
+        let key = attachment.get("storageKey").and_then(Value::as_str);
+        if let (Some("local-file"), Some(key)) = (storage, key) {
+            if read_bytes(store, key).is_err() {
+                missing.push(key.to_string());
+            }
+        }
+    }
+    missing
 }
 
 fn mime_type(data_url: &str) -> Option<&str> {

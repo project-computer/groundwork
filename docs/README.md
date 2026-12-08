@@ -15,7 +15,8 @@ acting on it.
 1. [`../CONTEXT.md`](../CONTEXT.md) — the domain language. Use these words in
    code, tests, docs and commits.
 2. [`PLAN.md`](PLAN.md) — what we are building and why, what is in and out of
-   P0, and what comes next.
+   P0, and what comes next. Its backend companion is
+   [`BACKEND.md`](BACKEND.md).
 3. [`../AGENT.md`](../AGENT.md) — how to work in the repo (if you are an agent
    or a new contributor).
 4. [`engineering-guide.md`](engineering-guide.md) — a guided tour: the mental

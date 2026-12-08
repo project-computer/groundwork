@@ -9,8 +9,9 @@ fn lock(db: &Db) -> Result<std::sync::MutexGuard<'_, rusqlite::Connection>, Stri
 /// Structural guard mirroring the frontend `isClinicState`: the document must
 /// carry `clinic` and every collection listed in `CLINIC_STATE_COLLECTIONS`
 /// (types.ts) — the same list fixtures/clinic-document.json is pinned to by
-/// tests on both sides.
-fn validate_state(state: &Value) -> Result<(), String> {
+/// tests on both sides. Public so the backup module can vet a restored
+/// document before it replaces the stored one.
+pub fn validate_state(state: &Value) -> Result<(), String> {
     let obj = state
         .as_object()
         .ok_or_else(|| "state must be a JSON object".to_string())?;
@@ -20,6 +21,14 @@ fn validate_state(state: &Value) -> Result<(), String> {
         "appointments",
         "visits",
         "attachments",
+        "products",
+        "suppliers",
+        "purchases",
+        "batches",
+        "stockMovements",
+        "dispensings",
+        "sales",
+        "refunds",
         "audit",
     ] {
         let value = obj

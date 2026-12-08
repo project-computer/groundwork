@@ -4,19 +4,19 @@ import { cleanup, render } from "vitest-browser-react"
 import { page } from "vitest/browser"
 import { App } from "@/app/App"
 import { todayKey } from "@/shared/lib/format"
+import { readDocument, seedDocument as persistDocument } from "@/test/document"
 
-const STORAGE_KEY = "vetcare:state:v1"
 const TZ = "+07:00"
 
 /** Today at the given local slot time in the clinic offset — the same
  * convention the booking dialog uses when it drafts a slot. */
 const slot = (time: string) => `${todayKey()}T${time}:00${TZ}`
 
-const seed = (state: object) => localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+const seed = (state: object) => persistDocument(state)
 
-const savedAppointments = () => {
-  const raw = localStorage.getItem(STORAGE_KEY)
-  return raw ? (JSON.parse(raw).appointments as unknown[]) : []
+const savedAppointments = async () => {
+  const document = await readDocument<{ appointments?: unknown[] }>()
+  return document?.appointments ?? []
 }
 
 const warningText = () => document.querySelector('[role="alert"]')?.textContent ?? ""
@@ -50,7 +50,7 @@ afterEach(() => {
 
 it("warns before double-booking a vet and saves once acknowledged", async () => {
   await page.viewport(1280, 900)
-  seed(seedDocument())
+  await seed(seedDocument())
   await renderApp()
   await page.getByRole("button", { name: "Appointments" }).click()
 
@@ -63,18 +63,18 @@ it("warns before double-booking a vet and saves once acknowledged", async () => 
   // Saving is refused while the clash stands: the dialog explains and stays open.
   saveButton()?.click()
   await expect.poll(() => document.querySelector("#booking-error")?.textContent ?? "").toContain("already booked")
-  expect(savedAppointments().length, "nothing is written before the clash is acknowledged").toBe(1)
+  expect((await savedAppointments()).length, "nothing is written before the clash is acknowledged").toBe(1)
 
   await page.getByLabelText(/Book anyway/).click()
   saveButton()?.click()
 
   await expect.poll(() => document.querySelector(".modal")).toBeNull()
-  await expect.poll(() => savedAppointments().length).toBe(2)
+  await expect.poll(async () => (await savedAppointments()).length).toBe(2)
 })
 
 it("books without a warning when the slot is free", async () => {
   await page.viewport(1280, 900)
-  seed(seedDocument())
+  await seed(seedDocument())
   await renderApp()
   await page.getByRole("button", { name: "Appointments" }).click()
 
@@ -88,12 +88,12 @@ it("books without a warning when the slot is free", async () => {
   save?.click()
 
   await expect.poll(() => document.querySelector(".modal")).toBeNull()
-  await expect.poll(() => savedAppointments().length).toBe(2)
+  await expect.poll(async () => (await savedAppointments()).length).toBe(2)
 })
 
 it("unassigned slots never conflict", async () => {
   await page.viewport(1280, 900)
-  seed(seedDocument())
+  await seed(seedDocument())
   await renderApp()
   await page.getByRole("button", { name: "Appointments" }).click()
 

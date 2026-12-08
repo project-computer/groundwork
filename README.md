@@ -82,13 +82,13 @@ make android       # Android debug APK (ANDROID_TARGET=aarch64 by default)
 
 make lint       # every linter (TS + Rust)
 make lint-ts    # oxlint + knip (unused files, deps, exports)
-make lint-rust  # Tauri shell: cargo fmt --check + clippy -D warnings
+make lint-rust  # Rust crates: cargo fmt --check + clippy -D warnings
 make fmt        # format everything (rustfmt)
 make typecheck  # tsc --noEmit
 
 make test       # TS + Rust tests
 make test-ts    # vitest (unit + component; screenshots local-only)
-make test-rust  # cargo tests for the Tauri shell
+make test-rust  # cargo tests for the Rust crates (Tauri shell + sync server)
 make test-pages # Playwright page tests
 make ci         # exactly what the CI workflow runs
 ```
@@ -191,11 +191,13 @@ Workflow for new UI strings: write the English source string inside a
 ## Where local data is stored
 
 Desktop: the OS app-data dir holds `clinic.db` (one JSON document in SQLite —
-clinic, owners, patients, appointments, visits, attachment metadata, audit)
-and a `photos/` directory with the attachment files, e.g. on Windows
-`%APPDATA%/com.vetclinic.desktop/`. Browser builds keep the document in
-localStorage and attachment bytes in IndexedDB. Settings → Data exports the
-records as JSON.
+clinic, owners, patients, appointments, visits, attachment metadata, pharmacy
+stock, audit), a `photos/` directory with the attachment files, and a
+`snapshots/` directory with the last seven daily backups, e.g. on Windows
+`%APPDATA%/com.vetclinic.desktop/`. Browser builds keep the document and
+attachment bytes in IndexedDB (an old localStorage document is migrated once).
+Settings → Data exports the records as JSON, and Settings → Backup & restore
+writes or restores the complete backup (records and photos).
 
 ## Docs
 

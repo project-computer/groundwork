@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { isTauri } from '@/shared/lib/platform'
 import type { Attachment } from '@/shared/domain/types'
+import { withStore } from './idb'
 
 /**
  * Attachment bytes live beside the document, never in it: on the desktop in
@@ -49,24 +50,8 @@ export const downscaleImage = async (file: File): Promise<Blob> => {
 
 // --- IndexedDB (browser build) ------------------------------------------------
 
-const withStore = async <T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
-  const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const open = indexedDB.open(IDB_NAME, 1)
-    open.addEventListener('upgradeneeded', () => open.result.createObjectStore(IDB_STORE))
-    open.addEventListener('success', () => resolve(open.result))
-    open.addEventListener('error', () => reject(open.error ?? new PhotoError('IndexedDB is unavailable.')))
-  })
-  try {
-    return await new Promise<T>((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE, mode)
-      const request = run(tx.objectStore(IDB_STORE))
-      request.addEventListener('success', () => resolve(request.result))
-      request.addEventListener('error', () => reject(request.error ?? new PhotoError('Attachment storage failed.')))
-    })
-  } finally {
-    db.close()
-  }
-}
+const withPhotoStore = <T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> =>
+  withStore(IDB_NAME, IDB_STORE, mode, run)
 
 // --- put / load / delete ------------------------------------------------------
 
@@ -89,7 +74,7 @@ export const putPhoto = async (id: string, blob: Blob): Promise<StoredPhoto> => 
     const storageKey = await invoke<string>('photo_save_command', { id, dataUrl })
     return { storage: 'local-file', storageKey, mime: blob.type || 'application/octet-stream', bytes: blob.size, contentHash }
   }
-  await withStore('readwrite', (store) => store.put(blob, id))
+  await withPhotoStore('readwrite', (store) => store.put(blob, id))
   return { storage: 'local-idb', mime: blob.type || 'application/octet-stream', bytes: blob.size, contentHash }
 }
 
@@ -98,7 +83,7 @@ export const putPhoto = async (id: string, blob: Blob): Promise<StoredPhoto> => 
 export const loadPhotoUrl = async (attachment: Attachment): Promise<string | null> => {
   try {
     if (attachment.storage === 'local-idb') {
-      const blob = await withStore<Blob | undefined>('readonly', (store) => store.get(attachment.id) as IDBRequest<Blob | undefined>)
+      const blob = await withPhotoStore<Blob | undefined>('readonly', (store) => store.get(attachment.id) as IDBRequest<Blob | undefined>)
       return blob ? URL.createObjectURL(blob) : null
     }
     if (attachment.storage === 'local-file' && attachment.storageKey) {
@@ -115,12 +100,35 @@ export const loadPhotoUrl = async (attachment: Attachment): Promise<string | nul
 export const deletePhoto = async (attachment: Attachment): Promise<void> => {
   try {
     if (attachment.storage === 'local-idb') {
-      await withStore('readwrite', (store) => store.delete(attachment.id))
+      await withPhotoStore('readwrite', (store) => store.delete(attachment.id))
     } else if (attachment.storage === 'local-file' && attachment.storageKey) {
       await invoke('photo_delete_command', { key: attachment.storageKey })
     }
   } catch (error) {
     console.error('failed to delete attachment bytes', error)
+  }
+}
+
+/** Raw bytes of a browser-stored attachment — backups pack exactly these. */
+export const loadPhotoBlob = async (attachment: Attachment): Promise<Blob | null> => {
+  if (attachment.storage !== 'local-idb') return null
+  try {
+    const blob = await withPhotoStore<Blob | undefined>('readonly', (store) => store.get(attachment.id) as IDBRequest<Blob | undefined>)
+    return blob ?? null
+  } catch (error) {
+    console.error('failed to read attachment bytes', error)
+    return null
+  }
+}
+
+/** Writes bytes under an attachment id (restore) and returns whether it worked. */
+export const putPhotoBytes = async (id: string, blob: Blob): Promise<boolean> => {
+  try {
+    await withPhotoStore('readwrite', (store) => store.put(blob, id))
+    return true
+  } catch (error) {
+    console.error('failed to store attachment bytes', error)
+    return false
   }
 }
 

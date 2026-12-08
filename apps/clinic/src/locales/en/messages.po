@@ -6,6 +6,16 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#. placeholder {0}: preview.skipped?.length
+#: src/features/settings/import-panel.tsx
+msgid " {0} rows will be skipped."
+msgstr " {0} rows will be skipped."
+
+#. placeholder {0}: (preview.skipped?.length ?? 0) - MAX_LISTED
+#: src/features/settings/import-panel.tsx
+msgid "…and {0} more."
+msgstr "…and {0} more."
+
 #: src/features/patients/profile.tsx
 msgid "(no chief complaint recorded)"
 msgstr "(no chief complaint recorded)"
@@ -36,16 +46,44 @@ msgstr "{0, plural, one {# visit} other {# visits}}"
 msgid "{0} — {1, plural, one {# appointment} other {# appointments}}"
 msgstr "{0} — {1, plural, one {# appointment} other {# appointments}}"
 
+#. placeholder {0}: formatQuantity(available)
+#. placeholder {1}: product.unit
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "{0} {1} available"
+msgstr "{0} {1} available"
+
+#. placeholder {0}: formatQuantity(available.get(product.id) ?? 0)
+#. placeholder {1}: product.unit
+#. placeholder {2}: product.minimumStock
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "{0} {1} left · minimum {2}"
+msgstr "{0} {1} left · minimum {2}"
+
 #. placeholder {0}: patient?.name ?? a.reason
 #. placeholder {1}: formatTime(a.startsAt)
 #: src/features/appointments/components/time-grid.tsx
 msgid "{0} at {1}"
 msgstr "{0} at {1}"
 
+#. placeholder {0}: missingFiles.length
+#: src/features/settings/backup-panel.tsx
+msgid "{0} attachment files are missing from this computer. Restore a backup to bring them back."
+msgstr "{0} attachment files are missing from this computer. Restore a backup to bring them back."
+
+#. placeholder {0}: data.batches.filter((batch) => batchRemaining(data.stockMovements, batch.id) > 0).length
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "{0} batches with stock."
+msgstr "{0} batches with stock."
+
 #. placeholder {0}: monthLabel(dayIso)
 #: src/features/appointments/components/month-calendar.tsx
 msgid "{0} calendar"
 msgstr "{0} calendar"
+
+#. placeholder {0}: expiredStock.length
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "{0} expired batches still hold stock."
+msgstr "{0} expired batches still hold stock."
 
 #. placeholder {0}: a.durationMin
 #. placeholder {0}: conflict.durationMin
@@ -57,9 +95,30 @@ msgstr "{0} min"
 #. placeholder {0}: data.patients.length
 #. placeholder {1}: data.visits.length
 #. placeholder {2}: data.attachments.length
+#. placeholder {3}: data.stockMovements.length
 #: src/features/settings/index.tsx
-msgid "{0} patients · {1} visits · {2} attachments stored locally."
-msgstr "{0} patients · {1} visits · {2} attachments stored locally."
+msgid "{0} patients · {1} visits · {2} attachments · {3} stock movements stored locally."
+msgstr "{0} patients · {1} visits · {2} attachments · {3} stock movements stored locally."
+
+#. placeholder {0}: report.patientsSkipped
+#: src/features/settings/import-panel.tsx
+msgid "{0} patients already existed and were not duplicated."
+msgstr "{0} patients already existed and were not duplicated."
+
+#. placeholder {0}: preview.manifest.missing.length
+#: src/features/settings/backup-panel.tsx
+msgid "{0} photo files were already missing when this backup was made."
+msgstr "{0} photo files were already missing when this backup was made."
+
+#. placeholder {0}: report.recordsKept
+#: src/features/settings/import-panel.tsx
+msgid "{0} records were kept as they were."
+msgstr "{0} records were kept as they were."
+
+#. placeholder {0}: preview.rows?.length ?? 0
+#: src/features/settings/import-panel.tsx
+msgid "{0} rows ready to import."
+msgstr "{0} rows ready to import."
 
 #: src/features/patients/index.tsx
 msgid "{alerts, plural, one {# alert} other {# alerts}}"
@@ -82,18 +141,86 @@ msgstr "{minutes} min"
 msgid "{openToday} open today"
 msgstr "{openToday} open today"
 
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "{unclassified} products have no regulatory classification."
+msgstr "{unclassified} products have no regulatory classification."
+
 #: src/features/appointments/components/month-calendar.tsx
 msgid "+{remaining} more"
 msgstr "+{remaining} more"
 
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "A bill held at the counter waits here until it is settled or voided."
+msgstr "A bill held at the counter waits here until it is settled or voided."
+
+#. placeholder {0}: preview.counts?.patients ?? 0
+#. placeholder {1}: preview.counts?.visits ?? 0
+#. placeholder {2}: preview.counts?.attachments ?? 0
+#: src/features/settings/import-panel.tsx
+msgid "A clinic file with {0} patients, {1} visits and {2} attachments. Records that already exist here are kept as they are."
+msgstr "A clinic file with {0} patients, {1} visits and {2} attachments. Records that already exist here are kept as they are."
+
+#: src/features/pharmacy/components/billing-panel.tsx
+msgid "A refund keeps the original sale and records why the money went back."
+msgstr "A refund keeps the original sale and records why the money went back."
+
+#: src/features/pharmacy/components/billing-panel.tsx
+msgid "A sale at the counter or a billed dispensing appears here."
+msgstr "A sale at the counter or a billed dispensing appears here."
+
+#: src/features/settings/sync-panel.tsx
+msgid "Access"
+msgstr "Access"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Access token (optional)"
+msgstr "Access token (optional)"
+
+#: src/shared/lib/format.ts
+msgid "Accessory"
+msgstr "Accessory"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Action"
+msgstr "Action"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Action needed"
+msgstr "Action needed"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Active ingredient"
+msgstr "Active ingredient"
+
 #: src/features/appointments/components/walk-in-form.tsx
+#: src/features/pharmacy/components/pos-panel.tsx
 #: src/features/visits/encounter.tsx
 msgid "Add"
 msgstr "Add"
 
+#: src/features/pharmacy/components/products-panel.tsx
+msgid "Add a medicine, food, accessory or supply item to start the catalog."
+msgstr "Add a medicine, food, accessory or supply item to start the catalog."
+
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Add a photo or document to keep it with this patient."
 msgstr "Add a photo or document to keep it with this patient."
+
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Add a product in the Products tab first."
+msgstr "Add a product in the Products tab first."
+
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Add a product to start the sale."
+msgstr "Add a product to start the sale."
+
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Add a supplier in the Suppliers tab first."
+msgstr "Add a supplier in the Suppliers tab first."
+
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Add another line"
+msgstr "Add another line"
 
 #: src/features/visits/encounter.tsx
 msgid "Add diagnosis"
@@ -111,14 +238,47 @@ msgstr "Add medication"
 msgid "Add photo"
 msgstr "Add photo"
 
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+#: src/features/pharmacy/components/product-dialog.tsx
+#: src/features/pharmacy/components/products-panel.tsx
+msgid "Add product"
+msgstr "Add product"
+
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Add products in the Products tab first."
+msgstr "Add products in the Products tab first."
+
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "Add products to the catalog before dispensing."
+msgstr "Add products to the catalog before dispensing."
+
+#: src/features/pharmacy/components/supplier-dialog.tsx
+#: src/features/pharmacy/components/suppliers-panel.tsx
+msgid "Add supplier"
+msgstr "Add supplier"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Add the first product, then receive supplier stock to start the shared stock ledger."
+msgstr "Add the first product, then receive supplier stock to start the shared stock ledger."
+
+#: src/features/pharmacy/components/suppliers-panel.tsx
+msgid "Add the first supplier before receiving stock."
+msgstr "Add the first supplier before receiving stock."
+
 #: src/features/appointments/components/waiting-queue.tsx
 msgid "Add walk-in"
 msgstr "Add walk-in"
 
 #: src/features/onboarding/index.tsx
+#: src/features/pharmacy/components/supplier-dialog.tsx
 #: src/features/settings/index.tsx
 msgid "Address"
 msgstr "Address"
+
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+#: src/features/pharmacy/components/inventory-panel.tsx
+msgid "Adjust stock"
+msgstr "Adjust stock"
 
 #: src/features/patients/index.tsx
 msgid "Age"
@@ -132,6 +292,14 @@ msgstr "age unknown"
 msgid "All"
 msgstr "All"
 
+#: src/features/pharmacy/components/billing-panel.tsx
+msgid "All bills"
+msgstr "All bills"
+
+#: src/features/pharmacy/components/products-panel.tsx
+msgid "All categories"
+msgstr "All categories"
+
 #: src/features/patients/profile.tsx
 msgid "All patients"
 msgstr "All patients"
@@ -139,6 +307,10 @@ msgstr "All patients"
 #: src/features/patients/index.tsx
 msgid "All species"
 msgstr "All species"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "All time"
+msgstr "All time"
 
 #: src/features/patients/register-dialog.tsx
 msgid "Allergies (comma-separated)"
@@ -148,9 +320,26 @@ msgstr "Allergies (comma-separated)"
 msgid "Allergies:"
 msgstr "Allergies:"
 
+#: src/features/settings/sync-panel.tsx
+msgid "Allowed"
+msgstr "Allowed"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+msgid "Amount"
+msgstr "Amount"
+
 #: src/features/patients/register-dialog.tsx
 msgid "An owner needs at least a name and a phone number."
 msgstr "An owner needs at least a name and a phone number."
+
+#. placeholder {0}: database.recoveredFrom
+#: src/features/settings/backup-panel.tsx
+msgid "An unreadable database was kept as {0}. Restore a backup to bring the records back."
+msgstr "An unreadable database was kept as {0}. Restore a backup to bring the records back."
+
+#: src/features/settings/sync-panel.tsx
+msgid "Another device changed the data. Choose which copy to keep in the banner at the top of the page."
+msgstr "Another device changed the data. Choose which copy to keep in the banner at the top of the page."
 
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "Another patient"
@@ -169,6 +358,7 @@ msgid "Appointment details"
 msgstr "Appointment details"
 
 #: src/app/layouts/index.tsx
+#: src/app/layouts/sync-conflict-banner.tsx
 msgid "Appointments"
 msgstr "Appointments"
 
@@ -190,6 +380,10 @@ msgstr "Appointments per day — select a day to open it"
 msgid "Assessment"
 msgstr "Assessment"
 
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "At or below the product's minimum."
+msgstr "At or below the product's minimum."
+
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Attach"
 msgstr "Attach"
@@ -202,9 +396,91 @@ msgstr "Attach document"
 msgid "Attach photo"
 msgstr "Attach photo"
 
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "Attachments"
+msgstr "Attachments"
+
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "Audit events"
+msgstr "Audit events"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Audit history"
+msgstr "Audit history"
+
+#: src/features/pharmacy/components/inventory-panel.tsx
+#: src/features/pharmacy/components/products-panel.tsx
+msgid "Available"
+msgstr "Available"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "average sale"
+msgstr "average sale"
+
 #: src/features/visits/encounter.tsx
 msgid "Back to patient profile"
 msgstr "Back to patient profile"
+
+#: src/features/settings/backup-panel.tsx
+msgid "Back up"
+msgstr "Back up"
+
+#: src/features/settings/backup-panel.tsx
+msgid "Backup & restore"
+msgstr "Backup & restore"
+
+#: src/features/settings/backup-panel.tsx
+msgid "Backup saved: {location}"
+msgstr "Backup saved: {location}"
+
+#: src/shared/lib/format.ts
+msgid "Bank transfer"
+msgstr "Bank transfer"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Barcode"
+msgstr "Barcode"
+
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+#: src/features/pharmacy/components/inventory-panel.tsx
+#: src/features/pharmacy/components/purchasing-panel.tsx
+msgid "Batch"
+msgstr "Batch"
+
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Batch number"
+msgstr "Batch number"
+
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "Batches"
+msgstr "Batches"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "Batches expired or expiring within three months."
+msgstr "Batches expired or expiring within three months."
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "Batches with stock"
+msgstr "Batches with stock"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+#: src/features/pharmacy/components/compliance-panel.tsx
+#: src/features/pharmacy/components/dispensing-panel.tsx
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Bill"
+msgstr "Bill"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Billed"
+msgstr "Billed"
+
+#: src/features/pharmacy/index.tsx
+msgid "Billing"
+msgstr "Billing"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "Bills issued"
+msgstr "Bills issued"
 
 #: src/shared/lib/format.ts
 msgid "Bird"
@@ -231,9 +507,29 @@ msgstr "Book, check in and run the day. Walk-ins land in the waiting queue."
 msgid "booked"
 msgstr "booked"
 
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "Both copies hold the same number of records but differ in their details."
+msgstr "Both copies hold the same number of records but differ in their details."
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "box, bottle, tablet"
+msgstr "box, bottle, tablet"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Brand"
+msgstr "Brand"
+
 #: src/features/patients/register-dialog.tsx
 msgid "Breed"
 msgstr "Breed"
+
+#: src/features/settings/import-panel.tsx
+msgid "Bring owners, patients and visits in from a spreadsheet or another VetCare install."
+msgstr "Bring owners, patients and visits in from a spreadsheet or another VetCare install."
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "By quantity sold in the selected period."
+msgstr "By quantity sold in the selected period."
 
 #: src/features/appointments/index.tsx
 msgid "Calendar mode"
@@ -242,6 +538,14 @@ msgstr "Calendar mode"
 #: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/booking-dialog.tsx
 #: src/features/patients/register-dialog.tsx
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+#: src/features/pharmacy/components/product-dialog.tsx
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+#: src/features/pharmacy/components/sale-dialogs.tsx
+#: src/features/pharmacy/components/supplier-dialog.tsx
+#: src/features/settings/backup-panel.tsx
+#: src/features/settings/import-panel.tsx
+#: src/features/settings/sync-panel.tsx
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Cancel"
 msgstr "Cancel"
@@ -249,6 +553,10 @@ msgstr "Cancel"
 #: src/features/appointments/components/appointment-details.tsx
 msgid "Cancel appointment"
 msgstr "Cancel appointment"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Cancel bill"
+msgstr "Cancel bill"
 
 #: src/features/appointments/components/appointment-details.tsx
 msgid "Cancel this appointment?"
@@ -267,13 +575,38 @@ msgid "Caption (optional)"
 msgstr "Caption (optional)"
 
 #: src/shared/lib/format.ts
+msgid "Card"
+msgstr "Card"
+
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Cart"
+msgstr "Cart"
+
+#: src/shared/lib/format.ts
+msgid "Cash"
+msgstr "Cash"
+
+#: src/shared/lib/format.ts
 msgid "Cat"
 msgstr "Cat"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Catalog, pricing, stock tracking and regulatory classification."
+msgstr "Catalog, pricing, stock tracking and regulatory classification."
+
+#: src/features/pharmacy/components/product-dialog.tsx
+#: src/features/pharmacy/components/products-panel.tsx
+msgid "Category"
+msgstr "Category"
 
 #: src/features/visits/encounter.tsx
 #: src/features/visits/review-dialog.tsx
 msgid "CC — Chief complaint"
 msgstr "CC — Chief complaint"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Change"
+msgstr "Change"
 
 #. placeholder {0}: i18n._(themeName[choice])
 #. placeholder {1}: i18n._(themeName[next])
@@ -285,6 +618,18 @@ msgstr "Change theme (current: {0}, switches to {1})"
 msgid "Changes are not being saved to this computer"
 msgstr "Changes are not being saved to this computer"
 
+#: src/features/settings/sync-panel.tsx
+msgid "Changes on this device are waiting to sync."
+msgstr "Changes on this device are waiting to sync."
+
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Charge"
+msgstr "Charge"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Check"
+msgstr "Check"
+
 #: src/shared/ui/patterns/save-error-banner.tsx
 msgid "check free disk space before continuing. Your latest changes are still in this window."
 msgstr "check free disk space before continuing. Your latest changes are still in this window."
@@ -292,6 +637,10 @@ msgstr "check free disk space before continuing. Your latest changes are still i
 #: src/features/appointments/components/appointment-details.tsx
 msgid "Check in"
 msgstr "Check in"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Check soon"
+msgstr "Check soon"
 
 #: src/shared/lib/format.ts
 msgid "checked in"
@@ -306,6 +655,10 @@ msgstr "Checked-in patients waiting for the vet"
 msgid "Chief complaint"
 msgstr "Chief complaint"
 
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+msgid "Choose a batch to adjust."
+msgstr "Choose a batch to adjust."
+
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Choose a date"
 msgstr "Choose a date"
@@ -314,25 +667,55 @@ msgstr "Choose a date"
 msgid "Choose a different species."
 msgstr "Choose a different species."
 
+#: src/features/settings/import-panel.tsx
+msgid "Choose a file…"
+msgstr "Choose a file…"
+
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "Choose a patient, a date and a time."
 msgstr "Choose a patient, a date and a time."
+
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Choose a product on every line."
+msgstr "Choose a product on every line."
+
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Choose a supplier."
+msgstr "Choose a supplier."
 
 #: src/features/patients/register-dialog.tsx
 msgid "Choose an owner for this patient."
 msgstr "Choose an owner for this patient."
 
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Choose the stock unit."
+msgstr "Choose the stock unit."
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Classification"
+msgstr "Classification"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Classification is recorded per product. It is not proof of ข.ย.3 eligibility or pharmacy compliance."
+msgstr "Classification is recorded per product. It is not proof of ข.ย.3 eligibility or pharmacy compliance."
+
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Clear"
 msgstr "Clear"
 
+#: src/features/pharmacy/components/inventory-panel.tsx
 #: src/shared/ui/patterns/fields.tsx
 msgid "Clear search"
 msgstr "Clear search"
 
 #: src/features/patients/index.tsx
+#: src/features/pharmacy/components/products-panel.tsx
 msgid "Clear search and filters"
 msgstr "Clear search and filters"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Clinic ID (optional)"
+msgstr "Clinic ID (optional)"
 
 #: src/features/onboarding/index.tsx
 #: src/features/settings/index.tsx
@@ -359,11 +742,28 @@ msgstr "Clinic records export"
 msgid "Clinic workspace"
 msgstr "Clinic workspace"
 
+#: src/features/pharmacy/components/billing-panel.tsx
+#: src/features/pharmacy/components/compliance-panel.tsx
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Clinical"
+msgstr "Clinical"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Clinical bill"
+msgstr "Clinical bill"
+
+#: src/shared/lib/format.ts
+msgid "Clinical dispensing"
+msgstr "Clinical dispensing"
+
 #: src/features/visits/encounter.tsx
 msgid "Clinical notes"
 msgstr "Clinical notes"
 
 #: src/app/layouts/rejection-banner.tsx
+#: src/features/pharmacy/components/purchasing-panel.tsx
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+#: src/features/pharmacy/components/sale-dialogs.tsx
 #: src/features/visits/review-dialog.tsx
 msgid "Close"
 msgstr "Close"
@@ -392,6 +792,19 @@ msgstr "Close navigation"
 msgid "Close quick create"
 msgstr "Close quick create"
 
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Cloud sync"
+msgstr "Cloud sync"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+msgid "collected today"
+msgstr "collected today"
+
+#. placeholder {0}: preview.unmatchedHeaders?.join(', ')
+#: src/features/settings/import-panel.tsx
+msgid "Columns not used: {0}"
+msgstr "Columns not used: {0}"
+
 #: src/features/appointments/components/appointment-details.tsx
 msgid "Complete"
 msgstr "Complete"
@@ -400,14 +813,92 @@ msgstr "Complete"
 msgid "completed"
 msgstr "completed"
 
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Completed sales and clinical bills appear here."
+msgstr "Completed sales and clinical bills appear here."
+
+#: src/features/pharmacy/index.tsx
+msgid "Compliance"
+msgstr "Compliance"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Compliance sections"
+msgstr "Compliance sections"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Conditions and notes"
+msgstr "Conditions and notes"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Confirm payment"
+msgstr "Confirm payment"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Confirm revoke"
+msgstr "Confirm revoke"
+
 #: src/features/visits/encounter.tsx
 #: src/shared/lib/format.ts
 msgid "confirmed"
 msgstr "confirmed"
 
+#: src/features/settings/sync-panel.tsx
+msgid "Connect"
+msgstr "Connect"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Connecting uploads this device's records. If the server already holds another device's copy, you will be asked which one to keep — nothing is merged silently."
+msgstr "Connecting uploads this device's records. If the server already holds another device's copy, you will be asked which one to keep — nothing is merged silently."
+
+#: src/features/settings/sync-panel.tsx
+msgid "Connection"
+msgstr "Connection"
+
+#: src/shared/lib/format.ts
+msgid "Controlled"
+msgstr "Controlled"
+
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Could not store the file — try again."
 msgstr "Could not store the file — try again."
+
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+msgid "Counted quantity"
+msgstr "Counted quantity"
+
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "Create bill"
+msgstr "Create bill"
+
+#: src/features/settings/import-panel.tsx
+msgid "CSV from a spreadsheet, or a VetCare export (.json)."
+msgstr "CSV from a spreadsheet, or a VetCare export (.json)."
+
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+msgid "Current balance"
+msgstr "Current balance"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Customer"
+msgstr "Customer"
+
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Customer (optional)"
+msgstr "Customer (optional)"
+
+#: src/shared/lib/format.ts
+msgid "Customer return"
+msgstr "Customer return"
+
+#: src/features/settings/backup-panel.tsx
+msgid "Daily snapshots"
+msgstr "Daily snapshots"
+
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+#: src/shared/lib/format.ts
+msgid "Damaged"
+msgstr "Damaged"
 
 #: src/app/layouts/theme-toggle.tsx
 msgid "dark"
@@ -423,6 +914,9 @@ msgstr "Data stays on this computer"
 
 #: src/features/appointments/components/booking-dialog.tsx
 #: src/features/patients/profile.tsx
+#: src/features/pharmacy/components/billing-panel.tsx
+#: src/features/pharmacy/components/compliance-panel.tsx
+#: src/features/pharmacy/components/pos-panel.tsx
 msgid "Date"
 msgstr "Date"
 
@@ -433,6 +927,27 @@ msgstr "Day"
 #: src/features/appointments/components/time-grid.tsx
 msgid "Day calendar"
 msgstr "Day calendar"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Device"
+msgstr "Device"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Device name"
+msgstr "Device name"
+
+#: src/app/layouts/sync-status.tsx
+#: src/features/settings/sync-panel.tsx
+msgid "Device revoked"
+msgstr "Device revoked"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Device revoked. Its records stay on that computer, but it can no longer sync."
+msgstr "Device revoked. Its records stay on that computer, but it can no longer sync."
+
+#: src/features/settings/sync-panel.tsx
+msgid "Devices"
+msgstr "Devices"
 
 #: src/features/visits/encounter.tsx
 msgid "Diagnosis status"
@@ -446,9 +961,50 @@ msgstr "Discard"
 msgid "Discard visit"
 msgstr "Discard visit"
 
+#: src/features/pharmacy/components/pos-panel.tsx
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Discount"
+msgstr "Discount"
+
 #: src/shared/ui/patterns/save-error-banner.tsx
 msgid "Dismiss saving warning"
 msgstr "Dismiss saving warning"
+
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "Dispense"
+msgstr "Dispense"
+
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "Dispense & bill"
+msgstr "Dispense & bill"
+
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "Dispensed"
+msgstr "Dispensed"
+
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "Dispensed {dispensed}"
+msgstr "Dispensed {dispensed}"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Dispensed from a visit, not sold at the counter."
+msgstr "Dispensed from a visit, not sold at the counter."
+
+#: src/features/pharmacy/index.tsx
+msgid "Dispensing"
+msgstr "Dispensing"
+
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "Dispensing moves stock; billing it is a separate step."
+msgstr "Dispensing moves stock; billing it is a separate step."
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "dispensing records"
+msgstr "dispensing records"
+
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "Dispensings"
+msgstr "Dispensings"
 
 #: src/shared/lib/format.ts
 msgid "document"
@@ -462,6 +1018,10 @@ msgstr "Documents & photos"
 #: src/shared/lib/format.ts
 msgid "Dog"
 msgstr "Dog"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Dosage form"
+msgstr "Dosage form"
 
 #: src/features/visits/encounter.tsx
 msgid "Dose"
@@ -477,6 +1037,10 @@ msgstr "Drag empty space to book, drag an appointment to move it, or its bottom 
 msgid "Duration"
 msgstr "Duration"
 
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "e.g. 50 mg"
+msgstr "e.g. 50 mg"
+
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "e.g. Annual vaccination…"
 msgstr "e.g. Annual vaccination…"
@@ -485,9 +1049,25 @@ msgstr "e.g. Annual vaccination…"
 msgid "e.g. Baan Sathorn Animal Clinic"
 msgstr "e.g. Baan Sathorn Animal Clinic"
 
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+msgid "e.g. broken bottle during count"
+msgstr "e.g. broken bottle during count"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "e.g. cool, dry place"
+msgstr "e.g. cool, dry place"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "e.g. dog, cat"
+msgstr "e.g. dog, cat"
+
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "e.g. Dr. Pim Chaiyasit"
 msgstr "e.g. Dr. Pim Chaiyasit"
+
+#: src/features/settings/sync-panel.tsx
+msgid "e.g. Front desk"
+msgstr "e.g. Front desk"
 
 #: src/features/visits/encounter.tsx
 msgid "e.g. IV fluids 100 ml, wound dressing"
@@ -501,9 +1081,17 @@ msgstr "e.g. Nail trim…"
 msgid "e.g. Parasitic otitis externa"
 msgstr "e.g. Parasitic otitis externa"
 
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "e.g. tablet, syrup"
+msgstr "e.g. tablet, syrup"
+
 #: src/features/appointments/components/quick-create.tsx
 msgid "e.g. Vaccination…"
 msgstr "e.g. Vaccination…"
+
+#: src/features/pharmacy/components/products-panel.tsx
+msgid "Earliest expiry"
+msgstr "Earliest expiry"
 
 #: src/features/patients/profile.tsx
 msgid "Edit"
@@ -513,6 +1101,16 @@ msgstr "Edit"
 msgid "Edit patient"
 msgstr "Edit patient"
 
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Edit product"
+msgstr "Edit product"
+
+#: src/features/pharmacy/components/supplier-dialog.tsx
+msgid "Edit supplier"
+msgstr "Edit supplier"
+
+#: src/features/pharmacy/components/supplier-dialog.tsx
+#: src/features/pharmacy/components/suppliers-panel.tsx
 #: src/features/settings/index.tsx
 msgid "Email"
 msgstr "Email"
@@ -521,13 +1119,96 @@ msgstr "Email"
 msgid "English & Thai"
 msgstr "English & Thai"
 
+#. placeholder {0}: product.name
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Enter a quantity above zero for {0}."
+msgstr "Enter a quantity above zero for {0}."
+
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+msgid "Enter a quantity above zero to remove."
+msgstr "Enter a quantity above zero to remove."
+
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+msgid "Enter a quantity."
+msgstr "Enter a quantity."
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Enter a valid purchase price."
+msgstr "Enter a valid purchase price."
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Enter a valid selling price."
+msgstr "Enter a valid selling price."
+
+#. placeholder {0}: product.name
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Enter a valid unit cost for {0}."
+msgstr "Enter a valid unit cost for {0}."
+
+#. placeholder {0}: product.name
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Enter the batch number for {0}."
+msgstr "Enter the batch number for {0}."
+
+#. placeholder {0}: product.name
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Enter the expiry month for {0}."
+msgstr "Enter the expiry month for {0}."
+
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Enter the supplier invoice number."
+msgstr "Enter the supplier invoice number."
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Every change comes from a purchase, sale, dispensing or adjustment."
+msgstr "Every change comes from a purchase, sale, dispensing or adjustment."
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "Everything is above its minimum."
+msgstr "Everything is above its minimum."
+
 #: src/features/patients/register-dialog.tsx
 msgid "Existing owner"
 msgstr "Existing owner"
 
+#: src/features/pharmacy/components/inventory-panel.tsx
+#: src/features/pharmacy/components/reports-panel.tsx
+#: src/shared/lib/format.ts
+msgid "Expired"
+msgstr "Expired"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Expired stock stops being available."
+msgstr "Expired stock stops being available."
+
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+msgid "Expired write-off"
+msgstr "Expired write-off"
+
+#: src/features/pharmacy/components/inventory-panel.tsx
+#: src/features/pharmacy/components/purchasing-panel.tsx
+msgid "Expiry"
+msgstr "Expiry"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "expiry alerts"
+msgstr "expiry alerts"
+
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Expiry month"
+msgstr "Expiry month"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "Expiry watch"
+msgstr "Expiry watch"
+
 #: src/features/settings/index.tsx
 msgid "Export"
 msgstr "Export"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Export records"
+msgstr "Export records"
 
 #: src/shared/lib/format.ts
 msgid "Female"
@@ -537,6 +1218,14 @@ msgstr "Female"
 msgid "Female (spayed)"
 msgstr "Female (spayed)"
 
+#: src/features/pharmacy/components/billing-panel.tsx
+msgid "Filter bills"
+msgstr "Filter bills"
+
+#: src/features/pharmacy/components/products-panel.tsx
+msgid "Filter by category"
+msgstr "Filter by category"
+
 #: src/features/patients/index.tsx
 msgid "Filter by species"
 msgstr "Filter by species"
@@ -544,6 +1233,10 @@ msgstr "Filter by species"
 #: src/features/patients/index.tsx
 msgid "Find a patient by name, MRN, owner name or phone — then start a visit from the profile."
 msgstr "Find a patient by name, MRN, owner name or phone — then start a visit from the profile."
+
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Find a product"
+msgstr "Find a product"
 
 #: src/features/visits/encounter.tsx
 msgid "Findings"
@@ -577,6 +1270,22 @@ msgstr "Frequency"
 msgid "Fri"
 msgstr "Fri"
 
+#: src/features/settings/backup-panel.tsx
+msgid "Full backup"
+msgstr "Full backup"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "General"
+msgstr "General"
+
+#: src/shared/lib/format.ts
+msgid "General retail"
+msgstr "General retail"
+
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+msgid "Give a reason for the adjustment."
+msgstr "Give a reason for the adjustment."
+
 #: src/features/onboarding/index.tsx
 msgid "Give the clinic a name to continue."
 msgstr "Give the clinic a name to continue."
@@ -584,6 +1293,18 @@ msgstr "Give the clinic a name to continue."
 #: src/features/patients/register-dialog.tsx
 msgid "Give the patient a name."
 msgstr "Give the patient a name."
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Give the product a name."
+msgstr "Give the product a name."
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Give the product an SKU."
+msgstr "Give the product an SKU."
+
+#: src/features/pharmacy/components/supplier-dialog.tsx
+msgid "Give the supplier a name."
+msgstr "Give the supplier a name."
 
 #: src/features/visits/encounter.tsx
 msgid "Heart rate"
@@ -593,26 +1314,77 @@ msgstr "Heart rate"
 msgid "History"
 msgstr "History"
 
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Hold bill"
+msgstr "Hold bill"
+
 #: src/features/visits/encounter.tsx
 #: src/features/visits/review-dialog.tsx
 msgid "Hx — History"
 msgstr "Hx — History"
 
+#: src/features/settings/import-panel.tsx
+msgid "Import"
+msgstr "Import"
+
+#: src/features/settings/import-panel.tsx
+msgid "Import records"
+msgstr "Import records"
+
+#. placeholder {0}: report.patientsAdded
+#. placeholder {1}: report.visitsAdded
+#: src/features/settings/import-panel.tsx
+msgid "Imported {0} patients and {1} visits."
+msgstr "Imported {0} patients and {1} visits."
+
 #: src/shared/lib/format.ts
 msgid "in consultation"
 msgstr "in consultation"
+
+#: src/features/pharmacy/components/stock-badges.tsx
+msgid "In stock"
+msgstr "In stock"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Incomplete"
+msgstr "Incomplete"
 
 #: src/features/visits/encounter.tsx
 msgid "Instructions"
 msgstr "Instructions"
 
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+#: src/shared/lib/format.ts
+msgid "Internal use"
+msgstr "Internal use"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+#: src/features/pharmacy/components/product-dialog.tsx
+#: src/features/pharmacy/index.tsx
+msgid "Inventory"
+msgstr "Inventory"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+#: src/features/pharmacy/components/purchasing-panel.tsx
+msgid "Invoice"
+msgstr "Invoice"
+
 #: src/features/appointments/components/appointment-details.tsx
 msgid "It leaves today’s queue. The patient’s record stays untouched."
 msgstr "It leaves today’s queue. The patient’s record stays untouched."
 
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Item"
+msgstr "Item"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "Items"
+msgstr "Items"
+
 #: src/features/settings/index.tsx
-msgid "JSON file with patients, visits, attachments metadata and the audit trail."
-msgstr "JSON file with patients, visits, attachments metadata and the audit trail."
+msgid "JSON file with patients, visits, attachments metadata, pharmacy stock and the audit trail."
+msgstr "JSON file with patients, visits, attachments metadata, pharmacy stock and the audit trail."
 
 #: src/features/appointments/components/mini-calendar.tsx
 msgid "Jump to a day"
@@ -622,6 +1394,14 @@ msgstr "Jump to a day"
 msgid "Jump to date"
 msgstr "Jump to date"
 
+#: src/features/settings/backup-panel.tsx
+msgid "Keep a copy of everything, and bring it back on any device."
+msgstr "Keep a copy of everything, and bring it back on any device."
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Keep a lot number for every receipt."
+msgstr "Keep a lot number for every receipt."
+
 #: src/features/appointments/components/appointment-details.tsx
 msgid "Keep appointment"
 msgstr "Keep appointment"
@@ -630,22 +1410,96 @@ msgstr "Keep appointment"
 msgid "Keep editing"
 msgstr "Keep editing"
 
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Keep the bill"
+msgstr "Keep the bill"
+
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "Keep this device's version"
+msgstr "Keep this device's version"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+#: src/features/pharmacy/components/compliance-panel.tsx
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Kind"
+msgstr "Kind"
+
 #: src/features/settings/index.tsx
 msgid "Language"
 msgstr "Language"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "Last 30 days"
+msgstr "Last 30 days"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "Last 7 days"
+msgstr "Last 7 days"
+
+#. placeholder {0}: formatDate(data.stockMovements[0].occurredAt)
+#: src/features/pharmacy/components/inventory-panel.tsx
+msgid "Last movement {0}."
+msgstr "Last movement {0}."
 
 #. placeholder {0}: formatTime(session.savedAt)
 #: src/features/settings/index.tsx
 msgid "Last saved {0}"
 msgstr "Last saved {0}"
 
+#: src/features/settings/sync-panel.tsx
+msgid "Last seen"
+msgstr "Last seen"
+
+#. placeholder {0}: formatTime(session.syncedAt)
+#: src/features/settings/sync-panel.tsx
+msgid "Last synced {0}"
+msgstr "Last synced {0}"
+
 #: src/features/visits/components/patient-picker.tsx
 msgid "Last visit"
 msgstr "Last visit"
 
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "left"
+msgstr "left"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "License number"
+msgstr "License number"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "License number is not recorded."
+msgstr "License number is not recorded."
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "License profile"
+msgstr "License profile"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "License type"
+msgstr "License type"
+
 #: src/app/layouts/theme-toggle.tsx
 msgid "light"
 msgstr "light"
+
+#. placeholder {0}: index + 1
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Line {0}"
+msgstr "Line {0}"
+
+#: src/features/pharmacy/components/purchasing-panel.tsx
+msgid "Line total"
+msgstr "Line total"
+
+#: src/features/pharmacy/components/purchasing-panel.tsx
+msgid "lines"
+msgstr "lines"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+#: src/features/pharmacy/components/purchasing-panel.tsx
+msgid "Lines"
+msgstr "Lines"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Link to visit (optional)"
@@ -655,9 +1509,34 @@ msgstr "Link to visit (optional)"
 msgid "Local data"
 msgstr "Local data"
 
+#: src/features/settings/backup-panel.tsx
+msgid "Local database needs attention"
+msgstr "Local database needs attention"
+
+#: src/features/settings/backup-panel.tsx
+msgid "Local database: OK"
+msgstr "Local database: OK"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Local device · cloud sync is not configured."
+msgstr "Local device · cloud sync is not configured."
+
 #: src/app/layouts/index.tsx
 msgid "Local-first · your data stays here"
 msgstr "Local-first · your data stays here"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "Low"
+msgstr "Low"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+#: src/features/pharmacy/components/stock-badges.tsx
+msgid "Low stock"
+msgstr "Low stock"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Low stock, out-of-stock and expiry risks, soonest first."
+msgstr "Low stock, out-of-stock and expiry risks, soonest first."
 
 #: src/app/layouts/index.tsx
 msgid "Main navigation"
@@ -674,6 +1553,10 @@ msgstr "Male"
 #: src/shared/lib/format.ts
 msgid "Male (neutered)"
 msgstr "Male (neutered)"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Manage suppliers"
+msgstr "Manage suppliers"
 
 #: src/features/appointments/components/appointment-details.tsx
 msgid "Mark as no-show?"
@@ -695,14 +1578,46 @@ msgstr "Medical alerts (comma-separated)"
 msgid "Medical alerts:"
 msgstr "Medical alerts:"
 
+#: src/shared/lib/format.ts
+msgid "Medical supply"
+msgstr "Medical supply"
+
 #: src/features/visits/encounter.tsx
 msgid "Medication"
 msgstr "Medication"
+
+#: src/shared/lib/format.ts
+msgid "Medicine"
+msgstr "Medicine"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Medicine information"
+msgstr "Medicine information"
 
 #: src/features/patients/profile.tsx
 #: src/features/patients/register-dialog.tsx
 msgid "Microchip"
 msgstr "Microchip"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "minimum"
+msgstr "minimum"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Minimum stock"
+msgstr "Minimum stock"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Minimum stock cannot be negative."
+msgstr "Minimum stock cannot be negative."
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Missing"
+msgstr "Missing"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Missing information, not a compliance verdict."
+msgstr "Missing information, not a compliance verdict."
 
 #: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
@@ -735,6 +1650,14 @@ msgstr "Name"
 msgid "Name your clinic to open the workspace. You can change this later in Settings."
 msgstr "Name your clinic to open the workspace. You can change this later in Settings."
 
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "need stock attention"
+msgstr "need stock attention"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Needs attention"
+msgstr "Needs attention"
+
 #: src/features/appointments/components/quick-create.tsx
 msgid "New appointment"
 msgstr "New appointment"
@@ -746,6 +1669,11 @@ msgstr "New diagnosis"
 #: src/features/patients/register-dialog.tsx
 msgid "New owner"
 msgstr "New owner"
+
+#: src/features/pharmacy/components/pos-panel.tsx
+#: src/features/pharmacy/index.tsx
+msgid "New sale"
+msgstr "New sale"
 
 #: src/features/visits/components/patient-picker.tsx
 #: src/features/visits/index.tsx
@@ -774,9 +1702,49 @@ msgstr "Next steps, owner instructions"
 msgid "Next week"
 msgstr "Next week"
 
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "No audit events recorded."
+msgstr "No audit events recorded."
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "No available stock"
+msgstr "No available stock"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "No batch is near expiry."
+msgstr "No batch is near expiry."
+
+#: src/features/pharmacy/components/inventory-panel.tsx
+msgid "No batch matches the current search"
+msgstr "No batch matches the current search"
+
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+msgid "No batches exist yet. Receive stock first."
+msgstr "No batches exist yet. Receive stock first."
+
+#: src/features/pharmacy/components/billing-panel.tsx
+msgid "No bills yet"
+msgstr "No bills yet"
+
 #: src/features/visits/components/visit-agenda.tsx
 msgid "No chief complaint recorded"
 msgstr "No chief complaint recorded"
+
+#: src/features/settings/sync-panel.tsx
+msgid "No device has synced yet."
+msgstr "No device has synced yet."
+
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "No directions recorded"
+msgstr "No directions recorded"
+
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "No dispensing recorded"
+msgstr "No dispensing recorded"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "No dispensing recorded."
+msgstr "No dispensing recorded."
 
 #: src/features/visits/encounter.tsx
 msgid "No medication prescribed yet."
@@ -785,6 +1753,14 @@ msgstr "No medication prescribed yet."
 #: src/features/appointments/components/waiting-queue.tsx
 msgid "No one waiting right now."
 msgstr "No one waiting right now."
+
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "No open bills"
+msgstr "No open bills"
+
+#: src/features/settings/import-panel.tsx
+msgid "No owner name"
+msgstr "No owner name"
 
 #: src/features/visits/components/patient-picker.tsx
 msgid "No patient matches — register them under Patients first."
@@ -798,6 +1774,10 @@ msgstr "No patient matches “{query}”"
 msgid "No patient matches the current filters"
 msgstr "No patient matches the current filters"
 
+#: src/features/settings/import-panel.tsx
+msgid "No patient name"
+msgstr "No patient name"
+
 #: src/features/patients/index.tsx
 msgid "No patients yet"
 msgstr "No patients yet"
@@ -806,9 +1786,73 @@ msgstr "No patients yet"
 msgid "No photos or documents yet"
 msgstr "No photos or documents yet"
 
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "No product matches that search."
+msgstr "No product matches that search."
+
+#: src/features/pharmacy/components/products-panel.tsx
+msgid "No product matches the current search"
+msgstr "No product matches the current search"
+
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "No products in the catalog"
+msgstr "No products in the catalog"
+
+#: src/features/pharmacy/components/products-panel.tsx
+msgid "No products yet"
+msgstr "No products yet"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "No purchases recorded."
+msgstr "No purchases recorded."
+
+#: src/features/pharmacy/components/purchasing-panel.tsx
+msgid "No purchases yet"
+msgstr "No purchases yet"
+
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "No quantity prescribed"
+msgstr "No quantity prescribed"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+msgid "No refunds"
+msgstr "No refunds"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "No responsible practitioner is recorded."
+msgstr "No responsible practitioner is recorded."
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "No sales in this period."
+msgstr "No sales in this period."
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "No sales recorded."
+msgstr "No sales recorded."
+
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "No sales yet"
+msgstr "No sales yet"
+
 #: src/shared/lib/format.ts
 msgid "no show"
 msgstr "no show"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "No stock movements recorded."
+msgstr "No stock movements recorded."
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "No stock movements yet."
+msgstr "No stock movements yet."
+
+#: src/features/pharmacy/components/inventory-panel.tsx
+msgid "No stock received yet"
+msgstr "No stock received yet"
+
+#: src/features/pharmacy/components/suppliers-panel.tsx
+msgid "No suppliers yet"
+msgstr "No suppliers yet"
 
 #: src/features/visits/components/visit-agenda.tsx
 msgid "No visit matches these filters"
@@ -827,6 +1871,18 @@ msgstr "no weight"
 msgid "No-show"
 msgstr "No-show"
 
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Not billed"
+msgstr "Not billed"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Not configured"
+msgstr "Not configured"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+msgid "Not returned"
+msgstr "Not returned"
+
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Not visit-specific"
 msgstr "Not visit-specific"
@@ -835,22 +1891,87 @@ msgstr "Not visit-specific"
 msgid "Nothing booked ahead."
 msgstr "Nothing booked ahead."
 
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Nothing is deducted from stock until the sale is completed."
+msgstr "Nothing is deducted from stock until the sale is completed."
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Nothing is missing from the recorded profile."
+msgstr "Nothing is missing from the recorded profile."
+
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "Nothing left to dispense"
+msgstr "Nothing left to dispense"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Nothing needs attention right now."
+msgstr "Nothing needs attention right now."
+
+#: src/app/layouts/sync-status.tsx
+msgid "Offline"
+msgstr "Offline"
+
 #: src/features/visits/encounter.tsx
 msgid "One box"
 msgstr "One box"
+
+#: src/features/settings/backup-panel.tsx
+msgid "One file with the records and every photo. Restore it on any device."
+msgstr "One file with the records and every photo. Restore it on any device."
+
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "One less"
+msgstr "One less"
 
 #: src/features/visits/encounter.tsx
 msgid "One line per entry. Section headers (CC:, Hx:, PE vitals:, TX:, RX: …) keep the structured record in step with the text."
 msgstr "One line per entry. Section headers (CC:, Hx:, PE vitals:, TX:, RX: …) keep the structured record in step with the text."
 
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "One more"
+msgstr "One more"
+
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "One supplier invoice can carry several products and several batches."
+msgstr "One supplier invoice can carry several products and several batches."
+
 #: src/features/visits/index.tsx
 msgid "One visit per patient — CC, Hx, PE, Assessment, TX, RX and Plan on a single page."
 msgstr "One visit per patient — CC, Hx, PE, Assessment, TX, RX and Plan on a single page."
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Only a full refund of the sale can return stock."
+msgstr "Only a full refund of the sale can return stock."
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Only after they are inspected."
+msgstr "Only after they are inspected."
+
+#: src/features/settings/sync-panel.tsx
+msgid "Only when the server hosts several clinics"
+msgstr "Only when the server hosts several clinics"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+#: src/shared/lib/format.ts
+msgid "Open"
+msgstr "Open"
 
 #. placeholder {0}: dayLabel(day)
 #: src/features/appointments/components/time-grid.tsx
 msgid "Open {0} in the day view"
 msgstr "Open {0} in the day view"
+
+#: src/features/pharmacy/components/inventory-panel.tsx
+msgid "Open a batch to record a stock count, damage, expiry write-off, supplier return or internal use. Every adjustment keeps its reason in the audit trail."
+msgstr "Open a batch to record a stock count, damage, expiry write-off, supplier return or internal use. Every adjustment keeps its reason in the audit trail."
+
+#: src/features/pharmacy/components/billing-panel.tsx
+msgid "open bills"
+msgstr "open bills"
+
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Open bills"
+msgstr "Open bills"
 
 #: src/app/layouts/index.tsx
 msgid "Open menu"
@@ -860,6 +1981,10 @@ msgstr "Open menu"
 msgid "Open workspace"
 msgstr "Open workspace"
 
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Opened"
+msgstr "Opened"
+
 #: src/app/layouts/boot-screen.tsx
 msgid "Opening clinic…"
 msgstr "Opening clinic…"
@@ -868,7 +1993,25 @@ msgstr "Opening clinic…"
 msgid "Other"
 msgstr "Other"
 
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "Other device"
+msgstr "Other device"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "Out"
+msgstr "Out"
+
+#: src/features/pharmacy/components/pos-panel.tsx
+#: src/features/pharmacy/components/stock-badges.tsx
+msgid "Out of stock"
+msgstr "Out of stock"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Outstanding"
+msgstr "Outstanding"
+
 #: src/features/patients/profile.tsx
+#: src/features/pharmacy/index.tsx
 msgid "Overview"
 msgstr "Overview"
 
@@ -903,9 +2046,29 @@ msgstr "Owner phone"
 msgid "owners"
 msgstr "owners"
 
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "Owners"
+msgstr "Owners"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+#: src/features/pharmacy/components/sale-dialogs.tsx
+#: src/shared/lib/format.ts
+msgid "Paid"
+msgstr "Paid"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+msgid "paid today"
+msgstr "paid today"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Partially paid"
+msgstr "Partially paid"
+
 #: src/features/appointments/components/booking-dialog.tsx
 #: src/features/appointments/components/quick-create.tsx
 #: src/features/patients/index.tsx
+#: src/features/pharmacy/components/compliance-panel.tsx
+#: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "Patient"
 msgstr "Patient"
 
@@ -918,17 +2081,51 @@ msgid "Patient name"
 msgstr "Patient name"
 
 #: src/app/layouts/index.tsx
+#: src/app/layouts/sync-conflict-banner.tsx
 #: src/features/patients/index.tsx
 #: src/features/visits/components/patient-picker.tsx
 msgid "Patients"
 msgstr "Patients"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Payment"
+msgstr "Payment"
+
+#: src/features/pharmacy/components/pos-panel.tsx
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Payment method"
+msgstr "Payment method"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Payments"
+msgstr "Payments"
 
 #: src/features/visits/encounter.tsx
 #: src/features/visits/review-dialog.tsx
 msgid "PE — Physical examination"
 msgstr "PE — Physical examination"
 
+#: src/shared/lib/format.ts
+msgid "Pet food"
+msgstr "Pet food"
+
+#: src/app/layouts/index.tsx
+#: src/features/pharmacy/index.tsx
+msgid "Pharmacy"
+msgstr "Pharmacy"
+
+#: src/features/pharmacy/index.tsx
+msgid "Pharmacy sections"
+msgstr "Pharmacy sections"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Pharmacy setup"
+msgstr "Pharmacy setup"
+
 #: src/features/onboarding/index.tsx
+#: src/features/pharmacy/components/supplier-dialog.tsx
+#: src/features/pharmacy/components/suppliers-panel.tsx
 #: src/features/settings/index.tsx
 msgid "Phone"
 msgstr "Phone"
@@ -950,9 +2147,42 @@ msgstr "Pick the patient this encounter belongs to."
 msgid "Plan"
 msgstr "Plan"
 
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Point of sale"
+msgstr "Point of sale"
+
+#: src/features/pharmacy/index.tsx
+msgid "POS"
+msgstr "POS"
+
 #: src/features/settings/index.tsx
 msgid "Preferences"
 msgstr "Preferences"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Premises address"
+msgstr "Premises address"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Premises, documents and responsible practitioner."
+msgstr "Premises, documents and responsible practitioner."
+
+#. placeholder {0}: item.quantity
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "Prescribed {0}"
+msgstr "Prescribed {0}"
+
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "Prescription from a visit. Choose the product supplied for each row."
+msgstr "Prescription from a visit. Choose the product supplied for each row."
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Prescription only"
+msgstr "Prescription only"
+
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "Prescriptions from visits appear here until their quantities are supplied."
+msgstr "Prescriptions from visits appear here until their quantities are supplied."
 
 #: src/features/visits/encounter.tsx
 msgid "Present illness, onset, relevant background"
@@ -977,6 +2207,54 @@ msgstr "Previous month"
 msgid "Previous week"
 msgstr "Previous week"
 
+#: src/features/pharmacy/components/products-panel.tsx
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Price"
+msgstr "Price"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Pricing"
+msgstr "Pricing"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Print"
+msgstr "Print"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+#: src/features/pharmacy/components/inventory-panel.tsx
+#: src/features/pharmacy/components/products-panel.tsx
+#: src/features/pharmacy/components/purchasing-panel.tsx
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Product"
+msgstr "Product"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Product name"
+msgstr "Product name"
+
+#. placeholder {0}: item.medication
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "Product supplied for {0}"
+msgstr "Product supplied for {0}"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Product type"
+msgstr "Product type"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "products"
+msgstr "products"
+
+#: src/app/layouts/sync-conflict-banner.tsx
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+#: src/features/pharmacy/index.tsx
+msgid "Products"
+msgstr "Products"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "products classified"
+msgstr "products classified"
+
 #: src/features/patients/profile.tsx
 msgid "Profile sections"
 msgstr "Profile sections"
@@ -986,13 +2264,62 @@ msgstr "Profile sections"
 msgid "provisional"
 msgstr "provisional"
 
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Purchase date"
+msgstr "Purchase date"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Purchase price"
+msgstr "Purchase price"
+
+#: src/shared/lib/format.ts
+msgid "Purchase received"
+msgstr "Purchase received"
+
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "Purchases"
+msgstr "Purchases"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "Purchases in this period"
+msgstr "Purchases in this period"
+
+#: src/features/pharmacy/index.tsx
+msgid "Purchasing"
+msgstr "Purchasing"
+
+#: src/shared/lib/format.ts
+msgid "QR payment"
+msgstr "QR payment"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
 #: src/features/visits/encounter.tsx
 msgid "Qty"
 msgstr "Qty"
 
+#: src/features/pharmacy/components/purchasing-panel.tsx
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
 #: src/features/visits/encounter.tsx
 msgid "Quantity"
 msgstr "Quantity"
+
+#. placeholder {0}: product.unit
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Quantity ({0})"
+msgstr "Quantity ({0})"
+
+#. placeholder {0}: item.medication
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "Quantity supplied for {0}"
+msgstr "Quantity supplied for {0}"
+
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+msgid "Quantity to remove"
+msgstr "Quantity to remove"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Quick actions"
+msgstr "Quick actions"
 
 #: src/shared/lib/format.ts
 msgid "Rabbit"
@@ -1001,16 +2328,130 @@ msgstr "Rabbit"
 #: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/booking-dialog.tsx
 #: src/features/appointments/components/quick-create.tsx
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+#: src/features/pharmacy/components/billing-panel.tsx
+#: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Reason"
 msgstr "Reason"
+
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+msgid "Reason type"
+msgstr "Reason type"
+
+#: src/features/pharmacy/components/products-panel.tsx
+msgid "Receive"
+msgstr "Receive"
+
+#: src/features/pharmacy/components/inventory-panel.tsx
+msgid "Receive a supplier delivery to create the first batch."
+msgstr "Receive a supplier delivery to create the first batch."
+
+#: src/features/pharmacy/components/inventory-panel.tsx
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+#: src/features/pharmacy/components/purchasing-panel.tsx
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Receive stock"
+msgstr "Receive stock"
+
+#: src/features/pharmacy/components/purchasing-panel.tsx
+msgid "received"
+msgstr "received"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+#: src/features/pharmacy/components/purchasing-panel.tsx
+msgid "Received"
+msgstr "Received"
+
+#: src/features/pharmacy/components/purchasing-panel.tsx
+msgid "received invoices"
+msgstr "received invoices"
+
+#: src/features/pharmacy/components/suppliers-panel.tsx
+msgid "Received invoices"
+msgstr "Received invoices"
+
+#: src/features/pharmacy/components/purchasing-panel.tsx
+msgid "Received stock"
+msgstr "Received stock"
+
+#: src/features/pharmacy/components/purchasing-panel.tsx
+msgid "Receiving a supplier delivery creates the purchase record and the stock batches together."
+msgstr "Receiving a supplier delivery creates the purchase record and the stock batches together."
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Recent stock movements"
+msgstr "Recent stock movements"
 
 #: src/features/patients/profile.tsx
 msgid "Recent visits"
 msgstr "Recent visits"
 
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+msgid "Record adjustment"
+msgstr "Record adjustment"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Record refund"
+msgstr "Record refund"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Recorded"
+msgstr "Recorded"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Recording a classification does not make the pharmacy compliant. Validate ข.ย.3 products, premises and records with the authority."
+msgstr "Recording a classification does not make the pharmacy compliant. Validate ข.ย.3 products, premises and records with the authority."
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Recording a license here does not make the pharmacy compliant. Validate permitted products, packaging, labeling, premises and records with the ข.ย.3 authority."
+msgstr "Recording a license here does not make the pharmacy compliant. Validate permitted products, packaging, labeling, premises and records with the ข.ย.3 authority."
+
 #: src/features/settings/index.tsx
 msgid "Records exported as JSON. Photos stay on this computer, in the app's data folder."
 msgstr "Records exported as JSON. Photos stay on this computer, in the app's data folder."
+
+#. placeholder {0}: formatDate(report.manifest.createdAt)
+#: src/features/settings/backup-panel.tsx
+msgid "Records restored from the backup of {0}."
+msgstr "Records restored from the backup of {0}."
+
+#. placeholder {0}: formatDate(report.manifest.createdAt)
+#. placeholder {1}: report.rollbackPath
+#: src/features/settings/backup-panel.tsx
+msgid "Records restored from the backup of {0}. The previous data was kept at {1}."
+msgstr "Records restored from the backup of {0}. The previous data was kept at {1}."
+
+#: src/features/pharmacy/components/pos-panel.tsx
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Reference (optional)"
+msgstr "Reference (optional)"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Refund"
+msgstr "Refund"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Refund amount"
+msgstr "Refund amount"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "refunded"
+msgstr "refunded"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Refunded"
+msgstr "Refunded"
+
+#: src/app/layouts/sync-conflict-banner.tsx
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Refunds"
+msgstr "Refunds"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "Refunds recorded"
+msgstr "Refunds recorded"
 
 #: src/features/visits/index.tsx
 msgid "Register a patient first — visits always belong to a patient."
@@ -1025,9 +2466,37 @@ msgstr "Register patient"
 msgid "Register the first patient to begin."
 msgstr "Register the first patient to begin."
 
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Registers"
+msgstr "Registers"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Registration number"
+msgstr "Registration number"
+
+#: src/features/pharmacy/components/products-panel.tsx
+msgid "Regulatory"
+msgstr "Regulatory"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Regulatory classification"
+msgstr "Regulatory classification"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Regulatory information"
+msgstr "Regulatory information"
+
 #: src/app/error-boundary.tsx
 msgid "Reload the app"
 msgstr "Reload the app"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "remaining"
+msgstr "remaining"
+
+#: src/features/pharmacy/components/inventory-panel.tsx
+msgid "Remaining"
+msgstr "Remaining"
 
 #: src/features/visits/encounter.tsx
 #: src/shared/ui/patterns/files-panel.tsx
@@ -1035,6 +2504,8 @@ msgid "Remove"
 msgstr "Remove"
 
 #. placeholder {0}: attachment.caption || 'attachment'
+#. placeholder {0}: line.description
+#: src/features/pharmacy/components/pos-panel.tsx
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Remove {0}"
 msgstr "Remove {0}"
@@ -1047,6 +2518,10 @@ msgstr "Remove attachment"
 msgid "Remove diagnosis"
 msgstr "Remove diagnosis"
 
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Remove line"
+msgstr "Remove line"
+
 #: src/features/visits/encounter.tsx
 msgid "Remove medication"
 msgstr "Remove medication"
@@ -1055,6 +2530,14 @@ msgstr "Remove medication"
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Removes “{0}” and its stored file from this computer. This cannot be undone."
 msgstr "Removes “{0}” and its stored file from this computer. This cannot be undone."
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "Report period"
+msgstr "Report period"
+
+#: src/features/pharmacy/index.tsx
+msgid "Reports"
+msgstr "Reports"
 
 #: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/upcoming-list.tsx
@@ -1069,9 +2552,48 @@ msgstr "Reschedule appointment"
 msgid "Resp rate"
 msgstr "Resp rate"
 
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Responsible practitioner"
+msgstr "Responsible practitioner"
+
+#: src/features/settings/backup-panel.tsx
+msgid "Restore"
+msgstr "Restore"
+
+#: src/features/settings/backup-panel.tsx
+msgid "Restore this backup?"
+msgstr "Restore this backup?"
+
+#: src/features/settings/backup-panel.tsx
+msgid "Restore…"
+msgstr "Restore…"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+#: src/features/pharmacy/components/compliance-panel.tsx
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Retail"
+msgstr "Retail"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+#: src/shared/lib/format.ts
+msgid "Retail sale"
+msgstr "Retail sale"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Return the items to sellable stock"
+msgstr "Return the items to sellable stock"
+
 #: src/features/visits/review-dialog.tsx
 msgid "Return to edit"
 msgstr "Return to edit"
+
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+msgid "Return to supplier"
+msgstr "Return to supplier"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+msgid "Returned"
+msgstr "Returned"
 
 #: src/features/visits/encounter.tsx
 msgid "Review"
@@ -1081,9 +2603,26 @@ msgstr "Review"
 msgid "Review visit"
 msgstr "Review visit"
 
+#: src/features/settings/sync-panel.tsx
+msgid "Revoke…"
+msgstr "Revoke…"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Revoked"
+msgstr "Revoked"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Revoking blocks a device from the server. It does not delete the records stored on it, and it cannot be undone."
+msgstr "Revoking blocks a device from the server. It does not delete the records stored on it, and it cannot be undone."
+
 #: src/features/visits/encounter.tsx
 msgid "Route"
 msgstr "Route"
+
+#. placeholder {0}: entry.line
+#: src/features/settings/import-panel.tsx
+msgid "Row {0}: "
+msgstr "Row {0}: "
 
 #: src/features/patients/profile.tsx
 msgid "RX"
@@ -1093,6 +2632,31 @@ msgstr "RX"
 #: src/features/visits/review-dialog.tsx
 msgid "RX — Prescription"
 msgstr "RX — Prescription"
+
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Rx only"
+msgstr "Rx only"
+
+#. placeholder {0}: sale.number
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Sale {0}"
+msgstr "Sale {0}"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "sales"
+msgstr "sales"
+
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "Sales"
+msgstr "Sales"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "sales counted"
+msgstr "sales counted"
+
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Sales history"
+msgstr "Sales history"
 
 #: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
@@ -1105,6 +2669,8 @@ msgid "Save"
 msgstr "Save"
 
 #: src/features/patients/register-dialog.tsx
+#: src/features/pharmacy/components/product-dialog.tsx
+#: src/features/pharmacy/components/supplier-dialog.tsx
 msgid "Save changes"
 msgstr "Save changes"
 
@@ -1112,9 +2678,17 @@ msgstr "Save changes"
 msgid "Save clinic profile"
 msgstr "Save clinic profile"
 
+#: src/features/settings/sync-panel.tsx
+msgid "Save connection"
+msgstr "Save connection"
+
 #: src/app/layouts/save-status.tsx
 msgid "Save failed"
 msgstr "Save failed"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Save license profile"
+msgstr "Save license profile"
 
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "Save new time"
@@ -1134,6 +2708,14 @@ msgstr "Saving…"
 msgid "Schedule — {0}"
 msgstr "Schedule — {0}"
 
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Search by name, SKU or barcode."
+msgstr "Search by name, SKU or barcode."
+
+#: src/features/pharmacy/components/products-panel.tsx
+msgid "Search by name, SKU, barcode or ingredient"
+msgstr "Search by name, SKU, barcode or ingredient"
+
 #: src/features/visits/components/visit-agenda.tsx
 msgid "Search by patient, MRN or complaint"
 msgstr "Search by patient, MRN or complaint"
@@ -1143,10 +2725,30 @@ msgstr "Search by patient, MRN or complaint"
 msgid "Search by patient, MRN, owner or phone"
 msgstr "Search by patient, MRN, owner or phone"
 
+#: src/features/pharmacy/components/inventory-panel.tsx
+msgid "Search by product, SKU or batch"
+msgstr "Search by product, SKU or batch"
+
+#: src/features/pharmacy/components/inventory-panel.tsx
+msgid "Search inventory"
+msgstr "Search inventory"
+
 #: src/features/patients/index.tsx
 #: src/features/visits/components/patient-picker.tsx
 msgid "Search patients"
 msgstr "Search patients"
+
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Search product or scan barcode…"
+msgstr "Search product or scan barcode…"
+
+#: src/features/pharmacy/components/products-panel.tsx
+msgid "Search products"
+msgstr "Search products"
+
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "Search products for sale"
+msgstr "Search products for sale"
 
 #: src/features/visits/components/visit-agenda.tsx
 msgid "Search visits"
@@ -1165,6 +2767,15 @@ msgstr "Selected file preview"
 msgid "Selected: {0}"
 msgstr "Selected: {0}"
 
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Selling price"
+msgstr "Selling price"
+
+#. placeholder {0}: session.serverVersion
+#: src/features/settings/sync-panel.tsx
+msgid "Server version {0}"
+msgstr "Server version {0}"
+
 #: src/app/layouts/index.tsx
 #: src/features/settings/index.tsx
 msgid "Settings"
@@ -1174,6 +2785,10 @@ msgstr "Settings"
 #: src/features/patients/register-dialog.tsx
 msgid "Sex"
 msgstr "Sex"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Share one clinic document between the computers in the clinic."
+msgstr "Share one clinic document between the computers in the clinic."
 
 #: src/features/settings/index.tsx
 msgid "Shown across the workspace and in exports."
@@ -1188,12 +2803,21 @@ msgstr "Since {0}"
 msgid "Skip to content"
 msgstr "Skip to content"
 
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "SKU"
+msgstr "SKU"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "sold"
+msgstr "sold"
+
 #: src/features/patients/index.tsx
 msgid "Sort by"
 msgstr "Sort by"
 
 #: src/features/patients/index.tsx
 #: src/features/patients/register-dialog.tsx
+#: src/features/pharmacy/components/product-dialog.tsx
 msgid "Species"
 msgstr "Species"
 
@@ -1223,6 +2847,61 @@ msgstr "Start visit"
 msgid "Starts"
 msgstr "Starts"
 
+#: src/features/pharmacy/components/compliance-panel.tsx
+#: src/features/pharmacy/components/inventory-panel.tsx
+#: src/features/settings/sync-panel.tsx
+msgid "Status"
+msgstr "Status"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+msgid "Stock"
+msgstr "Stock"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Stock can only be returned once, with a single full refund."
+msgstr "Stock can only be returned once, with a single full refund."
+
+#: src/shared/lib/format.ts
+msgid "Stock count"
+msgstr "Stock count"
+
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+msgid "Stock count correction"
+msgstr "Stock count correction"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "Stock health"
+msgstr "Stock health"
+
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "Stock movements"
+msgstr "Stock movements"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "Stock movements recorded"
+msgstr "Stock movements recorded"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "stock not returned"
+msgstr "stock not returned"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "stock returned"
+msgstr "stock returned"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Stock unit"
+msgstr "Stock unit"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "stock value"
+msgstr "stock value"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Storage requirements"
+msgstr "Storage requirements"
+
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Stored on this computer — nothing is uploaded anywhere."
 msgstr "Stored on this computer — nothing is uploaded anywhere."
@@ -1231,11 +2910,59 @@ msgstr "Stored on this computer — nothing is uploaded anywhere."
 msgid "Storing…"
 msgstr "Storing…"
 
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Strength"
+msgstr "Strength"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Subtotal"
+msgstr "Subtotal"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Summary"
+msgstr "Summary"
+
 #: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Sun"
 msgstr "Sun"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+#: src/features/pharmacy/components/purchasing-panel.tsx
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+#: src/features/pharmacy/components/suppliers-panel.tsx
+msgid "Supplier"
+msgstr "Supplier"
+
+#: src/features/pharmacy/components/suppliers-panel.tsx
+msgid "Supplier contacts for receiving stock."
+msgstr "Supplier contacts for receiving stock."
+
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Supplier invoice"
+msgstr "Supplier invoice"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "Supplier invoices received"
+msgstr "Supplier invoices received"
+
+#: src/features/pharmacy/components/supplier-dialog.tsx
+msgid "Supplier name"
+msgstr "Supplier name"
+
+#: src/shared/lib/format.ts
+msgid "Supplier return"
+msgstr "Supplier return"
+
+#: src/features/pharmacy/components/purchasing-panel.tsx
+msgid "suppliers"
+msgstr "suppliers"
+
+#: src/app/layouts/sync-conflict-banner.tsx
+#: src/features/pharmacy/index.tsx
+msgid "Suppliers"
+msgstr "Suppliers"
 
 #: src/app/layouts/language-toggle.tsx
 msgid "Switch language"
@@ -1246,29 +2973,155 @@ msgstr "Switch language"
 msgid "Switch language to {0}"
 msgstr "Switch language to {0}"
 
+#: src/app/layouts/sync-status.tsx
+#: src/features/settings/sync-panel.tsx
+msgid "Sync conflict"
+msgstr "Sync conflict"
+
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "Sync conflict: another device changed the clinic data"
+msgstr "Sync conflict: another device changed the clinic data"
+
+#: src/app/layouts/sync-status.tsx
+#: src/features/settings/sync-panel.tsx
+msgid "Sync failed"
+msgstr "Sync failed"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Sync now"
+msgstr "Sync now"
+
+#: src/app/layouts/sync-status.tsx
+#: src/features/settings/sync-panel.tsx
+msgid "Sync pending"
+msgstr "Sync pending"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Sync server address"
+msgstr "Sync server address"
+
+#. placeholder {0}: formatTime(session.syncedAt)
+#: src/app/layouts/sync-status.tsx
+msgid "Synced {0}"
+msgstr "Synced {0}"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Synchronization"
+msgstr "Synchronization"
+
+#: src/app/layouts/sync-status.tsx
+#: src/features/settings/sync-panel.tsx
+msgid "Syncing…"
+msgstr "Syncing…"
+
 #: src/app/layouts/theme-toggle.tsx
 msgid "system"
 msgstr "system"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Take payment"
+msgstr "Take payment"
 
 #: src/features/visits/encounter.tsx
 msgid "Temp (°C)"
 msgstr "Temp (°C)"
 
+#: src/features/settings/import-panel.tsx
+msgid "That file is not a VetCare clinic document."
+msgstr "That file is not a VetCare clinic document."
+
+#: src/features/settings/import-panel.tsx
+msgid "That file is not valid JSON."
+msgstr "That file is not valid JSON."
+
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "That time is already booked. Pick another time or tick “Book anyway”."
 msgstr "That time is already booked. Pick another time or tick “Book anyway”."
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "The bill stays in the records as voided. Nothing is deleted."
+msgstr "The bill stays in the records as voided. Nothing is deleted."
+
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+msgid "The change is recorded against the batch with your reason."
+msgstr "The change is recorded against the batch with your reason."
 
 #: src/features/settings/index.tsx
 msgid "The clinic name cannot be empty."
 msgstr "The clinic name cannot be empty."
 
+#: src/features/pharmacy/components/adjust-stock-dialog.tsx
+msgid "The counted quantity cannot be negative."
+msgstr "The counted quantity cannot be negative."
+
+#: src/features/settings/backup-panel.tsx
+msgid "The data being replaced is kept as a rollback backup first, so a restore is always reversible."
+msgstr "The data being replaced is kept as a rollback backup first, so a restore is always reversible."
+
+#: src/features/settings/sync-panel.tsx
+msgid "The device could not be revoked. Try again."
+msgstr "The device could not be revoked. Try again."
+
+#: src/features/settings/sync-panel.tsx
+msgid "The device list could not be loaded. Check the connection and sync again."
+msgstr "The device list could not be loaded. Check the connection and sync again."
+
+#: src/features/pharmacy/components/pos-panel.tsx
+msgid "The discount must be between zero and the subtotal."
+msgstr "The discount must be between zero and the subtotal."
+
+#: src/features/settings/backup-panel.tsx
+msgid "The last seven days are kept automatically on this computer."
+msgstr "The last seven days are kept automatically on this computer."
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "The license this pharmacy operates under, its premises and its responsible practitioner."
+msgstr "The license this pharmacy operates under, its premises and its responsible practitioner."
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "The money is refunded whether or not the stock comes back. The original sale is never deleted."
+msgstr "The money is refunded whether or not the stock comes back. The original sale is never deleted."
+
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "The other device's copy could not be fetched. Try again to download it before deciding."
+msgstr "The other device's copy could not be fetched. Try again to download it before deciding."
+
 #: src/features/patients/profile.tsx
 msgid "The owner record is missing."
 msgstr "The owner record is missing."
 
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "The payment is recorded once the amount is received. A QR code on screen is not proof of payment."
+msgstr "The payment is recorded once the amount is received. A QR code on screen is not proof of payment."
+
+#. placeholder {0}: formatDate(license.validUntil)
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "The recorded license expired on {0}."
+msgstr "The recorded license expired on {0}."
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "The recorded license expires within three months."
+msgstr "The recorded license expires within three months."
+
+#: src/features/settings/sync-panel.tsx
+msgid "The server could not be reached. Changes are kept on this device and retried."
+msgstr "The server could not be reached. Changes are kept on this device and retried."
+
+#: src/features/pharmacy/index.tsx
+msgid "The shared catalog and stock ledger behind the clinic counter and the pharmacy store."
+msgstr "The shared catalog and stock ledger behind the clinic counter and the pharmacy store."
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "The two tasks that keep the store accurate."
+msgstr "The two tasks that keep the store accurate."
+
 #: src/features/visits/encounter.tsx
 msgid "The visit and its linked attachments are removed from this computer."
 msgstr "The visit and its linked attachments are removed from this computer."
+
+#: src/features/settings/import-panel.tsx
+msgid "The visit date could not be read, so the note was not imported"
+msgstr "The visit date could not be read, so the note was not imported"
 
 #: src/app/error-boundary.tsx
 msgid "The workspace could not be displayed"
@@ -1288,6 +3141,37 @@ msgstr "Theme: {0} — switch to {1}"
 msgid "This appointment starts in the past. Saving is allowed for record-keeping."
 msgstr "This appointment starts in the past. Saving is allowed for record-keeping."
 
+#: src/app/layouts/sync-conflict-banner.tsx
+#: src/features/settings/sync-panel.tsx
+msgid "This device"
+msgstr "This device"
+
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "This device has changes the server has not seen. Nothing is merged automatically — choose which copy to keep."
+msgstr "This device has changes the server has not seen. Nothing is merged automatically — choose which copy to keep."
+
+#: src/features/settings/sync-panel.tsx
+msgid "This device is offline. Changes are kept here and sent when the connection returns."
+msgstr "This device is offline. Changes are kept here and sent when the connection returns."
+
+#: src/features/settings/sync-panel.tsx
+msgid "This device was revoked by an administrator. Its records stay on this computer, but it can no longer sync. Turning sync off stops the retries."
+msgstr "This device was revoked by an administrator. Its records stay on this computer, but it can no longer sync. Turning sync off stops the retries."
+
+#. placeholder {0}: formatBytes(documentSize)
+#: src/features/settings/backup-panel.tsx
+msgid "This document is {0} of JSON. Photos are stored separately and are included in a backup."
+msgstr "This document is {0} of JSON. Photos are stored separately and are included in a backup."
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "This document lives on this device."
+msgstr "This document lives on this device."
+
+#. placeholder {0}: formatDate(preview.alreadyImportedAt)
+#: src/features/settings/import-panel.tsx
+msgid "This exact file was already imported on {0}. Importing it again adds nothing that already exists."
+msgstr "This exact file was already imported on {0}. Importing it again adds nothing that already exists."
+
 #: src/features/patients/profile.tsx
 msgid "This profile is where the first one starts."
 msgstr "This profile is where the first one starts."
@@ -1300,6 +3184,15 @@ msgstr "This veterinarian"
 msgid "This week"
 msgstr "This week"
 
+#. placeholder {0}: formatDate(preview.manifest.createdAt)
+#: src/features/settings/backup-panel.tsx
+msgid "This will replace everything on this computer with the backup from {0}."
+msgstr "This will replace everything on this computer with the backup from {0}."
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "This workspace records what the app knows. Required registers, fields and retention periods must be validated against the current ข.ย.3 requirements; the export is not a statutory report."
+msgstr "This workspace records what the app knows. Required registers, fields and retention periods must be validated against the current ข.ย.3 requirements; the export is not a statutory report."
+
 #: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
 #: src/shared/ui/patterns/date-picker.tsx
@@ -1311,10 +3204,39 @@ msgid "Time"
 msgstr "Time"
 
 #: src/features/appointments/index.tsx
+#: src/features/pharmacy/components/reports-panel.tsx
 #: src/features/visits/components/visit-agenda.tsx
 #: src/shared/ui/patterns/date-picker.tsx
 msgid "Today"
 msgstr "Today"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "Top products"
+msgstr "Top products"
+
+#: src/features/pharmacy/components/purchasing-panel.tsx
+msgid "total"
+msgstr "total"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+#: src/features/pharmacy/components/compliance-panel.tsx
+#: src/features/pharmacy/components/pos-panel.tsx
+#: src/features/pharmacy/components/purchasing-panel.tsx
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Total"
+msgstr "Total"
+
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "total cost"
+msgstr "total cost"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Track batches"
+msgstr "Track batches"
+
+#: src/features/pharmacy/components/product-dialog.tsx
+msgid "Track expiry"
+msgstr "Track expiry"
 
 #: src/features/visits/encounter.tsx
 msgid "Treatment given at the clinic"
@@ -1324,7 +3246,16 @@ msgstr "Treatment given at the clinic"
 msgid "Try a different name, MRN, owner or phone."
 msgstr "Try a different name, MRN, owner or phone."
 
+#: src/features/pharmacy/components/products-panel.tsx
+msgid "Try a different name, SKU, barcode or ingredient."
+msgstr "Try a different name, SKU, barcode or ingredient."
+
+#: src/features/pharmacy/components/inventory-panel.tsx
+msgid "Try a different product name, SKU or batch number."
+msgstr "Try a different product name, SKU or batch number."
+
 #: src/app/error-boundary.tsx
+#: src/app/layouts/sync-conflict-banner.tsx
 msgid "Try again"
 msgstr "Try again"
 
@@ -1338,6 +3269,14 @@ msgstr "Try another patient, MRN, complaint or period."
 msgid "Tue"
 msgstr "Tue"
 
+#: src/features/settings/sync-panel.tsx
+msgid "Turn off sync"
+msgstr "Turn off sync"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Turning sync off keeps every record on this computer. Each computer saves locally first; the server only ever holds whole copies, so two computers never merge stock quantities on their own."
+msgstr "Turning sync off keeps every record on this computer. Each computer saves locally first; the server only ever holds whole copies, so two computers never merge stock quantities on their own."
+
 #: src/features/visits/review-dialog.tsx
 msgid "TX — Treatment"
 msgstr "TX — Treatment"
@@ -1346,10 +3285,31 @@ msgstr "TX — Treatment"
 msgid "TX — Treatment performed"
 msgstr "TX — Treatment performed"
 
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Type"
+msgstr "Type"
+
 #: src/features/appointments/components/appointment-details.tsx
 #: src/features/visits/encounter.tsx
 msgid "Unassigned"
 msgstr "Unassigned"
+
+#: src/shared/lib/format.ts
+msgid "Unclassified"
+msgstr "Unclassified"
+
+#: src/features/pharmacy/components/purchasing-panel.tsx
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "Unit cost"
+msgstr "Unit cost"
+
+#: src/features/pharmacy/components/receive-stock-dialog.tsx
+msgid "units"
+msgstr "units"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "units on hand"
+msgstr "units on hand"
 
 #: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/month-calendar.tsx
@@ -1359,13 +3319,42 @@ msgstr "Unassigned"
 msgid "Unknown"
 msgstr "Unknown"
 
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Unpaid"
+msgstr "Unpaid"
+
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "untitled"
 msgstr "untitled"
 
+#: src/features/settings/sync-panel.tsx
+msgid "Up to date"
+msgstr "Up to date"
+
 #: src/features/appointments/components/upcoming-list.tsx
 msgid "Upcoming"
 msgstr "Upcoming"
+
+#. placeholder {0}: formatDate(license.updatedAt)
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Updated {0}"
+msgstr "Updated {0}"
+
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "Use the other device's version"
+msgstr "Use the other device's version"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Valid from"
+msgstr "Valid from"
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "Valid until"
+msgstr "Valid until"
+
+#: src/features/pharmacy/components/dispensing-panel.tsx
+msgid "Value"
+msgstr "Value"
 
 #: src/features/appointments/components/appointment-details.tsx
 msgid "Veterinarian"
@@ -1375,9 +3364,21 @@ msgstr "Veterinarian"
 msgid "Veterinarian (optional)"
 msgstr "Veterinarian (optional)"
 
+#: src/shared/lib/format.ts
+msgid "Veterinary food"
+msgstr "Veterinary food"
+
+#: src/shared/lib/format.ts
+msgid "Veterinary medicine"
+msgstr "Veterinary medicine"
+
 #: src/features/patients/profile.tsx
 msgid "View all"
 msgstr "View all"
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "View stock"
+msgstr "View stock"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "visit"
@@ -1404,9 +3405,19 @@ msgid "Visit sections"
 msgstr "Visit sections"
 
 #: src/app/layouts/index.tsx
+#: src/app/layouts/sync-conflict-banner.tsx
 #: src/features/visits/index.tsx
 msgid "Visits"
 msgstr "Visits"
+
+#: src/features/pharmacy/components/sale-dialogs.tsx
+msgid "Void the bill"
+msgstr "Void the bill"
+
+#: src/features/pharmacy/components/billing-panel.tsx
+#: src/shared/lib/format.ts
+msgid "Voided"
+msgstr "Voided"
 
 #: src/features/appointments/components/waiting-queue.tsx
 msgid "Waiting queue"
@@ -1456,9 +3467,26 @@ msgstr "Weight (kg)"
 msgid "Welcome to VetCare"
 msgstr "Welcome to VetCare"
 
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "What is configured, and what still needs the license holder."
+msgstr "What is configured, and what still needs the license holder."
+
+#: src/features/pharmacy/components/compliance-panel.tsx
+msgid "What needs attention"
+msgstr "What needs attention"
+
+#: src/features/pharmacy/components/reports-panel.tsx
+msgid "What the ledger currently holds."
+msgstr "What the ledger currently holds."
+
 #: src/features/appointments/components/appointment-details.tsx
+#: src/features/pharmacy/components/compliance-panel.tsx
 msgid "When"
 msgstr "When"
+
+#: src/features/pharmacy/components/supplier-dialog.tsx
+msgid "Who the store buys stock from."
+msgstr "Who the store buys stock from."
 
 #: src/features/visits/encounter.tsx
 msgid "Whole encounter"
@@ -1476,6 +3504,10 @@ msgstr "Works offline"
 msgid "Yesterday"
 msgstr "Yesterday"
 
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "Your pharmacy catalog is empty"
+msgstr "Your pharmacy catalog is empty"
+
 #: src/app/error-boundary.tsx
 msgid "Your records are saved on this computer — nothing was lost."
 msgstr "Your records are saved on this computer — nothing was lost."
@@ -1483,3 +3515,7 @@ msgstr "Your records are saved on this computer — nothing was lost."
 #: src/features/settings/index.tsx
 msgid "Your records live on this computer. Export keeps them portable."
 msgstr "Your records live on this computer. Export keeps them portable."
+
+#: src/features/pharmacy/components/pharmacy-overview.tsx
+msgid "ข.ย.3 license profile"
+msgstr "ข.ย.3 license profile"

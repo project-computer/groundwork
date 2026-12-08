@@ -972,6 +972,47 @@ button:disabled {
     color: var(--primary);
 }
 
+.snapshot-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.snapshot-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--row-border);
+    font-size: 12px;
+}
+
+.snapshot-row:last-child {
+    border-bottom: 0;
+}
+
+.import-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+    margin-top: 10px;
+    border: 1px solid var(--row-border);
+    border-radius: 9px;
+    background: var(--accent);
+    font-size: 12px;
+}
+
+.import-skipped {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--muted-foreground);
+    font-size: 11px;
+}
+
 .empty-state {
     color: var(--muted-foreground);
     font-size: 12px;
@@ -3895,4 +3936,336 @@ img.attachment-full {
 .encounter-stack {
     display: grid;
     gap: 14px;
+}
+
+/* ---------- pharmacy ---------- */
+
+/* Compact operational rows inside dashboard panels (attention, movements,
+   setup status). Same rhythm as the appointment list. */
+.pharmacy-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.pharmacy-rows li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--row-border);
+}
+
+.pharmacy-rows li:first-child {
+    padding-top: 0;
+}
+
+.pharmacy-rows li:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.pharmacy-rows .cell-stack {
+    min-width: 0;
+}
+
+.products-table {
+    --table-columns: minmax(180px, 1.6fr) 110px 92px 100px 118px 108px 24px;
+}
+
+.batches-table {
+    --table-columns: minmax(180px, 1.6fr) 110px 112px 100px 100px 24px;
+}
+
+.suppliers-table {
+    --table-columns: minmax(180px, 1.6fr) 120px minmax(150px, 1.2fr) 100px 24px;
+}
+
+.purchases-table {
+    --table-columns: 100px minmax(150px, 1.2fr) 130px 60px 110px 24px;
+}
+
+.purchase-lines-table {
+    --table-columns: minmax(150px, 1.5fr) 100px 100px 96px 96px 100px;
+}
+
+.devices-table {
+    --table-columns: minmax(120px, 1.2fr) 132px 92px minmax(150px, 1fr);
+}
+
+.bills-table {
+    --table-columns: 92px 92px 70px minmax(110px, 1fr) 92px 78px 92px 24px;
+}
+
+.dispensing-table {
+    --table-columns: 116px minmax(110px, 1fr) minmax(140px, 1.5fr) 90px 110px 24px;
+}
+
+.refunds-table {
+    --table-columns: 92px 92px 90px minmax(140px, 1.5fr) 92px;
+}
+
+.receipt-table {
+    --table-columns: minmax(160px, 1.8fr) 50px 90px 90px;
+}
+
+.register-purchases-table {
+    --table-columns: 92px minmax(120px, 1fr) 110px 60px 100px;
+}
+
+.register-sales-table {
+    --table-columns: 92px 100px 70px 100px 80px;
+}
+
+.register-dispensings-table {
+    --table-columns: 92px minmax(110px, 1fr) minmax(150px, 1.5fr) 90px;
+}
+
+.register-movements-table {
+    --table-columns: 92px minmax(140px, 1.5fr) 120px 70px;
+}
+
+.audit-table {
+    --table-columns: 92px 150px minmax(180px, 2fr);
+}
+
+.products-table .table-head,
+.products-table .table-row,
+.batches-table .table-head,
+.batches-table .table-row,
+.suppliers-table .table-head,
+.suppliers-table .table-row,
+.purchases-table .table-head,
+.purchases-table .table-row,
+.purchase-lines-table .table-head,
+.purchase-lines-table .table-row,
+.devices-table .table-head,
+.devices-table .table-row,
+.bills-table .table-head,
+.bills-table .table-row,
+.dispensing-table .table-head,
+.dispensing-table .table-row,
+.refunds-table .table-head,
+.refunds-table .table-row,
+.receipt-table .table-head,
+.receipt-table .table-row,
+.register-purchases-table .table-head,
+.register-purchases-table .table-row,
+.register-sales-table .table-head,
+.register-sales-table .table-row,
+.register-dispensings-table .table-head,
+.register-dispensings-table .table-row,
+.register-movements-table .table-head,
+.register-movements-table .table-row,
+.audit-table .table-head,
+.audit-table .table-row {
+    grid-template-columns: var(--table-columns);
+}
+
+/* The pharmacy has more surfaces than the clinic: let the section tabs scroll
+   instead of crushing their labels. */
+.pharmacy-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.pharmacy-tabs [data-slot="tabs-trigger"] {
+    flex: none;
+}
+
+/* POS: picker and cart side by side, cart first to stack on narrow screens. */
+.pos-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 1fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.pos-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-top: 1px solid var(--border);
+    margin-top: 12px;
+    padding-top: 12px;
+    font-size: 13px;
+}
+
+.pos-total strong {
+    font-size: 20px;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Dispensing: one RX row with the product and quantity supplied beside it. */
+.pharmacy-dispense-row {
+    align-items: flex-start;
+}
+
+.pharmacy-dispense-inputs {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) 90px;
+    gap: 8px;
+    align-items: center;
+}
+
+/* Receipt: readable on screen and the only thing printed. */
+.receipt-head {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--border);
+    margin-bottom: 12px;
+}
+
+.receipt-head strong {
+    font-size: 15px;
+}
+
+.receipt-head span {
+    color: var(--muted-foreground);
+    font-size: 11px;
+}
+
+.receipt-totals {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 12px 0 0 auto;
+    max-width: 300px;
+    font-size: 12px;
+}
+
+.receipt-totals>div {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.receipt-totals dt {
+    color: var(--muted-foreground);
+}
+
+.receipt-totals dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.receipt-total {
+    border-top: 1px solid var(--border);
+    padding-top: 6px;
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+@media (max-width: 900px) {
+    .pos-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pharmacy-dispense-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .pharmacy-dispense-inputs {
+        grid-template-columns: minmax(0, 1fr) 80px;
+    }
+}
+
+/* Printing a receipt prints the receipt, not the whole workspace. */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+
+    .receipt-print,
+    .receipt-print * {
+        visibility: visible;
+    }
+
+    .receipt-print {
+        position: absolute;
+        inset: 0;
+        padding: 0;
+    }
+
+    .modal-backdrop,
+    .modal {
+        position: static;
+        background: none;
+        box-shadow: none;
+        border: 0;
+        max-height: none;
+        overflow: visible;
+    }
+}
+
+.products-table .table-row,
+.batches-table .table-row,
+.suppliers-table .table-row,
+.purchases-table .table-row,
+.purchase-lines-table .table-row {
+    min-height: 52px;
+    padding: 9px 0;
+}
+
+/* Narrow records: drop secondary metadata before identity, quantity and the
+   action affordance. */
+@container records (max-width: 760px) {
+    .products-table .table-head,
+    .products-table .table-row {
+        grid-template-columns: minmax(150px, 1.5fr) 90px 90px 24px;
+    }
+
+    .products-table .table-head span:nth-child(2),
+    .products-table .table-head span:nth-child(5),
+    .products-table .table-head span:nth-child(6),
+    .products-table .table-row>*:nth-child(2),
+    .products-table .table-row>*:nth-child(5),
+    .products-table .table-row>*:nth-child(6) {
+        display: none;
+    }
+
+    .batches-table .table-head,
+    .batches-table .table-row {
+        grid-template-columns: minmax(150px, 1.5fr) 92px 90px 24px;
+    }
+
+    .batches-table .table-head span:nth-child(3),
+    .batches-table .table-head span:nth-child(5),
+    .batches-table .table-row>*:nth-child(3),
+    .batches-table .table-row>*:nth-child(5) {
+        display: none;
+    }
+
+    .suppliers-table .table-head,
+    .suppliers-table .table-row {
+        grid-template-columns: minmax(150px, 1.5fr) 110px 24px;
+    }
+
+    .suppliers-table .table-head span:nth-child(3),
+    .suppliers-table .table-head span:nth-child(4),
+    .suppliers-table .table-row>*:nth-child(3),
+    .suppliers-table .table-row>*:nth-child(4) {
+        display: none;
+    }
+
+    .purchases-table .table-head,
+    .purchases-table .table-row {
+        grid-template-columns: 90px minmax(140px, 1.4fr) 100px 24px;
+    }
+
+    .purchases-table .table-head span:nth-child(3),
+    .purchases-table .table-head span:nth-child(4),
+    .purchases-table .table-row>*:nth-child(3),
+    .purchases-table .table-row>*:nth-child(4) {
+        display: none;
+    }
 }

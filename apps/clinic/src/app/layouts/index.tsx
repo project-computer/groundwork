@@ -3,6 +3,7 @@ import { CalendarMarkIcon } from '@solar-icons/react/linear/calendar-mark'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { HamburgerMenuIcon } from '@solar-icons/react/linear/hamburger-menu'
 import { PawPrintIcon } from '@solar-icons/react/linear/paw-print'
+import { PillIcon } from '@solar-icons/react/linear/pill'
 import { StethoscopeIcon } from '@solar-icons/react/linear/stethoscope'
 import { TuningIcon } from '@solar-icons/react/linear/tuning'
 import { msg } from '@lingui/core/macro'
@@ -14,6 +15,8 @@ import { apptDay } from '@/shared/lib/schedule'
 import { ThemeToggle } from './theme-toggle'
 import { LanguageToggle } from './language-toggle'
 import { SaveStatus } from './save-status'
+import { SyncStatus } from './sync-status'
+import { SyncConflictBanner } from './sync-conflict-banner'
 import { RejectionBanner } from './rejection-banner'
 import { SaveErrorBanner } from '@/shared/ui/patterns/save-error-banner'
 import { BootScreen } from './boot-screen'
@@ -21,6 +24,7 @@ import { Onboarding } from '@/features/onboarding'
 import { PatientsView } from '@/features/patients'
 import { VisitsView } from '@/features/visits'
 import { ScheduleView } from '@/features/appointments'
+import { PharmacyView } from '@/features/pharmacy'
 import { SettingsView } from '@/features/settings'
 
 interface NavEntry {
@@ -34,6 +38,7 @@ const nav: readonly NavEntry[] = [
   { id: 'patients', label: msg`Patients`, icon: PawPrintIcon },
   { id: 'visits', label: msg`Visits`, icon: StethoscopeIcon },
   { id: 'appointments', label: msg`Appointments`, icon: CalendarMarkIcon },
+  { id: 'pharmacy', label: msg`Pharmacy`, icon: PillIcon },
   { id: 'settings', label: msg`Settings`, icon: TuningIcon },
 ]
 
@@ -194,16 +199,19 @@ export const ClinicApp = () => {
           </div>
           <div className="top-actions">
             <SaveStatus />
+            <SyncStatus />
             <LanguageToggle />
             <ThemeToggle />
           </div>
         </header>
         <SaveErrorBanner />
         <RejectionBanner />
+        <SyncConflictBanner />
         <div className="page-wrap">
           {session.view === 'patients' && <PatientsView />}
           {session.view === 'visits' && <VisitsView />}
           {session.view === 'appointments' && <ScheduleView />}
+          {session.view === 'pharmacy' && <PharmacyView />}
           {session.view === 'settings' && <SettingsView />}
         </div>
       </main>

@@ -1,8 +1,9 @@
 # CI — pushes + manual runs. One `changes` job filters the pushed paths and
 # gates the stacks, then each stack runs as independent parallel jobs:
 # TS splits into lint/typecheck/i18n, build, unit+component tests and page
-# tests; Rust stays one job (clippy and tests share the compiled target
-# dir); Android builds the debug APK.
+# tests; Rust stays one job covering both crates (Tauri shell + sync server,
+# clippy and tests share the compiled target dir); Android builds the debug
+# APK.
 #
 # `pull_request` is deliberately off: with this repo's public MIT posture, a
 # fork's PR would execute unreviewed code on our runners, and pushing to the
@@ -58,10 +59,13 @@ jobs:
             ts:
               - 'apps/clinic/**'
               - '!apps/clinic/src-tauri/**'
+              - 'fixtures/**'
               - 'Makefile'
               - '.github/workflows/ci.yml'
             rust:
               - 'apps/clinic/src-tauri/**'
+              - 'apps/sync-server/**'
+              - 'fixtures/**'
               - 'Makefile'
               - '.github/workflows/ci.yml'
             android:
@@ -225,6 +229,21 @@ jobs:
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    services:
+      # The sync server's PostgreSQL store is tested against a real server.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sync_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
 
@@ -236,7 +255,9 @@ jobs:
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: apps/clinic/src-tauri
+          workspaces: |
+            apps/clinic/src-tauri
+            apps/sync-server
           # Keep host artifacts apart from the Android cross-build's cache.
           key: ci-host
 
@@ -257,6 +278,9 @@ jobs:
         run: make lint-rust
 
       - name: Tests (Rust)
+        env:
+          # Enables the sync server's PostgreSQL store tests; without it they skip.
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/sync_test
         run: make test-rust
 
   # ---------- Android ----------

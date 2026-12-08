@@ -1,6 +1,6 @@
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
-import type { Sex, Species } from '@/shared/domain/types'
+import type { PaymentMethod, ProductCategory, RegulatoryClassification, SaleStatus, Sex, Species, StockMovementType } from '@/shared/domain/types'
 
 /**
  * Turns a map of Lingui message descriptors into a map of lazily translated
@@ -126,6 +126,64 @@ export const statusTone = (status: string): 'ok' | 'warn' | 'bad' | 'muted' | 'i
 export const formatMrn = (sequence: number, year = new Date().getFullYear()) => {
   return `PT-${year}-${String(sequence).padStart(4, '0')}`
 }
+
+/** Integer minor units → local currency text (ADR 0005: math stays integral). */
+export const formatMoney = (minor: number, currency = 'THB'): string =>
+  new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(minor / 100)
+
+/** Stock quantities can be fractional (tablets, millilitres) but never noisy. */
+export const formatQuantity = (value: number): string =>
+  new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)
+
+/** Expiry is stored as a month (`YYYY-MM`) and shown as e.g. "Jun 2027". */
+export const formatExpiry = (expiry: string | undefined): string => {
+  if (!expiry) return '—'
+  const parsed = new Date(`${expiry.slice(0, 7)}-01T12:00:00Z`)
+  return Number.isNaN(parsed.getTime()) ? expiry : new Intl.DateTimeFormat(undefined, { month: 'short', year: 'numeric' }).format(parsed)
+}
+
+export const productCategoryLabel = translatedMap<ProductCategory>({
+  medicine: msg`Medicine`,
+  veterinary_food: msg`Veterinary food`,
+  pet_food: msg`Pet food`,
+  accessory: msg`Accessory`,
+  medical_supply: msg`Medical supply`,
+})
+
+export const regulatoryLabel = translatedMap<RegulatoryClassification>({
+  veterinary_medicine: msg`Veterinary medicine`,
+  veterinary_food: msg`Veterinary food`,
+  general_retail: msg`General retail`,
+  medical_supply: msg`Medical supply`,
+  controlled: msg`Controlled`,
+  unclassified: msg`Unclassified`,
+})
+
+export const stockMovementLabel = translatedMap<StockMovementType>({
+  purchase_received: msg`Purchase received`,
+  retail_sale: msg`Retail sale`,
+  clinical_dispensing: msg`Clinical dispensing`,
+  customer_return: msg`Customer return`,
+  supplier_return: msg`Supplier return`,
+  expired: msg`Expired`,
+  damaged: msg`Damaged`,
+  stock_count: msg`Stock count`,
+  internal_consumption: msg`Internal use`,
+})
+
+export const paymentMethodLabel = translatedMap<PaymentMethod>({
+  cash: msg`Cash`,
+  bank_transfer: msg`Bank transfer`,
+  qr: msg`QR payment`,
+  card: msg`Card`,
+  other: msg`Other`,
+})
+
+export const saleStatusLabel = translatedMap<SaleStatus>({
+  open: msg`Open`,
+  paid: msg`Paid`,
+  voided: msg`Voided`,
+})
 
 /** Human-readable file size (KB/MB) for attachment lists. */
 export const formatBytes = (bytes: number): string =>

@@ -4,18 +4,18 @@ import { cleanup, render } from "vitest-browser-react"
 import { page } from "vitest/browser"
 import { App } from "@/app/App"
 import { todayKey } from "@/shared/lib/format"
+import { readDocument, seedDocument } from "@/test/document"
 
-const STORAGE_KEY = "vetcare:state:v1"
 const TZ = "+07:00"
 const HOUR_HEIGHT = 56
 
 const slot = (time: string) => `${todayKey()}T${time}:00${TZ}`
 
-const seed = (state: object) => localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+const seed = (state: object) => seedDocument(state)
 
-const savedAppointments = () => {
-  const raw = localStorage.getItem(STORAGE_KEY)
-  return raw ? (JSON.parse(raw).appointments as { startsAt: string; status: string }[]) : []
+const savedAppointments = async () => {
+  const document = await readDocument<{ appointments?: { startsAt: string; status: string }[] }>()
+  return document?.appointments ?? []
 }
 
 const documentFor = (appointments: object[] = []) => ({
@@ -35,7 +35,7 @@ const documentFor = (appointments: object[] = []) => ({
 })
 
 const renderAppointments = async (appointments: object[] = []) => {
-  seed(documentFor(appointments))
+  await seed(documentFor(appointments))
   await render(<App />)
   await new Promise((r) => setTimeout(r, 50))
   await page.getByRole("button", { name: "Appointments" }).click()
@@ -89,8 +89,8 @@ it("clicking an empty slot opens quick create and books the appointment", async 
   await page.getByTestId("quick-create-save").click()
 
   await expect.poll(() => document.querySelector(".cal-popover")).toBeNull()
-  await expect.poll(() => savedAppointments().length).toBe(1)
-  expect(savedAppointments()[0].startsAt).toBe(slot("10:00"))
+  await expect.poll(async () => (await savedAppointments()).length).toBe(1)
+  expect((await savedAppointments())[0].startsAt).toBe(slot("10:00"))
 })
 
 it("dragging an appointment to another hour reschedules it", async () => {
@@ -110,7 +110,7 @@ it("dragging an appointment to another hour reschedules it", async () => {
   firePointer(column, "pointerup", x, yFor(column, 12 * 60 + 5))
   await tick()
 
-  await expect.poll(() => savedAppointments()[0]?.startsAt).toBe(slot("12:00"))
+  await expect.poll(async () => (await savedAppointments())[0]?.startsAt).toBe(slot("12:00"))
 })
 
 it("clicking an appointment opens its details and the lifecycle actions run", async () => {
@@ -131,7 +131,7 @@ it("clicking an appointment opens its details and the lifecycle actions run", as
   await expect.element(details.getByText("Dr. Pim")).toBeVisible()
 
   await details.getByRole("button", { name: "Check in" }).click()
-  await expect.poll(() => savedAppointments()[0]?.status).toBe("checked_in")
+  await expect.poll(async () => (await savedAppointments())[0]?.status).toBe("checked_in")
   await expect.element(details.getByRole("button", { name: "Start visit" })).toBeVisible()
 })
 

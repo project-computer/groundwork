@@ -10,6 +10,9 @@ import { useClinic } from '@/app/store/store'
 import { formatTime, todayKey } from '@/shared/lib/format'
 import { getTheme, setTheme, subscribeTheme, THEME_CHOICES, type ThemeChoice } from '@/shared/lib/theme'
 import { LOCALES, localeLabel, useLocale } from '@/shared/lib/i18n'
+import { SyncPanel } from './sync-panel'
+import { BackupPanel } from './backup-panel'
+import { ImportPanel } from './import-panel'
 
 /**
  * Settings (design-plan IA): clinic profile and basic preferences. The
@@ -138,7 +141,7 @@ export const SettingsView = () => {
                 <Trans>Clinic records export</Trans>
               </strong>
               <span>
-                <Trans>JSON file with patients, visits, attachments metadata and the audit trail.</Trans>
+                <Trans>JSON file with patients, visits, attachments metadata, pharmacy stock and the audit trail.</Trans>
               </span>
             </div>
             <Button type="button" data-testid="export-data" onClick={exportData}>
@@ -147,10 +150,14 @@ export const SettingsView = () => {
           </div>
           <p className="form-hint">
             <Trans>
-              {data.patients.length} patients · {data.visits.length} visits · {data.attachments.length} attachments stored locally.
+              {data.patients.length} patients · {data.visits.length} visits · {data.attachments.length} attachments · {data.stockMovements.length} stock movements stored locally.
             </Trans>
           </p>
         </Panel>
+
+        <SyncPanel />
+        <BackupPanel />
+        <ImportPanel />
       </div>
     </>
   )

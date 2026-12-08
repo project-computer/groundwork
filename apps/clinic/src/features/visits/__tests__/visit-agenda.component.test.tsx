@@ -5,8 +5,8 @@ import { page } from "vitest/browser"
 import { App } from "@/app/App"
 import { newVisit } from "@/shared/domain/types"
 import { todayKey } from "@/shared/lib/format"
+import { seedDocument as persistDocument } from "@/test/document"
 
-const STORAGE_KEY = "vetcare:state:v1"
 const TZ = "+07:00"
 
 const daysAgo = (days: number, hour = 10) => {
@@ -29,9 +29,7 @@ const visit = (id: string, patientId: string, daysBack: number, cc: string, foll
 })
 
 const seed = () =>
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify({
+  persistDocument({
       clinic: { id: "c-1", name: "Visits Clinic", timezone: "Asia/Bangkok", currency: "THB", setupComplete: true },
       owners: [
         { id: "o-1", name: "Kanya", phone: "0810000000", version: 1 },
@@ -51,12 +49,11 @@ const seed = () =>
       ],
       attachments: [],
       audit: [],
-    }),
-  )
+    })
 
 const openVisits = async () => {
   await page.viewport(1280, 900)
-  seed()
+  await seed()
   await render(<App />)
   await new Promise((resolve) => setTimeout(resolve, 50))
   await page.getByRole("button", { name: "Visits", exact: true }).click()
