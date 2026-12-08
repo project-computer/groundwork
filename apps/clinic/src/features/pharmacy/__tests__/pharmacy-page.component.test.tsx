@@ -7,7 +7,8 @@ import { seedDocument as persistDocument } from '@/test/document'
 
 /**
  * The pharmacy workspace in the real app shell: the landing summary, the
- * catalog dialog and the receiving flow that feeds the stock ledger.
+ * catalog dialog, the receiving flow that feeds the stock ledger, the counter
+ * sale, and the dispensing journey from a visit's prescription to its bill.
  */
 
 
@@ -158,4 +159,58 @@ it('sells a product at the POS and shows the paid bill in the history', async ()
   // The ledger, not the screen total, is what changed the batch.
   await openTab('Inventory')
   expect(document.querySelector('.batches-table .table-row')?.textContent).toContain('99 box')
+})
+
+it('dispenses a visit prescription with its bill, and the ledger follows', async () => {
+  // A visit came out of the encounter with one RX row. The pharmacist confirms
+  // the suggested product and quantity and supplies it with a bill — one user
+  // flow across the dispensing panel, the sale ledger and the stock report.
+  await seed({
+    owners: [{ id: 'o-1', name: 'Kanya', phone: '0810000000', version: 1 }],
+    patients: [{ id: 'p-1', ownerId: 'o-1', mrn: 'PT-2026-0001', name: 'Moo Daeng', species: 'Dog', breed: '', sex: 'Male', birthDate: '2021-03-12', allergies: [], medicalAlerts: [], version: 1 }],
+    products: [product()],
+    batches: [{ id: 'b-1', productId: 'pr-1', batchNumber: 'A001', expiryDate: '2027-02', receivedAt: '2026-12-01T10:00:00Z', unitCostMinor: 10000, version: 1 }],
+    stockMovements: [{ id: 'm-1', productId: 'pr-1', batchId: 'b-1', type: 'purchase_received', quantityDelta: 100, occurredAt: '2026-12-01T10:00:00Z', sourceType: 'purchase', sourceId: 'pu-1', version: 1 }],
+    visits: [{
+      id: 'v-1',
+      patientId: 'p-1',
+      openedAt: '2026-12-08T09:00:00.000Z',
+      cc: 'Vomiting',
+      hx: '',
+      pe: { weightKg: '', tempC: '', heartRate: '', respRate: '', notes: '' },
+      assessment: { notes: '', diagnoses: [] },
+      tx: { items: [] },
+      rx: { items: [{ id: 'rx-1', medication: 'Amoxicillin 50 mg', dose: '1 box', route: 'oral', frequency: 'once daily', duration: '2 days', quantity: '2 box' }] },
+      plan: { text: '' },
+      version: 1,
+    }],
+  })
+  await openPharmacy()
+
+  await openTab('Dispensing')
+  // The prescription is waiting, with the product matched from the RX row and
+  // the outstanding quantity (2 boxes) prefilled for confirmation.
+  const productSupplied = page.getByRole('combobox', { name: 'Product supplied for Amoxicillin 50 mg' })
+  await expect(productSupplied).toBeVisible()
+  // The RX row matched the catalog product by name — the pharmacist confirms it.
+  await expect.poll(() => document.querySelector('[aria-label="Product supplied for Amoxicillin 50 mg"]')?.textContent ?? '').toContain('Amoxicillin 50 mg')
+  await expect.poll(() => (document.querySelector('input[aria-label="Quantity supplied for Amoxicillin 50 mg"]') as HTMLInputElement | null)?.value ?? '').toBe('2')
+
+  await page.getByRole('button', { name: 'Dispense & bill' }).click()
+
+  // The prescription leaves the pending list; the history carries the
+  // dispensing with its bill number.
+  await expect.poll(() => document.querySelector('.dispensing-table')?.textContent ?? '').toContain('Amoxicillin 50 mg')
+  const history = document.querySelector('.dispensing-table')?.textContent ?? ''
+  expect(history).toContain('SL-')
+  // The prescription has been fully supplied: the pending panel is gone.
+  await expect.poll(() => document.querySelector('.pharmacy-dispense-row')).toBeNull()
+
+  // The bill waits at the counter as an open sale.
+  await openTab('Billing')
+  expect(document.querySelector('.bills-table')?.textContent).toContain('SL-')
+
+  // And the ledger — not the screen — moved the stock: 100 − 2 dispensed.
+  await openTab('Inventory')
+  expect(document.querySelector('.batches-table .table-row')?.textContent).toContain('98 box')
 })
