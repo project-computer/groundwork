@@ -20,7 +20,7 @@ import type { Attachment, ClinicState } from '@/shared/domain/types'
 
 /** Kept in step with package.json / Cargo.toml; only the browser build
  * compares versions itself (the desktop compares in Rust). */
-const APP_VERSION = '0.2.0'
+const APP_VERSION = '0.2.1'
 
 const BACKUP_FORMAT = 'vetcare-backup'
 const BACKUP_FORMAT_VERSION = 1
