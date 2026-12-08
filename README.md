@@ -50,8 +50,9 @@ is [`docs/PLAN.md`](docs/PLAN.md).
 
 The scope is the **P0 validation build**: Patients, Visits, Appointments and
 Settings. Cloud sync, inventory, billing and RBAC return as validated layers
-once a pilot proves the core loop; the cloud tier is planned as Rust + Axum +
-PostgreSQL with a transactional outbox, replacing the retired Go modules.
+once a pilot proves the core loop; the cloud tier is hosted on Cloudflare
+Workers (ADR-0033): the web app ships as an installable PWA and a Worker serves
+it with sync, while the Rust sync server remains for self-hosting.
 The full plan and the reasoning behind the reset live in
 [`docs/PLAN.md`](docs/PLAN.md) and [`docs/HISTORY.md`](docs/HISTORY.md).
 

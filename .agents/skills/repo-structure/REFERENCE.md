@@ -76,7 +76,7 @@ docs/
 | `shared/api/persistence.ts` | document I/O: `state_load_command`/`state_save_command` (desktop) or localStorage (web), parse guards |
 | `shared/api/photos.ts` | attachment bytes: `photo_*_command` (desktop) or IndexedDB (web), downscale, content hash |
 | `shared/domain/types.ts` | clinic document types, `CLINIC_STATE_COLLECTIONS`, `isClinicState` |
-| `src-tauri/src/clinic.rs` | SQLite document store, `validate_state` mirror of `CLINIC_STATE_COLLECTIONS` |
+| `src-tauri/src/clinic.rs` | SQLite document store, `validate_state` (collection list derived from the fixture) |
 | `src-tauri/src/photos.rs` | attachment files under `<app data>/photos/`, path-traversal guards |
 
 ## Views

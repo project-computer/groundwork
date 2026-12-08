@@ -66,6 +66,8 @@ plan keeps that split.** No business rule moves into SQL.
 | B4.1 | Cloud backup (uploads and restores the backup file) | `PLAN.md` step 5, only after the trial succeeds |
 | B4.2 | Multi-device sync | After cloud backup proves clinics want more than restore |
 
+The hosted web deployment (W → D → S) that serves all of this is §11.
+
 ## 4. Phase B1 — Keep the data safe
 
 The seams after this phase. Only the three modules on the right know how the
@@ -352,10 +354,11 @@ in the operating system's credential store, never in the clinic document.
    When a subscription ends, uploads pause, stored backups stay downloadable
    for a grace period, and nothing local changes (`FULL-JOURNEY.md`, Flow H).
 6. **The server stays small.** Sign-up and pairing, upload and download by
-   hash, the backup list, and a subscription check. Rust + Axum, object
-   storage for the encrypted entries, PostgreSQL for accounts, devices and
-   subscriptions. The server never holds readable records, so it never needs
-   record-level rules.
+   hash, the backup list, and a subscription check. Hosted on the Worker
+   (ADR-0033): D1 for accounts, devices and subscriptions, R2 for the
+   encrypted entries. The Rust server can host it for a self-hosted clinic.
+   The server never holds readable records, so it never needs record-level
+   rules.
 
 **Local work:** Settings → Cloud, the upload queue, the key in the
 operating system's credential store, and the recovery code.
@@ -365,11 +368,12 @@ operating system's credential store, and the recovery code.
 **When.** When clinics ask for more than restore: several devices, one set
 of records.
 
-**Stack and placement.** Rust + Axum + PostgreSQL, as `AGENT.md`, `README.md`
-and `architecture.md` already state. It is a new app at `apps/cloud`, with
-`make lint-cloud`, `make test-cloud` and a CI job. The document validator
-moves into a shared crate when the server becomes its second consumer, which
-ADR-0002 allows.
+**Stack and placement.** The hosted tier is a Cloudflare Worker at
+`apps/cloud` (Hono + D1, ADR-0033) serving the web app and the sync API; the
+Rust + Axum server remains the self-hosted option. The Worker gets
+`make lint-worker`, `make test-worker` and a CI job. The document validator
+stays pinned across every copy: `isClinicState` (TS), `validate_state` (Rust)
+and the Worker's port, all against the fixture.
 
 **Tenancy.** `clinic.id` is the tenant key. The server takes the clinic from
 the signed-in device and never from the payload. Every row carries
@@ -446,7 +450,6 @@ two days, L is three to five days.
 | How does a backup file leave and enter an Android phone? The app's data folder is private. | Decides whether Android gets a file picker or the share sheet | Test on a device when B1.1 starts |
 | Does text typed just before the window closes survive? | A lost sentence in a visit note is a data loss | Test on desktop during the trial |
 | Does the PDPA apply to the cloud tier? | Must be settled before sign-ups open | Check before B4 |
-| The deployed web build has no service worker, so it needs the network to load even though its data is local. | Blocks the offline Web goal | Belongs to "Package the app", not this plan. Fix there. |
 
 ## 10. Records to write along the way
 
@@ -458,3 +461,78 @@ two days, L is three to five days.
 | Each phase starts | New words in `CONTEXT.md` as they enter the code: Backup, Snapshot, Import, then Sync, Sync base, Tombstone, Pairing code, Device |
 | B4.1 starts | ADR-0028 onward: the backup upload design (encryption and the recovery code), sign-in and pairing, and subscription gating |
 | B4.2 starts | The sync model, tenancy, and the server data model |
+| W/D/S (decided 2026-12-08) | ADR-0033: the cloud tier hosted on Cloudflare Workers |
+
+## 11. The hosted web deployment (W → D → S)
+
+Decided 2026-12-08 (ADR-0033): the cloud tier is hosted on Cloudflare Workers,
+with Inkstone's design ported into this repo's conventions. Cloudflare Pages
+stays as the static PoC deploy (`make deploy`). Three phases, in order.
+
+### W. Web base: installable, offline web app
+
+Today the deployed web build is a plain SPA: no service worker, no manifest,
+and nothing stops two tabs from writing the document.
+
+- **PWA shell.** `apps/clinic/public/manifest.webmanifest` (icons generated
+  from the existing 512 px `public/icon.png`), linked from `index.html` with
+  the apple-touch-icon and standalone meta tags.
+- **Service worker.** `apps/clinic/pwa.config.ts` is a Vite plugin that emits
+  `sw.js` with a content-derived build id. The shell is small (one app JS
+  chunk, one CSS file, two fonts, two locale chunks), so install precaches all
+  of it. Navigations fall back to the cached `index.html`; `/api/` and `/v1/`
+  are never cached; old shell caches are deleted on activate.
+- **Registration and updates.** `src/shared/lib/pwa.ts` registers the worker
+  in production builds only, reports an update, and the shell asks the store
+  to flush a pending save before `SKIP_WAITING` + reload.
+- **Keep the data.** `navigator.storage.persist()` at boot so the browser does
+  not evict clinic records (the ADR-0003 risk).
+- **One writer per browser.** A Web Locks lease: the first tab writes, a second
+  tab opens read-only with a banner. Without it, two tabs each save the whole
+  document and the last writer wins.
+
+Done when: a built web app reopens with DevTools offline; two tabs never both
+write; `make ci` passes.
+
+### D. Worker deployment
+
+`apps/cloud` is a new Cloudflare Worker with its own `package.json`; the repo
+root stays Make-only.
+
+- **One origin.** The Worker serves the built SPA (`../clinic/dist` through the
+  ASSETS binding) and the API. Worker-first for `/`, `/v1/*` and `/health`; SPA
+  fallback for the rest.
+- **Headers.** nosniff, frame deny, referrer policy and a CSP without
+  `unsafe-inline`; the inline theme bootstrap in `apps/clinic/index.html` moves
+  to a file.
+- **Config and tasks.** `wrangler.toml` (D1 binding, vars, observability),
+  `make cloud-init` (create the D1 database), `make worker-dev` (Worker + Vite
+  dev server), `make deploy-worker`.
+- **Deploy path.** Workers Builds from the Cloudflare dashboard
+  (Git-connected), or a GitHub Actions deploy job if the monorepo build
+  command is not detected.
+
+Done when: `curl https://<worker>/health` answers and the Worker serves the app.
+
+### S. Sync on the Worker
+
+`apps/sync-server`'s contract (`README.md`: push, pull, devices, register,
+revoke) is ported to Hono + D1 in the Worker, keeping the same tables
+(`clinics`, `devices`, `revisions`) and responses, so one client works against
+either server. The document is split into chunks under D1's 2 MB row limit and
+reassembled on pull. The Rust integration tests are ported so both servers are
+checked against the same contract.
+
+Ported from Inkstone: bounded streaming body reads (413 before parsing),
+attempt-budget throttling for bad tokens, and a cron trigger that trims old
+revisions under a lease lock.
+
+The client already speaks the contract (`shared/api/sync.ts`); on the hosted
+site the sync panel prefills the Worker's own URL.
+
+First a half-day spike against a real D1 database: a realistic document's push
+and pull, CPU time and row size. The free plan's CPU budget may force the paid
+plan; that is the "pay for convenience" model.
+
+Done when: `sync.live.test.ts` passes against the local Worker; a device pushes
+and pulls through the deployed Worker; the Rust server's tests still pass.

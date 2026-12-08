@@ -61,6 +61,18 @@ describe('isClinicState / parseClinicState', () => {
     for (const key of CLINIC_STATE_COLLECTIONS) expect(parsed![key]).toEqual([])
   })
 
+  it('CLINIC_STATE_COLLECTIONS and the fixture agree exactly', () => {
+    // The fixture is the single source: the Rust guards derive their list from
+    // it, so this test keeps the TS list honest in both directions — a
+    // collection added here without the fixture (or there without here) fails.
+    const fixture = fixtureDocument() as Record<string, unknown>
+    const keys = Object.entries(fixture)
+      .filter(([, value]) => Array.isArray(value))
+      .map(([key]) => key)
+      .toSorted()
+    expect(keys).toEqual([...CLINIC_STATE_COLLECTIONS].toSorted())
+  })
+
   it('backfills legacy patients and normalizes legacy visits', () => {
     const legacy = {
       clinic: { id: 'c', name: 'Old', timezone: 'UTC', currency: 'THB' },

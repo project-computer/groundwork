@@ -1,4 +1,5 @@
 use serde_json::Value;
+use std::sync::OnceLock;
 
 use crate::db::{self, Db};
 
@@ -6,38 +7,45 @@ fn lock(db: &Db) -> Result<std::sync::MutexGuard<'_, rusqlite::Connection>, Stri
     db.conn.lock().map_err(|e| e.to_string())
 }
 
-/// Collections every clinic document carries, mirrored by
-/// `CLINIC_STATE_COLLECTIONS` in types.ts. One list for the validator and for
-/// the startup snapshot's backfill of old documents.
-pub const COLLECTIONS: &[&str] = &[
-    "owners",
-    "patients",
-    "appointments",
-    "visits",
-    "attachments",
-    "products",
-    "suppliers",
-    "purchases",
-    "batches",
-    "stockMovements",
-    "dispensings",
-    "sales",
-    "refunds",
-    "audit",
-];
+/// The canonical clinic document. Every guard — TS `isClinicState`, this
+/// module's validator, the sync server — derives its collection list from this
+/// file's top-level arrays, so a collection can never exist in one language
+/// and not the others (AGENT.md rule 6; the fixture is the single source,
+/// `clinic` is required separately on every side). The list feeds the
+/// validator and the snapshot/backup backfill of old documents.
+const FIXTURE_DOCUMENT: &str = include_str!("../../../../fixtures/clinic-document.json");
+
+/// The fixture's collection keys (its top-level arrays), sorted. The sync
+/// server derives the same list (`vetcare_sync::document_collections`) and
+/// both are pinned to the fixture by tests.
+pub fn collections() -> &'static [String] {
+    static COLLECTIONS: OnceLock<Vec<String>> = OnceLock::new();
+    COLLECTIONS.get_or_init(|| {
+        let value: Value = serde_json::from_str(FIXTURE_DOCUMENT)
+            .expect("fixtures/clinic-document.json must parse");
+        let mut keys: Vec<String> = value
+            .as_object()
+            .expect("fixtures/clinic-document.json must be an object")
+            .iter()
+            .filter(|(_, collection)| collection.is_array())
+            .map(|(key, _)| key.clone())
+            .collect();
+        keys.sort();
+        keys
+    })
+}
 
 /// Structural guard mirroring the frontend `isClinicState`: the document must
-/// carry `clinic` and every collection listed in `CLINIC_STATE_COLLECTIONS`
-/// (types.ts) — the same list fixtures/clinic-document.json is pinned to by
-/// tests on both sides. Public so the backup module can vet a restored
-/// document before it replaces the stored one.
+/// carry `clinic` and every collection the fixture carries. Public so the
+/// backup module can vet a restored document before it replaces the stored
+/// one.
 pub fn validate_state(state: &Value) -> Result<(), String> {
     let obj = state
         .as_object()
         .ok_or_else(|| "state must be a JSON object".to_string())?;
-    for key in COLLECTIONS {
+    for key in collections() {
         let value = obj
-            .get(*key)
+            .get(key)
             .ok_or_else(|| format!("state.{key} is required"))?;
         if !value.is_array() {
             return Err(format!("state.{key} must be an array"));

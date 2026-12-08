@@ -3,7 +3,9 @@
 # TS splits into lint/typecheck/i18n, build, unit+component tests and page
 # tests; Rust stays one job covering both crates (Tauri shell + sync server,
 # clippy and tests share the compiled target dir); Android builds the debug
-# APK.
+# APK. A fifth job runs the sync e2e (the real clinic app against a real
+# sync server) whenever either side of the sync protocol changed — the one
+# check that catches the two implementations drifting apart.
 #
 # `pull_request` is deliberately off: with this repo's public MIT posture, a
 # fork's PR would execute unreviewed code on our runners, and pushing to the
@@ -45,6 +47,9 @@ jobs:
       ts: ${{ steps.filter.outputs.ts == 'true' || github.event_name == 'workflow_dispatch' }}
       rust: ${{ steps.filter.outputs.rust == 'true' || github.event_name == 'workflow_dispatch' }}
       android: ${{ steps.filter.outputs.android == 'true' || github.event_name == 'workflow_dispatch' }}
+      # The sync contract has two implementations (clinic app, server); either
+      # side changing means the live e2e must run.
+      sync: ${{ steps.filter.outputs.ts == 'true' || steps.filter.outputs.rust == 'true' || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -220,6 +225,49 @@ jobs:
 
       - name: Page tests (Playwright)
         run: make test-pages
+
+  # ---------- Sync e2e ----------
+
+  # The clinic app's real sync cycle against a real sync server on a throwaway
+  # database (`make test-sync-e2e`). Neither the TS mocks nor the Rust store
+  # tests cover the two implementations talking to each other — this job does.
+  sync-e2e:
+    name: Sync — clinic ↔ server e2e
+    needs: changes
+    if: needs.changes.outputs.sync == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Install Node + pnpm store cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/clinic/pnpm-lock.yaml
+
+      - name: Install JS deps
+        run: pnpm -C apps/clinic install --frozen-lockfile
+
+      # The sync server needs no system libraries (rusqlite is bundled), so a
+      # plain stable toolchain builds it.
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/sync-server
+          key: sync-e2e
+
+      - name: Clinic app against a real sync server
+        run: make test-sync-e2e
 
   # ---------- Rust ----------
 

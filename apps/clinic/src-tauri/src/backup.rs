@@ -292,8 +292,8 @@ fn version_tuple(version: &str) -> (u64, u64, u64) {
 /// collection is still refused by `validate_state`.
 fn backfill_collections(mut state: Value) -> Value {
     if let Some(obj) = state.as_object_mut() {
-        for key in crate::clinic::COLLECTIONS {
-            obj.entry((*key).to_string()).or_insert_with(|| json!([]));
+        for key in crate::clinic::collections() {
+            obj.entry(key.clone()).or_insert_with(|| json!([]));
         }
     }
     state

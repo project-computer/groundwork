@@ -30,6 +30,7 @@ This file is the index; each ADR is a separate file.
 | [0016](0016-owner-as-first-class-entity.md) | Owner is a first-class entity | active |
 | [0031](0031-pharmacy-stock-ledger.md) | Pharmacy stock is an append-only batch ledger | active |
 | [0032](0032-whole-document-sync.md) | Whole-document sync with explicit conflicts | active |
+| [0033](0033-cloud-on-workers.md) | The cloud tier is hosted on Cloudflare Workers | active |
 
 ## Retired in the P0 reset
 

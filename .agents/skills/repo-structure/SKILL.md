@@ -48,11 +48,12 @@ above. That is what keeps the UI swappable and the adapters testable.
 
 - Persistence is **one JSON document** in SQLite `clinic_state` (ADR 0012),
   typed by `src/shared/domain/types.ts`. There is no per-table CRUD layer.
-- The document shape has **one home**: `fixtures/clinic-document.json`,
-  mirrored by `CLINIC_STATE_COLLECTIONS` in `types.ts`. Two guards enforce it
-  (`isClinicState` in TS, `validate_state` in Rust) and conformance tests pin
-  both to the fixture, so a key added in one language without the other
-  fails CI.
+- The document shape has **one home**: `fixtures/clinic-document.json`. Its
+  top-level arrays are the collection list, and every guard derives it from
+  there: `isClinicState` (TS, pinned to the fixture's exact key set by a
+  test), `validate_state` (Rust) and the sync server's validator (both
+  `include_str!` the fixture). A collection added to the fixture and
+  `types.ts` needs no other edits; one missing anywhere fails CI.
 - Foreign payloads go through `parseClinicState`: missing collections are
   backfilled (legacy documents keep loading); a collection that is present
   but not an array is rejected.
@@ -133,8 +134,8 @@ Many mocks are a signal the seam is in the wrong place.
       `<view>/__componentTests__/` (screenshot)
 - [ ] No UI import reaches past the store (oxlint enforces)
 - [ ] New migration is append-only and registered in `db.rs`
-- [ ] Document shape updated in **all** copies: `types.ts`, the fixture, Rust
-      `validate_state` (tests pin them together)
+- [ ] Document shape updated in `types.ts` **and** the fixture (the Rust
+      guards derive their collection list from the fixture; tests pin them)
 - [ ] New invariant lives in the reducer, not the UI
 - [ ] Dialogs/tables/panels use the `Modal`/`DataTable`/`fields.tsx` primitives, not new markup
 - [ ] Test placed per the table above; `make lint-ts` passes

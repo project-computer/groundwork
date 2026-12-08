@@ -4,15 +4,19 @@ use axum::response::Response;
 use http_body_util::BodyExt;
 use serde_json::{json, Value};
 use tower::ServiceExt;
-use vetcare_sync::app;
 use vetcare_sync::store::Store;
+use vetcare_sync::{app, document_collections, DEFAULT_MAX_BODY_BYTES};
 
 /// fixtures/clinic-document.json is the canonical document every guard
 /// (TS `isClinicState`, Tauri `validate_state`, this server) is pinned to.
 const FIXTURE_STATE: &str = include_str!("../../../fixtures/clinic-document.json");
 
 fn client() -> axum::Router {
-    app(Store::open_in_memory().expect("store"), None)
+    app(
+        Store::open_in_memory().expect("store"),
+        None,
+        DEFAULT_MAX_BODY_BYTES,
+    )
 }
 
 fn document(clinic_id: &str) -> Value {
@@ -85,7 +89,11 @@ async fn push_with(
 const ADMIN: &str = "admin-token";
 
 fn admin_client() -> axum::Router {
-    app(Store::open_in_memory().expect("store"), Some(ADMIN.into()))
+    app(
+        Store::open_in_memory().expect("store"),
+        Some(ADMIN.into()),
+        DEFAULT_MAX_BODY_BYTES,
+    )
 }
 
 /// Provisions a device as the administrator and returns the one-time token.
@@ -417,6 +425,7 @@ async fn the_token_guards_every_sync_route_but_not_health() {
     let client = app(
         Store::open_in_memory().expect("store"),
         Some("secret".into()),
+        DEFAULT_MAX_BODY_BYTES,
     );
 
     assert_eq!(
@@ -487,6 +496,7 @@ async fn a_device_token_is_scoped_to_its_device_and_clinic() {
     let client = app(
         Store::open_in_memory().expect("store"),
         Some("admin-secret".into()),
+        DEFAULT_MAX_BODY_BYTES,
     );
 
     // Provisioning needs the administrator token.
@@ -536,6 +546,7 @@ async fn a_device_token_names_its_clinic_when_the_client_does_not() {
     let client = app(
         Store::open_in_memory().expect("store"),
         Some("admin-secret".into()),
+        DEFAULT_MAX_BODY_BYTES,
     );
     let token = registered_token(&client, "c-1", "d-1").await;
     push_with(&client, Some(&token), "c-1", "d-1", 0, "r-1").await;
@@ -552,6 +563,7 @@ async fn revoking_a_device_stops_its_token() {
     let client = app(
         Store::open_in_memory().expect("store"),
         Some("admin-secret".into()),
+        DEFAULT_MAX_BODY_BYTES,
     );
     let token = registered_token(&client, "c-1", "d-1").await;
 
@@ -575,6 +587,7 @@ async fn registering_again_rotates_the_token() {
     let client = app(
         Store::open_in_memory().expect("store"),
         Some("admin-secret".into()),
+        DEFAULT_MAX_BODY_BYTES,
     );
     let first = registered_token(&client, "c-1", "d-1").await;
     let second = registered_token(&client, "c-1", "d-1").await;
@@ -584,4 +597,82 @@ async fn registering_again_rotates_the_token() {
     assert_eq!(old.status(), StatusCode::UNAUTHORIZED);
     let new = push_with(&client, Some(&second), "c-1", "d-1", 0, "r-2").await;
     assert_eq!(new.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn a_push_over_the_old_two_mib_default_is_accepted() {
+    // The document is the whole sync unit and grows monotonically (append-only
+    // audit, stock ledger). Axum's extractor default caps a request body at
+    // 2 MiB — a clinic crossing that line would lose sync, and with it every
+    // stock- or money-changing action (`requireSyncAuthority`). This is the
+    // regression test for that ceiling: the body here is well over it.
+    let client = client();
+    let mut doc = document("c-1");
+    let event = json!({
+        "id": "1efb1e58-2a58-4c61-a1e6-3d51f404b1c1",
+        "action": "visit.start",
+        "entityType": "visit",
+        "entityId": "7b41f9d0-0a52-4f8e-9cb3-2f40a5b48a20",
+        "summary": "Opened a visit for Moo Daeng (from the appointment) — a typical audit summary of about ninety characters.",
+        "occurredAt": "2026-12-08T10:00:00.000Z",
+    });
+    doc["audit"] = Value::Array(vec![event; 14_000]);
+    let bytes = doc.to_string().len();
+    assert!(
+        bytes > 2 * 1024 * 1024,
+        "the document must cross 2 MiB (got {bytes} bytes)"
+    );
+
+    let response = request(
+        &client,
+        "POST",
+        "/v1/sync/push",
+        Some(json!({ "clinicId": "c-1", "deviceId": "d-1", "baseVersion": 0, "requestId": "r-big", "document": doc })),
+        None,
+    )
+    .await;
+    assert_eq!(
+        response.status(),
+        StatusCode::OK,
+        "a document over 2 MiB must sync"
+    );
+    assert_eq!(json_body(response).await["version"], 1);
+
+    // And the big document pulls back whole.
+    let pulled = json_body(
+        request(
+            &client,
+            "GET",
+            "/v1/sync/pull?clinicId=c-1&since=0",
+            None,
+            None,
+        )
+        .await,
+    )
+    .await;
+    assert_eq!(
+        pulled["document"]["audit"].as_array().map(Vec::len),
+        Some(14_000)
+    );
+}
+
+#[test]
+fn document_collections_are_the_fixture_collections() {
+    // The guard derives its list from the fixture (see `document_collections`);
+    // this pin keeps the derivation honest: the list must be exactly the
+    // fixture's top-level arrays, so a collection added to the fixture and
+    // types.ts cannot be missed by this server, and one removed cannot linger.
+    let fixture: Value = serde_json::from_str(FIXTURE_STATE).expect("fixture parses");
+    let mut from_fixture: Vec<String> = fixture
+        .as_object()
+        .expect("fixture is an object")
+        .iter()
+        .filter(|(_, collection)| collection.is_array())
+        .map(|(key, _)| key.clone())
+        .collect();
+    from_fixture.sort();
+
+    let derived = document_collections();
+    assert_eq!(derived, from_fixture.as_slice());
+    assert!(derived.contains(&"audit".to_string()));
 }

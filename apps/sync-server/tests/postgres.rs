@@ -13,8 +13,8 @@ use http_body_util::BodyExt;
 use serde_json::{json, Value};
 use tower::ServiceExt;
 use uuid::Uuid;
-use vetcare_sync::app;
 use vetcare_sync::store::Store;
+use vetcare_sync::{app, DEFAULT_MAX_BODY_BYTES};
 
 const FIXTURE_STATE: &str = include_str!("../../../fixtures/clinic-document.json");
 const ADMIN: &str = "admin-token";
@@ -30,6 +30,7 @@ async fn client() -> Option<Router> {
     Some(app(
         Store::open_postgres(&url).await.expect("postgres store"),
         None,
+        DEFAULT_MAX_BODY_BYTES,
     ))
 }
 
@@ -38,6 +39,7 @@ async fn admin_client() -> Option<Router> {
     Some(app(
         Store::open_postgres(&url).await.expect("postgres store"),
         Some(ADMIN.into()),
+        DEFAULT_MAX_BODY_BYTES,
     ))
 }
 

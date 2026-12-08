@@ -20,7 +20,7 @@ import { formatMrn, todayKey } from '@/shared/lib/format'
 import type { Appointment, AppointmentStatus, Attachment, AuditEvent, Batch, ClinicState, Dispensing, DispensingLine, Owner, Patient, Payment, PaymentMethod, Product, Purchase, PurchaseLine, Refund, Sale, SaleKind, SaleLine, StockMovement, StockMovementType, Supplier, Visit } from '@/shared/domain/types'
 import { PAYMENT_METHODS, newVisit } from '@/shared/domain/types'
 import { CLINIC_STATE_COLLECTIONS } from '@/shared/domain/types'
-import { allocateStock, batchRemaining, isExpired } from '@/shared/domain/pharmacy'
+import { allocateFromLedger, batchRemaining, isExpired, ledgerWith, stockLedger } from '@/shared/domain/pharmacy'
 import { nextSaleNumber, saleRefundedMinor } from '@/shared/domain/billing'
 import { normalizeDate, normalizeSex, normalizeSpecies, type ImportReport, type ImportRow, type ImportSkipped } from '@/shared/domain/import'
 import { sha256Hex } from '@/shared/lib/hash'
@@ -272,6 +272,9 @@ const prepareSale = (data: ClinicState, inputs: SaleLineInput[], saleId: string,
   const lines: SaleLine[] = []
   const movements: StockMovement[] = []
   let subtotalMinor = 0
+  // One ledger index for the transaction; each line allocates against the
+  // stock its earlier lines have already taken (same cart, same product).
+  let ledger = stockLedger(data.stockMovements)
   for (const input of inputs) {
     if (!Number.isFinite(input.quantity) || input.quantity <= 0) return { ok: false, code: 'sale.invalid_quantity', message: 'Every sale line needs a quantity above zero.' }
     if (!Number.isFinite(input.unitPriceMinor) || input.unitPriceMinor < 0) return { ok: false, code: 'sale.invalid_price', message: 'A sale price cannot be negative.' }
@@ -284,14 +287,17 @@ const prepareSale = (data: ClinicState, inputs: SaleLineInput[], saleId: string,
       return { ok: false, code: 'product.prescription_required', message: `${product.name} is dispensed on a prescription, not sold at the counter.` }
     }
     if (product && input.sourceType !== 'dispensing') {
-      const allocation = allocateStock({ batches: data.batches, stockMovements: [...movements, ...data.stockMovements] }, product.id, input.quantity, today)
+      const allocation = allocateFromLedger(data.batches, ledger, product.id, input.quantity, today)
       if (allocation.shortfall > 0) {
         return { ok: false, code: 'stock.insufficient', message: `Only ${allocation.available} ${product.unit} of ${product.name} are available.` }
       }
+      const taken: StockMovement[] = []
       for (const part of allocation.allocations) {
         lines.push({ id: uid(), productId: product.id, batchId: part.batchId, description, quantity: part.quantity, unitPriceMinor: input.unitPriceMinor, sourceType: input.sourceType, sourceId: input.sourceId })
-        movements.push({ id: uid(), productId: product.id, batchId: part.batchId, type: 'retail_sale', quantityDelta: -part.quantity, occurredAt, sourceType: 'sale', sourceId: saleId, version: 1 })
+        taken.push({ id: uid(), productId: product.id, batchId: part.batchId, type: 'retail_sale', quantityDelta: -part.quantity, occurredAt, sourceType: 'sale', sourceId: saleId, version: 1 })
       }
+      movements.push(...taken)
+      ledger = ledgerWith(ledger, taken)
     } else {
       lines.push({ id: uid(), productId: input.productId, batchId: input.batchId, description, quantity: input.quantity, unitPriceMinor: input.unitPriceMinor, sourceType: input.sourceType, sourceId: input.sourceId })
     }
@@ -814,7 +820,11 @@ export const reducer = (store: Store, action: Action): Store => {
     const purchaseId = uid()
     const receivedAt = action.receivedAt ?? now()
     const batches: Batch[] = [...data.batches]
-    const movements: StockMovement[] = [...data.stockMovements]
+    // Only this purchase's own movements accumulate in `movements`; the
+    // working ledger carries the running stock, so a repeated lot merges at
+    // the cost of what is actually on the shelf.
+    const movements: StockMovement[] = []
+    let ledger = stockLedger(data.stockMovements)
     const lines: PurchaseLine[] = []
     let totalMinor = 0
 
@@ -835,13 +845,13 @@ export const reducer = (store: Store, action: Action): Store => {
       } else {
         // Merge into the same lot: the batch keeps a weighted-average cost so
         // stock valuation stays correct across deliveries at different prices.
-        const remaining = batchRemaining(movements, batch.id)
+        const remaining = ledger.byBatch.get(batch.id) ?? 0
         const weighted = Math.round((Math.max(0, remaining) * batch.unitCostMinor + line.quantity * line.unitCostMinor) / (Math.max(0, remaining) + line.quantity))
         const updated: Batch = { ...batch, unitCostMinor: weighted, version: batch.version + 1 }
         batches[batches.indexOf(batch)] = updated
         batch = updated
       }
-      movements.push({
+      const movement: StockMovement = {
         id: uid(),
         productId: line.productId,
         batchId: batch.id,
@@ -851,13 +861,15 @@ export const reducer = (store: Store, action: Action): Store => {
         sourceType: 'purchase',
         sourceId: purchaseId,
         version: 1,
-      })
+      }
+      movements.push(movement)
+      ledger = ledgerWith(ledger, [movement])
       lines.push({ id: uid(), productId: line.productId, batchId: batch.id, quantity: line.quantity, unitCostMinor: line.unitCostMinor })
       totalMinor += Math.round(line.quantity * line.unitCostMinor)
     }
 
     const purchase: Purchase = { id: purchaseId, supplierId: action.supplierId, invoiceNumber, receivedAt, totalMinor, lines, version: 1 }
-    return commit(store, { ...data, purchases: [purchase, ...data.purchases], batches, stockMovements: movements }, {
+    return commit(store, { ...data, purchases: [purchase, ...data.purchases], batches, stockMovements: [...movements, ...data.stockMovements] }, {
       action: 'purchase.receive',
       entityType: 'purchase',
       entityId: purchase.id,
@@ -1058,16 +1070,20 @@ export const reducer = (store: Store, action: Action): Store => {
     const dispensingId = uid()
     const dispensingLines: DispensingLine[] = []
     const movements: StockMovement[] = []
+    let ledger = stockLedger(data.stockMovements)
     for (const line of action.lines) {
       const product = data.products.find((row) => row.id === line.productId)
       if (!product) return reject(store, 'product.not_found', 'One of the products no longer exists.')
       if (!Number.isFinite(line.quantity) || line.quantity <= 0) return reject(store, 'dispensing.invalid_quantity', `Enter a quantity above zero for ${product.name}.`)
-      const allocation = allocateStock({ batches: data.batches, stockMovements: [...movements, ...data.stockMovements] }, product.id, line.quantity, today)
+      const allocation = allocateFromLedger(data.batches, ledger, product.id, line.quantity, today)
       if (allocation.shortfall > 0) return reject(store, 'stock.insufficient', `Only ${allocation.available} ${product.unit} of ${product.name} are available.`)
+      const taken: StockMovement[] = []
       for (const part of allocation.allocations) {
         dispensingLines.push({ id: uid(), productId: product.id, batchId: part.batchId, quantity: part.quantity, unitPriceMinor: product.sellingPriceMinor, prescriptionItemId: line.prescriptionItemId })
-        movements.push({ id: uid(), productId: product.id, batchId: part.batchId, type: 'clinical_dispensing', quantityDelta: -part.quantity, occurredAt: at, sourceType: 'dispensing', sourceId: dispensingId, version: 1 })
+        taken.push({ id: uid(), productId: product.id, batchId: part.batchId, type: 'clinical_dispensing', quantityDelta: -part.quantity, occurredAt: at, sourceType: 'dispensing', sourceId: dispensingId, version: 1 })
       }
+      movements.push(...taken)
+      ledger = ledgerWith(ledger, taken)
     }
     let dispensing: Dispensing = { id: dispensingId, visitId: visit.id, patientId: visit.patientId, lines: dispensingLines, dispensedAt: at, version: 1 }
     let sales = data.sales

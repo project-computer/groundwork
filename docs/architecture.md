@@ -3,9 +3,11 @@
 Two Rust-backed apps share one repository and one document shape:
 `apps/clinic` is the local-first Tauri 2 desktop/mobile shell (React +
 TypeScript UI, Rust local backend), and `apps/sync-server` is the optional
-authoritative sync service (Axum over SQLite for the MVP, PostgreSQL for the
-cloud tier). The local database stays the operational database: the app works
-with no server, and sync only shares the same whole document between devices.
+authoritative sync service (Axum over SQLite, or PostgreSQL for a shared
+self-hosted server). The local database stays the operational database: the app
+works with no server, and sync only shares the same whole document between
+devices. The hosted cloud tier is planned as a Cloudflare Worker at
+`apps/cloud` serving the web app and the same sync contract (ADR-0033).
 
 ```
 React UI (src/features — patients, visits, appointments, pharmacy, settings; app shell in src/app/layouts)
@@ -32,7 +34,9 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
    |
    +---> sync: shared/api/sync.ts (whole document, never a partial merge)
              +---> apps/sync-server (Axum): versioned authoritative copies,
-             |         revisions, device tokens (SQLite now, PostgreSQL later)
+             |         revisions, device tokens (SQLite; PostgreSQL for a
+             |         shared self-hosted server; the hosted Worker uses D1,
+             |         ADR-0033)
              +---> device bookkeeping in localStorage: device id, server
                        version, unsynced flag
 ```
@@ -85,6 +89,10 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
   fingerprint, and a stale push becomes a visible conflict the user resolves
   (keep this device / use the other device). Device tokens scope a device to
   its clinic; the sync server never accepts another clinic's id from a device.
+  A push body is capped well above what a growing document needs
+  (`SYNC_MAX_BODY_BYTES`, default 64 MiB): the document grows monotonically
+  (append-only audit, stock ledger), and crossing the cap would strand a
+  clinic out of sync — and with it every shared stock and money action.
 
 ## Migration history
 

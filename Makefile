@@ -192,4 +192,4 @@ deploy-clinic: build-clinic ## upload the clinic app (browser/localStorage build
 
 # ---------- CI ----------
 
-ci: lint-ts typecheck i18n-compile build test-ts lint-rust test-rust test-sync-e2e test-pages ## every check the CI workflow runs, in sequence (CI splits it into parallel TS/Rust jobs; same targets)
+ci: lint-ts typecheck i18n-compile build test-ts lint-rust test-rust test-sync-e2e test-pages ## every check the CI workflow runs, in sequence (CI runs them as parallel jobs: TS/Rust/Android plus a dedicated sync-e2e job for this target)

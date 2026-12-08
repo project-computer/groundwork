@@ -33,6 +33,11 @@ SQLite is the embedded default:
 SYNC_DB=./sync.db SYNC_TOKEN=admin-token cargo run
 ```
 
+The push body is capped (the clinic document is the whole sync unit and grows
+monotonically, so the cap must grow with it): `SYNC_MAX_BODY_BYTES` sets it,
+defaulting to 64 MiB — far above axum's 2 MiB request default, which an
+established clinic's audit log and stock ledger would eventually cross.
+
 PostgreSQL is the shared deployment store:
 
 ```bash

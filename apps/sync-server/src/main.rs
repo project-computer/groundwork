@@ -10,6 +10,12 @@ async fn main() {
         .ok()
         .filter(|value| !value.is_empty());
     let address = std::env::var("SYNC_ADDR").unwrap_or_else(|_| "127.0.0.1:8787".into());
+    let max_body_bytes = match std::env::var("SYNC_MAX_BODY_BYTES") {
+        Ok(raw) if !raw.trim().is_empty() => raw.trim().parse::<usize>().unwrap_or_else(|error| {
+            panic!("SYNC_MAX_BODY_BYTES must be a number of bytes: {error}")
+        }),
+        _ => vetcare_sync::DEFAULT_MAX_BODY_BYTES,
+    };
 
     // PostgreSQL when a connection string is given (the shared deployment);
     // SQLite otherwise (the embedded default).
@@ -23,7 +29,7 @@ async fn main() {
         }
     };
 
-    let router = app(store, token);
+    let router = app(store, token, max_body_bytes);
     let listener = tokio::net::TcpListener::bind(&address)
         .await
         .expect("bind the sync server");

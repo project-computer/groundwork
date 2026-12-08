@@ -74,6 +74,9 @@ describe('pushDocument', () => {
 
     respond(400, { error: 'invalid_document', message: 'document.audit must be an array' })
     expect(await pushDocument(config, meta, 'req-1', document)).toEqual({ ok: false, reason: 'invalid', message: 'document.audit must be an array' })
+
+    respond(413, {})
+    expect(await pushDocument(config, meta, 'req-1', document)).toEqual({ ok: false, reason: 'invalid', message: 'The clinic document is larger than the sync server accepts. Raise the server\u2019s SYNC_MAX_BODY_BYTES limit and sync again.' })
   })
 
   it('folds an unreachable server into a network result instead of throwing', async () => {

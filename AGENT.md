@@ -6,7 +6,8 @@ backend owning SQLite and the photo files). The scope is the P0 validation
 build: **Patients, Visits (clinical encounter), Appointments, Settings**.
 Polyglot: TypeScript + Rust, orchestrated by GNU make at the root. The Go
 sidecar/server modules were retired in the scope reset; the cloud tier
-(Rust + Axum + PostgreSQL + outbox sync) is a planned future layer.
+(a Cloudflare Worker hosting the web app and sync, ADR-0033; the Rust sync
+server remains for self-hosting) is a planned future layer.
 
 Read this file before writing code. Where a rule points to a canonical
 source, the source wins — this file must not drift from it.
@@ -40,11 +41,13 @@ source, the source wins — this file must not drift from it.
    buttons are presentation only. When the reducer refuses
    an action it records `session.lastRejection` with a stable `code`
    (ADR-0015) — never add a silent-return guard.
-6. **Single-source fixture is pinned — update every copy in the same change:**
-   clinic document shape: home is `fixtures/clinic-document.json`, mirrored by
-   `CLINIC_STATE_COLLECTIONS` in `types.ts`. Guards `isClinicState` (TS) and
-   `validate_state` (Rust) are pinned to it by tests; a key added in one
-   language without the other fails CI.
+6. **Single-source fixture — one list, derived everywhere.** The clinic
+   document shape has one home: `fixtures/clinic-document.json`. Its
+   top-level arrays are the collection list: the Rust guards (`validate_state`
+   and the sync server) derive it from the fixture at compile time via
+   `include_str!`, and `CLINIC_STATE_COLLECTIONS` in `types.ts` is pinned to
+   the fixture's exact key set by a test. A collection added to the fixture
+   and `types.ts` is picked up by every guard; one missing anywhere fails CI.
 7. **Migrations are append-only.** Never rewrite an applied migration; add a
    new `00NN_*.sql` under `src-tauri/migrations/` and register it in the
    `MIGRATIONS` list in `src-tauri/src/db.rs`. Update the migration history

@@ -125,6 +125,33 @@ fn migrations_apply_through_version_6() {
     assert_eq!(db::applied_versions(&conn).unwrap(), vec![1, 2, 3, 5, 6]);
 }
 
+/// The validator derives its list from the fixture itself, so this pin holds
+/// in both directions: every collection the fixture carries must be required
+/// (by name), and a document missing one can never save.
+#[test]
+fn validate_state_requires_every_collection_the_fixture_carries() {
+    let fixture: serde_json::Value = serde_json::from_str(FIXTURE_STATE).expect("fixture parses");
+    let keys: Vec<String> = fixture
+        .as_object()
+        .expect("fixture is an object")
+        .iter()
+        .filter(|(_, collection)| collection.is_array())
+        .map(|(key, _)| key.clone())
+        .collect();
+    assert!(!keys.is_empty(), "the fixture must carry collections");
+
+    for key in keys {
+        let mut document = fixture.clone();
+        document.as_object_mut().unwrap().remove(&key);
+        let error = clinic::validate_state(&document)
+            .expect_err("a document missing a collection must be refused");
+        assert!(
+            error.contains(&key),
+            "missing {key} must be named in the refusal: {error}"
+        );
+    }
+}
+
 #[test]
 fn migration_6_leaves_only_the_document_store() {
     let dir = tempfile::tempdir().unwrap();

@@ -1,6 +1,8 @@
 pub mod store;
 
-use axum::extract::{Path, Query, Request, State};
+use std::sync::OnceLock;
+
+use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{header, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
@@ -11,6 +13,15 @@ use serde_json::{json, Value};
 use tower_http::cors::CorsLayer;
 
 use store::{hash_token, DeviceAuth, PushOutcome, Store};
+
+/// Default cap on one push's request body. The clinic document is the whole
+/// sync unit and grows monotonically (append-only audit, stock ledger), so a
+/// default that is comfortable for years of records beats a tight one:
+/// without this the request would stop at axum's 2 MiB extractor default and
+/// an established clinic would lose sync — and with it, per
+/// `requireSyncAuthority`, every stock- and money-changing action. Raise it
+/// with `SYNC_MAX_BODY_BYTES`.
+pub const DEFAULT_MAX_BODY_BYTES: usize = 64 * 1024 * 1024;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -29,33 +40,46 @@ pub enum AuthScope {
     Device(DeviceAuth),
 }
 
-/// The document collections the server accepts. Pinned to
-/// `fixtures/clinic-document.json` by a test, alongside the TS and Tauri guards.
-pub const DOCUMENT_COLLECTIONS: [&str; 14] = [
-    "owners",
-    "patients",
-    "appointments",
-    "visits",
-    "attachments",
-    "products",
-    "suppliers",
-    "purchases",
-    "batches",
-    "stockMovements",
-    "dispensings",
-    "sales",
-    "refunds",
-    "audit",
-];
+/// The canonical clinic document. Every guard — TS `isClinicState`, the Tauri
+/// `validate_state`, this server — derives its required-collection list from
+/// this file's top-level arrays, so a collection can never exist in one
+/// language and not the others (AGENT.md rule 6; the fixture is the single
+/// source, `clinic` is required separately on every side).
+const FIXTURE_DOCUMENT: &str = include_str!("../../../fixtures/clinic-document.json");
 
-pub fn app(store: Store, admin_token: Option<String>) -> Router {
+/// The fixture's collection keys (its top-level arrays), sorted. Pinned to the
+/// fixture itself by `document_collections_are_the_fixture_collections` in
+/// tests/sync.rs.
+pub fn document_collections() -> &'static [String] {
+    static COLLECTIONS: OnceLock<Vec<String>> = OnceLock::new();
+    COLLECTIONS.get_or_init(|| fixture_collections(FIXTURE_DOCUMENT))
+}
+
+/// Extracts the collection keys from a clinic document: its top-level keys
+/// whose value is an array, sorted. Shared by the runtime guard and the pin.
+fn fixture_collections(document: &str) -> Vec<String> {
+    let value: Value =
+        serde_json::from_str(document).expect("fixtures/clinic-document.json must parse");
+    let mut keys: Vec<String> = value
+        .as_object()
+        .expect("fixtures/clinic-document.json must be an object")
+        .iter()
+        .filter(|(_, collection)| collection.is_array())
+        .map(|(key, _)| key.clone())
+        .collect();
+    keys.sort();
+    keys
+}
+
+pub fn app(store: Store, admin_token: Option<String>, max_body_bytes: usize) -> Router {
     let state = AppState { store, admin_token };
     let protected = Router::new()
         .route("/v1/sync/push", post(push))
         .route("/v1/sync/pull", get(pull))
         .route("/v1/sync/devices", get(devices).post(register_device))
         .route("/v1/sync/devices/{device_id}/revoke", post(revoke_device))
-        .layer(middleware::from_fn_with_state(state.clone(), require_token));
+        .layer(middleware::from_fn_with_state(state.clone(), require_token))
+        .layer(DefaultBodyLimit::max(max_body_bytes));
 
     Router::new()
         .route("/health", get(health))
@@ -143,7 +167,7 @@ pub fn validate_document(document: &Value, clinic_id: &str) -> Result<(), String
     if id != clinic_id {
         return Err("document.clinic.id does not match clinicId".to_string());
     }
-    for key in DOCUMENT_COLLECTIONS {
+    for key in document_collections() {
         let value = object
             .get(key)
             .ok_or_else(|| format!("document.{key} is required"))?;

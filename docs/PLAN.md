@@ -1,6 +1,6 @@
 # VetCare — First Version (P0) Plan
 
-> **Status:** Active · **Updated:** Dec 7, 2026
+> **Status:** Active · **Updated:** Dec 8, 2026
 
 ## 1. Goal
 
@@ -30,6 +30,7 @@ Register pet → Book appointment → Check in → Record exam & photos → Find
 * **In Progress (M3):** Design polish, Dark Mode, and testing two note-taking layouts.
 * **Up Next (M4):** App installers, importing old clinic records, and running the 1-week clinic trial.
 * **Backend (B1–B3, see [BACKEND.md](BACKEND.md)):** full backup/restore with daily snapshots, the browser document moved to IndexedDB, and the spreadsheet/VetCare importer are built. The cloud (B4) waits for the trial.
+* **Web deployment (W → D → S, decided Dec 8):** the web build becomes an installable PWA, a Cloudflare Worker hosts the app and sync (Pages stays for the PoC), then the sync server is ported onto the Worker. ADR-0033; plan in [`BACKEND.md` §11](BACKEND.md).
 * **Future (M5):** Optional paid cloud services — automatic cloud backup first, then multi-device sync.
 
 ---
@@ -41,5 +42,6 @@ Register pet → Book appointment → Check in → Record exam & photos → Find
 3. **Build a data importer:** Let clinics easily move their existing pet records into VetCare.
 4. **Run the trial:** Watch 1–2 clinics use it for a week to spot any friction.
 5. **Plan the cloud:** Cloud backup first, then sync — only after the offline trial succeeds.
+6. **Ship the web app:** W (PWA shell) → D (Worker deployment) → S (sync on the Worker) — [`BACKEND.md` §11](BACKEND.md).
 
 The backend side of steps 2–5 (backup and restore, the importer, and the cloud plan — backup first) is planned in [`BACKEND.md`](BACKEND.md).

@@ -156,6 +156,12 @@ export const pushDocument = async (config: SyncConfig, meta: SyncMeta, requestId
   if (response.status === 200) return { ok: true, version: Number(response.body.version), duplicate: response.body.duplicate === true }
   if (response.status === 409) return { ok: false, reason: 'conflict', version: Number(response.body.version) }
   if (response.status === 403) return { ok: false, reason: 'revoked' }
+  // The document outgrew what the server accepts (its request-body limit).
+  // Name the remedy: without it the clinic is stuck in "failed", and shared
+  // stock and money actions refuse until sync works again.
+  if (response.status === 413) {
+    return { ok: false, reason: 'invalid', message: 'The clinic document is larger than the sync server accepts. Raise the server\u2019s SYNC_MAX_BODY_BYTES limit and sync again.' }
+  }
   return { ok: false, reason: 'invalid', message: String(response.body.message ?? `The server refused the document (${response.status}).`) }
 }
 
