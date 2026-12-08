@@ -1,6 +1,6 @@
 [package]
 name = "vet-clinic"
-version = "0.1.0"
+version = "0.2.0"
 description = "Vet Clinic desktop application"
 edition = "2021"
 
