@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
+import { AddIcon } from '@solar-icons/react/linear/add'
 import { ClipboardListIcon } from '@solar-icons/react/linear/clipboard-list'
 import { TestTubeIcon } from '@solar-icons/react/linear/test-tube'
-import { useClinic } from '@/app/store/store'
-import type { Dispensing, Product, Sale, Visit } from '@/shared/domain/types'
+import { usePharmacy } from '@/app/store/pharmacy-store'
+import type { Dispensing, PharmacyPrescription, Product, Sale } from '@/shared/domain/pharmacy-document'
 import { formatDate, formatMoney, formatTime } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
-import { DataTable, TableRow } from '@/shared/ui/patterns/data-table'
-import { EmptyState, Panel, Pill } from '@/shared/ui/patterns/fields'
+import { DataTable } from '@/shared/ui/patterns/data-table'
+import { EmptyState, Panel } from '@/shared/ui/patterns/fields'
 import { Select } from '@/shared/ui/select'
+import { PrescriptionDialog } from './prescription-dialog'
 import { SaleDetailDialog } from './sale-dialogs'
 
 interface LineDraft {
@@ -38,57 +39,67 @@ const suggestedProduct = (medication: string, products: Product[]): Product | un
 }
 
 /**
- * What was prescribed versus what was supplied. The visit's RX rows are the
- * prescription; a dispensing is a separate record that moves stock exactly
- * once, and a bill is a third record created from it on demand.
+ * What was prescribed versus what was supplied. A prescription is recorded at
+ * the pharmacy; a dispensing moves stock exactly once; a bill is a third
+ * record created from it on demand.
  */
 export const DispensingPanel = () => {
-  const { data, dispatch } = useClinic()
+  const { data, dispatch } = usePharmacy()
   const { t } = useLingui()
   const [drafts, setDrafts] = useState<Record<string, LineDraft>>({})
   const [detail, setDetail] = useState<Sale | null>(null)
-  const patientName = new Map(data.patients.map((patient) => [patient.id, patient.name]))
+  const [recording, setRecording] = useState(false)
   const productName = new Map(data.products.map((product) => [product.id, product.name]))
 
-  const dispensedFor = (prescriptionItemId: string) =>
-    data.dispensings.reduce((total, dispensing) => total + dispensing.lines.filter((line) => line.prescriptionItemId === prescriptionItemId).reduce((sum, line) => sum + line.quantity, 0), 0)
+  const dispensedFor = (prescriptionLineId: string) =>
+    data.dispensings.reduce((total, dispensing) => total + dispensing.lines.filter((line) => line.prescriptionLineId === prescriptionLineId).reduce((sum, line) => sum + line.quantity, 0), 0)
 
-  const draftFor = (itemId: string, medication: string, outstanding: number): LineDraft =>
-    drafts[itemId] ?? { productId: suggestedProduct(medication, data.products)?.id ?? '', quantity: String(outstanding > 0 ? outstanding : 1) }
+  const draftFor = (lineId: string, medication: string, outstanding: number): LineDraft =>
+    drafts[lineId] ?? { productId: suggestedProduct(medication, data.products)?.id ?? '', quantity: String(outstanding > 0 ? outstanding : 1) }
 
-  const pending = data.visits
-    .map((visit) => {
-      const items = visit.rx.items.filter((item) => {
-        const prescribed = prescribedQuantity(item.quantity)
-        const dispensed = dispensedFor(item.id)
+  const pending = data.prescriptions
+    .map((prescription) => {
+      const lines = prescription.lines.filter((line) => {
+        const prescribed = prescribedQuantity(line.quantity)
+        const dispensed = dispensedFor(line.id)
         return prescribed === null ? dispensed === 0 : dispensed < prescribed
       })
-      return { visit, items }
+      return { prescription, lines }
     })
-    .filter(({ items }) => items.length > 0)
+    .filter(({ lines }) => lines.length > 0)
 
-  const dispense = (visit: Visit, bill: boolean) => {
-    const lines = visit.rx.items.flatMap((item) => {
-      const prescribed = prescribedQuantity(item.quantity)
-      const outstanding = prescribed === null ? 1 : Math.max(0, prescribed - dispensedFor(item.id))
-      const draft = draftFor(item.id, item.medication, outstanding)
+  const dispense = (prescription: PharmacyPrescription, bill: boolean) => {
+    const lines = prescription.lines.flatMap((line) => {
+      const prescribed = prescribedQuantity(line.quantity)
+      const outstanding = prescribed === null ? 1 : Math.max(0, prescribed - dispensedFor(line.id))
+      const draft = draftFor(line.id, line.medication, outstanding)
       const quantity = Number(draft.quantity)
       if (!draft.productId || !(quantity > 0)) return []
-      return [{ productId: draft.productId, quantity, prescriptionItemId: item.id }]
+      return [{ productId: draft.productId, quantity, prescriptionLineId: line.id }]
     })
     if (lines.length === 0) return
-    dispatch({ type: 'dispenseVisit', visitId: visit.id, lines, bill })
+    dispatch({ type: 'dispensePrescription', prescriptionId: prescription.id, lines, bill })
     setDrafts((current) => {
       const next = { ...current }
-      for (const item of visit.rx.items) delete next[item.id]
+      for (const line of prescription.lines) delete next[line.id]
       return next
     })
   }
 
   const history = [...data.dispensings].toSorted((a, b) => b.dispensedAt.localeCompare(a.dispensedAt))
+  const prescriptionById = new Map(data.prescriptions.map((prescription) => [prescription.id, prescription]))
 
   return (
     <>
+      <div className="table-toolbar">
+        <span className="form-hint mr-auto">
+          {pending.length} <Trans>prescriptions to supply</Trans> · {history.length} <Trans>dispensed</Trans>
+        </span>
+        <Button type="button" onClick={() => setRecording(true)} disabled={data.products.length === 0} data-testid="new-prescription">
+          <AddIcon size={16} aria-hidden /> <Trans>New prescription</Trans>
+        </Button>
+      </div>
+
       {data.products.length === 0 && (
         <p className="form-hint">
           <Trans>Add products to the catalog before dispensing.</Trans>
@@ -96,42 +107,54 @@ export const DispensingPanel = () => {
       )}
 
       {pending.length === 0 ? (
-        <EmptyState icon={<ClipboardListIcon size={16} />} title={<Trans>Nothing left to dispense</Trans>} hint={<Trans>Prescriptions from visits appear here until their quantities are supplied.</Trans>} />
+        <EmptyState
+          icon={<ClipboardListIcon size={16} />}
+          title={<Trans>Nothing left to dispense</Trans>}
+          hint={<Trans>Record a prescription and it appears here until its quantities are supplied.</Trans>}
+          action={data.products.length > 0 ? <Button type="button" onClick={() => setRecording(true)}><Trans>New prescription</Trans></Button> : undefined}
+        />
       ) : (
-        pending.map(({ visit, items }) => (
-          <Panel key={visit.id} title={`${patientName.get(visit.patientId) ?? visit.patientId} · ${formatDate(visit.openedAt)}`} description={t`Prescription from a visit. Choose the product supplied for each row.`}>
+        pending.map(({ prescription, lines }) => (
+          <Panel
+            key={prescription.id}
+            title={`${prescription.patientName}${prescription.species ? ` · ${prescription.species}` : ''} · ${formatDate(prescription.createdAt)}`}
+            description={prescription.prescriberName ? t`Prescribed by ${prescription.prescriberName}` : t`Choose the product supplied for each row.`}
+          >
             <ul className="pharmacy-rows">
-              {items.map((item) => {
-                const prescribed = prescribedQuantity(item.quantity)
-                const dispensed = dispensedFor(item.id)
+              {lines.map((line) => {
+                const prescribed = prescribedQuantity(line.quantity)
+                const dispensed = dispensedFor(line.id)
                 const outstanding = prescribed === null ? 0 : Math.max(0, prescribed - dispensed)
-                const draft = draftFor(item.id, item.medication, outstanding)
+                const draft = draftFor(line.id, line.medication, outstanding)
                 return (
-                  <li key={item.id} className="pharmacy-dispense-row">
+                  <li key={line.id} className="pharmacy-dispense-row">
                     <div className="cell-stack">
-                      <strong>{item.medication}</strong>
+                      <strong>{line.medication}</strong>
+                      <span className="cell-sub">{[line.dose, line.route, line.frequency, line.duration].filter(Boolean).join(' · ') || t`No directions recorded`}</span>
                       <span className="cell-sub">
-                        {[item.dose, item.route, item.frequency, item.duration].filter(Boolean).join(' · ') || t`No directions recorded`}
-                      </span>
-                      <span className="cell-sub">
-                        {item.quantity ? <Trans>Prescribed {item.quantity}</Trans> : <Trans>No quantity prescribed</Trans>}
-                        {dispensed > 0 && <> · <Trans>Dispensed {dispensed}</Trans></>}
+                        {line.quantity ? <Trans>Prescribed {line.quantity}</Trans> : <Trans>No quantity prescribed</Trans>}
+                        {dispensed > 0 && (
+                          <>
+                            {' '}
+                            · <Trans>Dispensed {dispensed}</Trans>
+                          </>
+                        )}
                       </span>
                     </div>
                     <div className="pharmacy-dispense-inputs">
                       <Select
-                        aria-label={t`Product supplied for ${item.medication}`}
+                        aria-label={t`Product supplied for ${line.medication}`}
                         value={draft.productId}
-                        onValueChange={(productId) => setDrafts((current) => ({ ...current, [item.id]: { ...draft, productId } }))}
+                        onValueChange={(productId) => setDrafts((current) => ({ ...current, [line.id]: { ...draft, productId } }))}
                         options={data.products.map((product) => ({ value: product.id, label: product.name }))}
                       />
                       <Input
-                        aria-label={t`Quantity supplied for ${item.medication}`}
+                        aria-label={t`Quantity supplied for ${line.medication}`}
                         type="number"
                         min="0"
                         step="any"
                         value={draft.quantity}
-                        onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: { ...draft, quantity: event.target.value } }))}
+                        onChange={(event) => setDrafts((current) => ({ ...current, [line.id]: { ...draft, quantity: event.target.value } }))}
                       />
                     </div>
                   </li>
@@ -139,10 +162,10 @@ export const DispensingPanel = () => {
               })}
             </ul>
             <div className="panel-footer">
-              <Button variant="outline" type="button" onClick={() => dispense(visit, false)} disabled={data.products.length === 0}>
+              <Button variant="outline" type="button" onClick={() => dispense(prescription, false)}>
                 <TestTubeIcon size={15} aria-hidden /> <Trans>Dispense</Trans>
               </Button>
-              <Button type="button" onClick={() => dispense(visit, true)} disabled={data.products.length === 0}>
+              <Button type="button" onClick={() => dispense(prescription, true)}>
                 <Trans>Dispense & bill</Trans>
               </Button>
             </div>
@@ -157,52 +180,35 @@ export const DispensingPanel = () => {
         empty={<EmptyState icon={<TestTubeIcon size={16} />} title={<Trans>No dispensing recorded</Trans>} hint={<Trans>Dispensing moves stock; billing it is a separate step.</Trans>} />}
       >
         {history.map((dispensing: Dispensing) => {
+          const prescription = prescriptionById.get(dispensing.prescriptionId)
           const sale = dispensing.saleId ? data.sales.find((row) => row.id === dispensing.saleId) : undefined
           const value = dispensing.lines.reduce((total, line) => total + Math.round(line.quantity * line.unitPriceMinor), 0)
           return (
-            <TableRow
-              key={dispensing.id}
-              onActivate={() => {
-                if (sale) setDetail(sale)
-              }}
-            >
-              <span>
+            <div key={dispensing.id} role="row" className="table-row">
+              <span role="cell">
                 {formatDate(dispensing.dispensedAt)} · {formatTime(dispensing.dispensedAt)}
               </span>
-              <span>{patientName.get(dispensing.patientId) ?? '—'}</span>
-              <span>
-                {dispensing.lines.map((line) => productName.get(line.productId) ?? line.productId).join(', ')}
-              </span>
-              <span>{formatMoney(value, data.clinic.currency)}</span>
-              <span>
+              <span role="cell">{prescription?.patientName ?? '—'}</span>
+              <span role="cell">{dispensing.lines.map((line) => productName.get(line.productId) ?? line.productId).join(', ')}</span>
+              <span role="cell">{formatMoney(value, data.pharmacy.currency)}</span>
+              <span role="cell">
                 {sale ? (
-                  <Pill tone={sale.status === 'paid' ? 'ok' : 'info'}>{sale.number}</Pill>
+                  <Button size="xs" variant="ghost" type="button" onClick={() => setDetail(sale)}>
+                    {sale.number}
+                  </Button>
                 ) : (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    type="button"
-                    onClick={(event) => {
-                      event.stopPropagation()
-                      dispatch({ type: 'dispensingBill', dispensingId: dispensing.id })
-                    }}
-                  >
+                  <Button size="xs" variant="outline" type="button" onClick={() => dispatch({ type: 'dispensingBill', dispensingId: dispensing.id })}>
                     <Trans>Create bill</Trans>
                   </Button>
                 )}
               </span>
-              <span className="row-actions">
-                {sale && (
-                  <span className="row-icon" aria-hidden>
-                    <AltArrowRightIcon size={16} />
-                  </span>
-                )}
-              </span>
-            </TableRow>
+              <span role="cell" />
+            </div>
           )
         })}
       </DataTable>
 
+      {recording && <PrescriptionDialog onClose={() => setRecording(false)} />}
       {detail && <SaleDetailDialog sale={detail} onClose={() => setDetail(null)} />}
     </>
   )

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { useClinic, type StockAdjustmentKind } from '@/app/store/store'
+import { usePharmacy, type StockAdjustmentKind } from '@/app/store/pharmacy-store'
 import { batchRemaining } from '@/shared/domain/pharmacy'
-import type { Batch } from '@/shared/domain/types'
+import type { Batch } from '@/shared/domain/pharmacy-document'
 import { formatExpiry, formatQuantity } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -22,7 +22,7 @@ interface AdjustStockDialogProps {
  * refuses a removal below the batch balance and requires a reason.
  */
 export const AdjustStockDialog = ({ batch, onClose }: AdjustStockDialogProps) => {
-  const { data, dispatch } = useClinic()
+  const { data, dispatch } = usePharmacy()
   const { t } = useLingui()
   const productById = new Map(data.products.map((product) => [product.id, product]))
   const [batchId, setBatchId] = useState(batch?.id ?? data.batches[0]?.id ?? '')

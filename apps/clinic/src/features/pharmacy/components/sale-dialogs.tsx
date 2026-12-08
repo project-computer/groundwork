@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Printer2Icon } from '@solar-icons/react/linear/printer-2'
-import { useClinic } from '@/app/store/store'
+import { usePharmacy } from '@/app/store/pharmacy-store'
 import { saleOutstandingMinor, salePaidMinor, salePaymentStatus, saleRefundedMinor, saleSubtotalMinor } from '@/shared/domain/billing'
-import { PAYMENT_METHODS, type PaymentMethod, type Sale } from '@/shared/domain/types'
+import { PAYMENT_METHODS, type PaymentMethod, type Sale } from '@/shared/domain/pharmacy-document'
 import { formatDate, formatMoney, formatTime, paymentMethodLabel, saleStatusLabel } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { DataTable } from '@/shared/ui/patterns/data-table'
@@ -26,7 +26,7 @@ export const BillStatusPill = ({ sale }: { sale: Sale }) => (
 )
 
 export const PaymentStatusPill = ({ sale }: { sale: Sale }) => {
-  const { data } = useClinic()
+  const { data } = usePharmacy()
   const status = salePaymentStatus(sale, data.refunds)
   return (
     <Pill tone={status === 'paid' ? 'ok' : status === 'refunded' ? 'bad' : status === 'partial' ? 'info' : 'warn'} dot>
@@ -42,14 +42,14 @@ interface SettleDialogProps {
 
 /** Takes the payment for an open bill. The amount is the recorded total. */
 const SettleDialog = ({ sale, onClose }: SettleDialogProps) => {
-  const { data, dispatch } = useClinic()
+  const { data, dispatch } = usePharmacy()
   const { t } = useLingui()
-  const enabledMethods = data.clinic.paymentMethods ?? PAYMENT_METHODS
+  const enabledMethods = data.pharmacy.paymentMethods ?? PAYMENT_METHODS
   const [method, setMethod] = useState<PaymentMethod>(enabledMethods[0] ?? 'cash')
   const [reference, setReference] = useState('')
 
   return (
-    <Modal title={<Trans>Take payment</Trans>} subtitle={`${sale.number} · ${formatMoney(sale.totalMinor, data.clinic.currency)}`} onClose={onClose}>
+    <Modal title={<Trans>Take payment</Trans>} subtitle={`${sale.number} · ${formatMoney(sale.totalMinor, data.pharmacy.currency)}`} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -83,7 +83,7 @@ const SettleDialog = ({ sale, onClose }: SettleDialogProps) => {
 
 /** Refunds money; returning the stock is a separate, explicit choice. */
 const RefundDialog = ({ sale, onClose }: { sale: Sale; onClose: () => void }) => {
-  const { data, dispatch } = useClinic()
+  const { data, dispatch } = usePharmacy()
   const { t } = useLingui()
   const remaining = sale.totalMinor - saleRefundedMinor(data.refunds, sale.id)
   const already = saleRefundedMinor(data.refunds, sale.id)
@@ -94,7 +94,7 @@ const RefundDialog = ({ sale, onClose }: { sale: Sale; onClose: () => void }) =>
   const canRestock = amountMinor === remaining && already === 0
 
   return (
-    <Modal title={<Trans>Refund</Trans>} subtitle={`${sale.number} · ${formatMoney(remaining, data.clinic.currency)} ${t`remaining`}`} onClose={onClose}>
+    <Modal title={<Trans>Refund</Trans>} subtitle={`${sale.number} · ${formatMoney(remaining, data.pharmacy.currency)} ${t`remaining`}`} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -140,7 +140,7 @@ const RefundDialog = ({ sale, onClose }: { sale: Sale; onClose: () => void }) =>
 /** Voids an unpaid bill; a paid sale is corrected with a refund. */
 const CancelDialog = ({ sale, onClose }: { sale: Sale; onClose: () => void }) => {
   const { t } = useLingui()
-  const { dispatch } = useClinic()
+  const { dispatch } = usePharmacy()
   const [reason, setReason] = useState('')
 
   return (
@@ -178,7 +178,7 @@ interface SaleDetailDialogProps {
 
 /** The receipt and every action allowed on a sale, in one place. */
 export const SaleDetailDialog = ({ sale, onClose }: SaleDetailDialogProps) => {
-  const { data } = useClinic()
+  const { data } = usePharmacy()
   const { t } = useLingui()
   const [settling, setSettling] = useState(false)
   const [refunding, setRefunding] = useState(false)
@@ -191,9 +191,9 @@ export const SaleDetailDialog = ({ sale, onClose }: SaleDetailDialogProps) => {
     <Modal title={<Trans>Sale {sale.number}</Trans>} subtitle={`${formatDate(sale.createdAt)} · ${formatTime(sale.createdAt)}`} onClose={onClose} wide>
       <div className="receipt-print">
         <header className="receipt-head">
-          <strong>{data.clinic.name}</strong>
-          {data.clinic.address && <span>{data.clinic.address}</span>}
-          {data.clinic.phone && <span>{data.clinic.phone}</span>}
+          <strong>{data.pharmacy.name}</strong>
+          {data.pharmacy.address && <span>{data.pharmacy.address}</span>}
+          {data.pharmacy.phone && <span>{data.pharmacy.phone}</span>}
         </header>
         <div className="flex flex-wrap items-center gap-2">
           <BillStatusPill sale={sale} />
@@ -207,8 +207,8 @@ export const SaleDetailDialog = ({ sale, onClose }: SaleDetailDialogProps) => {
             <div key={line.id} role="row" className="table-row">
               <span role="cell">{line.description}</span>
               <span role="cell">{line.quantity}</span>
-              <span role="cell">{formatMoney(line.unitPriceMinor, data.clinic.currency)}</span>
-              <span role="cell">{formatMoney(Math.round(line.quantity * line.unitPriceMinor), data.clinic.currency)}</span>
+              <span role="cell">{formatMoney(line.unitPriceMinor, data.pharmacy.currency)}</span>
+              <span role="cell">{formatMoney(Math.round(line.quantity * line.unitPriceMinor), data.pharmacy.currency)}</span>
             </div>
           ))}
         </DataTable>
@@ -218,34 +218,34 @@ export const SaleDetailDialog = ({ sale, onClose }: SaleDetailDialogProps) => {
             <dt>
               <Trans>Subtotal</Trans>
             </dt>
-            <dd>{formatMoney(saleSubtotalMinor(sale), data.clinic.currency)}</dd>
+            <dd>{formatMoney(saleSubtotalMinor(sale), data.pharmacy.currency)}</dd>
           </div>
           {sale.discountMinor > 0 && (
             <div>
               <dt>
                 <Trans>Discount</Trans>
               </dt>
-              <dd>−{formatMoney(sale.discountMinor, data.clinic.currency)}</dd>
+              <dd>−{formatMoney(sale.discountMinor, data.pharmacy.currency)}</dd>
             </div>
           )}
           <div className="receipt-total">
             <dt>
               <Trans>Total</Trans>
             </dt>
-            <dd>{formatMoney(sale.totalMinor, data.clinic.currency)}</dd>
+            <dd>{formatMoney(sale.totalMinor, data.pharmacy.currency)}</dd>
           </div>
           <div>
             <dt>
               <Trans>Paid</Trans>
             </dt>
-            <dd>{formatMoney(paid, data.clinic.currency)}</dd>
+            <dd>{formatMoney(paid, data.pharmacy.currency)}</dd>
           </div>
           {refunded > 0 && (
             <div>
               <dt>
                 <Trans>Refunded</Trans>
               </dt>
-              <dd>−{formatMoney(refunded, data.clinic.currency)}</dd>
+              <dd>−{formatMoney(refunded, data.pharmacy.currency)}</dd>
             </div>
           )}
           {sale.status === 'open' && (
@@ -253,7 +253,7 @@ export const SaleDetailDialog = ({ sale, onClose }: SaleDetailDialogProps) => {
               <dt>
                 <Trans>Outstanding</Trans>
               </dt>
-              <dd>{formatMoney(saleOutstandingMinor(sale, data.refunds), data.clinic.currency)}</dd>
+              <dd>{formatMoney(saleOutstandingMinor(sale, data.refunds), data.pharmacy.currency)}</dd>
             </div>
           )}
         </dl>
@@ -273,7 +273,7 @@ export const SaleDetailDialog = ({ sale, onClose }: SaleDetailDialogProps) => {
                       {payment.reference ? ` · ${payment.reference}` : ''}
                     </span>
                   </span>
-                  <span>{formatMoney(payment.amountMinor, data.clinic.currency)}</span>
+                  <span>{formatMoney(payment.amountMinor, data.pharmacy.currency)}</span>
                 </li>
               ))}
             </ul>
@@ -294,7 +294,7 @@ export const SaleDetailDialog = ({ sale, onClose }: SaleDetailDialogProps) => {
                       {formatDate(refund.refundedAt)} · {refund.restocked ? t`stock returned` : t`stock not returned`}
                     </span>
                   </span>
-                  <span>−{formatMoney(refund.amountMinor, data.clinic.currency)}</span>
+                  <span>−{formatMoney(refund.amountMinor, data.pharmacy.currency)}</span>
                 </li>
               ))}
             </ul>

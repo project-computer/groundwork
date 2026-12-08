@@ -3,7 +3,9 @@ import { afterEach, expect, it } from 'vitest'
 import { cleanup, render } from 'vitest-browser-react'
 import { page } from 'vitest/browser'
 import { App } from '@/app/App'
+import { createEmptyPharmacyState, type PharmacyState } from '@/shared/domain/pharmacy-document'
 import { seedDocument as persistDocument } from '@/test/document'
+import { clearPharmacyDocument, seedPharmacyDocument } from '@/test/pharmacy-document'
 
 /**
  * The pharmacy workspace in the real app shell: the landing summary, the
@@ -29,22 +31,23 @@ const product = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
-const seed = (overrides: Record<string, unknown> = {}) =>
+/** The clinic shell: enough to skip first-run onboarding. */
+const seedShell = () =>
   persistDocument({
-      clinic: { id: 'c-1', name: 'Consistency Clinic', timezone: 'Asia/Bangkok', currency: 'THB', setupComplete: true },
-      owners: [],
-      patients: [],
-      appointments: [],
-      visits: [],
-      attachments: [],
-      products: [],
-      suppliers: [],
-      purchases: [],
-      batches: [],
-      stockMovements: [],
-      audit: [],
-      ...overrides,
-    })
+    clinic: { id: 'c-1', name: 'Consistency Clinic', timezone: 'Asia/Bangkok', currency: 'THB', setupComplete: true },
+    owners: [],
+    patients: [],
+    appointments: [],
+    visits: [],
+    attachments: [],
+    audit: [],
+  })
+
+/** Seeds the pharmacy's own document, which is where its workspace reads from. */
+const seed = async (overrides: Partial<PharmacyState> = {}) => {
+  await seedShell()
+  await seedPharmacyDocument({ ...createEmptyPharmacyState(), ...overrides })
+}
 
 /** Two products with stock: one near expiry, one below its minimum. */
 const seeded = async () =>
@@ -75,9 +78,10 @@ const openTab = async (name: string) => {
   await new Promise((resolve) => setTimeout(resolve, 50))
 }
 
-afterEach(() => {
+afterEach(async () => {
   cleanup()
   localStorage.clear()
+  await clearPharmacyDocument()
 })
 
 it('lands on an operational summary and lets a product be edited from the catalog', async () => {
@@ -140,7 +144,7 @@ it('receives a supplier delivery into a batch and shows it in inventory and purc
 })
 
 it('sells a product at the POS and shows the paid bill in the history', async () => {
-  seeded()
+  await seeded()
   await openPharmacy()
 
   await page.getByRole('tab', { name: 'POS' }).click()
@@ -161,29 +165,22 @@ it('sells a product at the POS and shows the paid bill in the history', async ()
   expect(document.querySelector('.batches-table .table-row')?.textContent).toContain('99 box')
 })
 
-it('dispenses a visit prescription with its bill, and the ledger follows', async () => {
-  // A visit came out of the encounter with one RX row. The pharmacist confirms
-  // the suggested product and quantity and supplies it with a bill — one user
-  // flow across the dispensing panel, the sale ledger and the stock report.
+it('dispenses a prescription with its bill, and the ledger follows', async () => {
+  // A prescription is waiting at the pharmacy with one RX row. The pharmacist
+  // confirms the suggested product and quantity and supplies it with a bill —
+  // one user flow across the dispensing panel, the sale ledger and the stock
+  // report.
   await seed({
-    owners: [{ id: 'o-1', name: 'Kanya', phone: '0810000000', version: 1 }],
-    patients: [{ id: 'p-1', ownerId: 'o-1', mrn: 'PT-2026-0001', name: 'Moo Daeng', species: 'Dog', breed: '', sex: 'Male', birthDate: '2021-03-12', allergies: [], medicalAlerts: [], version: 1 }],
+    prescriptions: [{
+      id: 'rx-1',
+      patientName: 'Moo Daeng',
+      lines: [{ id: 'rx-line-1', medication: 'Amoxicillin 50 mg', quantity: '2 box' }],
+      createdAt: '2026-12-08T09:00:00.000Z',
+      version: 1,
+    }],
     products: [product()],
     batches: [{ id: 'b-1', productId: 'pr-1', batchNumber: 'A001', expiryDate: '2027-02', receivedAt: '2026-12-01T10:00:00Z', unitCostMinor: 10000, version: 1 }],
     stockMovements: [{ id: 'm-1', productId: 'pr-1', batchId: 'b-1', type: 'purchase_received', quantityDelta: 100, occurredAt: '2026-12-01T10:00:00Z', sourceType: 'purchase', sourceId: 'pu-1', version: 1 }],
-    visits: [{
-      id: 'v-1',
-      patientId: 'p-1',
-      openedAt: '2026-12-08T09:00:00.000Z',
-      cc: 'Vomiting',
-      hx: '',
-      pe: { weightKg: '', tempC: '', heartRate: '', respRate: '', notes: '' },
-      assessment: { notes: '', diagnoses: [] },
-      tx: { items: [] },
-      rx: { items: [{ id: 'rx-1', medication: 'Amoxicillin 50 mg', dose: '1 box', route: 'oral', frequency: 'once daily', duration: '2 days', quantity: '2 box' }] },
-      plan: { text: '' },
-      version: 1,
-    }],
   })
   await openPharmacy()
 

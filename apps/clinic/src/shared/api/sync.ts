@@ -78,9 +78,19 @@ interface TransportResponse {
 const CONFIG_KEY = 'vetcare:sync:config:v1'
 const META_KEY = 'vetcare:sync:meta:v1'
 
-export const loadSyncConfig = (): SyncConfig | null => {
+/** Device-local sync bookkeeping keys; each system gets its own pair. */
+export interface SyncStorageKeys {
+  config: string
+  meta: string
+}
+
+export const defaultSyncKeys: SyncStorageKeys = { config: CONFIG_KEY, meta: META_KEY }
+
+export const pharmacySyncKeys: SyncStorageKeys = { config: 'vetcare:pharmacy:sync:config:v1', meta: 'vetcare:pharmacy:sync:meta:v1' }
+
+export const loadSyncConfig = (keys: SyncStorageKeys = defaultSyncKeys): SyncConfig | null => {
   try {
-    const raw = window.localStorage.getItem(CONFIG_KEY)
+    const raw = window.localStorage.getItem(keys.config)
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<SyncConfig> | null
     return parsed && typeof parsed.url === 'string' && parsed.url.trim()
@@ -91,15 +101,15 @@ export const loadSyncConfig = (): SyncConfig | null => {
   }
 }
 
-export const saveSyncConfig = (config: SyncConfig | null): void => {
-  if (config) window.localStorage.setItem(CONFIG_KEY, JSON.stringify(config))
-  else window.localStorage.removeItem(CONFIG_KEY)
+export const saveSyncConfig = (config: SyncConfig | null, keys: SyncStorageKeys = defaultSyncKeys): void => {
+  if (config) window.localStorage.setItem(keys.config, JSON.stringify(config))
+  else window.localStorage.removeItem(keys.config)
 }
 
 /** Loads this device's sync bookkeeping, creating it on first use. */
-export const loadSyncMeta = (): SyncMeta => {
+export const loadSyncMeta = (keys: SyncStorageKeys = defaultSyncKeys): SyncMeta => {
   try {
-    const raw = window.localStorage.getItem(META_KEY)
+    const raw = window.localStorage.getItem(keys.meta)
     if (!raw) return emptySyncMeta()
     const parsed = JSON.parse(raw) as Partial<SyncMeta> | null
     if (!parsed || typeof parsed.deviceId !== 'string' || !parsed.deviceId) return emptySyncMeta()
@@ -113,8 +123,8 @@ export const loadSyncMeta = (): SyncMeta => {
   }
 }
 
-export const saveSyncMeta = (meta: SyncMeta): void => {
-  window.localStorage.setItem(META_KEY, JSON.stringify(meta))
+export const saveSyncMeta = (meta: SyncMeta, keys: SyncStorageKeys = defaultSyncKeys): void => {
+  window.localStorage.setItem(keys.meta, JSON.stringify(meta))
 }
 
 const baseUrl = (config: SyncConfig) => config.url.replace(/\/+$/, '')

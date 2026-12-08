@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { useClinic } from '@/app/store/store'
-import type { Supplier } from '@/shared/domain/types'
+import { usePharmacy } from '@/app/store/pharmacy-store'
+import type { Supplier } from '@/shared/domain/pharmacy-document'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Field } from '@/shared/ui/patterns/fields'
@@ -14,7 +14,7 @@ interface SupplierDialogProps {
 
 /** Create or edit a supplier. The store rejects a duplicate name. */
 export const SupplierDialog = ({ supplier, onClose }: SupplierDialogProps) => {
-  const { dispatch } = useClinic()
+  const { dispatch } = usePharmacy()
   const { t } = useLingui()
   const [name, setName] = useState(supplier?.name ?? '')
   const [phone, setPhone] = useState(supplier?.phone ?? '')

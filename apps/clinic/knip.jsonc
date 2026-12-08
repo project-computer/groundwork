@@ -8,10 +8,8 @@
     "devDependencies": "error"
   },
   "entry": [
-    "index.html",
     "src/**/*.{test,spec}.{ts,tsx}",
-    "e2e/**/*.spec.ts",
-    "lingui.config.ts"
+    "e2e/**/*.spec.ts"
   ],
   "project": ["src/**/*.{ts,tsx}", "src/**/*.css", "*.config.ts"],
   "ignoreDependencies": ["@lingui/native-tools"]

@@ -5,9 +5,9 @@ import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { BoxIcon } from '@solar-icons/react/linear/box'
 import { CartLargeIcon } from '@solar-icons/react/linear/cart-large'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
-import { useClinic } from '@/app/store/store'
+import { usePharmacy } from '@/app/store/pharmacy-store'
 import { productAvailable, productEarliestExpiry } from '@/shared/domain/pharmacy'
-import { PRODUCT_CATEGORIES, type Product, type ProductCategory } from '@/shared/domain/types'
+import { PRODUCT_CATEGORIES, type Product, type ProductCategory } from '@/shared/domain/pharmacy-document'
 import { formatMoney, formatQuantity, productCategoryLabel, todayKey } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { DataTable, TableRow } from '@/shared/ui/patterns/data-table'
@@ -26,7 +26,7 @@ interface ProductsPanelProps {
 
 /** The catalog: every sellable or stock-tracked item, with its live balance. */
 export const ProductsPanel = ({ onAddProduct, onEditProduct, onReceive }: ProductsPanelProps) => {
-  const { data } = useClinic()
+  const { data } = usePharmacy()
   const { t } = useLingui()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('all')
@@ -122,7 +122,7 @@ export const ProductsPanel = ({ onAddProduct, onEditProduct, onReceive }: Produc
               </span>
               <StockPill available={productAvailable(data, product.id, today)} minimumStock={product.minimumStock} />
             </span>
-            <span>{formatMoney(product.sellingPriceMinor, data.clinic.currency)}</span>
+            <span>{formatMoney(product.sellingPriceMinor, data.pharmacy.currency)}</span>
             <span>
               <RegulatoryPill value={product.regulatory} />
             </span>

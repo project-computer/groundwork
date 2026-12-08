@@ -12,14 +12,6 @@ const collectionLabels = {
   appointments: <Trans>Appointments</Trans>,
   visits: <Trans>Visits</Trans>,
   attachments: <Trans>Attachments</Trans>,
-  products: <Trans>Products</Trans>,
-  suppliers: <Trans>Suppliers</Trans>,
-  purchases: <Trans>Purchases</Trans>,
-  batches: <Trans>Batches</Trans>,
-  stockMovements: <Trans>Stock movements</Trans>,
-  dispensings: <Trans>Dispensings</Trans>,
-  sales: <Trans>Sales</Trans>,
-  refunds: <Trans>Refunds</Trans>,
   audit: <Trans>Audit events</Trans>,
 } as const satisfies Record<(typeof CLINIC_STATE_COLLECTIONS)[number], ReactNode>
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { useClinic } from '@/app/store/store'
+import { usePharmacy } from '@/app/store/pharmacy-store'
 import { attentionBatches, batchRemaining, productAvailable, stockValueMinor } from '@/shared/domain/pharmacy'
 import { formatMoney, formatQuantity, shiftDays, todayKey } from '@/shared/lib/format'
 import { Panel, Pill, StatChip, StatChips } from '@/shared/ui/patterns/fields'
@@ -21,7 +21,7 @@ const periodStart = (period: Period): string | null => {
  * screens write; nothing here is stored twice.
  */
 export const ReportsPanel = () => {
-  const { data } = useClinic()
+  const { data } = usePharmacy()
   const { t } = useLingui()
   const [period, setPeriod] = useState<Period>('30d')
   const start = periodStart(period)
@@ -58,11 +58,11 @@ export const ReportsPanel = () => {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <StatChips>
-          <StatChip value={formatMoney(revenueMinor, data.clinic.currency)} label={<Trans>sales</Trans>} />
+          <StatChip value={formatMoney(revenueMinor, data.pharmacy.currency)} label={<Trans>sales</Trans>} />
           <StatChip value={paidSales.length} label={<Trans>sales counted</Trans>} />
-          <StatChip value={formatMoney(averageMinor, data.clinic.currency)} label={<Trans>average sale</Trans>} />
-          <StatChip value={formatMoney(refundsMinor, data.clinic.currency)} label={<Trans>refunded</Trans>} />
-          <StatChip value={formatMoney(stockValueMinor(data), data.clinic.currency)} label={<Trans>stock value</Trans>} />
+          <StatChip value={formatMoney(averageMinor, data.pharmacy.currency)} label={<Trans>average sale</Trans>} />
+          <StatChip value={formatMoney(refundsMinor, data.pharmacy.currency)} label={<Trans>refunded</Trans>} />
+          <StatChip value={formatMoney(stockValueMinor(data), data.pharmacy.currency)} label={<Trans>stock value</Trans>} />
         </StatChips>
         <Select
           name="report-period"
@@ -95,13 +95,13 @@ export const ReportsPanel = () => {
                       {formatQuantity(product.quantity)} <Trans>sold</Trans>
                     </span>
                   </span>
-                  <span>{formatMoney(product.revenueMinor, data.clinic.currency)}</span>
+                  <span>{formatMoney(product.revenueMinor, data.pharmacy.currency)}</span>
                 </li>
               ))}
             </ul>
           )}
           <p className="form-hint mt-3">
-            <Trans>Purchases in this period</Trans>: {formatMoney(purchasesMinor, data.clinic.currency)} · <Trans>dispensing records</Trans>: {dispensings.length}
+            <Trans>Purchases in this period</Trans>: {formatMoney(purchasesMinor, data.pharmacy.currency)} · <Trans>dispensing records</Trans>: {dispensings.length}
           </p>
         </Panel>
 

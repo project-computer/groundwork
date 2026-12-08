@@ -1,6 +1,7 @@
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
-import type { PaymentMethod, ProductCategory, ProductType, RegulatoryClassification, SaleStatus, Sex, Species, StockMovementType } from '@/shared/domain/types'
+import type { Sex, Species } from '@/shared/domain/types'
+import type { PaymentMethod, ProductCategory, ProductType, RegulatoryClassification, SaleStatus, StockMovementType } from '@/shared/domain/pharmacy-document'
 
 /**
  * Turns a map of Lingui message descriptors into a map of lazily translated

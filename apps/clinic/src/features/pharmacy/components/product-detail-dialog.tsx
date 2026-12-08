@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { PenIcon } from '@solar-icons/react/linear/pen'
-import { useClinic } from '@/app/store/store'
+import { usePharmacy } from '@/app/store/pharmacy-store'
 import { batchRemaining, isExpired, productAvailable, productEarliestExpiry } from '@/shared/domain/pharmacy'
-import type { Batch, Product } from '@/shared/domain/types'
+import type { Batch, Product } from '@/shared/domain/pharmacy-document'
 import { formatDate, formatExpiry, formatMoney, formatQuantity, productCategoryLabel, productTypeLabel, todayKey } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { DataTable } from '@/shared/ui/patterns/data-table'
@@ -33,11 +33,11 @@ const Detail = ({ label, value }: { label: string; value: ReactNode }) => (
  * Actions stay here; the forms they open are the same dialogs used elsewhere.
  */
 export const ProductDetailDialog = ({ product, onClose, onEdit, onReceive }: ProductDetailDialogProps) => {
-  const { data } = useClinic()
+  const { data } = usePharmacy()
   const { t } = useLingui()
   const [adjusting, setAdjusting] = useState<Batch | 'new' | null>(null)
   const today = todayKey()
-  const currency = data.clinic.currency
+  const currency = data.pharmacy.currency
   const available = productAvailable(data, product.id, today)
   const batches = data.batches
     .filter((batch) => batch.productId === product.id)

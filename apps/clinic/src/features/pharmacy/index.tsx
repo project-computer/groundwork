@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { CartLargeIcon } from '@solar-icons/react/linear/cart-large'
-import type { Product } from '@/shared/domain/types'
+import type { Product } from '@/shared/domain/pharmacy-document'
 import { Button } from '@/shared/ui/button'
 import { PageHeader } from '@/shared/ui/patterns/fields'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
@@ -10,6 +10,8 @@ import { CompliancePanel } from './components/compliance-panel'
 import { DispensingPanel } from './components/dispensing-panel'
 import { InventoryPanel } from './components/inventory-panel'
 import { PharmacyOverview } from './components/pharmacy-overview'
+import { PaymentMethodsPanel } from './components/payment-methods-panel'
+import { PharmacySyncPanel } from './components/pharmacy-sync-panel'
 import { PosPanel } from './components/pos-panel'
 import { ProductDialog } from './components/product-dialog'
 import { ProductsPanel } from './components/products-panel'
@@ -18,7 +20,7 @@ import { ReceiveStockDialog } from './components/receive-stock-dialog'
 import { ReportsPanel } from './components/reports-panel'
 import { SuppliersPanel } from './components/suppliers-panel'
 
-type PharmacyTab = 'overview' | 'pos' | 'inventory' | 'products' | 'dispensing' | 'billing' | 'purchasing' | 'suppliers' | 'reports' | 'compliance'
+type PharmacyTab = 'overview' | 'pos' | 'inventory' | 'products' | 'dispensing' | 'billing' | 'purchasing' | 'suppliers' | 'reports' | 'compliance' | 'settings'
 
 /**
  * The pharmacy workspace. One shared catalog and stock ledger with the clinic,
@@ -54,6 +56,7 @@ export const PharmacyView = () => {
           <TabsTrigger value="suppliers">{t`Suppliers`}</TabsTrigger>
           <TabsTrigger value="reports">{t`Reports`}</TabsTrigger>
           <TabsTrigger value="compliance">{t`Compliance`}</TabsTrigger>
+          <TabsTrigger value="settings">{t`Settings`}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="flex flex-col gap-[18px] pt-2">
@@ -89,6 +92,10 @@ export const PharmacyView = () => {
         </TabsContent>
         <TabsContent value="compliance" className="flex flex-col gap-[18px] pt-2">
           <CompliancePanel />
+        </TabsContent>
+        <TabsContent value="settings" className="flex flex-col gap-[18px] pt-2">
+          <PaymentMethodsPanel />
+          <PharmacySyncPanel />
         </TabsContent>
       </Tabs>
 

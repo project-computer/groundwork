@@ -381,7 +381,7 @@ async fn documents_are_validated_before_they_are_stored() {
     let client = client();
 
     let mut missing = document("c-1");
-    missing.as_object_mut().unwrap().remove("stockMovements");
+    missing.as_object_mut().unwrap().remove("visits");
     let response = request(
         &client,
         "POST",

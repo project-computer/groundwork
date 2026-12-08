@@ -1,4 +1,10 @@
-import type { Batch, ClinicState, StockMovement } from './types'
+import type { Batch, StockMovement } from './pharmacy-document'
+
+/** The two collections every stock calculation needs, from either document. */
+interface StockData {
+  batches: Batch[]
+  stockMovements: StockMovement[]
+}
 
 /**
  * Pure pharmacy stock maths. A batch's quantity is the sum of its stock
@@ -81,7 +87,7 @@ export const expiresWithin = (expiryDate: string | undefined, today: string, mon
 const batchesOf = (batches: Batch[], productId: string): Batch[] => batches.filter((batch) => batch.productId === productId)
 
 /** Available quantity: remaining stock in batches that have not expired. */
-export const productAvailable = (data: Pick<ClinicState, 'batches' | 'stockMovements'>, productId: string, today: string): number =>
+export const productAvailable = (data: StockData, productId: string, today: string): number =>
   batchesOf(data.batches, productId).reduce((total, batch) => {
     const remaining = batchRemaining(data.stockMovements, batch.id)
     return isExpired(batch.expiryDate, today) ? total : total + remaining
@@ -104,14 +110,14 @@ export const stockLevel = (available: number, minimumStock: number): StockLevel 
 }
 
 /** Value of remaining stock at batch cost, in integer minor units. */
-export const stockValueMinor = (data: Pick<ClinicState, 'batches' | 'stockMovements'>): number =>
+export const stockValueMinor = (data: StockData): number =>
   data.batches.reduce((total, batch) => {
     const remaining = batchRemaining(data.stockMovements, batch.id)
     return remaining > 0 ? total + remaining * batch.unitCostMinor : total
   }, 0)
 
 /** Batches that expired or are about to, soonest first. */
-export const attentionBatches = (data: Pick<ClinicState, 'batches' | 'stockMovements'>, today: string, months = 3): { batch: Batch; remaining: number; expired: boolean }[] =>
+export const attentionBatches = (data: StockData, today: string, months = 3): { batch: Batch; remaining: number; expired: boolean }[] =>
   data.batches
     .map((batch) => ({ batch, remaining: batchRemaining(data.stockMovements, batch.id), expired: isExpired(batch.expiryDate, today) }))
     .filter(({ batch, remaining, expired }) => remaining > 0 && (expired || expiresWithin(batch.expiryDate, today, months)))
@@ -152,5 +158,5 @@ export const allocateFromLedger = (batches: Batch[], ledger: StockLedger, produc
   return { allocations, available, shortfall: Math.max(0, left) }
 }
 
-export const allocateStock = (data: Pick<ClinicState, 'batches' | 'stockMovements'>, productId: string, quantity: number, today: string): Allocation =>
+export const allocateStock = (data: StockData, productId: string, quantity: number, today: string): Allocation =>
   allocateFromLedger(data.batches, stockLedger(data.stockMovements), productId, quantity, today)

@@ -7,6 +7,7 @@
 pub mod backup;
 pub mod clinic;
 pub mod db;
+pub mod pharmacy;
 pub mod photos;
 
 use serde_json::{json, Value};
@@ -38,6 +39,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             state_load_command,
             state_save_command,
+            pharmacy_state_load_command,
+            pharmacy_state_save_command,
             photo_save_command,
             photo_load_command,
             photo_delete_command,
@@ -60,6 +63,16 @@ fn state_load_command(db: tauri::State<db::Db>) -> Result<Value, String> {
 #[tauri::command]
 fn state_save_command(db: tauri::State<db::Db>, state: Value) -> Result<(), String> {
     clinic::state_save(&db, &state)
+}
+
+#[tauri::command]
+fn pharmacy_state_load_command(db: tauri::State<db::Db>) -> Result<Value, String> {
+    pharmacy::state_load(&db)
+}
+
+#[tauri::command]
+fn pharmacy_state_save_command(db: tauri::State<db::Db>, state: Value) -> Result<(), String> {
+    pharmacy::state_save(&db, &state)
 }
 
 #[tauri::command]

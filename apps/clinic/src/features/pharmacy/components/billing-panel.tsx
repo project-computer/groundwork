@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { BillListIcon } from '@solar-icons/react/linear/bill-list'
-import { useClinic } from '@/app/store/store'
+import { usePharmacy } from '@/app/store/pharmacy-store'
 import { salePaidMinor } from '@/shared/domain/billing'
-import type { Sale, SaleStatus } from '@/shared/domain/types'
+import type { Sale, SaleStatus } from '@/shared/domain/pharmacy-document'
 import { formatDate, formatMoney, todayKey } from '@/shared/lib/format'
 import { DataTable, TableRow } from '@/shared/ui/patterns/data-table'
 import { EmptyState, StatChip, StatChips } from '@/shared/ui/patterns/fields'
@@ -18,7 +18,7 @@ type BillFilter = 'all' | SaleStatus
  * records and the bill keeps its history.
  */
 export const BillingPanel = () => {
-  const { data } = useClinic()
+  const { data } = usePharmacy()
   const { t } = useLingui()
   const [filter, setFilter] = useState<BillFilter>('all')
   const [detail, setDetail] = useState<Sale | null>(null)
@@ -35,8 +35,8 @@ export const BillingPanel = () => {
       <StatChips>
         <StatChip value={openBills.length} label={<Trans>open bills</Trans>} />
         <StatChip value={paidToday.length} label={<Trans>paid today</Trans>} />
-        <StatChip value={formatMoney(paidToday.reduce((total, sale) => total + salePaidMinor(sale), 0), data.clinic.currency)} label={<Trans>collected today</Trans>} />
-        <StatChip value={formatMoney(refundedTotal, data.clinic.currency)} label={<Trans>refunded</Trans>} />
+        <StatChip value={formatMoney(paidToday.reduce((total, sale) => total + salePaidMinor(sale), 0), data.pharmacy.currency)} label={<Trans>collected today</Trans>} />
+        <StatChip value={formatMoney(refundedTotal, data.pharmacy.currency)} label={<Trans>refunded</Trans>} />
       </StatChips>
 
       <div className="table-toolbar">
@@ -67,7 +67,7 @@ export const BillingPanel = () => {
             <span>{formatDate(sale.createdAt)}</span>
             <span>{sale.kind === 'retail' ? <Trans>Retail</Trans> : <Trans>Clinical</Trans>}</span>
             <span>{sale.customerName ?? '—'}</span>
-            <span>{formatMoney(sale.totalMinor, data.clinic.currency)}</span>
+            <span>{formatMoney(sale.totalMinor, data.pharmacy.currency)}</span>
             <span>
               <BillStatusPill sale={sale} />
             </span>
@@ -93,7 +93,7 @@ export const BillingPanel = () => {
               {saleNumber.get(refund.saleId) ?? refund.saleId}
             </span>
             <span role="cell">{formatDate(refund.refundedAt)}</span>
-            <span role="cell">{formatMoney(refund.amountMinor, data.clinic.currency)}</span>
+            <span role="cell">{formatMoney(refund.amountMinor, data.pharmacy.currency)}</span>
             <span role="cell">{refund.reason}</span>
             <span role="cell">{refund.restocked ? <Trans>Returned</Trans> : <Trans>Not returned</Trans>}</span>
           </div>

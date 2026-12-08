@@ -4,9 +4,9 @@ import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { CartLargeIcon } from '@solar-icons/react/linear/cart-large'
 import { ClipboardListIcon } from '@solar-icons/react/linear/clipboard-list'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
-import { useClinic } from '@/app/store/store'
+import { usePharmacy } from '@/app/store/pharmacy-store'
 import { batchRemaining, isExpired } from '@/shared/domain/pharmacy'
-import type { Batch } from '@/shared/domain/types'
+import type { Batch } from '@/shared/domain/pharmacy-document'
 import { formatDate, formatQuantity, todayKey } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { DataTable, TableRow } from '@/shared/ui/patterns/data-table'
@@ -23,7 +23,7 @@ interface InventoryPanelProps {
  * editable balance, so this table is the truth the reducer already enforces.
  */
 export const InventoryPanel = ({ onReceive }: InventoryPanelProps) => {
-  const { data } = useClinic()
+  const { data } = usePharmacy()
   const { t } = useLingui()
   const [query, setQuery] = useState('')
   const [adjusting, setAdjusting] = useState<Batch | 'new' | null>(null)

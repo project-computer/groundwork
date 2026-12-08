@@ -4,9 +4,9 @@ import { AddIcon } from '@solar-icons/react/linear/add'
 import { CloseCircleIcon } from '@solar-icons/react/linear/close-circle'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { MinusIcon } from '@solar-icons/react/linear/minus'
-import { useClinic } from '@/app/store/store'
+import { usePharmacy } from '@/app/store/pharmacy-store'
 import { productAvailable } from '@/shared/domain/pharmacy'
-import { PAYMENT_METHODS, type PaymentMethod, type Sale } from '@/shared/domain/types'
+import { PAYMENT_METHODS, type PaymentMethod, type Sale } from '@/shared/domain/pharmacy-document'
 import { formatDate, formatMoney, formatQuantity, paymentMethodLabel, todayKey } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -31,14 +31,14 @@ interface CartLine {
  * ledger stays the authority. Held bills reserve nothing until settled.
  */
 export const PosPanel = () => {
-  const { data, dispatch } = useClinic()
+  const { data, dispatch } = usePharmacy()
   const { t } = useLingui()
   const [mode, setMode] = useState<PosMode>('new')
   const [query, setQuery] = useState('')
   const [cart, setCart] = useState<CartLine[]>([])
   const [customer, setCustomer] = useState('')
   const [discount, setDiscount] = useState('0.00')
-  const enabledMethods = data.clinic.paymentMethods ?? PAYMENT_METHODS
+  const enabledMethods = data.pharmacy.paymentMethods ?? PAYMENT_METHODS
   const [method, setMethod] = useState<PaymentMethod>(enabledMethods[0] ?? 'cash')
   const [reference, setReference] = useState('')
   const [detail, setDetail] = useState<Sale | null>(null)
@@ -164,7 +164,7 @@ export const PosPanel = () => {
                           )}
                         </strong>
                         <span className="cell-sub">
-                          {product.sku} · {formatMoney(product.sellingPriceMinor, data.clinic.currency)} ·{' '}
+                          {product.sku} · {formatMoney(product.sellingPriceMinor, data.pharmacy.currency)} ·{' '}
                           {available > 0 ? t`${formatQuantity(available)} ${product.unit} available` : t`Out of stock`}
                         </span>
                       </span>
@@ -189,7 +189,7 @@ export const PosPanel = () => {
                   <li key={line.key}>
                     <span className="cell-stack">
                       <strong>{line.description}</strong>
-                      <span className="cell-sub">{formatMoney(line.unitPriceMinor, data.clinic.currency)} each</span>
+                      <span className="cell-sub">{formatMoney(line.unitPriceMinor, data.pharmacy.currency)} each</span>
                     </span>
                     <span className="flex items-center gap-1">
                       <Button type="button" size="icon-xs" variant="outline" aria-label={t`One less`} onClick={() => setQuantity(line.key, line.quantity - 1)}>
@@ -203,7 +203,7 @@ export const PosPanel = () => {
                         <CloseCircleIcon size={14} aria-hidden />
                       </Button>
                     </span>
-                    <strong>{formatMoney(Math.round(line.quantity * line.unitPriceMinor), data.clinic.currency)}</strong>
+                    <strong>{formatMoney(Math.round(line.quantity * line.unitPriceMinor), data.pharmacy.currency)}</strong>
                   </li>
                 ))}
               </ul>
@@ -228,7 +228,7 @@ export const PosPanel = () => {
               <span>
                 <Trans>Total</Trans>
               </span>
-              <strong>{formatMoney(totalMinor, data.clinic.currency)}</strong>
+              <strong>{formatMoney(totalMinor, data.pharmacy.currency)}</strong>
             </div>
             {!discountValid && (
               <p className="form-hint is-bad" role="alert">
@@ -260,7 +260,7 @@ export const PosPanel = () => {
               <span>{formatDate(sale.createdAt)}</span>
               <span>{sale.kind === 'retail' ? <Trans>Retail</Trans> : <Trans>Clinical</Trans>}</span>
               <span>{sale.customerName ?? '—'}</span>
-              <span>{formatMoney(sale.totalMinor, data.clinic.currency)}</span>
+              <span>{formatMoney(sale.totalMinor, data.pharmacy.currency)}</span>
               <span className="row-actions">
                 <BillStatusPill sale={sale} />
               </span>
@@ -282,7 +282,7 @@ export const PosPanel = () => {
               <span>{formatDate(sale.createdAt)}</span>
               <span>{sale.kind === 'retail' ? <Trans>Retail</Trans> : <Trans>Clinical</Trans>}</span>
               <span>{sale.customerName ?? '—'}</span>
-              <span>{formatMoney(sale.totalMinor, data.clinic.currency)}</span>
+              <span>{formatMoney(sale.totalMinor, data.pharmacy.currency)}</span>
               <span>
                 <BillStatusPill sale={sale} />
               </span>

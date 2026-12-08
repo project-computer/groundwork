@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { batchRemaining } from '@/shared/domain/pharmacy'
-import { createEmptyClinicState, newVisit, type ClinicState } from '@/shared/domain/types'
-import { initialSession, reducer, type Store } from '../store'
+import { createEmptyPharmacyState, type PharmacyState } from '@/shared/domain/pharmacy-document'
+import { initialPharmacySession as initialSession, pharmacyReducer as reducer, type PharmacyStore as Store } from '../pharmacy-store'
 
 /**
  * Counter, dispensing, billing and refunds. The rules pinned here are the
@@ -9,8 +9,8 @@ import { initialSession, reducer, type Store } from '../store'
  * dispensing is billed once, and a refund never rewrites or deletes the sale.
  */
 
-const baseStore = (data?: Partial<ClinicState>): Store => ({
-  data: { ...createEmptyClinicState(), ...data },
+const baseStore = (data?: Partial<PharmacyState>): Store => ({
+  data: { ...createEmptyPharmacyState(), ...data },
   session: { ...initialSession },
 })
 
@@ -44,18 +44,15 @@ const withStock = () => {
   return receive(catalogued, 'INV-001', 'A001', '2099-12', 100)
 }
 
-const withPatient = () => {
-  const registered = reducer(withStock(), { type: 'ownerCreate', owner: { id: 'o-1', name: 'Kanya', phone: '0810000000' } })
-  return reducer(registered, { type: 'patientCreate', ownerId: 'o-1', patient: { id: 'p-1', name: 'Moo Daeng', species: 'Dog', breed: '', sex: 'Male', birthDate: '' } })
-}
-
-/** A visit with one RX row prescribed as 10 units. */
-const withRxVisit = () => {
-  const store = withPatient()
-  const visit = newVisit('v-1', store.data.patients[0].id, '2026-12-08T09:00:00.000Z')
-  visit.rx.items = [{ id: 'rx-1', medication: 'Amoxicillin 50 mg', dose: '1 tablet', route: 'PO', frequency: 'BID', duration: '5 days', quantity: '10 tablets' }]
-  return reducer(store, { type: 'visitStart', visit })
-}
+/** A prescription for the stocked product, so it can be dispensed. */
+const withPrescription = (): Store =>
+  reducer(withStock(), {
+    type: 'prescriptionCreate',
+    prescription: {
+      patientName: 'Moo Daeng',
+      lines: [{ medication: 'Amoxicillin 50 mg', quantity: '10 tablets' }],
+    },
+  })
 
 const sell = (store: Store, quantity = 3, discountMinor = 0, amountMinor?: number): Store =>
   reducer(store, {
@@ -103,7 +100,7 @@ describe('retail sale', () => {
 
   it('never allocates from an expired batch', () => {
     const store = withStock()
-    const expired: ClinicState = {
+    const expired: PharmacyState = {
       ...store.data,
       batches: [{ ...store.data.batches[0], expiryDate: '2020-01' }],
     }
@@ -141,21 +138,21 @@ describe('held bills', () => {
 
 const dispense = (store: Store, bill: boolean): Store =>
   reducer(store, {
-    type: 'dispenseVisit',
-    visitId: 'v-1',
-    lines: [{ productId: store.data.products[0].id, quantity: 2, prescriptionItemId: 'rx-1' }],
+    type: 'dispensePrescription',
+    prescriptionId: store.data.prescriptions[0].id,
+    lines: [{ productId: store.data.products[0].id, quantity: 2, prescriptionLineId: store.data.prescriptions[0].lines[0].id }],
     bill,
   })
 
 describe('dispensing', () => {
   it('moves stock once and bills without moving it again', () => {
-    const store = withRxVisit()
+    const store = withPrescription()
     const before = store.data.stockMovements.length
     const dispensed = dispense(store, true)
     const dispensing = dispensed.data.dispensings[0]
     const sale = dispensed.data.sales[0]
 
-    expect(dispensing.lines[0]).toMatchObject({ prescriptionItemId: 'rx-1', quantity: 2 })
+    expect(dispensing.lines[0]).toMatchObject({ prescriptionLineId: store.data.prescriptions[0].lines[0].id, quantity: 2 })
     expect(dispensed.data.stockMovements.length).toBe(before + 1)
     expect(sale.status).toBe('open')
     expect(sale.lines[0]).toMatchObject({ sourceType: 'dispensing', sourceId: dispensing.id })
@@ -167,7 +164,7 @@ describe('dispensing', () => {
   })
 
   it('bills an unbilled dispensing exactly once', () => {
-    const dispensed = dispense(withRxVisit(), false)
+    const dispensed = dispense(withPrescription(), false)
     const dispensingId = dispensed.data.dispensings[0].id
     const billed = reducer(dispensed, { type: 'dispensingBill', dispensingId })
     expect(billed.data.sales).toHaveLength(1)
@@ -179,33 +176,57 @@ describe('dispensing', () => {
   })
 
   it('refuses to dispense more than the available stock', () => {
-    const store = withRxVisit()
-    const attempted = reducer(store, { type: 'dispenseVisit', visitId: 'v-1', lines: [{ productId: store.data.products[0].id, quantity: 101 }], bill: false })
+    const store = withPrescription()
+    const attempted = reducer(store, {
+      type: 'dispensePrescription',
+      prescriptionId: store.data.prescriptions[0].id,
+      lines: [{ productId: store.data.products[0].id, quantity: 101 }],
+      bill: false,
+    })
     expect(attempted.data.dispensings).toHaveLength(0)
     expect(attempted.session.lastRejection).toMatchObject({ code: 'stock.insufficient' })
   })
 })
 
-/** A clinic with a sync server configured, in the given connection state. */
-const configured = (syncStatus: 'offline' | 'synced') => {
-  const store = withStock()
-  return { ...store, session: { ...store.session, syncConfig: { url: 'https://sync.test', deviceName: 'Front desk' }, syncStatus } }
-}
-
 describe('payment methods', () => {
   it('refuses a payment with a method turned off in Settings', () => {
-    const store = reducer(withStock(), { type: 'clinicUpdate', patch: { paymentMethods: ['card'] } })
+    const store = reducer(withStock(), { type: 'pharmacyUpdate', patch: { paymentMethods: ['card'] } })
     const attempted = sell(store)
     expect(attempted.data.sales).toHaveLength(0)
     expect(attempted.session.lastRejection).toMatchObject({ code: 'payment.method_disabled' })
   })
 
   it('never lets every method be turned off', () => {
-    const next = reducer(withStock(), { type: 'clinicUpdate', patch: { paymentMethods: [] } })
-    expect(next.data.clinic.paymentMethods).toBeUndefined()
+    const next = reducer(withStock(), { type: 'pharmacyUpdate', patch: { paymentMethods: [] } })
+    expect(next.data.pharmacy.paymentMethods).toBeUndefined()
     expect(next.session.lastRejection).toMatchObject({ code: 'payment.methods_empty' })
   })
 })
+
+describe('prescription-only products', () => {
+  it('are refused at the counter but can be dispensed', () => {
+    const store = withPrescription()
+    const flagged = reducer(store, { type: 'productUpdate', id: store.data.products[0].id, patch: { requiresPrescription: true } })
+
+    const attempted = sell(flagged, 1)
+    expect(attempted.data.sales).toHaveLength(0)
+    expect(attempted.session.lastRejection).toMatchObject({ code: 'product.prescription_required' })
+
+    const dispensed = reducer(flagged, {
+      type: 'dispensePrescription',
+      prescriptionId: flagged.data.prescriptions[0].id,
+      lines: [{ productId: flagged.data.products[0].id, quantity: 1 }],
+      bill: false,
+    })
+    expect(dispensed.data.dispensings).toHaveLength(1)
+  })
+})
+
+/** A clinic with a sync server configured, in the given connection state. */
+const configured = (syncStatus: 'offline' | 'synced') => {
+  const store = withStock()
+  return { ...store, session: { ...store.session, syncConfig: { url: 'https://sync.test', deviceName: 'Counter' }, syncStatus } }
+}
 
 describe('online validation once sync is configured', () => {
   it('refuses to finalize a stock change offline but still holds a draft', () => {
@@ -224,22 +245,8 @@ describe('online validation once sync is configured', () => {
     expect(sell(configured('synced')).data.sales).toHaveLength(1)
   })
 
-  it('does not gate a single-device clinic that has no sync server', () => {
+  it('does not gate a single-device pharmacy that has no sync server', () => {
     expect(sell(withStock()).data.sales).toHaveLength(1)
-  })
-})
-
-describe('prescription-only products', () => {
-  it('are refused at the counter but can be dispensed', () => {
-    const store = withRxVisit()
-    const flagged = reducer(store, { type: 'productUpdate', id: store.data.products[0].id, patch: { requiresPrescription: true } })
-
-    const attempted = sell(flagged, 1)
-    expect(attempted.data.sales).toHaveLength(0)
-    expect(attempted.session.lastRejection).toMatchObject({ code: 'product.prescription_required' })
-
-    const dispensed = reducer(flagged, { type: 'dispenseVisit', visitId: 'v-1', lines: [{ productId: flagged.data.products[0].id, quantity: 1 }], bill: false })
-    expect(dispensed.data.dispensings).toHaveLength(1)
   })
 })
 

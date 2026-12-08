@@ -4,7 +4,7 @@ import { CartLargeIcon } from '@solar-icons/react/linear/cart-large'
 import { CloudIcon } from '@solar-icons/react/linear/cloud'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { PillIcon } from '@solar-icons/react/linear/pill'
-import { useClinic } from '@/app/store/store'
+import { usePharmacy } from '@/app/store/pharmacy-store'
 import { attentionBatches, productAvailable, stockValueMinor } from '@/shared/domain/pharmacy'
 import { salePaidMinor } from '@/shared/domain/billing'
 import { formatDate, formatExpiry, formatMoney, formatQuantity, stockMovementLabel, todayKey } from '@/shared/lib/format'
@@ -22,10 +22,10 @@ interface PharmacyOverviewProps {
  * action. Deliberately operational, not an analytics wall.
  */
 export const PharmacyOverview = ({ onAddProduct, onReceive, onOpenTab }: PharmacyOverviewProps) => {
-  const { data } = useClinic()
+  const { data } = usePharmacy()
   const { t } = useLingui()
   const today = todayKey()
-  const currency = data.clinic.currency
+  const currency = data.pharmacy.currency
 
   const available = new Map(data.products.map((product) => [product.id, productAvailable(data, product.id, today)]))
   const outOfStock = data.products.filter((product) => (available.get(product.id) ?? 0) <= 0)

@@ -1,6 +1,6 @@
 import { Trans } from '@lingui/react/macro'
 import { expiresWithin, isExpired, stockLevel } from '@/shared/domain/pharmacy'
-import type { RegulatoryClassification } from '@/shared/domain/types'
+import type { RegulatoryClassification } from '@/shared/domain/pharmacy-document'
 import { formatExpiry, regulatoryLabel } from '@/shared/lib/format'
 import { Pill } from '@/shared/ui/patterns/fields'
 

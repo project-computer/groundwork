@@ -22,16 +22,6 @@ fn sample_state() -> serde_json::Value {
               "assessment": { "notes": "", "diagnoses": [] }, "tx": { "items": [] }, "rx": { "items": [] }, "plan": { "text": "" }, "version": 1 }
         ],
         "attachments": [],
-        "products": [
-            { "id": "pr-1", "name": "Amoxicillin 50 mg", "sku": "AMOX-50", "category": "medicine", "type": "medicine", "regulatory": "veterinary_medicine", "unit": "box", "purchasePriceMinor": 12000, "sellingPriceMinor": 18000, "trackBatches": true, "trackExpiry": true, "minimumStock": 5, "version": 1 }
-        ],
-        "suppliers": [ { "id": "s-1", "name": "Vet Supply Co", "version": 1 } ],
-        "purchases": [],
-        "batches": [ { "id": "b-1", "productId": "pr-1", "batchNumber": "A001", "expiryDate": "2027-06", "receivedAt": "2026-12-07T10:00:00Z", "unitCostMinor": 10000, "version": 1 } ],
-        "stockMovements": [ { "id": "sm-1", "productId": "pr-1", "batchId": "b-1", "type": "purchase_received", "quantityDelta": 100, "occurredAt": "2026-12-07T10:00:00Z", "sourceType": "purchase", "sourceId": "pu-1", "version": 1 } ],
-        "dispensings": [],
-        "sales": [],
-        "refunds": [],
         "audit": []
     })
 }
@@ -57,16 +47,6 @@ fn save_roundtrips_visits_with_sections() {
     assert_eq!(loaded["visits"].as_array().map(Vec::len), Some(1));
     assert_eq!(loaded["visits"][0]["cc"], "Vomiting");
     assert_eq!(loaded["visits"][0]["pe"]["weightKg"], "12");
-}
-
-#[test]
-fn save_roundtrips_pharmacy_stock() {
-    let database = open_temp();
-    clinic::state_save(&database, &sample_state()).unwrap();
-    let loaded = clinic::state_load(&database).unwrap();
-    assert_eq!(loaded["products"][0]["sku"], "AMOX-50");
-    assert_eq!(loaded["batches"][0]["batchNumber"], "A001");
-    assert_eq!(loaded["stockMovements"][0]["quantityDelta"], 100);
 }
 
 #[test]
@@ -122,7 +102,7 @@ fn save_rejects_missing_clinic() {
 fn migrations_apply_through_version_6() {
     let database = open_temp();
     let conn = database.conn.lock().unwrap();
-    assert_eq!(db::applied_versions(&conn).unwrap(), vec![1, 2, 3, 5, 6]);
+    assert_eq!(db::applied_versions(&conn).unwrap(), vec![1, 2, 3, 5, 6, 7]);
 }
 
 /// The validator derives its list from the fixture itself, so this pin holds
@@ -171,7 +151,10 @@ fn migration_6_leaves_only_the_document_store() {
     };
     let mut tables = tables;
     tables.sort();
-    assert_eq!(tables, vec!["clinic_state", "schema_migrations"]);
+    assert_eq!(
+        tables,
+        vec!["clinic_state", "pharmacy_state", "schema_migrations"]
+    );
 }
 
 #[test]
@@ -181,7 +164,7 @@ fn re_run_is_idempotent() {
     drop(db::open(&path).unwrap());
     let second = db::open(&path).unwrap();
     let conn = second.conn.lock().unwrap();
-    assert_eq!(db::applied_versions(&conn).unwrap(), vec![1, 2, 3, 5, 6]);
+    assert_eq!(db::applied_versions(&conn).unwrap(), vec![1, 2, 3, 5, 6, 7]);
 }
 
 #[test]

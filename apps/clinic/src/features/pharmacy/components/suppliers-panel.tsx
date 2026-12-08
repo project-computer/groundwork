@@ -3,8 +3,8 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { ShopIcon } from '@solar-icons/react/linear/shop'
-import { useClinic } from '@/app/store/store'
-import type { Supplier } from '@/shared/domain/types'
+import { usePharmacy } from '@/app/store/pharmacy-store'
+import type { Supplier } from '@/shared/domain/pharmacy-document'
 import { Button } from '@/shared/ui/button'
 import { DataTable, TableRow } from '@/shared/ui/patterns/data-table'
 import { EmptyState } from '@/shared/ui/patterns/fields'
@@ -12,7 +12,7 @@ import { SupplierDialog } from './supplier-dialog'
 
 /** Suppliers behind purchases; a supplier row opens its edit dialog. */
 export const SuppliersPanel = () => {
-  const { data } = useClinic()
+  const { data } = usePharmacy()
   const { t } = useLingui()
   const [editing, setEditing] = useState<Supplier | 'new' | null>(null)
   const purchaseCount = (supplierId: string) => data.purchases.filter((purchase) => purchase.supplierId === supplierId).length

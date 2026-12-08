@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { batchRemaining, productAvailable, productOnHand, stockValueMinor } from '@/shared/domain/pharmacy'
-import { createEmptyClinicState, type ClinicState } from '@/shared/domain/types'
+import { createEmptyPharmacyState, type PharmacyState } from '@/shared/domain/pharmacy-document'
 import { todayKey } from '@/shared/lib/format'
-import { initialSession, reducer, type Store } from '../store'
+import { initialPharmacySession as initialSession, pharmacyReducer as reducer, type PharmacyStore as Store } from '../pharmacy-store'
 
 /**
  * Pharmacy reducer tests: the stock ledger is append-only, batches merge per
@@ -10,8 +10,8 @@ import { initialSession, reducer, type Store } from '../store'
  * never take a batch below zero.
  */
 
-const baseStore = (data?: Partial<ClinicState>): Store => ({
-  data: { ...createEmptyClinicState(), ...data },
+const baseStore = (data?: Partial<PharmacyState>): Store => ({
+  data: { ...createEmptyPharmacyState(), ...data },
   session: { ...initialSession },
 })
 
@@ -190,7 +190,7 @@ describe('expiry selectors', () => {
   it('keeps expired stock on hand but out of available stock', () => {
     const store = withStock()
     const product = store.data.products[0]
-    const data: ClinicState = {
+    const data: PharmacyState = {
       ...store.data,
       batches: [{ id: 'old', productId: product.id, batchNumber: 'OLD', expiryDate: '2020-01', receivedAt: '2020-01-01T00:00:00.000Z', unitCostMinor: 100, version: 1 }],
       stockMovements: [{ id: 'm-old', productId: product.id, batchId: 'old', type: 'purchase_received', quantityDelta: 5, occurredAt: '2020-01-01T00:00:00.000Z', sourceType: 'purchase', sourceId: 'p', version: 1 }],

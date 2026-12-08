@@ -1,4 +1,4 @@
-import type { Refund, Sale } from './types'
+import type { Refund, Sale } from './pharmacy-document'
 
 /**
  * Sale and payment maths. A sale's money is always the sum of its recorded

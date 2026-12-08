@@ -3,7 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { DownloadIcon } from '@solar-icons/react/linear/download'
 import { ShieldCheckIcon } from '@solar-icons/react/linear/shield-check'
-import { useClinic } from '@/app/store/store'
+import { usePharmacy } from '@/app/store/pharmacy-store'
 import { attentionBatches, batchRemaining, expiresWithin, isExpired } from '@/shared/domain/pharmacy'
 import { formatDate, formatMoney, formatQuantity, stockMovementLabel, todayKey } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
@@ -20,14 +20,14 @@ type Section = 'license' | 'registers' | 'audit'
  * clinic record, and every register is the same data the rest of the app writes.
  */
 export const CompliancePanel = () => {
-  const { data, dispatch } = useClinic()
+  const { data, dispatch } = usePharmacy()
   const { t } = useLingui()
   const [section, setSection] = useState<Section>('license')
-  const license = data.clinic.license
+  const license = data.pharmacy.license
   const [licenseNumber, setLicenseNumber] = useState(license?.licenseNumber ?? '')
   const [licenseType, setLicenseType] = useState(license?.licenseType ?? 'ข.ย.3')
   const [practitioner, setPractitioner] = useState(license?.responsiblePractitioner ?? '')
-  const [premises, setPremises] = useState(license?.premisesAddress ?? data.clinic.address ?? '')
+  const [premises, setPremises] = useState(license?.premisesAddress ?? data.pharmacy.address ?? '')
   const [validFrom, setValidFrom] = useState(license?.validFrom ?? '')
   const [validUntil, setValidUntil] = useState(license?.validUntil ?? '')
   const [conditions, setConditions] = useState(license?.conditions ?? '')
@@ -35,7 +35,7 @@ export const CompliancePanel = () => {
 
   const saveLicense = () => {
     dispatch({
-      type: 'clinicUpdate',
+      type: 'pharmacyUpdate',
       patch: {
         license: {
           licenseNumber: licenseNumber.trim(),
@@ -67,8 +67,8 @@ export const CompliancePanel = () => {
       format: 'vetcare-compliance',
       version: 1,
       exportedAt: new Date().toISOString(),
-      clinic: { id: data.clinic.id, name: data.clinic.name },
-      license: data.clinic.license ?? null,
+      clinic: { id: data.pharmacy.id, name: data.pharmacy.name },
+      license: data.pharmacy.license ?? null,
       registers: {
         products: data.products,
         suppliers: data.suppliers,
@@ -95,13 +95,13 @@ export const CompliancePanel = () => {
       type: 'auditRecord',
       action: 'compliance.export',
       entityType: 'clinic',
-      entityId: data.clinic.id,
+      entityId: data.pharmacy.id,
       summary: `Exported compliance records (${data.sales.length} sales, ${data.purchases.length} purchases, ${data.dispensings.length} dispensings).`,
     })
   }
 
   const supplierName = new Map(data.suppliers.map((supplier) => [supplier.id, supplier.name]))
-  const patientName = new Map(data.patients.map((patient) => [patient.id, patient.name]))
+  const patientName = new Map(data.prescriptions.map((prescription) => [prescription.id, prescription.patientName]))
   const productName = new Map(data.products.map((product) => [product.id, product.name]))
 
   return (
@@ -203,7 +203,7 @@ export const CompliancePanel = () => {
                 <span role="cell">{supplierName.get(purchase.supplierId) ?? '—'}</span>
                 <span role="cell" className="mono">{purchase.invoiceNumber}</span>
                 <span role="cell">{purchase.lines.length}</span>
-                <span role="cell">{formatMoney(purchase.totalMinor, data.clinic.currency)}</span>
+                <span role="cell">{formatMoney(purchase.totalMinor, data.pharmacy.currency)}</span>
               </div>
             ))}
           </DataTable>
@@ -219,7 +219,7 @@ export const CompliancePanel = () => {
                 <span role="cell">{formatDate(sale.createdAt)}</span>
                 <span role="cell" className="mono">{sale.number}</span>
                 <span role="cell">{sale.kind === 'retail' ? <Trans>Retail</Trans> : <Trans>Clinical</Trans>}</span>
-                <span role="cell">{formatMoney(sale.totalMinor, data.clinic.currency)}</span>
+                <span role="cell">{formatMoney(sale.totalMinor, data.pharmacy.currency)}</span>
                 <span role="cell">{sale.status}</span>
               </div>
             ))}
@@ -234,7 +234,7 @@ export const CompliancePanel = () => {
             {data.dispensings.map((dispensing) => (
               <div key={dispensing.id} role="row" className="table-row">
                 <span role="cell">{formatDate(dispensing.dispensedAt)}</span>
-                <span role="cell">{patientName.get(dispensing.patientId) ?? '—'}</span>
+                <span role="cell">{patientName.get(dispensing.prescriptionId) ?? '—'}</span>
                 <span role="cell">{dispensing.lines.map((line) => productName.get(line.productId) ?? line.productId).join(', ')}</span>
                 <span role="cell">{dispensing.saleId ? <Trans>Billed</Trans> : <Trans>Not billed</Trans>}</span>
               </div>

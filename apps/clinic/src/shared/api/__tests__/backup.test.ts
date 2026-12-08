@@ -1,4 +1,5 @@
 import { webcrypto } from 'node:crypto'
+import { unzipSync, zipSync } from 'fflate'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyClinicState, type Attachment, type ClinicState } from '@/shared/domain/types'
 
@@ -97,11 +98,11 @@ describe('browser backup adapter', () => {
 
   it('refuses a tampered photo', async () => {
     const file = await packBackup(document())
-    const bytes = new Uint8Array(await file.arrayBuffer())
-    // Flip one byte inside the stored photo payload.
-    const index = bytes.lastIndexOf(PHOTO_BYTES[PHOTO_BYTES.length - 1])
-    bytes[index] ^= 0xff
-    const tampered = new File([bytes as BlobPart], 'x.zip', { type: 'application/zip' })
+    // Flip one byte inside the stored photo payload, then repack so the ZIP
+    // itself stays valid: the app's own hash check must be what refuses it.
+    const entries = unzipSync(new Uint8Array(await file.arrayBuffer()))
+    entries['photos/att-1.jpg'][0] ^= 0xff
+    const tampered = new File([zipSync(entries) as BlobPart], 'x.zip', { type: 'application/zip' })
     await expect(restoreBackup({ platform: 'web', file: tampered })).rejects.toThrow(/integrity check/)
   })
 })

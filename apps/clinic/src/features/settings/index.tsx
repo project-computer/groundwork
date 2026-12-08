@@ -13,7 +13,6 @@ import { LOCALES, localeLabel, useLocale } from '@/shared/lib/i18n'
 import { SyncPanel } from './sync-panel'
 import { BackupPanel } from './backup-panel'
 import { ImportPanel } from './import-panel'
-import { PaymentMethodsPanel } from './payment-methods-panel'
 
 /**
  * Settings (design-plan IA): clinic profile and basic preferences. The
@@ -151,13 +150,12 @@ export const SettingsView = () => {
           </div>
           <p className="form-hint">
             <Trans>
-              {data.patients.length} patients · {data.visits.length} visits · {data.attachments.length} attachments · {data.stockMovements.length} stock movements stored locally.
+              {data.patients.length} patients · {data.visits.length} visits · {data.attachments.length} attachments stored locally.
             </Trans>
           </p>
         </Panel>
 
         <SyncPanel />
-        <PaymentMethodsPanel />
         <BackupPanel />
         <ImportPanel />
       </div>

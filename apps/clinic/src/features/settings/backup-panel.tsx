@@ -42,9 +42,18 @@ const BackupPanelBody = () => {
   }
 
   useEffect(() => {
-    void refresh()
-    // Loaded once on mount: the snapshot list does not follow the document.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    let alive = true
+    void Promise.all([tools.snapshots(), tools.status()]).then(([rows, health]) => {
+      if (!alive) return
+      setSnapshots(rows)
+      setStatus(health)
+    })
+    return () => {
+      alive = false
+    }
+    // Loaded once on mount: the snapshot list does not follow the document,
+    // and `tools` changes with it, so depending on it would refetch every edit.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
   }, [])
 
   const run = async (work: () => Promise<void>) => {

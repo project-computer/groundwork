@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyClinicState, type ClinicState } from '@/shared/domain/types'
-import { listDevices, loadSyncConfig, loadSyncMeta, pullDocument, pushDocument, registerDevice, revokeDevice, saveSyncConfig, saveSyncMeta, type SyncConfig, type SyncMeta } from '../sync'
+import { defaultSyncKeys, listDevices, loadSyncConfig, loadSyncMeta, pharmacySyncKeys, pullDocument, pushDocument, registerDevice, revokeDevice, saveSyncConfig, saveSyncMeta, type SyncConfig, type SyncMeta } from '../sync'
 
 /**
  * The transport's wire contract with the sync server. The request built here
@@ -219,5 +219,17 @@ describe('device bookkeeping', () => {
   it('ignores a stored connection without an address', () => {
     window.localStorage.setItem('vetcare:sync:config:v1', JSON.stringify({ deviceName: 'Front desk' }))
     expect(loadSyncConfig()).toBeNull()
+  })
+
+  it('keeps the clinic and pharmacy bookkeeping in separate keys', () => {
+    expect(defaultSyncKeys).not.toEqual(pharmacySyncKeys)
+
+    saveSyncConfig(config, pharmacySyncKeys)
+    saveSyncMeta({ ...loadSyncMeta(pharmacySyncKeys), serverVersion: 4 }, pharmacySyncKeys)
+
+    expect(loadSyncConfig()).toBeNull()
+    expect(loadSyncConfig(pharmacySyncKeys)).toEqual(config)
+    expect(loadSyncMeta().serverVersion).toBe(0)
+    expect(loadSyncMeta(pharmacySyncKeys).serverVersion).toBe(4)
   })
 })

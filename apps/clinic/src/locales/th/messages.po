@@ -174,7 +174,7 @@ msgstr ""
 
 #: src/features/settings/sync-panel.tsx
 msgid "Access token (optional)"
-msgstr ""
+msgstr "โทเคนเข้าใช้ (ไม่บังคับ)"
 
 #: src/shared/lib/format.ts
 msgid "Accessory"
@@ -186,12 +186,12 @@ msgstr ""
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Action needed"
-msgstr ""
+msgstr "ต้องดำเนินการ"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Active ingredient"
-msgstr ""
+msgstr "ตัวยา"
 
 #: src/features/appointments/components/walk-in-form.tsx
 #: src/features/pharmacy/components/pos-panel.tsx
@@ -213,7 +213,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Add a product to start the sale."
-msgstr ""
+msgstr "เพิ่มสินค้าเพื่อเริ่มการขาย"
 
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "Add a supplier in the Suppliers tab first."
@@ -221,7 +221,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "Add another line"
-msgstr ""
+msgstr "เพิ่มอีกรายการ"
 
 #: src/features/visits/encounter.tsx
 msgid "Add diagnosis"
@@ -243,7 +243,7 @@ msgstr "เพิ่มรูปภาพ"
 #: src/features/pharmacy/components/product-dialog.tsx
 #: src/features/pharmacy/components/products-panel.tsx
 msgid "Add product"
-msgstr ""
+msgstr "เพิ่มสินค้า"
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Add products in the Products tab first."
@@ -256,7 +256,7 @@ msgstr ""
 #: src/features/pharmacy/components/supplier-dialog.tsx
 #: src/features/pharmacy/components/suppliers-panel.tsx
 msgid "Add supplier"
-msgstr ""
+msgstr "เพิ่มผู้จำหน่าย"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Add the first product, then receive supplier stock to start the shared stock ledger."
@@ -284,7 +284,7 @@ msgstr ""
 #: src/features/pharmacy/components/inventory-panel.tsx
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Adjust stock"
-msgstr ""
+msgstr "ปรับสต็อก"
 
 #: src/features/patients/index.tsx
 msgid "Age"
@@ -300,11 +300,11 @@ msgstr "ทั้งหมด"
 
 #: src/features/pharmacy/components/billing-panel.tsx
 msgid "All bills"
-msgstr ""
+msgstr "บิลทั้งหมด"
 
 #: src/features/pharmacy/components/products-panel.tsx
 msgid "All categories"
-msgstr ""
+msgstr "ทุกหมวดหมู่"
 
 #: src/features/patients/profile.tsx
 msgid "All patients"
@@ -316,7 +316,7 @@ msgstr "ทุกชนิด"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "All time"
-msgstr ""
+msgstr "ทั้งหมด"
 
 #: src/features/patients/register-dialog.tsx
 msgid "Allergies (comma-separated)"
@@ -328,11 +328,11 @@ msgstr "การแพ้:"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Allowed"
-msgstr ""
+msgstr "อนุญาต"
 
 #: src/features/pharmacy/components/billing-panel.tsx
 msgid "Amount"
-msgstr ""
+msgstr "จำนวนเงิน"
 
 #: src/features/patients/register-dialog.tsx
 msgid "An owner needs at least a name and a phone number."
@@ -412,13 +412,13 @@ msgstr ""
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Audit history"
-msgstr ""
+msgstr "ประวัติการตรวจสอบ"
 
 #: src/features/pharmacy/components/inventory-panel.tsx
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/products-panel.tsx
 msgid "Available"
-msgstr ""
+msgstr "พร้อมขาย"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Available excludes expired batches; on hand includes them until they are written off."
@@ -451,18 +451,18 @@ msgstr ""
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Barcode"
-msgstr ""
+msgstr "บาร์โค้ด"
 
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 #: src/features/pharmacy/components/inventory-panel.tsx
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/purchasing-panel.tsx
 msgid "Batch"
-msgstr ""
+msgstr "ล็อต"
 
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "Batch number"
-msgstr ""
+msgstr "เลขล็อต"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "batches"
@@ -479,26 +479,26 @@ msgstr ""
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Batches with stock"
-msgstr ""
+msgstr "ล็อตที่มีสินค้า"
 
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/features/pharmacy/components/compliance-panel.tsx
 #: src/features/pharmacy/components/dispensing-panel.tsx
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Bill"
-msgstr ""
+msgstr "บิล"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Billed"
-msgstr ""
+msgstr "ออกบิลแล้ว"
 
 #: src/features/pharmacy/index.tsx
 msgid "Billing"
-msgstr ""
+msgstr "การเรียกเก็บเงิน"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Bills issued"
-msgstr ""
+msgstr "บิลที่ออก"
 
 #: src/shared/lib/format.ts
 msgid "Bird"
@@ -536,7 +536,7 @@ msgstr ""
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Brand"
-msgstr ""
+msgstr "แบรนด์"
 
 #: src/features/patients/register-dialog.tsx
 msgid "Breed"
@@ -575,7 +575,7 @@ msgstr "ยกเลิกนัด"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Cancel bill"
-msgstr ""
+msgstr "ยกเลิกบิล"
 
 #: src/features/appointments/components/appointment-details.tsx
 msgid "Cancel this appointment?"
@@ -599,7 +599,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Cart"
-msgstr ""
+msgstr "ตะกร้า"
 
 #: src/shared/lib/format.ts
 msgid "Cash"
@@ -617,7 +617,7 @@ msgstr ""
 #: src/features/pharmacy/components/product-dialog.tsx
 #: src/features/pharmacy/components/products-panel.tsx
 msgid "Category"
-msgstr ""
+msgstr "หมวดหมู่"
 
 #: src/features/visits/encounter.tsx
 #: src/features/visits/review-dialog.tsx
@@ -644,11 +644,11 @@ msgstr ""
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Charge"
-msgstr ""
+msgstr "ชำระเงิน"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Check"
-msgstr ""
+msgstr "ตรวจสอบ"
 
 #: src/shared/ui/patterns/save-error-banner.tsx
 msgid "check free disk space before continuing. Your latest changes are still in this window."
@@ -660,7 +660,7 @@ msgstr "เช็คอิน"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Check soon"
-msgstr ""
+msgstr "ตรวจสอบเร็วๆ นี้"
 
 #: src/shared/lib/format.ts
 msgid "checked in"
@@ -714,7 +714,7 @@ msgstr ""
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Classification"
-msgstr ""
+msgstr "การจัดประเภท"
 
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Classification is recorded per product. It is not proof of ข.ย.3 eligibility or pharmacy compliance."
@@ -740,7 +740,7 @@ msgstr "ล้างคำค้นหาและตัวกรอง"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Clinic ID (optional)"
-msgstr ""
+msgstr "รหัสคลินิก (ไม่บังคับ)"
 
 #: src/features/onboarding/index.tsx
 #: src/features/settings/index.tsx
@@ -771,11 +771,11 @@ msgstr "พื้นที่ทำงานคลินิก"
 #: src/features/pharmacy/components/compliance-panel.tsx
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Clinical"
-msgstr ""
+msgstr "ทางคลินิก"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Clinical bill"
-msgstr ""
+msgstr "บิลทางคลินิก"
 
 #: src/shared/lib/format.ts
 msgid "Clinical dispensing"
@@ -849,19 +849,19 @@ msgstr ""
 
 #: src/features/pharmacy/index.tsx
 msgid "Compliance"
-msgstr ""
+msgstr "เอกสารกำกับ"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Compliance sections"
-msgstr ""
+msgstr "ส่วนเอกสารกำกับ"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Conditions and notes"
-msgstr ""
+msgstr "เงื่อนไขและหมายเหตุ"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Confirm payment"
-msgstr ""
+msgstr "ยืนยันการชำระเงิน"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Confirm revoke"
@@ -874,7 +874,7 @@ msgstr "ยืนยันแล้ว"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Connect"
-msgstr ""
+msgstr "เชื่อมต่อ"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Connecting uploads this device's records. If the server already holds another device's copy, you will be asked which one to keep — nothing is merged silently."
@@ -890,7 +890,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Cost"
-msgstr ""
+msgstr "ต้นทุน"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Could not store the file — try again."
@@ -898,11 +898,11 @@ msgstr "ไม่สามารถบันทึกไฟล์ได้ — �
 
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 msgid "Counted quantity"
-msgstr ""
+msgstr "จำนวนที่นับได้"
 
 #: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "Create bill"
-msgstr ""
+msgstr "สร้างบิล"
 
 #: src/features/settings/import-panel.tsx
 msgid "CSV from a spreadsheet, or a VetCare export (.json)."
@@ -910,16 +910,16 @@ msgstr "CSV จากสเปรดชีต หรือไฟล์ส่ง�
 
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 msgid "Current balance"
-msgstr ""
+msgstr "ยอดคงเหลือปัจจุบัน"
 
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Customer"
-msgstr ""
+msgstr "ลูกค้า"
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Customer (optional)"
-msgstr ""
+msgstr "ลูกค้า (ไม่บังคับ)"
 
 #: src/shared/lib/format.ts
 msgid "Customer return"
@@ -932,7 +932,7 @@ msgstr "ข้อมูลสำรองรายวัน"
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 #: src/shared/lib/format.ts
 msgid "Damaged"
-msgstr ""
+msgstr "ชำรุด"
 
 #: src/app/layouts/theme-toggle.tsx
 msgid "dark"
@@ -964,16 +964,16 @@ msgstr "ปฏิทินรายวัน"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Device"
-msgstr ""
+msgstr "อุปกรณ์"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Device name"
-msgstr ""
+msgstr "ชื่ออุปกรณ์"
 
 #: src/app/layouts/sync-status.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Device revoked"
-msgstr ""
+msgstr "อุปกรณ์ถูกเพิกถอน"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Device revoked. Its records stay on that computer, but it can no longer sync."
@@ -981,7 +981,7 @@ msgstr ""
 
 #: src/features/settings/sync-panel.tsx
 msgid "Devices"
-msgstr ""
+msgstr "อุปกรณ์"
 
 #: src/features/visits/encounter.tsx
 msgid "Diagnosis status"
@@ -998,7 +998,7 @@ msgstr "ลบการรักษา"
 #: src/features/pharmacy/components/pos-panel.tsx
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Discount"
-msgstr ""
+msgstr "ส่วนลด"
 
 #: src/shared/ui/patterns/save-error-banner.tsx
 msgid "Dismiss saving warning"
@@ -1006,15 +1006,15 @@ msgstr "ปิดคำเตือนการบันทึก"
 
 #: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "Dispense"
-msgstr ""
+msgstr "จ่ายยา"
 
 #: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "Dispense & bill"
-msgstr ""
+msgstr "จ่ายยาและออกบิล"
 
 #: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "Dispensed"
-msgstr ""
+msgstr "จ่ายแล้ว"
 
 #: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "Dispensed {dispensed}"
@@ -1026,7 +1026,7 @@ msgstr ""
 
 #: src/features/pharmacy/index.tsx
 msgid "Dispensing"
-msgstr ""
+msgstr "การจ่ายยา"
 
 #: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "Dispensing moves stock; billing it is a separate step."
@@ -1056,7 +1056,7 @@ msgstr "สุนัข"
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Dosage form"
-msgstr ""
+msgstr "รูปแบบยา"
 
 #: src/features/visits/encounter.tsx
 msgid "Dose"
@@ -1140,11 +1140,11 @@ msgstr "แก้ไขข้อมูลผู้ป่วย"
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Edit product"
-msgstr ""
+msgstr "แก้ไขสินค้า"
 
 #: src/features/pharmacy/components/supplier-dialog.tsx
 msgid "Edit supplier"
-msgstr ""
+msgstr "แก้ไขผู้จำหน่าย"
 
 #: src/features/pharmacy/components/supplier-dialog.tsx
 #: src/features/pharmacy/components/suppliers-panel.tsx
@@ -1213,7 +1213,7 @@ msgstr "เจ้าของที่มีอยู่แล้ว"
 #: src/features/pharmacy/components/reports-panel.tsx
 #: src/shared/lib/format.ts
 msgid "Expired"
-msgstr ""
+msgstr "หมดอายุ"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Expired stock"
@@ -1225,13 +1225,13 @@ msgstr ""
 
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 msgid "Expired write-off"
-msgstr ""
+msgstr "ตัดจำหน่ายหมดอายุ"
 
 #: src/features/pharmacy/components/inventory-panel.tsx
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/purchasing-panel.tsx
 msgid "Expiry"
-msgstr ""
+msgstr "วันหมดอายุ"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "expiry alerts"
@@ -1239,11 +1239,11 @@ msgstr ""
 
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "Expiry month"
-msgstr ""
+msgstr "เดือนที่หมดอายุ"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Expiry watch"
-msgstr ""
+msgstr "เฝ้าระวังวันหมดอายุ"
 
 #: src/features/settings/index.tsx
 msgid "Export"
@@ -1251,7 +1251,7 @@ msgstr "ส่งออก"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Export records"
-msgstr ""
+msgstr "ส่งออกข้อมูล"
 
 #: src/shared/lib/format.ts
 msgid "Female"
@@ -1263,11 +1263,11 @@ msgstr "เมีย (ทำหมันแล้ว)"
 
 #: src/features/pharmacy/components/billing-panel.tsx
 msgid "Filter bills"
-msgstr ""
+msgstr "กรองบิล"
 
 #: src/features/pharmacy/components/products-panel.tsx
 msgid "Filter by category"
-msgstr ""
+msgstr "กรองตามหมวดหมู่"
 
 #: src/features/patients/index.tsx
 msgid "Filter by species"
@@ -1279,7 +1279,7 @@ msgstr "ค้นหาผู้ป่วยด้วยชื่อ, MRN, ช�
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Find a product"
-msgstr ""
+msgstr "ค้นหาสินค้า"
 
 #: src/features/visits/encounter.tsx
 msgid "Findings"
@@ -1323,7 +1323,7 @@ msgstr "สำรองข้อมูลทั้งหมด"
 
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "General"
-msgstr ""
+msgstr "ทั่วไป"
 
 #: src/shared/lib/format.ts
 msgid "General retail"
@@ -1363,7 +1363,7 @@ msgstr "ประวัติ"
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Hold bill"
-msgstr ""
+msgstr "พักบิล"
 
 #: src/features/visits/encounter.tsx
 #: src/features/visits/review-dialog.tsx
@@ -1390,7 +1390,7 @@ msgstr "กำลังตรวจรักษา"
 
 #: src/features/pharmacy/components/stock-badges.tsx
 msgid "In stock"
-msgstr ""
+msgstr "มีสินค้า"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Incomplete"
@@ -1403,19 +1403,19 @@ msgstr "คำแนะนำ"
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 #: src/shared/lib/format.ts
 msgid "Internal use"
-msgstr ""
+msgstr "ใช้ภายใน"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
 #: src/features/pharmacy/index.tsx
 msgid "Inventory"
-msgstr ""
+msgstr "คลังสินค้า"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 #: src/features/pharmacy/components/purchasing-panel.tsx
 msgid "Invoice"
-msgstr ""
+msgstr "ใบส่งของ"
 
 #: src/features/appointments/components/appointment-details.tsx
 msgid "It leaves today’s queue. The patient’s record stays untouched."
@@ -1423,12 +1423,12 @@ msgstr "นัดนี้จะออกจากคิววันนี้ �
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Item"
-msgstr ""
+msgstr "รายการ"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 #: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "Items"
-msgstr ""
+msgstr "รายการ"
 
 #: src/features/settings/index.tsx
 msgid "JSON file with patients, visits, attachments metadata, pharmacy stock and the audit trail."
@@ -1464,7 +1464,7 @@ msgstr "แก้ไขต่อ"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Keep the bill"
-msgstr ""
+msgstr "เก็บบิลไว้"
 
 #: src/app/layouts/sync-conflict-banner.tsx
 msgid "Keep this device's version"
@@ -1474,7 +1474,7 @@ msgstr ""
 #: src/features/pharmacy/components/compliance-panel.tsx
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Kind"
-msgstr ""
+msgstr "ประเภท"
 
 #: src/features/settings/index.tsx
 msgid "Language"
@@ -1482,11 +1482,11 @@ msgstr "ภาษา"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Last 30 days"
-msgstr ""
+msgstr "30 วันล่าสุด"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Last 7 days"
-msgstr ""
+msgstr "7 วันล่าสุด"
 
 #. placeholder {0}: formatDate(data.stockMovements[0].occurredAt)
 #: src/features/pharmacy/components/inventory-panel.tsx
@@ -1517,7 +1517,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "License number"
-msgstr ""
+msgstr "เลขที่ใบอนุญาต"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "License number is not recorded."
@@ -1525,11 +1525,11 @@ msgstr ""
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "License profile"
-msgstr ""
+msgstr "ข้อมูลใบอนุญาต"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "License type"
-msgstr ""
+msgstr "ประเภทใบอนุญาต"
 
 #: src/app/layouts/theme-toggle.tsx
 msgid "light"
@@ -1542,7 +1542,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/purchasing-panel.tsx
 msgid "Line total"
-msgstr ""
+msgstr "รวมรายการ"
 
 #: src/features/pharmacy/components/purchasing-panel.tsx
 msgid "lines"
@@ -1551,7 +1551,7 @@ msgstr ""
 #: src/features/pharmacy/components/compliance-panel.tsx
 #: src/features/pharmacy/components/purchasing-panel.tsx
 msgid "Lines"
-msgstr ""
+msgstr "รายการ"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Link to visit (optional)"
@@ -1579,12 +1579,12 @@ msgstr "ทำงานในเครื่อง · ข้อมูลขอ�
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Low"
-msgstr ""
+msgstr "ต่ำ"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 #: src/features/pharmacy/components/stock-badges.tsx
 msgid "Low stock"
-msgstr ""
+msgstr "สต็อกต่ำ"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Low stock, out-of-stock and expiry risks, soonest first."
@@ -1608,7 +1608,7 @@ msgstr "ตัวผู้ (ทำหมันแล้ว)"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Manage suppliers"
-msgstr ""
+msgstr "จัดการผู้จำหน่าย"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "margin"
@@ -1648,7 +1648,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Medicine information"
-msgstr ""
+msgstr "ข้อมูลยา"
 
 #: src/features/patients/profile.tsx
 #: src/features/patients/register-dialog.tsx
@@ -1662,7 +1662,7 @@ msgstr ""
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Minimum stock"
-msgstr ""
+msgstr "สต็อกขั้นต่ำ"
 
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Minimum stock cannot be negative."
@@ -1670,7 +1670,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Missing"
-msgstr ""
+msgstr "ยังขาด"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Missing information, not a compliance verdict."
@@ -1730,7 +1730,7 @@ msgstr "เจ้าของใหม่"
 #: src/features/pharmacy/components/pos-panel.tsx
 #: src/features/pharmacy/index.tsx
 msgid "New sale"
-msgstr ""
+msgstr "ขายใหม่"
 
 #: src/features/visits/components/patient-picker.tsx
 #: src/features/visits/index.tsx
@@ -1761,7 +1761,7 @@ msgstr "สัปดาห์ถัดไป"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "No"
-msgstr ""
+msgstr "ไม่"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "No audit events recorded."
@@ -1769,7 +1769,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "No available stock"
-msgstr ""
+msgstr "ไม่มีสต็อกพร้อมขาย"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "No batch is near expiry."
@@ -1777,7 +1777,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/inventory-panel.tsx
 msgid "No batch matches the current search"
-msgstr ""
+msgstr "ไม่พบล็อตที่ตรงกับการค้นหา"
 
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 msgid "No batches exist yet. Receive stock first."
@@ -1797,11 +1797,11 @@ msgstr ""
 
 #: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "No directions recorded"
-msgstr ""
+msgstr "ไม่มีคำแนะนำการใช้ยา"
 
 #: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "No dispensing recorded"
-msgstr ""
+msgstr "ยังไม่มีการจ่ายยา"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "No dispensing recorded."
@@ -1817,7 +1817,7 @@ msgstr "ตอนนี้ไม่มีผู้ป่วยรอคิว"
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "No open bills"
-msgstr ""
+msgstr "ไม่มีบิลค้าง"
 
 #: src/features/settings/import-panel.tsx
 msgid "No owner name"
@@ -1853,7 +1853,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/products-panel.tsx
 msgid "No product matches the current search"
-msgstr ""
+msgstr "ไม่พบสินค้าที่ตรงกับการค้นหา"
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "No products in the catalog"
@@ -1861,7 +1861,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/products-panel.tsx
 msgid "No products yet"
-msgstr ""
+msgstr "ยังไม่มีสินค้า"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "No purchases recorded."
@@ -1869,7 +1869,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/purchasing-panel.tsx
 msgid "No purchases yet"
-msgstr ""
+msgstr "ยังไม่มีการจัดซื้อ"
 
 #: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "No quantity prescribed"
@@ -1893,7 +1893,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "No sales yet"
-msgstr ""
+msgstr "ยังไม่มีการขาย"
 
 #: src/shared/lib/format.ts
 msgid "no show"
@@ -1913,7 +1913,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/inventory-panel.tsx
 msgid "No stock received yet"
-msgstr ""
+msgstr "ยังไม่มีการรับสินค้าเข้า"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "No supplier delivery included this product."
@@ -1921,7 +1921,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/suppliers-panel.tsx
 msgid "No suppliers yet"
-msgstr ""
+msgstr "ยังไม่มีผู้จำหน่าย"
 
 #: src/features/visits/components/visit-agenda.tsx
 msgid "No visit matches these filters"
@@ -1942,11 +1942,11 @@ msgstr "ไม่มาตามนัด"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "None"
-msgstr ""
+msgstr "ไม่มี"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Not billed"
-msgstr ""
+msgstr "ยังไม่ออกบิล"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Not configured"
@@ -1954,7 +1954,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/billing-panel.tsx
 msgid "Not returned"
-msgstr ""
+msgstr "ไม่คืน"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Not visit-specific"
@@ -1998,7 +1998,7 @@ msgstr "ไฟล์เดียวที่มีทั้งข้อมูล
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "One less"
-msgstr ""
+msgstr "ลดหนึ่ง"
 
 #: src/features/visits/encounter.tsx
 msgid "One line per entry. Section headers (CC:, Hx:, PE vitals:, TX:, RX: …) keep the structured record in step with the text."
@@ -2006,7 +2006,7 @@ msgstr "หนึ่งบรรทัดต่อรายการ หัว�
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "One more"
-msgstr ""
+msgstr "เพิ่มหนึ่ง"
 
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "One supplier invoice can carry several products and several batches."
@@ -2031,7 +2031,7 @@ msgstr ""
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/shared/lib/format.ts
 msgid "Open"
-msgstr ""
+msgstr "เปิดอยู่"
 
 #. placeholder {0}: dayLabel(day)
 #: src/features/appointments/components/time-grid.tsx
@@ -2049,7 +2049,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Open bills"
-msgstr ""
+msgstr "บิลค้าง"
 
 #: src/app/layouts/index.tsx
 msgid "Open menu"
@@ -2077,16 +2077,16 @@ msgstr ""
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Out"
-msgstr ""
+msgstr "หมด"
 
 #: src/features/pharmacy/components/pos-panel.tsx
 #: src/features/pharmacy/components/stock-badges.tsx
 msgid "Out of stock"
-msgstr ""
+msgstr "สินค้าหมด"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Outstanding"
-msgstr ""
+msgstr "ค้างชำระ"
 
 #: src/features/patients/profile.tsx
 #: src/features/pharmacy/components/product-detail-dialog.tsx
@@ -2133,7 +2133,7 @@ msgstr ""
 #: src/features/pharmacy/components/sale-dialogs.tsx
 #: src/shared/lib/format.ts
 msgid "Paid"
-msgstr ""
+msgstr "ชำระแล้ว"
 
 #: src/features/pharmacy/components/billing-panel.tsx
 msgid "paid today"
@@ -2141,7 +2141,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Partially paid"
-msgstr ""
+msgstr "ชำระบางส่วน"
 
 #: src/features/appointments/components/booking-dialog.tsx
 #: src/features/appointments/components/quick-create.tsx
@@ -2169,20 +2169,20 @@ msgstr "ผู้ป่วย"
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Payment"
-msgstr ""
+msgstr "การชำระเงิน"
 
 #: src/features/pharmacy/components/pos-panel.tsx
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Payment method"
-msgstr ""
+msgstr "วิธีชำระเงิน"
 
 #: src/features/settings/payment-methods-panel.tsx
 msgid "Payment methods"
-msgstr ""
+msgstr "วิธีชำระเงิน"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Payments"
-msgstr ""
+msgstr "การชำระเงิน"
 
 #: src/features/visits/encounter.tsx
 #: src/features/visits/review-dialog.tsx
@@ -2200,11 +2200,11 @@ msgstr ""
 #: src/app/layouts/index.tsx
 #: src/features/pharmacy/index.tsx
 msgid "Pharmacy"
-msgstr ""
+msgstr "ร้านขายยา"
 
 #: src/features/pharmacy/index.tsx
 msgid "Pharmacy sections"
-msgstr ""
+msgstr "ส่วนของร้านขายยา"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Pharmacy setup"
@@ -2236,11 +2236,11 @@ msgstr "แผนการรักษา"
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Point of sale"
-msgstr ""
+msgstr "ขายหน้าร้าน"
 
 #: src/features/pharmacy/index.tsx
 msgid "POS"
-msgstr ""
+msgstr "ขายหน้าร้าน"
 
 #: src/features/settings/index.tsx
 msgid "Preferences"
@@ -2248,7 +2248,7 @@ msgstr "การตั้งค่า"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Premises address"
-msgstr ""
+msgstr "ที่อยู่สถานที่"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Premises, documents and responsible practitioner."
@@ -2266,7 +2266,7 @@ msgstr ""
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Prescription only"
-msgstr ""
+msgstr "ต้องมีใบสั่งยา"
 
 #: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "Prescriptions from visits appear here until their quantities are supplied."
@@ -2298,7 +2298,7 @@ msgstr "สัปดาห์ก่อนหน้า"
 #: src/features/pharmacy/components/products-panel.tsx
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Price"
-msgstr ""
+msgstr "ราคา"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Prices are recorded per product. Each batch keeps the cost it was received at, so stock value follows the ledger."
@@ -2307,11 +2307,11 @@ msgstr ""
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Pricing"
-msgstr ""
+msgstr "ราคา"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Print"
-msgstr ""
+msgstr "พิมพ์"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 #: src/features/pharmacy/components/inventory-panel.tsx
@@ -2319,15 +2319,15 @@ msgstr ""
 #: src/features/pharmacy/components/purchasing-panel.tsx
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "Product"
-msgstr ""
+msgstr "สินค้า"
 
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Product name"
-msgstr ""
+msgstr "ชื่อสินค้า"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Product sections"
-msgstr ""
+msgstr "ส่วนของสินค้า"
 
 #. placeholder {0}: item.medication
 #: src/features/pharmacy/components/dispensing-panel.tsx
@@ -2336,7 +2336,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Product type"
-msgstr ""
+msgstr "ประเภทสินค้า"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "products"
@@ -2346,7 +2346,7 @@ msgstr ""
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 #: src/features/pharmacy/index.tsx
 msgid "Products"
-msgstr ""
+msgstr "สินค้า"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "products classified"
@@ -2367,11 +2367,11 @@ msgstr ""
 
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "Purchase date"
-msgstr ""
+msgstr "วันที่ซื้อ"
 
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Purchase price"
-msgstr ""
+msgstr "ราคาซื้อ"
 
 #: src/shared/lib/format.ts
 msgid "Purchase received"
@@ -2388,7 +2388,7 @@ msgstr ""
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/index.tsx
 msgid "Purchasing"
-msgstr ""
+msgstr "การจัดซื้อ"
 
 #: src/shared/lib/format.ts
 msgid "QR payment"
@@ -2417,7 +2417,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 msgid "Quantity to remove"
-msgstr ""
+msgstr "จำนวนที่ต้องการตัดออก"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Quick actions"
@@ -2438,11 +2438,11 @@ msgstr "เหตุผล"
 
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 msgid "Reason type"
-msgstr ""
+msgstr "ประเภทเหตุผล"
 
 #: src/features/pharmacy/components/products-panel.tsx
 msgid "Receive"
-msgstr ""
+msgstr "รับสินค้า"
 
 #: src/features/pharmacy/components/inventory-panel.tsx
 msgid "Receive a supplier delivery to create the first batch."
@@ -2454,7 +2454,7 @@ msgstr ""
 #: src/features/pharmacy/components/purchasing-panel.tsx
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "Receive stock"
-msgstr ""
+msgstr "รับสินค้าเข้า"
 
 #: src/features/pharmacy/components/purchasing-panel.tsx
 msgid "received"
@@ -2463,7 +2463,7 @@ msgstr ""
 #: src/features/pharmacy/components/compliance-panel.tsx
 #: src/features/pharmacy/components/purchasing-panel.tsx
 msgid "Received"
-msgstr ""
+msgstr "รับเข้าแล้ว"
 
 #: src/features/pharmacy/components/purchasing-panel.tsx
 msgid "received invoices"
@@ -2471,11 +2471,11 @@ msgstr ""
 
 #: src/features/pharmacy/components/suppliers-panel.tsx
 msgid "Received invoices"
-msgstr ""
+msgstr "ใบส่งของที่รับแล้ว"
 
 #: src/features/pharmacy/components/purchasing-panel.tsx
 msgid "Received stock"
-msgstr ""
+msgstr "สินค้าที่รับเข้า"
 
 #: src/features/pharmacy/components/purchasing-panel.tsx
 msgid "Receiving a supplier delivery creates the purchase record and the stock batches together."
@@ -2491,11 +2491,11 @@ msgstr "การรักษาล่าสุด"
 
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 msgid "Record adjustment"
-msgstr ""
+msgstr "บันทึกการปรับ"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Record refund"
-msgstr ""
+msgstr "บันทึกการคืนเงิน"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Recorded"
@@ -2527,15 +2527,15 @@ msgstr "กู้คืนข้อมูลจากข้อมูลสำร
 #: src/features/pharmacy/components/pos-panel.tsx
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Reference (optional)"
-msgstr ""
+msgstr "อ้างอิง (ไม่บังคับ)"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Refund"
-msgstr ""
+msgstr "คืนเงิน"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Refund amount"
-msgstr ""
+msgstr "จำนวนเงินคืน"
 
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/features/pharmacy/components/reports-panel.tsx
@@ -2545,16 +2545,16 @@ msgstr ""
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Refunded"
-msgstr ""
+msgstr "คืนเงินแล้ว"
 
 #: src/app/layouts/sync-conflict-banner.tsx
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Refunds"
-msgstr ""
+msgstr "การคืนเงิน"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Refunds recorded"
-msgstr ""
+msgstr "การคืนเงินที่บันทึก"
 
 #: src/features/visits/index.tsx
 msgid "Register a patient first — visits always belong to a patient."
@@ -2575,25 +2575,25 @@ msgstr "ลงทะเบียนอุปกรณ์นี้"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Registers"
-msgstr ""
+msgstr "ทะเบียนรายงาน"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Registration number"
-msgstr ""
+msgstr "เลขทะเบียน"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/products-panel.tsx
 msgid "Regulatory"
-msgstr ""
+msgstr "การกำกับ"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Regulatory classification"
-msgstr ""
+msgstr "ประเภทกำกับ"
 
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Regulatory information"
-msgstr ""
+msgstr "ข้อมูลกำกับ"
 
 #: src/app/error-boundary.tsx
 msgid "Reload the app"
@@ -2606,7 +2606,7 @@ msgstr ""
 #: src/features/pharmacy/components/inventory-panel.tsx
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Remaining"
-msgstr ""
+msgstr "คงเหลือ"
 
 #: src/features/visits/encounter.tsx
 #: src/shared/ui/patterns/files-panel.tsx
@@ -2630,7 +2630,7 @@ msgstr "ลบการวินิจฉัย"
 
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "Remove line"
-msgstr ""
+msgstr "ลบรายการ"
 
 #: src/features/visits/encounter.tsx
 msgid "Remove medication"
@@ -2643,11 +2643,11 @@ msgstr "ลบ “{0}” และไฟล์ที่เก็บไว้อ�
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Report period"
-msgstr ""
+msgstr "ช่วงเวลารายงาน"
 
 #: src/features/pharmacy/index.tsx
 msgid "Reports"
-msgstr ""
+msgstr "รายงาน"
 
 #: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/upcoming-list.tsx
@@ -2664,7 +2664,7 @@ msgstr "อัตราการหายใจ"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Responsible practitioner"
-msgstr ""
+msgstr "ผู้มีหน้าที่ปฏิบัติการ"
 
 #: src/features/settings/backup-panel.tsx
 msgid "Restore"
@@ -2682,16 +2682,16 @@ msgstr "กู้คืน…"
 #: src/features/pharmacy/components/compliance-panel.tsx
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Retail"
-msgstr ""
+msgstr "ขายปลีก"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 #: src/shared/lib/format.ts
 msgid "Retail sale"
-msgstr ""
+msgstr "ขายปลีก"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Return the items to sellable stock"
-msgstr ""
+msgstr "คืนสินค้าเข้าสต็อกที่ขายได้"
 
 #: src/features/visits/review-dialog.tsx
 msgid "Return to edit"
@@ -2699,11 +2699,11 @@ msgstr "กลับไปแก้ไข"
 
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 msgid "Return to supplier"
-msgstr ""
+msgstr "คืนผู้จำหน่าย"
 
 #: src/features/pharmacy/components/billing-panel.tsx
 msgid "Returned"
-msgstr ""
+msgstr "คืนแล้ว"
 
 #: src/features/visits/encounter.tsx
 msgid "Review"
@@ -2719,7 +2719,7 @@ msgstr ""
 
 #: src/features/settings/sync-panel.tsx
 msgid "Revoked"
-msgstr ""
+msgstr "เพิกถอนแล้ว"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Revoking blocks a device from the server. It does not delete the records stored on it, and it cannot be undone."
@@ -2769,7 +2769,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Sales history"
-msgstr ""
+msgstr "ประวัติการขาย"
 
 #: src/features/appointments/components/mini-calendar.tsx
 #: src/features/appointments/components/month-calendar.tsx
@@ -2793,7 +2793,7 @@ msgstr "บันทึกข้อมูลคลินิก"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Save connection"
-msgstr ""
+msgstr "บันทึกการเชื่อมต่อ"
 
 #: src/app/layouts/save-status.tsx
 msgid "Save failed"
@@ -2801,7 +2801,7 @@ msgstr "บันทึกไม่สำเร็จ"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Save license profile"
-msgstr ""
+msgstr "บันทึกข้อมูลใบอนุญาต"
 
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "Save new time"
@@ -2809,7 +2809,7 @@ msgstr "บันทึกเวลาใหม่"
 
 #: src/features/settings/payment-methods-panel.tsx
 msgid "Save payment methods"
-msgstr ""
+msgstr "บันทึกวิธีชำระเงิน"
 
 #. placeholder {0}: formatTime(session.savedAt)
 #: src/app/layouts/save-status.tsx
@@ -2827,11 +2827,11 @@ msgstr "ตารางนัด — {0}"
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Search by name, SKU or barcode."
-msgstr ""
+msgstr "ค้นหาด้วยชื่อ รหัสสินค้า หรือบาร์โค้ด"
 
 #: src/features/pharmacy/components/products-panel.tsx
 msgid "Search by name, SKU, barcode or ingredient"
-msgstr ""
+msgstr "ค้นหาด้วยชื่อ รหัสสินค้า บาร์โค้ด หรือตัวยา"
 
 #: src/features/visits/components/visit-agenda.tsx
 msgid "Search by patient, MRN or complaint"
@@ -2844,11 +2844,11 @@ msgstr "ค้นหาด้วยชื่อผู้ป่วย MRN เจ�
 
 #: src/features/pharmacy/components/inventory-panel.tsx
 msgid "Search by product, SKU or batch"
-msgstr ""
+msgstr "ค้นหาด้วยสินค้า รหัส หรือล็อต"
 
 #: src/features/pharmacy/components/inventory-panel.tsx
 msgid "Search inventory"
-msgstr ""
+msgstr "ค้นหาคลังสินค้า"
 
 #: src/features/patients/index.tsx
 #: src/features/visits/components/patient-picker.tsx
@@ -2857,7 +2857,7 @@ msgstr "ค้นหาผู้ป่วย"
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Search product or scan barcode…"
-msgstr ""
+msgstr "ค้นหาสินค้าหรือสแกนบาร์โค้ด…"
 
 #: src/features/pharmacy/components/products-panel.tsx
 msgid "Search products"
@@ -2890,7 +2890,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Selling price"
-msgstr ""
+msgstr "ราคาขาย"
 
 #. placeholder {0}: session.serverVersion
 #: src/features/settings/sync-panel.tsx
@@ -2974,7 +2974,7 @@ msgstr "เริ่ม"
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Status"
-msgstr ""
+msgstr "สถานะ"
 
 #: src/features/pharmacy/components/billing-panel.tsx
 msgid "Stock"
@@ -2990,11 +2990,11 @@ msgstr ""
 
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 msgid "Stock count correction"
-msgstr ""
+msgstr "แก้ไขจากการนับสต็อก"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Stock health"
-msgstr ""
+msgstr "สุขภาพสต็อก"
 
 #: src/app/layouts/sync-conflict-banner.tsx
 msgid "Stock movements"
@@ -3002,7 +3002,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Stock movements recorded"
-msgstr ""
+msgstr "รายการเคลื่อนไหวสต็อก"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "stock not returned"
@@ -3014,7 +3014,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Stock unit"
-msgstr ""
+msgstr "หน่วยสต็อก"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 #: src/features/pharmacy/components/reports-panel.tsx
@@ -3023,11 +3023,11 @@ msgstr ""
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Storage"
-msgstr ""
+msgstr "การเก็บรักษา"
 
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Storage requirements"
-msgstr ""
+msgstr "ข้อกำหนดการเก็บรักษา"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Stored on this computer — nothing is uploaded anywhere."
@@ -3040,11 +3040,11 @@ msgstr "กำลังบันทึก…"
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Strength"
-msgstr ""
+msgstr "ความแรง"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Subtotal"
-msgstr ""
+msgstr "ยอดรวมย่อย"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Summary"
@@ -3061,7 +3061,7 @@ msgstr "อาทิตย์"
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 #: src/features/pharmacy/components/suppliers-panel.tsx
 msgid "Supplier"
-msgstr ""
+msgstr "ผู้จำหน่าย"
 
 #: src/features/pharmacy/components/suppliers-panel.tsx
 msgid "Supplier contacts for receiving stock."
@@ -3069,15 +3069,15 @@ msgstr ""
 
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "Supplier invoice"
-msgstr ""
+msgstr "เลขที่ใบส่งของ"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Supplier invoices received"
-msgstr ""
+msgstr "ใบส่งของที่รับแล้ว"
 
 #: src/features/pharmacy/components/supplier-dialog.tsx
 msgid "Supplier name"
-msgstr ""
+msgstr "ชื่อผู้จำหน่าย"
 
 #: src/shared/lib/format.ts
 msgid "Supplier return"
@@ -3090,7 +3090,7 @@ msgstr ""
 #: src/app/layouts/sync-conflict-banner.tsx
 #: src/features/pharmacy/index.tsx
 msgid "Suppliers"
-msgstr ""
+msgstr "ผู้จำหน่าย"
 
 #: src/shared/lib/format.ts
 msgid "Supply"
@@ -3108,7 +3108,7 @@ msgstr "เปลี่ยนภาษาเป็น {0}"
 #: src/app/layouts/sync-status.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Sync conflict"
-msgstr ""
+msgstr "ข้อมูลซิงก์ขัดแย้ง"
 
 #: src/app/layouts/sync-conflict-banner.tsx
 msgid "Sync conflict: another device changed the clinic data"
@@ -3117,20 +3117,20 @@ msgstr ""
 #: src/app/layouts/sync-status.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Sync failed"
-msgstr ""
+msgstr "ซิงก์ไม่สำเร็จ"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Sync now"
-msgstr ""
+msgstr "ซิงก์ตอนนี้"
 
 #: src/app/layouts/sync-status.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Sync pending"
-msgstr ""
+msgstr "รอซิงก์"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Sync server address"
-msgstr ""
+msgstr "ที่อยู่เซิร์ฟเวอร์ซิงก์"
 
 #. placeholder {0}: formatTime(session.syncedAt)
 #: src/app/layouts/sync-status.tsx
@@ -3139,12 +3139,12 @@ msgstr ""
 
 #: src/features/settings/sync-panel.tsx
 msgid "Synchronization"
-msgstr ""
+msgstr "การซิงก์ข้อมูล"
 
 #: src/app/layouts/sync-status.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Syncing…"
-msgstr ""
+msgstr "กำลังซิงก์…"
 
 #: src/app/layouts/theme-toggle.tsx
 msgid "system"
@@ -3152,7 +3152,7 @@ msgstr "ตามระบบ"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Take payment"
-msgstr ""
+msgstr "รับชำระเงิน"
 
 #: src/features/visits/encounter.tsx
 msgid "Temp (°C)"
@@ -3276,7 +3276,7 @@ msgstr "นัดหมายนี้เวลาเริ่มอยู่ใ
 #: src/app/layouts/sync-conflict-banner.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "This device"
-msgstr ""
+msgstr "อุปกรณ์นี้"
 
 #: src/app/layouts/sync-conflict-banner.tsx
 msgid "This device has changes the server has not seen. Nothing is merged automatically — choose which copy to keep."
@@ -3297,7 +3297,7 @@ msgstr ""
 #. placeholder {0}: formatBytes(documentSize)
 #: src/features/settings/backup-panel.tsx
 msgid "This document is {0} of JSON. Photos are stored separately and are included in a backup."
-msgstr "เอกสารนี้มีขนา��� {0} (JSON) รูปภาพถูกเก็บแยกและรวมอยู่ในข้อมูลสำรอง"
+msgstr "เอกสารนี้มีขนาด {0} (JSON) รูปภาพถูกเก็บแยกและรวมอยู่ในข้อมูลสำรอง"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "This document lives on this device."
@@ -3353,7 +3353,7 @@ msgstr "วันนี้"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Top products"
-msgstr ""
+msgstr "สินค้าขายดี"
 
 #: src/features/pharmacy/components/purchasing-panel.tsx
 msgid "total"
@@ -3365,7 +3365,7 @@ msgstr ""
 #: src/features/pharmacy/components/purchasing-panel.tsx
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Total"
-msgstr ""
+msgstr "รวมทั้งสิ้น"
 
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "total cost"
@@ -3374,12 +3374,12 @@ msgstr ""
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Track batches"
-msgstr ""
+msgstr "ติดตามล็อต"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "Track expiry"
-msgstr ""
+msgstr "ติดตามวันหมดอายุ"
 
 #: src/features/visits/encounter.tsx
 msgid "Treatment given at the clinic"
@@ -3391,11 +3391,11 @@ msgstr "ลองใช้ชื่อ MRN ชื่อเจ้าของ ห
 
 #: src/features/pharmacy/components/products-panel.tsx
 msgid "Try a different name, SKU, barcode or ingredient."
-msgstr ""
+msgstr "ลองชื่อ รหัสสินค้า บาร์โค้ด หรือตัวยาอื่น"
 
 #: src/features/pharmacy/components/inventory-panel.tsx
 msgid "Try a different product name, SKU or batch number."
-msgstr ""
+msgstr "ลองชื่อสินค้า รหัส หรือเลขล็อตอื่น"
 
 #: src/app/error-boundary.tsx
 #: src/app/layouts/sync-conflict-banner.tsx
@@ -3414,7 +3414,7 @@ msgstr "อ."
 
 #: src/features/settings/sync-panel.tsx
 msgid "Turn off sync"
-msgstr ""
+msgstr "ปิดการซิงก์"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Turning sync off keeps every record on this computer. Each computer saves locally first; the server only ever holds whole copies, so two computers never merge stock quantities on their own."
@@ -3449,7 +3449,7 @@ msgstr ""
 #: src/features/pharmacy/components/purchasing-panel.tsx
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "Unit cost"
-msgstr ""
+msgstr "ต้นทุนต่อหน่วย"
 
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "units"
@@ -3469,7 +3469,7 @@ msgstr "ไม่ระบุ"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Unpaid"
-msgstr ""
+msgstr "ยังไม่ชำระ"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "untitled"
@@ -3477,7 +3477,7 @@ msgstr "ไม่มีชื่อ"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Up to date"
-msgstr ""
+msgstr "เป็นปัจจุบัน"
 
 #: src/features/appointments/components/upcoming-list.tsx
 msgid "Upcoming"
@@ -3494,15 +3494,15 @@ msgstr ""
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Valid from"
-msgstr ""
+msgstr "ใช้ได้ตั้งแต่"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Valid until"
-msgstr ""
+msgstr "ใช้ได้ถึง"
 
 #: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "Value"
-msgstr ""
+msgstr "มูลค่า"
 
 #: src/features/appointments/components/appointment-details.tsx
 msgid "Veterinarian"
@@ -3560,12 +3560,12 @@ msgstr "การรักษา"
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Void the bill"
-msgstr ""
+msgstr "ยกเลิกบิล"
 
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/shared/lib/format.ts
 msgid "Voided"
-msgstr ""
+msgstr "ยกเลิกแล้ว"
 
 #: src/features/appointments/components/waiting-queue.tsx
 msgid "Waiting queue"
@@ -3658,7 +3658,7 @@ msgstr "ใช้งานได้แบบออฟไลน์"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Yes"
-msgstr ""
+msgstr "ใช่"
 
 #: src/features/visits/components/visit-agenda.tsx
 msgid "Yesterday"

@@ -176,6 +176,7 @@
     {
       "files": [
         "src/app/store/store.tsx",
+        "src/app/store/pharmacy-store.tsx",
         "src/app/store/sync.ts",
         "src/app/store/__tests__/sync.test.ts",
         "src/app/store/__tests__/sync.live.test.ts"

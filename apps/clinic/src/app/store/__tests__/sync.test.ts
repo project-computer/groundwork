@@ -9,22 +9,8 @@ vi.mock('@/shared/api/sync', async (importOriginal) => {
 
 import { pullDocument, pushDocument, type PullFailure, type PullResult, type PushResult, type SyncConfig, type SyncMeta } from '@/shared/api/sync'
 import { createEmptyClinicState, newVisit, type ClinicState, type Owner } from '@/shared/domain/types'
-import { initialSession, reducer, type Store } from '../store'
+import { initialSession, clinicSyncAdapter, reducer, type Store } from '../store'
 import { documentFingerprint, runSync, type SyncInput } from '../sync'
-
-const productDraft = {
-  name: 'Amoxicillin 50 mg',
-  sku: 'AMOX-50',
-  category: 'medicine' as const,
-  type: 'medicine' as const,
-  regulatory: 'veterinary_medicine' as const,
-  unit: 'box',
-  purchasePriceMinor: 12000,
-  sellingPriceMinor: 18000,
-  trackBatches: true,
-  trackExpiry: true,
-  minimumStock: 5,
-}
 
 /**
  * Sync: the whole clinic document is the unit of sync. A device
@@ -59,8 +45,8 @@ const pullCurrent = (version: number, clinicId: string | null = local.clinic.id)
 const pullCopy = (copy: ClinicState, version: number, clinicId: string | null = local.clinic.id) =>
   mockedPull.mockResolvedValueOnce({ version, document: JSON.parse(JSON.stringify(copy)) as unknown, updatedAt: null, clinicId })
 
-const run = (overrides: Partial<SyncInput> = {}) =>
-  runSync({ config, meta: metaAt(3), document: document(), dirty: false, online: true, ...overrides })
+const run = (overrides: Partial<SyncInput<ClinicState>> = {}) =>
+  runSync({ config, meta: metaAt(3), document: document(), dirty: false, online: true, adapter: clinicSyncAdapter, ...overrides })
 
 const pushedCall = (index: number) => mockedPush.mock.calls[index]
 
@@ -233,7 +219,8 @@ const syncedStore = (store: Store): Store => ({ data: store.data, session: { ...
 /** Another clinic that already lives on the server. */
 const foreignClinic = (): ClinicState => ({ ...createEmptyClinicState(), clinic: { ...createEmptyClinicState().clinic, id: 'clinic-other', name: 'Baan Sathorn Animal Clinic', setupComplete: true }, owners: [owner] })
 
-const firstTime = (overrides: Partial<SyncInput> = {}) => runSync({ config, meta: metaAt(0), document: local, dirty: true, online: true, ...overrides })
+const firstTime = (overrides: Partial<SyncInput<ClinicState>> = {}) =>
+  runSync({ config, meta: metaAt(0), document: local, dirty: true, online: true, adapter: clinicSyncAdapter, ...overrides })
 
 /** The first call a new device makes: "which clinic does this server hold?" */
 const askedWhichClinic = () => expect(mockedPull.mock.calls[0].slice(1)).toEqual([null, 0])
@@ -300,7 +287,7 @@ describe('runSync — a device meeting the server for the first time', () => {
   it('reads an explicitly named clinic before touching it', async () => {
     const other: ClinicState = { ...serverCopy(), clinic: { ...local.clinic, id: 'clinic-other' } }
     pullCopy(other, 5, 'clinic-other')
-    const result = await runSync({ config: { ...config, clinicId: 'clinic-other' }, meta: metaAt(0), document: local, dirty: true, online: true })
+    const result = await runSync({ config: { ...config, clinicId: 'clinic-other' }, meta: metaAt(0), document: local, dirty: true, online: true, adapter: clinicSyncAdapter })
 
     expect(mockedPull).toHaveBeenCalledWith({ ...config, clinicId: 'clinic-other' }, 'clinic-other', 0)
     expect(result.outcome).toMatchObject({ type: 'pulled', version: 5 })
@@ -457,9 +444,9 @@ describe('reducer — every edit is an unacknowledged change', () => {
 
   it('a refused action leaves the document clean', () => {
     const store = syncedStore(connected())
-    const next = reducer(store, { type: 'productCreate', product: { ...productDraft, sku: '' } })
+    const next = reducer(store, { type: 'visitStart', visit: newVisit('v-missing', 'p-missing', '2026-12-08T09:00:00.000Z') })
 
-    expect(next.session.lastRejection).toMatchObject({ code: 'product.sku_required' })
+    expect(next.session.lastRejection).toMatchObject({ code: 'patient.not_found' })
     expect(next.session.syncDirty).toBe(false)
   })
 

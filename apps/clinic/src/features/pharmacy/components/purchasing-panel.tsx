@@ -3,8 +3,8 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { CartLargeIcon } from '@solar-icons/react/linear/cart-large'
 import { BillListIcon } from '@solar-icons/react/linear/bill-list'
-import { useClinic } from '@/app/store/store'
-import type { Purchase } from '@/shared/domain/types'
+import { usePharmacy } from '@/app/store/pharmacy-store'
+import type { Purchase } from '@/shared/domain/pharmacy-document'
 import { formatDate, formatExpiry, formatMoney, formatQuantity } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { DataTable, TableRow } from '@/shared/ui/patterns/data-table'
@@ -16,7 +16,7 @@ interface PurchasingPanelProps {
 }
 
 const PurchaseDetailDialog = ({ purchase, onClose }: { purchase: Purchase; onClose: () => void }) => {
-  const { data } = useClinic()
+  const { data } = usePharmacy()
   const { t } = useLingui()
   const supplier = data.suppliers.find((row) => row.id === purchase.supplierId)
   const productById = new Map(data.products.map((product) => [product.id, product]))
@@ -43,7 +43,7 @@ const PurchaseDetailDialog = ({ purchase, onClose }: { purchase: Purchase; onClo
           </span>
         </span>
         <span className="stat-chip">
-          <strong>{formatMoney(purchase.totalMinor, data.clinic.currency)}</strong>
+          <strong>{formatMoney(purchase.totalMinor, data.pharmacy.currency)}</strong>
           <span>
             <Trans>total</Trans>
           </span>
@@ -63,8 +63,8 @@ const PurchaseDetailDialog = ({ purchase, onClose }: { purchase: Purchase; onClo
               <span role="cell">
                 {formatQuantity(line.quantity)} {product?.unit}
               </span>
-              <span role="cell">{formatMoney(line.unitCostMinor, data.clinic.currency)}</span>
-              <span role="cell">{formatMoney(Math.round(line.quantity * line.unitCostMinor), data.clinic.currency)}</span>
+              <span role="cell">{formatMoney(line.unitCostMinor, data.pharmacy.currency)}</span>
+              <span role="cell">{formatMoney(Math.round(line.quantity * line.unitCostMinor), data.pharmacy.currency)}</span>
             </div>
           )
         })}
@@ -80,7 +80,7 @@ const PurchaseDetailDialog = ({ purchase, onClose }: { purchase: Purchase; onClo
 
 /** Supplier deliveries: the receiving history behind every batch. */
 export const PurchasingPanel = ({ onReceive }: PurchasingPanelProps) => {
-  const { data } = useClinic()
+  const { data } = usePharmacy()
   const { t } = useLingui()
   const [openPurchase, setOpenPurchase] = useState<Purchase | null>(null)
   const supplierById = new Map(data.suppliers.map((supplier) => [supplier.id, supplier]))
@@ -120,7 +120,7 @@ export const PurchasingPanel = ({ onReceive }: PurchasingPanelProps) => {
             <span>{supplierById.get(purchase.supplierId)?.name ?? '—'}</span>
             <span className="mono">{purchase.invoiceNumber}</span>
             <span>{purchase.lines.length}</span>
-            <span>{formatMoney(purchase.totalMinor, data.clinic.currency)}</span>
+            <span>{formatMoney(purchase.totalMinor, data.pharmacy.currency)}</span>
             <span className="row-actions">
               <span className="row-icon" aria-hidden>
                 <AltArrowRightIcon size={16} />

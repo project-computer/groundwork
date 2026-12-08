@@ -1,20 +1,21 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { useClinic } from '@/app/store/store'
-import { PAYMENT_METHODS, type PaymentMethod } from '@/shared/domain/types'
+import { usePharmacy } from '@/app/store/pharmacy-store'
+import { PAYMENT_METHODS, type PaymentMethod } from '@/shared/domain/pharmacy-document'
 import { paymentMethodLabel } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Panel } from '@/shared/ui/patterns/fields'
 import { Switch } from '@/shared/ui/switch'
 
 /**
- * Which payment methods the counter offers. The choice is part of the clinic
- * record, and the reducer refuses a payment with a method that is turned off.
+ * Which payment methods the counter offers. The choice is part of the
+ * pharmacy record, and the reducer refuses a payment with a method that is
+ * turned off.
  */
 export const PaymentMethodsPanel = () => {
-  const { data, dispatch } = useClinic()
+  const { data, dispatch } = usePharmacy()
   const { t } = useLingui()
-  const [draft, setDraft] = useState<PaymentMethod[]>(data.clinic.paymentMethods ?? [...PAYMENT_METHODS])
+  const [draft, setDraft] = useState<PaymentMethod[]>(data.pharmacy.paymentMethods ?? [...PAYMENT_METHODS])
 
   const toggle = (method: PaymentMethod) =>
     setDraft((current) => (current.includes(method) ? current.filter((row) => row !== method) : [...current, method]))
@@ -30,7 +31,7 @@ export const PaymentMethodsPanel = () => {
         ))}
       </ul>
       <div className="data-actions">
-        <Button type="button" onClick={() => dispatch({ type: 'clinicUpdate', patch: { paymentMethods: draft } })} disabled={draft.length === 0} data-testid="save-payment-methods">
+        <Button type="button" onClick={() => dispatch({ type: 'pharmacyUpdate', patch: { paymentMethods: draft } })} disabled={draft.length === 0} data-testid="save-payment-methods">
           <Trans>Save payment methods</Trans>
         </Button>
         {draft.length === 0 && (

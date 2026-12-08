@@ -16,17 +16,15 @@ import {
   type SnapshotSummary,
 } from '@/shared/api/backup'
 import { listDevices, loadSyncConfig, loadSyncMeta, registerDevice, revokeDevice, saveSyncConfig, saveSyncMeta, type SyncConfig, type SyncDevice, type SyncMeta } from '@/shared/api/sync'
-import { formatMrn, todayKey } from '@/shared/lib/format'
-import type { Appointment, AppointmentStatus, Attachment, AuditEvent, Batch, ClinicState, Dispensing, DispensingLine, Owner, Patient, Payment, PaymentMethod, Product, Purchase, PurchaseLine, Refund, Sale, SaleKind, SaleLine, StockMovement, StockMovementType, Supplier, Visit } from '@/shared/domain/types'
-import { PAYMENT_METHODS, newVisit } from '@/shared/domain/types'
+import { formatMrn } from '@/shared/lib/format'
+import type { Appointment, AppointmentStatus, Attachment, AuditEvent, ClinicState, Owner, Patient, Visit } from '@/shared/domain/types'
+import { newVisit } from '@/shared/domain/types'
 import { CLINIC_STATE_COLLECTIONS } from '@/shared/domain/types'
-import { allocateFromLedger, batchRemaining, isExpired, ledgerWith, stockLedger } from '@/shared/domain/pharmacy'
-import { nextSaleNumber, saleRefundedMinor } from '@/shared/domain/billing'
 import { normalizeDate, normalizeSex, normalizeSpecies, type ImportReport, type ImportRow, type ImportSkipped } from '@/shared/domain/import'
 import { sha256Hex } from '@/shared/lib/hash'
 import { decodeText } from '@/shared/lib/import/decode'
 import { parseSpreadsheet } from '@/shared/lib/import/spreadsheet'
-import { runSync, type SyncOutcome, type SyncResolution, type SyncStatus } from './sync'
+import { runSync, type SyncAdapter, type SyncOutcome, type SyncResolution, type SyncStatus } from './sync'
 
 /**
  * Domain + orchestration: every mutation flows through the reducer, and the
@@ -104,6 +102,17 @@ export interface Store {
 
 export const initialSession: Session = { view: 'patients', saveStatus: 'idle', syncStatus: 'disabled', syncDirty: false }
 
+/** How the clinic document travels through the shared sync protocol. */
+export const clinicSyncAdapter: SyncAdapter<ClinicState> = {
+  describe: (document) => ({
+    id: document.clinic.id,
+    name: document.clinic.name,
+    payload: document,
+    empty: CLINIC_STATE_COLLECTIONS.every((key) => document[key].length === 0),
+  }),
+  read: parseClinicState,
+}
+
 const uid = () => crypto.randomUUID()
 const now = () => new Date().toISOString()
 
@@ -117,43 +126,6 @@ const patchAppointment = (data: ClinicState, id: string, patch: Partial<Appointm
     appointment.id === id ? { ...appointment, ...patch, version: appointment.version + 1 } : appointment,
   ),
 })
-
-/** Product fields the UI supplies; the store owns id and version. */
-type ProductDraft = Omit<Product, 'id' | 'version'> & { id?: string }
-
-/** Supplier fields the UI supplies; the store owns id and version. */
-type SupplierDraft = Omit<Supplier, 'id' | 'version'> & { id?: string }
-
-/** One line of a supplier delivery, before the store creates the batch. */
-interface ReceiveLineInput {
-  productId: string
-  batchNumber: string
-  expiryDate?: string
-  quantity: number
-  unitCostMinor: number
-}
-
-/** Reasons an operator can record against a manual stock movement. */
-export type StockAdjustmentKind = Extract<StockMovementType, 'stock_count' | 'damaged' | 'expired' | 'supplier_return' | 'internal_consumption'>
-
-/** One line as the checkout screen builds it, before the ledger allocates batches. */
-interface SaleLineInput {
-  productId?: string
-  /** Kept for sourced lines (a dispensing), which must not consume stock twice. */
-  batchId?: string
-  description: string
-  quantity: number
-  unitPriceMinor: number
-  sourceType?: SaleLine['sourceType']
-  sourceId?: string
-}
-
-interface PaymentInput {
-  method: PaymentMethod
-  /** Defaults to the bill total; any other value is refused. */
-  amountMinor?: number
-  reference?: string
-}
 
 export type Action =
   | { type: 'session'; patch: Partial<Session> }
@@ -173,24 +145,11 @@ export type Action =
   | { type: 'visitDiscard'; visitId: string }
   | { type: 'attachmentAdd'; attachment: Attachment }
   | { type: 'attachmentRemove'; id: string }
-  | { type: 'productCreate'; product: ProductDraft }
-  | { type: 'productUpdate'; id: string; patch: Partial<Omit<Product, 'id' | 'version'>> }
-  | { type: 'supplierCreate'; supplier: SupplierDraft }
-  | { type: 'supplierUpdate'; id: string; patch: Partial<Omit<Supplier, 'id' | 'version'>> }
-  | { type: 'purchaseReceive'; supplierId: string; invoiceNumber: string; receivedAt?: string; lines: ReceiveLineInput[] }
-  | { type: 'stockAdjust'; batchId: string; kind: StockAdjustmentKind; quantityDelta: number; reason: string }
-  | { type: 'saleComplete'; kind: SaleKind; customerName?: string; patientId?: string; visitId?: string; lines: SaleLineInput[]; discountMinor: number; payment: PaymentInput }
-  | { type: 'saleHold'; kind: SaleKind; customerName?: string; patientId?: string; visitId?: string; lines: SaleLineInput[]; discountMinor: number }
-  | { type: 'saleSettle'; saleId: string; payment: PaymentInput }
-  | { type: 'saleCancel'; saleId: string; reason: string }
-  | { type: 'saleRefund'; saleId: string; amountMinor: number; reason: string; restock: boolean }
-  | { type: 'dispenseVisit'; visitId: string; lines: { productId: string; quantity: number; prescriptionItemId?: string }[]; bill: boolean }
-  | { type: 'dispensingBill'; dispensingId: string }
   | { type: 'syncConfigure'; url: string; deviceName: string; token?: string; clinicId?: string }
   | { type: 'syncDisable' }
   | { type: 'syncRequest' }
   | { type: 'syncResolve'; choice: SyncResolution['choice'] }
-  | { type: 'syncSettled'; outcome: SyncOutcome; sent: ClinicState }
+  | { type: 'syncSettled'; outcome: SyncOutcome<ClinicState>; sent: ClinicState }
   | { type: 'importRows'; rows: ImportRow[]; source?: string; sourceHash?: string }
   | { type: 'importDocument'; document: unknown; source?: string; sourceHash?: string }
   | { type: 'auditRecord'; action: string; entityType: string; entityId: string; summary: string }
@@ -203,21 +162,6 @@ const reject = (store: Store, code: string, message: string): Store => ({
   ...store,
   session: { ...store.session, lastRejection: { code, message, at: now() } },
 })
-
-/**
- * Once a clinic shares its document, a stock-consuming or money-finalizing
- * action needs the central authority. Drafts (a held bill) stay available
- * offline; this refuses only the final step, with the reason.
- */
-const requireSyncAuthority = (store: Store): Store | null => {
-  const { syncConfig, syncStatus } = store.session
-  if (!syncConfig || syncStatus === 'synced') return null
-  if (syncStatus === 'pending' || syncStatus === 'syncing') return reject(store, 'sync.in_progress', 'Wait for the current sync to finish before changing shared stock.')
-  if (syncStatus === 'offline') return reject(store, 'sync.offline', 'This device is offline. Save the bill as a draft and settle it when the sync server is reachable.')
-  if (syncStatus === 'conflict') return reject(store, 'sync.conflict', 'Resolve the sync conflict before changing shared stock.')
-  if (syncStatus === 'revoked') return reject(store, 'sync.revoked', 'This device was revoked and can no longer change shared stock.')
-  return reject(store, 'sync.required', 'Sync with the clinic server before changing shared stock.')
-}
 
 /**
  * Every business mutation passes through here so the record change and its
@@ -252,109 +196,6 @@ const mapVisit = (data: ClinicState, id: string, fn: (visit: Visit) => Visit): C
   ...data,
   visits: data.visits.map((visit) => (visit.id === id ? { ...fn(visit), version: visit.version + 1 } : visit)),
 })
-
-type Prepared<T> = { ok: true; value: T } | { ok: false; code: string; message: string }
-
-interface PreparedSale {
-  lines: SaleLine[]
-  movements: StockMovement[]
-  subtotalMinor: number
-}
-
-/**
- * Turns checkout lines into sale lines and ledger movements. Stock lines are
- * allocated first-expiry-first-out against the ledger *including* the lines
- * already prepared in this same transaction, so a cart holding the same
- * product twice can never oversell. Lines sourced from a dispensing consume
- * no stock: the dispensing already did.
- */
-const prepareSale = (data: ClinicState, inputs: SaleLineInput[], saleId: string, occurredAt: string, today: string): Prepared<PreparedSale> => {
-  const lines: SaleLine[] = []
-  const movements: StockMovement[] = []
-  let subtotalMinor = 0
-  // One ledger index for the transaction; each line allocates against the
-  // stock its earlier lines have already taken (same cart, same product).
-  let ledger = stockLedger(data.stockMovements)
-  for (const input of inputs) {
-    if (!Number.isFinite(input.quantity) || input.quantity <= 0) return { ok: false, code: 'sale.invalid_quantity', message: 'Every sale line needs a quantity above zero.' }
-    if (!Number.isFinite(input.unitPriceMinor) || input.unitPriceMinor < 0) return { ok: false, code: 'sale.invalid_price', message: 'A sale price cannot be negative.' }
-    const product = input.productId ? data.products.find((row) => row.id === input.productId) : undefined
-    if (input.productId && !product) return { ok: false, code: 'product.not_found', message: 'One of the products no longer exists.' }
-    const description = input.description.trim() || product?.name || ''
-    if (!description) return { ok: false, code: 'sale.description_required', message: 'Every sale line needs a description.' }
-    // A prescription-only medicine leaves the shelf through dispensing, not the counter.
-    if (product?.requiresPrescription && input.sourceType !== 'dispensing') {
-      return { ok: false, code: 'product.prescription_required', message: `${product.name} is dispensed on a prescription, not sold at the counter.` }
-    }
-    if (product && input.sourceType !== 'dispensing') {
-      const allocation = allocateFromLedger(data.batches, ledger, product.id, input.quantity, today)
-      if (allocation.shortfall > 0) {
-        return { ok: false, code: 'stock.insufficient', message: `Only ${allocation.available} ${product.unit} of ${product.name} are available.` }
-      }
-      const taken: StockMovement[] = []
-      for (const part of allocation.allocations) {
-        lines.push({ id: uid(), productId: product.id, batchId: part.batchId, description, quantity: part.quantity, unitPriceMinor: input.unitPriceMinor, sourceType: input.sourceType, sourceId: input.sourceId })
-        taken.push({ id: uid(), productId: product.id, batchId: part.batchId, type: 'retail_sale', quantityDelta: -part.quantity, occurredAt, sourceType: 'sale', sourceId: saleId, version: 1 })
-      }
-      movements.push(...taken)
-      ledger = ledgerWith(ledger, taken)
-    } else {
-      lines.push({ id: uid(), productId: input.productId, batchId: input.batchId, description, quantity: input.quantity, unitPriceMinor: input.unitPriceMinor, sourceType: input.sourceType, sourceId: input.sourceId })
-    }
-    subtotalMinor += Math.round(input.quantity * input.unitPriceMinor)
-  }
-  return { ok: true, value: { lines, movements, subtotalMinor } }
-}
-
-const validDiscount = (discountMinor: number, subtotalMinor: number): boolean => Number.isFinite(discountMinor) && discountMinor >= 0 && discountMinor <= subtotalMinor
-
-const makePayment = (input: PaymentInput, totalMinor: number, at: string): Payment => ({
-  id: uid(),
-  method: input.method,
-  amountMinor: input.amountMinor ?? totalMinor,
-  paidAt: at,
-  reference: input.reference?.trim() || undefined,
-  status: 'confirmed',
-})
-
-const lineToInput = (line: SaleLine): SaleLineInput => ({
-  productId: line.productId,
-  batchId: line.batchId,
-  description: line.description,
-  quantity: line.quantity,
-  unitPriceMinor: line.unitPriceMinor,
-  sourceType: line.sourceType,
-  sourceId: line.sourceId,
-})
-
-/** A clinical bill built from supplied items: the stock already moved at dispensing. */
-const dispensingSale = (data: ClinicState, dispensing: Dispensing, saleId: string, at: string): Sale => {
-  const productName = new Map(data.products.map((product) => [product.id, product.name]))
-  const lines: SaleLine[] = dispensing.lines.map((line) => ({
-    id: uid(),
-    productId: line.productId,
-    batchId: line.batchId,
-    description: productName.get(line.productId) ?? line.productId,
-    quantity: line.quantity,
-    unitPriceMinor: line.unitPriceMinor,
-    sourceType: 'dispensing',
-    sourceId: dispensing.id,
-  }))
-  return {
-    id: saleId,
-    number: nextSaleNumber(data.sales),
-    kind: 'clinical',
-    patientId: dispensing.patientId,
-    visitId: dispensing.visitId,
-    lines,
-    discountMinor: 0,
-    totalMinor: lines.reduce((total, line) => total + Math.round(line.quantity * line.unitPriceMinor), 0),
-    status: 'open',
-    payments: [],
-    createdAt: at,
-    version: 1,
-  }
-}
 
 /**
  * The reducer is the only writer of the clinic document and the place where
@@ -522,9 +363,6 @@ export const reducer = (store: Store, action: Action): Store => {
     return { ...committed, session: { ...committed.session, lastImport: report } }
   }
   if (action.type === 'clinicUpdate') {
-    if (action.patch.paymentMethods !== undefined && action.patch.paymentMethods.length === 0) {
-      return reject(store, 'payment.methods_empty', 'Keep at least one payment method enabled.')
-    }
     return commit(store, { ...data, clinic: { ...data.clinic, ...action.patch } }, {
       action: 'clinic.update',
       entityType: 'clinic',
@@ -715,403 +553,6 @@ export const reducer = (store: Store, action: Action): Store => {
       entityType: 'attachment',
       entityId: action.id,
       summary: `Removed attachment "${attachment.caption || 'untitled'}".`,
-    })
-  }
-  if (action.type === 'productCreate') {
-    const name = action.product.name.trim()
-    const sku = action.product.sku.trim()
-    if (!name) return reject(store, 'product.name_required', 'Give the product a name.')
-    if (!sku) return reject(store, 'product.sku_required', 'Give the product an SKU.')
-    if (data.products.some((product) => product.sku.toLowerCase() === sku.toLowerCase())) {
-      return reject(store, 'product.duplicate_sku', `SKU ${sku} is already used by another product.`)
-    }
-    if ([action.product.purchasePriceMinor, action.product.sellingPriceMinor, action.product.minimumStock].some((value) => !Number.isFinite(value) || value < 0)) {
-      return reject(store, 'product.invalid_price', 'Prices and minimum stock cannot be negative.')
-    }
-    const product: Product = { ...action.product, id: action.product.id ?? uid(), name, sku, version: 1 }
-    return commit(store, { ...data, products: [product, ...data.products] }, {
-      action: 'product.create',
-      entityType: 'product',
-      entityId: product.id,
-      summary: `Added product ${product.name} (${product.sku}).`,
-    })
-  }
-  if (action.type === 'productUpdate') {
-    const target = data.products.find((product) => product.id === action.id)
-    if (!target) return reject(store, 'product.not_found', 'That product no longer exists.')
-    const name = action.patch.name === undefined ? target.name : action.patch.name.trim()
-    const sku = action.patch.sku === undefined ? target.sku : action.patch.sku.trim()
-    if (!name) return reject(store, 'product.name_required', 'Give the product a name.')
-    if (!sku) return reject(store, 'product.sku_required', 'Give the product an SKU.')
-    if (data.products.some((product) => product.id !== action.id && product.sku.toLowerCase() === sku.toLowerCase())) {
-      return reject(store, 'product.duplicate_sku', `SKU ${sku} is already used by another product.`)
-    }
-    const amounts = [action.patch.purchasePriceMinor, action.patch.sellingPriceMinor, action.patch.minimumStock].filter((value): value is number => value !== undefined)
-    if (amounts.some((value) => !Number.isFinite(value) || value < 0)) {
-      return reject(store, 'product.invalid_price', 'Prices and minimum stock cannot be negative.')
-    }
-    const products = data.products.map((product) =>
-      product.id === action.id ? { ...product, ...action.patch, name, sku, id: product.id, version: product.version + 1 } : product,
-    )
-    return commit(store, { ...data, products }, {
-      action: 'product.update',
-      entityType: 'product',
-      entityId: action.id,
-      summary: `Updated product ${name}.`,
-    })
-  }
-  if (action.type === 'supplierCreate') {
-    const name = action.supplier.name.trim()
-    if (!name) return reject(store, 'supplier.name_required', 'Give the supplier a name.')
-    if (data.suppliers.some((supplier) => supplier.name.toLowerCase() === name.toLowerCase())) {
-      return reject(store, 'supplier.duplicate_name', `${name} is already in the supplier list.`)
-    }
-    const supplier: Supplier = { ...action.supplier, id: action.supplier.id ?? uid(), name, version: 1 }
-    return commit(store, { ...data, suppliers: [supplier, ...data.suppliers] }, {
-      action: 'supplier.create',
-      entityType: 'supplier',
-      entityId: supplier.id,
-      summary: `Added supplier ${supplier.name}.`,
-    })
-  }
-  if (action.type === 'supplierUpdate') {
-    const target = data.suppliers.find((supplier) => supplier.id === action.id)
-    if (!target) return reject(store, 'supplier.not_found', 'That supplier no longer exists.')
-    const name = action.patch.name === undefined ? target.name : action.patch.name.trim()
-    if (!name) return reject(store, 'supplier.name_required', 'Give the supplier a name.')
-    if (data.suppliers.some((supplier) => supplier.id !== action.id && supplier.name.toLowerCase() === name.toLowerCase())) {
-      return reject(store, 'supplier.duplicate_name', `${name} is already in the supplier list.`)
-    }
-    const suppliers = data.suppliers.map((supplier) =>
-      supplier.id === action.id ? { ...supplier, ...action.patch, name, id: supplier.id, version: supplier.version + 1 } : supplier,
-    )
-    return commit(store, { ...data, suppliers }, {
-      action: 'supplier.update',
-      entityType: 'supplier',
-      entityId: action.id,
-      summary: `Updated supplier ${name}.`,
-    })
-  }
-  if (action.type === 'purchaseReceive') {
-    const gate = requireSyncAuthority(store)
-    if (gate) return gate
-    const supplier = data.suppliers.find((row) => row.id === action.supplierId)
-    if (!supplier) return reject(store, 'supplier.not_found', 'Choose a supplier before receiving stock.')
-    const invoiceNumber = action.invoiceNumber.trim()
-    if (!invoiceNumber) return reject(store, 'purchase.invoice_required', 'Enter the supplier invoice number.')
-    if (data.purchases.some((purchase) => purchase.supplierId === action.supplierId && purchase.invoiceNumber.toLowerCase() === invoiceNumber.toLowerCase())) {
-      return reject(store, 'purchase.duplicate_invoice', 'This supplier invoice was already received. Use a new invoice or check the purchase history.')
-    }
-    if (action.lines.length === 0) return reject(store, 'purchase.empty', 'Add at least one product to receive.')
-    const today = todayKey()
-    for (const line of action.lines) {
-      const product = data.products.find((row) => row.id === line.productId)
-      if (!product) return reject(store, 'product.not_found', 'One of the selected products no longer exists.')
-      if (!Number.isFinite(line.quantity) || line.quantity <= 0) return reject(store, 'purchase.invalid_quantity', `Enter a quantity above zero for ${product.name}.`)
-      if (!Number.isFinite(line.unitCostMinor) || line.unitCostMinor < 0) return reject(store, 'purchase.invalid_cost', `Enter a valid unit cost for ${product.name}.`)
-      if (product.trackBatches && !line.batchNumber.trim()) return reject(store, 'batch.number_required', `Enter the batch number for ${product.name}.`)
-      if (product.trackExpiry && !line.expiryDate) return reject(store, 'batch.expiry_required', `Enter the expiry month for ${product.name}.`)
-      if (line.expiryDate !== undefined) {
-        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(line.expiryDate)) return reject(store, 'batch.expiry_invalid', `Use a YYYY-MM expiry for ${product.name}.`)
-        if (isExpired(line.expiryDate, today)) return reject(store, 'batch.expired', `${product.name} expires before today and cannot be received into sellable stock.`)
-      }
-    }
-
-    const purchaseId = uid()
-    const receivedAt = action.receivedAt ?? now()
-    const batches: Batch[] = [...data.batches]
-    // Only this purchase's own movements accumulate in `movements`; the
-    // working ledger carries the running stock, so a repeated lot merges at
-    // the cost of what is actually on the shelf.
-    const movements: StockMovement[] = []
-    let ledger = stockLedger(data.stockMovements)
-    const lines: PurchaseLine[] = []
-    let totalMinor = 0
-
-    for (const line of action.lines) {
-      const product = data.products.find((row) => row.id === line.productId)!
-      const batchNumber = product.trackBatches ? line.batchNumber.trim() : 'N/A'
-      const expiryDate = product.trackExpiry ? line.expiryDate : undefined
-      const sameLot = (batch: Batch) =>
-        batch.productId === line.productId && batch.batchNumber.toLowerCase() === batchNumber.toLowerCase()
-      const conflict = batches.find((batch) => sameLot(batch) && (batch.expiryDate ?? '') !== (expiryDate ?? ''))
-      if (conflict) {
-        return reject(store, 'batch.expiry_conflict', `Batch ${batchNumber} of ${product.name} already exists with a different expiry. Check the batch label.`)
-      }
-      let batch = batches.find(sameLot)
-      if (!batch) {
-        batch = { id: uid(), productId: line.productId, batchNumber, expiryDate, receivedAt, unitCostMinor: line.unitCostMinor, purchaseId, version: 1 }
-        batches.push(batch)
-      } else {
-        // Merge into the same lot: the batch keeps a weighted-average cost so
-        // stock valuation stays correct across deliveries at different prices.
-        const remaining = ledger.byBatch.get(batch.id) ?? 0
-        const weighted = Math.round((Math.max(0, remaining) * batch.unitCostMinor + line.quantity * line.unitCostMinor) / (Math.max(0, remaining) + line.quantity))
-        const updated: Batch = { ...batch, unitCostMinor: weighted, version: batch.version + 1 }
-        batches[batches.indexOf(batch)] = updated
-        batch = updated
-      }
-      const movement: StockMovement = {
-        id: uid(),
-        productId: line.productId,
-        batchId: batch.id,
-        type: 'purchase_received',
-        quantityDelta: line.quantity,
-        occurredAt: receivedAt,
-        sourceType: 'purchase',
-        sourceId: purchaseId,
-        version: 1,
-      }
-      movements.push(movement)
-      ledger = ledgerWith(ledger, [movement])
-      lines.push({ id: uid(), productId: line.productId, batchId: batch.id, quantity: line.quantity, unitCostMinor: line.unitCostMinor })
-      totalMinor += Math.round(line.quantity * line.unitCostMinor)
-    }
-
-    const purchase: Purchase = { id: purchaseId, supplierId: action.supplierId, invoiceNumber, receivedAt, totalMinor, lines, version: 1 }
-    return commit(store, { ...data, purchases: [purchase, ...data.purchases], batches, stockMovements: [...movements, ...data.stockMovements] }, {
-      action: 'purchase.receive',
-      entityType: 'purchase',
-      entityId: purchase.id,
-      summary: `Received invoice ${invoiceNumber} from ${supplier.name} (${lines.length} lines).`,
-    })
-  }
-  if (action.type === 'stockAdjust') {
-    const gate = requireSyncAuthority(store)
-    if (gate) return gate
-    if (!action.reason.trim()) return reject(store, 'stock.reason_required', 'Give a reason for the stock adjustment.')
-    if (!Number.isFinite(action.quantityDelta) || action.quantityDelta === 0) return reject(store, 'stock.invalid_quantity', 'The adjustment must change the quantity.')
-    const batch = data.batches.find((row) => row.id === action.batchId)
-    if (!batch) return reject(store, 'batch.not_found', 'That batch no longer exists.')
-    const product = data.products.find((row) => row.id === batch.productId)
-    if (!product) return reject(store, 'product.not_found', 'That product no longer exists.')
-    const remaining = batchRemaining(data.stockMovements, batch.id)
-    if (remaining + action.quantityDelta < 0) {
-      return reject(store, 'stock.insufficient', `Only ${remaining} ${product.unit} remain in this batch.`)
-    }
-    const adjustmentId = uid()
-    const movement: StockMovement = {
-      id: uid(),
-      productId: batch.productId,
-      batchId: batch.id,
-      type: action.kind,
-      quantityDelta: action.quantityDelta,
-      occurredAt: now(),
-      sourceType: 'adjustment',
-      sourceId: adjustmentId,
-      reason: action.reason.trim(),
-      version: 1,
-    }
-    return commit(store, { ...data, stockMovements: [movement, ...data.stockMovements] }, {
-      action: 'stock.adjust',
-      entityType: 'stockMovement',
-      entityId: adjustmentId,
-      summary: `Adjusted ${product.name} by ${action.quantityDelta > 0 ? '+' : ''}${action.quantityDelta} ${product.unit} (${action.kind}): ${action.reason.trim()}.`,
-    })
-  }
-  if (action.type === 'saleComplete') {
-    const gate = requireSyncAuthority(store)
-    if (gate) return gate
-    if (action.lines.length === 0) return reject(store, 'sale.empty', 'Add at least one item to the sale.')
-    const at = now()
-    const saleId = uid()
-    const prepared = prepareSale(data, action.lines, saleId, at, todayKey())
-    if (!prepared.ok) return reject(store, prepared.code, prepared.message)
-    const { lines, movements, subtotalMinor } = prepared.value
-    if (!validDiscount(action.discountMinor, subtotalMinor)) return reject(store, 'sale.invalid_discount', 'The discount must be between zero and the subtotal.')
-    const totalMinor = subtotalMinor - action.discountMinor
-    const payment = makePayment(action.payment, totalMinor, at)
-    if (payment.amountMinor !== totalMinor) return reject(store, 'payment.amount_mismatch', 'The payment must match the bill total.')
-    if (!(data.clinic.paymentMethods ?? PAYMENT_METHODS).includes(action.payment.method)) {
-      return reject(store, 'payment.method_disabled', 'That payment method is turned off in Settings.')
-    }
-    const sale: Sale = {
-      id: saleId,
-      number: nextSaleNumber(data.sales),
-      kind: action.kind,
-      customerName: action.customerName?.trim() || undefined,
-      patientId: action.patientId,
-      visitId: action.visitId,
-      lines,
-      discountMinor: action.discountMinor,
-      totalMinor,
-      status: 'paid',
-      payments: [payment],
-      createdAt: at,
-      closedAt: at,
-      version: 1,
-    }
-    return commit(store, { ...data, sales: [sale, ...data.sales], stockMovements: [...movements, ...data.stockMovements] }, {
-      action: 'sale.complete',
-      entityType: 'sale',
-      entityId: sale.id,
-      summary: `Completed sale ${sale.number} (${sale.kind}) for ${totalMinor / 100} ${data.clinic.currency}.`,
-    })
-  }
-  if (action.type === 'saleHold') {
-    if (action.lines.length === 0) return reject(store, 'sale.empty', 'Add at least one item to the bill.')
-    const lines: SaleLine[] = []
-    let subtotalMinor = 0
-    for (const input of action.lines) {
-      if (!Number.isFinite(input.quantity) || input.quantity <= 0) return reject(store, 'sale.invalid_quantity', 'Every line needs a quantity above zero.')
-      if (!Number.isFinite(input.unitPriceMinor) || input.unitPriceMinor < 0) return reject(store, 'sale.invalid_price', 'A price cannot be negative.')
-      const product = input.productId ? data.products.find((row) => row.id === input.productId) : undefined
-      if (input.productId && !product) return reject(store, 'product.not_found', 'One of the products no longer exists.')
-      const description = input.description.trim() || product?.name || ''
-      if (!description) return reject(store, 'sale.description_required', 'Every line needs a description.')
-      lines.push({ id: uid(), productId: input.productId, batchId: input.batchId, description, quantity: input.quantity, unitPriceMinor: input.unitPriceMinor, sourceType: input.sourceType ?? 'manual', sourceId: input.sourceId })
-      subtotalMinor += Math.round(input.quantity * input.unitPriceMinor)
-    }
-    if (!validDiscount(action.discountMinor, subtotalMinor)) return reject(store, 'sale.invalid_discount', 'The discount must be between zero and the subtotal.')
-    // A held bill reserves nothing: stock is allocated only when it is settled.
-    const sale: Sale = {
-      id: uid(),
-      number: nextSaleNumber(data.sales),
-      kind: action.kind,
-      customerName: action.customerName?.trim() || undefined,
-      patientId: action.patientId,
-      visitId: action.visitId,
-      lines,
-      discountMinor: action.discountMinor,
-      totalMinor: subtotalMinor - action.discountMinor,
-      status: 'open',
-      payments: [],
-      createdAt: now(),
-      version: 1,
-    }
-    return commit(store, { ...data, sales: [sale, ...data.sales] }, {
-      action: 'sale.hold',
-      entityType: 'sale',
-      entityId: sale.id,
-      summary: `Held bill ${sale.number}.`,
-    })
-  }
-  if (action.type === 'saleSettle') {
-    const gate = requireSyncAuthority(store)
-    if (gate) return gate
-    const sale = data.sales.find((row) => row.id === action.saleId)
-    if (!sale) return reject(store, 'sale.not_found', 'That bill no longer exists.')
-    if (sale.status !== 'open') return reject(store, 'sale.not_open', 'Only an open bill can be settled; a paid sale is corrected with a refund.')
-    const at = now()
-    const prepared = prepareSale(data, sale.lines.map(lineToInput), sale.id, at, todayKey())
-    if (!prepared.ok) return reject(store, prepared.code, prepared.message)
-    const payment = makePayment(action.payment, sale.totalMinor, at)
-    if (payment.amountMinor !== sale.totalMinor) return reject(store, 'payment.amount_mismatch', 'The payment must match the bill total.')
-    if (!(data.clinic.paymentMethods ?? PAYMENT_METHODS).includes(action.payment.method)) {
-      return reject(store, 'payment.method_disabled', 'That payment method is turned off in Settings.')
-    }
-    const sales = data.sales.map((row) => (row.id === sale.id ? { ...row, lines: prepared.value.lines, status: 'paid' as const, payments: [payment], closedAt: at, version: row.version + 1 } : row))
-    return commit(store, { ...data, sales, stockMovements: [...prepared.value.movements, ...data.stockMovements] }, {
-      action: 'sale.settle',
-      entityType: 'sale',
-      entityId: sale.id,
-      summary: `Settled bill ${sale.number} for ${sale.totalMinor / 100} ${data.clinic.currency}.`,
-    })
-  }
-  if (action.type === 'saleCancel') {
-    const sale = data.sales.find((row) => row.id === action.saleId)
-    if (!sale) return reject(store, 'sale.not_found', 'That bill no longer exists.')
-    if (sale.status !== 'open') return reject(store, 'sale.not_open', 'Only an open bill can be cancelled; refund a paid sale instead.')
-    if (!action.reason.trim()) return reject(store, 'sale.reason_required', 'Give a reason for cancelling the bill.')
-    // Nothing is deleted: the bill stays readable as voided.
-    const sales = data.sales.map((row) => (row.id === sale.id ? { ...row, status: 'voided' as const, version: row.version + 1 } : row))
-    return commit(store, { ...data, sales }, {
-      action: 'sale.cancel',
-      entityType: 'sale',
-      entityId: sale.id,
-      summary: `Voided bill ${sale.number}: ${action.reason.trim()}.`,
-    })
-  }
-  if (action.type === 'saleRefund') {
-    const gate = requireSyncAuthority(store)
-    if (gate) return gate
-    const sale = data.sales.find((row) => row.id === action.saleId)
-    if (!sale) return reject(store, 'sale.not_found', 'That sale no longer exists.')
-    if (sale.status !== 'paid') return reject(store, 'refund.sale_not_paid', 'Only a paid sale can be refunded.')
-    const reason = action.reason.trim()
-    if (!reason) return reject(store, 'refund.reason_required', 'Give a reason for the refund.')
-    const already = saleRefundedMinor(data.refunds, sale.id)
-    const remaining = sale.totalMinor - already
-    if (!Number.isFinite(action.amountMinor) || action.amountMinor <= 0 || action.amountMinor > remaining) {
-      return reject(store, 'refund.invalid_amount', `Refund between 0 and ${remaining / 100} ${data.clinic.currency}.`)
-    }
-    const full = action.amountMinor === remaining
-    // Returning stock is tied to one full refund of the whole sale: a second
-    // full refund after a partial one would put the same items back twice.
-    if (action.restock && (!full || already > 0)) {
-      return reject(store, 'refund.restock_full_only', 'Stock can only be returned once, with a single full refund of the sale.')
-    }
-    const at = now()
-    const refund: Refund = { id: uid(), saleId: sale.id, amountMinor: action.amountMinor, reason, restocked: action.restock, refundedAt: at, version: 1 }
-    // Money back and stock back are separate decisions: restocking is the
-    // explicit second choice, and only a full refund may return the items.
-    const movements: StockMovement[] = action.restock
-      ? sale.lines.flatMap((line) =>
-          line.batchId && line.productId
-            ? [{ id: uid(), productId: line.productId, batchId: line.batchId, type: 'customer_return' as const, quantityDelta: line.quantity, occurredAt: at, sourceType: 'refund' as const, sourceId: refund.id, reason, version: 1 }]
-            : [],
-        )
-      : []
-    return commit(store, { ...data, refunds: [refund, ...data.refunds], stockMovements: [...movements, ...data.stockMovements] }, {
-      action: 'sale.refund',
-      entityType: 'sale',
-      entityId: sale.id,
-      summary: `Refunded ${action.amountMinor / 100} ${data.clinic.currency} on ${sale.number}${action.restock ? ' and returned the stock' : ''}: ${reason}.`,
-    })
-  }
-  if (action.type === 'dispenseVisit') {
-    const gate = requireSyncAuthority(store)
-    if (gate) return gate
-    const visit = data.visits.find((row) => row.id === action.visitId)
-    if (!visit) return reject(store, 'visit.not_found', 'That visit no longer exists.')
-    if (action.lines.length === 0) return reject(store, 'dispensing.empty', 'Choose at least one item to dispense.')
-    const at = now()
-    const today = todayKey()
-    const dispensingId = uid()
-    const dispensingLines: DispensingLine[] = []
-    const movements: StockMovement[] = []
-    let ledger = stockLedger(data.stockMovements)
-    for (const line of action.lines) {
-      const product = data.products.find((row) => row.id === line.productId)
-      if (!product) return reject(store, 'product.not_found', 'One of the products no longer exists.')
-      if (!Number.isFinite(line.quantity) || line.quantity <= 0) return reject(store, 'dispensing.invalid_quantity', `Enter a quantity above zero for ${product.name}.`)
-      const allocation = allocateFromLedger(data.batches, ledger, product.id, line.quantity, today)
-      if (allocation.shortfall > 0) return reject(store, 'stock.insufficient', `Only ${allocation.available} ${product.unit} of ${product.name} are available.`)
-      const taken: StockMovement[] = []
-      for (const part of allocation.allocations) {
-        dispensingLines.push({ id: uid(), productId: product.id, batchId: part.batchId, quantity: part.quantity, unitPriceMinor: product.sellingPriceMinor, prescriptionItemId: line.prescriptionItemId })
-        taken.push({ id: uid(), productId: product.id, batchId: part.batchId, type: 'clinical_dispensing', quantityDelta: -part.quantity, occurredAt: at, sourceType: 'dispensing', sourceId: dispensingId, version: 1 })
-      }
-      movements.push(...taken)
-      ledger = ledgerWith(ledger, taken)
-    }
-    let dispensing: Dispensing = { id: dispensingId, visitId: visit.id, patientId: visit.patientId, lines: dispensingLines, dispensedAt: at, version: 1 }
-    let sales = data.sales
-    if (action.bill) {
-      const saleId = uid()
-      const sale = dispensingSale(data, dispensing, saleId, at)
-      dispensing = { ...dispensing, saleId }
-      sales = [sale, ...sales]
-    }
-    return commit(store, { ...data, dispensings: [dispensing, ...data.dispensings], stockMovements: [...movements, ...data.stockMovements], sales }, {
-      action: 'dispensing.record',
-      entityType: 'dispensing',
-      entityId: dispensingId,
-      summary: `Dispensed ${dispensingLines.length} line(s) for visit ${visit.id}${action.bill ? ' and opened a bill' : ''}.`,
-    })
-  }
-  if (action.type === 'dispensingBill') {
-    const dispensing = data.dispensings.find((row) => row.id === action.dispensingId)
-    if (!dispensing) return reject(store, 'dispensing.not_found', 'That dispensing no longer exists.')
-    if (dispensing.saleId) return reject(store, 'dispensing.already_billed', 'This dispensing is already on a bill.')
-    const saleId = uid()
-    const sale = dispensingSale(data, dispensing, saleId, now())
-    const dispensings = data.dispensings.map((row) => (row.id === dispensing.id ? { ...row, saleId, version: row.version + 1 } : row))
-    return commit(store, { ...data, sales: [sale, ...data.sales], dispensings }, {
-      action: 'dispensing.bill',
-      entityType: 'dispensing',
-      entityId: dispensing.id,
-      summary: `Billed dispensing ${dispensing.id} as ${sale.number}.`,
     })
   }
   if (action.type === 'syncConfigure') {
@@ -1311,7 +752,7 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     const dirty = latest.current.session.syncDirty || meta.dirty
     syncRunning.current = true
     dispatch({ type: 'session', patch: { syncStatus: 'syncing' } })
-    void runSync({ config, meta, document: sent, dirty, online: navigator.onLine, resolution: session.syncResolution }).then((result) => {
+    void runSync({ config, meta, document: sent, dirty, online: navigator.onLine, resolution: session.syncResolution, adapter: clinicSyncAdapter }).then((result) => {
       syncRunning.current = false
       // The server's newer copy is never adopted over an edit made while it
       // was being fetched: the bookkeeping stays as it was, so the pending

@@ -15,13 +15,5 @@
   "appointments": [],
   "visits": [],
   "attachments": [],
-  "products": [],
-  "suppliers": [],
-  "purchases": [],
-  "batches": [],
-  "stockMovements": [],
-  "dispensings": [],
-  "sales": [],
-  "refunds": [],
   "audit": []
 }

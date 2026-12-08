@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { useClinic } from '@/app/store/store'
+import { usePharmacy } from '@/app/store/pharmacy-store'
 import {
   PRODUCT_CATEGORIES,
   PRODUCT_TYPES,
@@ -9,7 +9,7 @@ import {
   type ProductCategory,
   type ProductType,
   type RegulatoryClassification,
-} from '@/shared/domain/types'
+} from '@/shared/domain/pharmacy-document'
 import { productCategoryLabel, productTypeLabel, regulatoryLabel } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -104,7 +104,7 @@ const toMinor = (value: string): number => Math.round(Number(value || '0') * 100
  * non-negative amounts) so the dialog never becomes the authority.
  */
 export const ProductDialog = ({ product, onClose }: ProductDialogProps) => {
-  const { dispatch } = useClinic()
+  const { dispatch } = usePharmacy()
   const { t } = useLingui()
   const [draft, setDraft] = useState<Draft>(() => (product ? draftOf(product) : emptyDraft()))
   const [error, setError] = useState<string | null>(null)

@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CloseCircleIcon } from '@solar-icons/react/linear/close-circle'
-import { useClinic } from '@/app/store/store'
-import type { Product } from '@/shared/domain/types'
+import { usePharmacy } from '@/app/store/pharmacy-store'
+import type { Product } from '@/shared/domain/pharmacy-document'
 import { formatMoney, formatQuantity, todayKey } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -40,7 +40,7 @@ const emptyLine = (product?: Product): LineDraft => ({
  * movements together, so the screen never writes stock itself.
  */
 export const ReceiveStockDialog = ({ onClose }: ReceiveStockDialogProps) => {
-  const { data, dispatch } = useClinic()
+  const { data, dispatch } = usePharmacy()
   const { t } = useLingui()
   const [supplierId, setSupplierId] = useState(data.suppliers[0]?.id ?? '')
   const [invoiceNumber, setInvoiceNumber] = useState('')
@@ -200,7 +200,7 @@ export const ReceiveStockDialog = ({ onClose }: ReceiveStockDialogProps) => {
               </strong>
             </span>
             <span className="stat-chip">
-              <strong>{formatMoney(totalMinor, data.clinic.currency)}</strong>
+              <strong>{formatMoney(totalMinor, data.pharmacy.currency)}</strong>
               <span>
                 <Trans>total cost</Trans>
               </span>

@@ -1,0 +1,24 @@
+{
+  "$comment": "Canonical minimal pharmacy document. Single source of truth for the pharmacy document guards: the TS isPharmacyState and the Rust validate_pharmacy_state both read their collection lists from here. Every guard must accept this file and reject it with any collection key removed. Keys mirror PharmacyState in apps/clinic/src/shared/domain/pharmacy-document.ts.",
+  "pharmacy": {
+    "id": "pharmacy-01",
+    "name": "Baan Sathorn Pharmacy",
+    "address": "128 Charoen Krung Rd, Bang Rak, Bangkok 10500",
+    "phone": "02 234 5678",
+    "email": "hello@baansathorn.pharmacy",
+    "timezone": "Asia/Bangkok",
+    "currency": "THB",
+    "setupComplete": true
+  },
+  "customers": [],
+  "prescriptions": [],
+  "products": [],
+  "suppliers": [],
+  "purchases": [],
+  "batches": [],
+  "stockMovements": [],
+  "dispensings": [],
+  "sales": [],
+  "refunds": [],
+  "audit": []
+}
