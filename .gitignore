@@ -26,6 +26,7 @@ Thumbs.db
 
 # Vitest reports and artifacts
 .vitest/
+coverage/
 
 # Playwright
 test-results/

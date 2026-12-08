@@ -28,6 +28,30 @@ export default defineConfig({
   test: {
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "html"],
+      reportsDirectory: "./coverage",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: [
+        "src/**/*.d.ts",
+        "src/**/*.{test,spec}.{ts,tsx}",
+        "src/**/__tests__/**",
+        "src/**/__componentTests__/**",
+        "src/**/__screenshots__/**",
+        "src/locales/**",
+        "src/test/**",
+        "src/main.tsx",
+      ],
+      // Floor just under the current unit-suite coverage: a regression fails
+      // the run. Raise the numbers as tests land; never lower them silently.
+      thresholds: {
+        statements: 45,
+        branches: 31,
+        functions: 28,
+        lines: 47,
+      },
+    },
     projects: [
       {
         extends: true,
