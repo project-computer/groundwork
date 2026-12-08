@@ -6,6 +6,26 @@ fn lock(db: &Db) -> Result<std::sync::MutexGuard<'_, rusqlite::Connection>, Stri
     db.conn.lock().map_err(|e| e.to_string())
 }
 
+/// Collections every clinic document carries, mirrored by
+/// `CLINIC_STATE_COLLECTIONS` in types.ts. One list for the validator and for
+/// the startup snapshot's backfill of old documents.
+pub const COLLECTIONS: &[&str] = &[
+    "owners",
+    "patients",
+    "appointments",
+    "visits",
+    "attachments",
+    "products",
+    "suppliers",
+    "purchases",
+    "batches",
+    "stockMovements",
+    "dispensings",
+    "sales",
+    "refunds",
+    "audit",
+];
+
 /// Structural guard mirroring the frontend `isClinicState`: the document must
 /// carry `clinic` and every collection listed in `CLINIC_STATE_COLLECTIONS`
 /// (types.ts) — the same list fixtures/clinic-document.json is pinned to by
@@ -15,24 +35,9 @@ pub fn validate_state(state: &Value) -> Result<(), String> {
     let obj = state
         .as_object()
         .ok_or_else(|| "state must be a JSON object".to_string())?;
-    for key in [
-        "owners",
-        "patients",
-        "appointments",
-        "visits",
-        "attachments",
-        "products",
-        "suppliers",
-        "purchases",
-        "batches",
-        "stockMovements",
-        "dispensings",
-        "sales",
-        "refunds",
-        "audit",
-    ] {
+    for key in COLLECTIONS {
         let value = obj
-            .get(key)
+            .get(*key)
             .ok_or_else(|| format!("state.{key} is required"))?;
         if !value.is_array() {
             return Err(format!("state.{key} must be an array"));

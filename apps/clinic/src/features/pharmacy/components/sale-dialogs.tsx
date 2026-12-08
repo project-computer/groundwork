@@ -44,7 +44,8 @@ interface SettleDialogProps {
 const SettleDialog = ({ sale, onClose }: SettleDialogProps) => {
   const { data, dispatch } = useClinic()
   const { t } = useLingui()
-  const [method, setMethod] = useState<PaymentMethod>('cash')
+  const enabledMethods = data.clinic.paymentMethods ?? PAYMENT_METHODS
+  const [method, setMethod] = useState<PaymentMethod>(enabledMethods[0] ?? 'cash')
   const [reference, setReference] = useState('')
 
   return (
@@ -58,7 +59,7 @@ const SettleDialog = ({ sale, onClose }: SettleDialogProps) => {
       >
         <div className="form-grid">
           <Field label={t`Payment method`} htmlFor="settle-method">
-            <Select id="settle-method" name="settle-method" value={method} onValueChange={setMethod} options={PAYMENT_METHODS.map((value) => ({ value, label: paymentMethodLabel[value] }))} />
+            <Select id="settle-method" name="settle-method" value={method} onValueChange={setMethod} options={enabledMethods.map((value) => ({ value, label: paymentMethodLabel[value] }))} />
           </Field>
           <Field label={t`Reference (optional)`} htmlFor="settle-reference">
             <Input id="settle-reference" name="settle-reference" autoComplete="off" value={reference} onChange={(event) => setReference(event.target.value)} />

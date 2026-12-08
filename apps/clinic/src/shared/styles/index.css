@@ -4032,6 +4032,10 @@ img.attachment-full {
     --table-columns: 92px 150px minmax(180px, 2fr);
 }
 
+.product-batches-table {
+    --table-columns: 100px 100px 90px 90px 90px 56px;
+}
+
 .products-table .table-head,
 .products-table .table-row,
 .batches-table .table-head,
@@ -4062,6 +4066,11 @@ img.attachment-full {
 .register-movements-table .table-row,
 .audit-table .table-head,
 .audit-table .table-row {
+    grid-template-columns: var(--table-columns);
+}
+
+.product-batches-table .table-head,
+.product-batches-table .table-row {
     grid-template-columns: var(--table-columns);
 }
 

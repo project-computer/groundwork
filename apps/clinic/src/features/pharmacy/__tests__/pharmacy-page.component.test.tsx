@@ -96,6 +96,9 @@ it('lands on an operational summary and lets a product be edited from the catalo
   expect(document.querySelectorAll('.products-table .table-row')).toHaveLength(2)
 
   await page.getByRole('row').filter({ hasText: 'Amoxicillin 50 mg' }).click()
+  // A catalog row opens the product detail; editing starts from there.
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Amoxicillin 50 mg')
+  await page.getByRole('button', { name: 'Edit product' }).click()
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Edit product')
 
   // The dialog catches an empty SKU before the store ever sees it…

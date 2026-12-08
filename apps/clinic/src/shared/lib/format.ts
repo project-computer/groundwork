@@ -1,6 +1,6 @@
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
-import type { PaymentMethod, ProductCategory, RegulatoryClassification, SaleStatus, Sex, Species, StockMovementType } from '@/shared/domain/types'
+import type { PaymentMethod, ProductCategory, ProductType, RegulatoryClassification, SaleStatus, Sex, Species, StockMovementType } from '@/shared/domain/types'
 
 /**
  * Turns a map of Lingui message descriptors into a map of lazily translated
@@ -148,6 +148,13 @@ export const productCategoryLabel = translatedMap<ProductCategory>({
   pet_food: msg`Pet food`,
   accessory: msg`Accessory`,
   medical_supply: msg`Medical supply`,
+})
+
+export const productTypeLabel = translatedMap<ProductType>({
+  medicine: msg`Medicine`,
+  food: msg`Food`,
+  accessory: msg`Accessory`,
+  supply: msg`Supply`,
 })
 
 export const regulatoryLabel = translatedMap<RegulatoryClassification>({

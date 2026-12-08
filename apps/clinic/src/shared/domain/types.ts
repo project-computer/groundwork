@@ -34,6 +34,8 @@ interface Clinic {
   setupComplete?: boolean
   /** The pharmacy license profile, when the clinic keeps one. */
   license?: PharmacyLicense
+  /** Enabled payment methods; undefined means every method (see PAYMENT_METHODS). */
+  paymentMethods?: PaymentMethod[]
 }
 
 /** The person responsible for one or more Patients (see CONTEXT.md). */

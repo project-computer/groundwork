@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyClinicState, type ClinicState } from '@/shared/domain/types'
-import { listDevices, loadSyncConfig, loadSyncMeta, pullDocument, pushDocument, revokeDevice, saveSyncConfig, saveSyncMeta, type SyncConfig, type SyncMeta } from '../sync'
+import { listDevices, loadSyncConfig, loadSyncMeta, pullDocument, pushDocument, registerDevice, revokeDevice, saveSyncConfig, saveSyncMeta, type SyncConfig, type SyncMeta } from '../sync'
 
 /**
  * The transport's wire contract with the sync server. The request built here
@@ -151,6 +151,36 @@ describe('devices', () => {
   it('reports a device the server does not know', async () => {
     respond(404, { error: 'device_not_found' })
     expect(await revokeDevice(config, 'c-1', 'ghost')).toBe(false)
+  })
+})
+
+describe('registerDevice', () => {
+  it('provisions this device and returns its one-time token', async () => {
+    respond(200, { deviceId: 'dev-1', name: 'Front desk', token: 'vt_abc' })
+
+    expect(await registerDevice(config, 'c-1', 'dev-1', 'Front desk')).toEqual({
+      ok: true,
+      registration: { deviceId: 'dev-1', name: 'Front desk', token: 'vt_abc' },
+    })
+    expect(sentInit().method).toBe('POST')
+    expect(sentUrl()).toBe('https://sync.test/v1/sync/devices')
+    expect(sentHeaders()).toMatchObject({ 'content-type': 'application/json', authorization: 'Bearer secret' })
+    expect(sentBody()).toEqual({ clinicId: 'c-1', deviceId: 'dev-1', name: 'Front desk' })
+  })
+
+  it('maps every refusal to a reason the panel can show', async () => {
+    respond(403, { error: 'admin_required', message: 'Only the administrator token can register devices.' })
+    expect(await registerDevice(config, 'c-1', 'dev-1', 'Front desk')).toEqual({
+      ok: false,
+      reason: 'forbidden',
+      message: 'Only the administrator token can register devices.',
+    })
+
+    respond(400, { error: 'device_required', message: 'deviceId is required.' })
+    expect(await registerDevice(config, 'c-1', '', 'Front desk')).toEqual({ ok: false, reason: 'invalid', message: 'deviceId is required.' })
+
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    expect(await registerDevice(config, 'c-1', 'dev-1', 'Front desk')).toEqual({ ok: false, reason: 'network' })
   })
 })
 

@@ -192,6 +192,21 @@ const configured = (syncStatus: 'offline' | 'synced') => {
   return { ...store, session: { ...store.session, syncConfig: { url: 'https://sync.test', deviceName: 'Front desk' }, syncStatus } }
 }
 
+describe('payment methods', () => {
+  it('refuses a payment with a method turned off in Settings', () => {
+    const store = reducer(withStock(), { type: 'clinicUpdate', patch: { paymentMethods: ['card'] } })
+    const attempted = sell(store)
+    expect(attempted.data.sales).toHaveLength(0)
+    expect(attempted.session.lastRejection).toMatchObject({ code: 'payment.method_disabled' })
+  })
+
+  it('never lets every method be turned off', () => {
+    const next = reducer(withStock(), { type: 'clinicUpdate', patch: { paymentMethods: [] } })
+    expect(next.data.clinic.paymentMethods).toBeUndefined()
+    expect(next.session.lastRejection).toMatchObject({ code: 'payment.methods_empty' })
+  })
+})
+
 describe('online validation once sync is configured', () => {
   it('refuses to finalize a stock change offline but still holds a draft', () => {
     const offline = configured('offline')

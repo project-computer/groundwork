@@ -38,7 +38,8 @@ export const PosPanel = () => {
   const [cart, setCart] = useState<CartLine[]>([])
   const [customer, setCustomer] = useState('')
   const [discount, setDiscount] = useState('0.00')
-  const [method, setMethod] = useState<PaymentMethod>('cash')
+  const enabledMethods = data.clinic.paymentMethods ?? PAYMENT_METHODS
+  const [method, setMethod] = useState<PaymentMethod>(enabledMethods[0] ?? 'cash')
   const [reference, setReference] = useState('')
   const [detail, setDetail] = useState<Sale | null>(null)
   const today = todayKey()
@@ -216,7 +217,7 @@ export const PosPanel = () => {
                 <Input id="pos-discount" name="pos-discount" type="number" min="0" step="0.01" inputMode="decimal" value={discount} aria-invalid={!discountValid || undefined} onChange={(event) => setDiscount(event.target.value)} />
               </Field>
               <Field label={t`Payment method`} htmlFor="pos-method">
-                <Select id="pos-method" name="pos-method" value={method} onValueChange={setMethod} options={PAYMENT_METHODS.map((value) => ({ value, label: paymentMethodLabel[value] }))} />
+                <Select id="pos-method" name="pos-method" value={method} onValueChange={setMethod} options={enabledMethods.map((value) => ({ value, label: paymentMethodLabel[value] }))} />
               </Field>
               <Field label={t`Reference (optional)`} htmlFor="pos-reference">
                 <Input id="pos-reference" name="pos-reference" autoComplete="off" value={reference} onChange={(event) => setReference(event.target.value)} />

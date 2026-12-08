@@ -195,3 +195,42 @@ export const revokeDevice = async (config: SyncConfig, clinicId: string, deviceI
   })
   return response.ok && response.status === 200
 }
+
+interface DeviceRegistration {
+  deviceId: string
+  name: string
+  token: string
+}
+
+export type RegisterResult =
+  | { ok: true; registration: DeviceRegistration }
+  | { ok: false; reason: 'network' | 'forbidden' | 'invalid'; message?: string }
+
+/**
+ * Provisions this device (or rotates its token) with the administrator token
+ * currently in `config`. The returned token replaces the administrator one, so
+ * the device keeps working after the shared secret is taken away.
+ */
+export const registerDevice = async (config: SyncConfig, clinicId: string, deviceId: string, name: string): Promise<RegisterResult> => {
+  const response = await request(config, '/devices', {
+    method: 'POST',
+    headers: headers(config),
+    body: JSON.stringify({ clinicId, deviceId, name }),
+  })
+  if (response.ok === false) return response
+  if (response.status === 200) {
+    return {
+      ok: true,
+      registration: {
+        deviceId: String(response.body.deviceId),
+        name: String(response.body.name),
+        token: String(response.body.token),
+      },
+    }
+  }
+  return {
+    ok: false,
+    reason: response.status === 401 || response.status === 403 ? 'forbidden' : 'invalid',
+    message: typeof response.body.message === 'string' ? response.body.message : undefined,
+  }
+}

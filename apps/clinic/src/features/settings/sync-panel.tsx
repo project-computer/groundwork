@@ -105,7 +105,7 @@ const ConnectForm = () => {
 const DevicesSection = () => {
   const { session } = useClinic()
   const { t } = useLingui()
-  const { devices, notice, revoke } = useSyncDevices()
+  const { devices, notice, revoke, register, registrationError } = useSyncDevices()
   const [confirming, setConfirming] = useState<string | null>(null)
 
   return (
@@ -113,6 +113,24 @@ const DevicesSection = () => {
       <h3 className="form-section-title">
         <Trans>Devices</Trans>
       </h3>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="form-hint">
+          <Trans>Device</Trans> <code>{session.syncDeviceId}</code>
+        </span>
+        <Button size="sm" variant="outline" type="button" onClick={() => void register()} data-testid="sync-register-device">
+          <Trans>Register this device</Trans>
+        </Button>
+      </div>
+      {notice === 'registered' && (
+        <p className="form-hint" role="status">
+          <Trans>This device now has its own token.</Trans>
+        </p>
+      )}
+      {notice === 'register-failed' && (
+        <p className="form-hint is-bad" role="alert">
+          {registrationError ?? <Trans>The server could not be reached. Changes are kept on this device and retried.</Trans>}
+        </p>
+      )}
       {devices === null ? (
         <p className="form-hint">
           <Trans>The device list could not be loaded. Check the connection and sync again.</Trans>
@@ -205,6 +223,14 @@ const ConnectedPanel = () => {
   const [deviceName, setDeviceName] = useState(config?.deviceName ?? '')
   const [token, setToken] = useState(config?.token ?? '')
   const [clinicId, setClinicId] = useState(config?.clinicId ?? '')
+  // Registering this device replaces the administrator token in the store.
+  // Adjust the form field during render (the React pattern for state derived
+  // from props) so saving the form cannot write the old token back.
+  const [savedToken, setSavedToken] = useState(config?.token)
+  if (config && config.token !== savedToken) {
+    setSavedToken(config.token)
+    setToken(config.token ?? '')
+  }
   if (!config) return null
   const invalidUrl = invalidUrlRejected(session.lastRejection?.code)
   const busy = session.syncStatus === 'syncing'

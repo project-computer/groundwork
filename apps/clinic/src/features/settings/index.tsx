@@ -13,6 +13,7 @@ import { LOCALES, localeLabel, useLocale } from '@/shared/lib/i18n'
 import { SyncPanel } from './sync-panel'
 import { BackupPanel } from './backup-panel'
 import { ImportPanel } from './import-panel'
+import { PaymentMethodsPanel } from './payment-methods-panel'
 
 /**
  * Settings (design-plan IA): clinic profile and basic preferences. The
@@ -156,6 +157,7 @@ export const SettingsView = () => {
         </Panel>
 
         <SyncPanel />
+        <PaymentMethodsPanel />
         <BackupPanel />
         <ImportPanel />
       </div>

@@ -13,6 +13,7 @@ import { Button } from '@/shared/ui/button'
 import { DataTable, TableRow } from '@/shared/ui/patterns/data-table'
 import { EmptyState, SearchField } from '@/shared/ui/patterns/fields'
 import { Select } from '@/shared/ui/select'
+import { ProductDetailDialog } from './product-detail-dialog'
 import { ExpiryText, RegulatoryPill, StockPill } from './stock-badges'
 
 type CategoryFilter = 'all' | ProductCategory
@@ -29,6 +30,7 @@ export const ProductsPanel = ({ onAddProduct, onEditProduct, onReceive }: Produc
   const { t } = useLingui()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('all')
+  const [detail, setDetail] = useState<Product | null>(null)
   const today = todayKey()
 
   const needle = query.trim().toLowerCase()
@@ -107,7 +109,7 @@ export const ProductsPanel = ({ onAddProduct, onEditProduct, onReceive }: Produc
         }
       >
         {results.map((product) => (
-          <TableRow key={product.id} onActivate={() => onEditProduct(product)}>
+          <TableRow key={product.id} onActivate={() => setDetail(product)}>
             <span className="cell-stack">
               <strong>{product.name}</strong>
               <span className="cell-sub mono">{product.sku}</span>
@@ -135,6 +137,18 @@ export const ProductsPanel = ({ onAddProduct, onEditProduct, onReceive }: Produc
           </TableRow>
         ))}
       </DataTable>
+
+      {detail && (
+        <ProductDetailDialog
+          product={detail}
+          onClose={() => setDetail(null)}
+          onEdit={() => {
+            onEditProduct(detail)
+            setDetail(null)
+          }}
+          onReceive={onReceive}
+        />
+      )}
     </>
   )
 }

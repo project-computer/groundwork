@@ -285,6 +285,25 @@ fn version_tuple(version: &str) -> (u64, u64, u64) {
     (parts[0], parts[1], parts[2])
 }
 
+/// An old document may predate a collection; the frontend loader backfills
+/// them on open (`parseClinicState`), and so does every read from storage here
+/// — a clinic upgrading from an old build still gets a safety snapshot and a
+/// rollback backup before it edits anything. A present but non-array
+/// collection is still refused by `validate_state`.
+fn backfill_collections(mut state: Value) -> Value {
+    if let Some(obj) = state.as_object_mut() {
+        for key in crate::clinic::COLLECTIONS {
+            obj.entry((*key).to_string()).or_insert_with(|| json!([]));
+        }
+    }
+    state
+}
+
+/// The stored document, ready to back up (null when nothing is saved yet).
+fn stored_state(db: &Db) -> Result<Value, String> {
+    Ok(backfill_collections(clinic::state_load(db)?))
+}
+
 /// Restores a backup after checking every byte. Order matters: validate the
 /// container and the document, keep the current data as a rollback backup,
 /// and only then replace the document and the photo files.
@@ -348,7 +367,7 @@ pub fn restore(db: &Db, store: &PhotoStore, path: &Path) -> Result<RestoreOutcom
 
     // Rollback first: the current records become a backup file, so a restore
     // is always reversible.
-    let rollback_path = match clinic::state_load(db) {
+    let rollback_path = match stored_state(db) {
         Ok(current) if !current.is_null() => {
             let name = format!(
                 "rollback-{}.zip",
@@ -422,7 +441,7 @@ pub fn create_daily_snapshot(db: &Db, store: &PhotoStore) -> Result<Option<PathB
     if target.exists() {
         return Ok(None);
     }
-    let state = clinic::state_load(db)?;
+    let state = stored_state(db)?;
     if state.is_null() {
         return Ok(None);
     }
@@ -715,5 +734,32 @@ mod tests {
         let database = db::open(&dir.path().join("clinic.db")).expect("db");
         let snapshot = create_daily_snapshot(&database, &store).expect("snapshot");
         assert!(snapshot.is_none(), "nothing saved yet means no snapshot");
+    }
+
+    #[test]
+    fn daily_snapshot_backfills_a_legacy_document() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = photo_fixture(dir.path());
+        let database = db::open(&dir.path().join("clinic.db")).expect("db");
+        // An old build saved a document before `visits` existed: write it raw,
+        // exactly as that build would have.
+        let mut legacy = sample_state();
+        legacy.as_object_mut().unwrap().remove("visits");
+        {
+            let conn = database.conn.lock().unwrap();
+            conn.execute(
+                "INSERT INTO clinic_state (id, content, updated_at) VALUES (1, ?1, ?2)",
+                rusqlite::params![
+                    serde_json::to_string(&legacy).unwrap(),
+                    "2026-01-01T00:00:00Z"
+                ],
+            )
+            .unwrap();
+        }
+        let snapshot = create_daily_snapshot(&database, &store).expect("snapshot");
+        assert!(
+            snapshot.is_some(),
+            "a clinic upgrading from an old build still gets a safety snapshot"
+        );
     }
 }

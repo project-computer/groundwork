@@ -15,10 +15,10 @@ import {
   type RestoreOutcome,
   type SnapshotSummary,
 } from '@/shared/api/backup'
-import { listDevices, loadSyncConfig, loadSyncMeta, revokeDevice, saveSyncConfig, saveSyncMeta, type SyncConfig, type SyncDevice, type SyncMeta } from '@/shared/api/sync'
+import { listDevices, loadSyncConfig, loadSyncMeta, registerDevice, revokeDevice, saveSyncConfig, saveSyncMeta, type SyncConfig, type SyncDevice, type SyncMeta } from '@/shared/api/sync'
 import { formatMrn, todayKey } from '@/shared/lib/format'
 import type { Appointment, AppointmentStatus, Attachment, AuditEvent, Batch, ClinicState, Dispensing, DispensingLine, Owner, Patient, Payment, PaymentMethod, Product, Purchase, PurchaseLine, Refund, Sale, SaleKind, SaleLine, StockMovement, StockMovementType, Supplier, Visit } from '@/shared/domain/types'
-import { newVisit } from '@/shared/domain/types'
+import { PAYMENT_METHODS, newVisit } from '@/shared/domain/types'
 import { CLINIC_STATE_COLLECTIONS } from '@/shared/domain/types'
 import { allocateStock, batchRemaining, isExpired } from '@/shared/domain/pharmacy'
 import { nextSaleNumber, saleRefundedMinor } from '@/shared/domain/billing'
@@ -516,6 +516,9 @@ export const reducer = (store: Store, action: Action): Store => {
     return { ...committed, session: { ...committed.session, lastImport: report } }
   }
   if (action.type === 'clinicUpdate') {
+    if (action.patch.paymentMethods !== undefined && action.patch.paymentMethods.length === 0) {
+      return reject(store, 'payment.methods_empty', 'Keep at least one payment method enabled.')
+    }
     return commit(store, { ...data, clinic: { ...data.clinic, ...action.patch } }, {
       action: 'clinic.update',
       entityType: 'clinic',
@@ -907,6 +910,9 @@ export const reducer = (store: Store, action: Action): Store => {
     const totalMinor = subtotalMinor - action.discountMinor
     const payment = makePayment(action.payment, totalMinor, at)
     if (payment.amountMinor !== totalMinor) return reject(store, 'payment.amount_mismatch', 'The payment must match the bill total.')
+    if (!(data.clinic.paymentMethods ?? PAYMENT_METHODS).includes(action.payment.method)) {
+      return reject(store, 'payment.method_disabled', 'That payment method is turned off in Settings.')
+    }
     const sale: Sale = {
       id: saleId,
       number: nextSaleNumber(data.sales),
@@ -979,6 +985,9 @@ export const reducer = (store: Store, action: Action): Store => {
     if (!prepared.ok) return reject(store, prepared.code, prepared.message)
     const payment = makePayment(action.payment, sale.totalMinor, at)
     if (payment.amountMinor !== sale.totalMinor) return reject(store, 'payment.amount_mismatch', 'The payment must match the bill total.')
+    if (!(data.clinic.paymentMethods ?? PAYMENT_METHODS).includes(action.payment.method)) {
+      return reject(store, 'payment.method_disabled', 'That payment method is turned off in Settings.')
+    }
     const sales = data.sales.map((row) => (row.id === sale.id ? { ...row, lines: prepared.value.lines, status: 'paid' as const, payments: [payment], closedAt: at, version: row.version + 1 } : row))
     return commit(store, { ...data, sales, stockMovements: [...prepared.value.movements, ...data.stockMovements] }, {
       action: 'sale.settle',
@@ -1353,9 +1362,10 @@ export const useClinic = () => useContext(ClinicContext)
  * server cannot be reached, so the panel never shows a stale list as current.
  */
 export const useSyncDevices = () => {
-  const { data, session } = useClinic()
+  const { data, session, dispatch } = useClinic()
   const [devices, setDevices] = useState<SyncDevice[] | null>(null)
-  const [notice, setNotice] = useState<'revoked' | 'failed' | null>(null)
+  const [notice, setNotice] = useState<'revoked' | 'failed' | 'registered' | 'register-failed' | null>(null)
+  const [registrationError, setRegistrationError] = useState<string | null>(null)
   const config = session.syncConfig
   const clinicId = data.clinic.id
 
@@ -1378,7 +1388,26 @@ export const useSyncDevices = () => {
     if (revoked) setDevices(await listDevices(config, clinicId))
   }
 
-  return { devices, notice, revoke }
+  /**
+   * Trades the administrator token in the connection for this device's own
+   * token. The device id is the one stored on this computer, so the token can
+   * only ever act as this device.
+   */
+  const register = async () => {
+    if (!config || !session.syncDeviceId) return
+    const result = await registerDevice(config, clinicId, session.syncDeviceId, config.deviceName)
+    if (!result.ok) {
+      setNotice('register-failed')
+      setRegistrationError(result.message ?? null)
+      return
+    }
+    setNotice('registered')
+    setRegistrationError(null)
+    // Saving the connection refreshes the device list and syncs with the new token.
+    dispatch({ type: 'syncConfigure', url: config.url, deviceName: config.deviceName, token: result.registration.token, clinicId })
+  }
+
+  return { devices, notice, revoke, register, registrationError }
 }
 
 /** What a confirmed restore reports back to the clinic. */

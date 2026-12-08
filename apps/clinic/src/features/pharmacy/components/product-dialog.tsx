@@ -10,7 +10,7 @@ import {
   type ProductType,
   type RegulatoryClassification,
 } from '@/shared/domain/types'
-import { productCategoryLabel, regulatoryLabel } from '@/shared/lib/format'
+import { productCategoryLabel, productTypeLabel, regulatoryLabel } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Field } from '@/shared/ui/patterns/fields'
@@ -192,7 +192,7 @@ export const ProductDialog = ({ product, onClose }: ProductDialogProps) => {
             <Select id="product-category" name="product-category" value={draft.category} onValueChange={(category) => set({ category })} options={PRODUCT_CATEGORIES.map((value) => ({ value, label: productCategoryLabel[value] }))} />
           </Field>
           <Field label={t`Product type`} htmlFor="product-type">
-            <Select id="product-type" name="product-type" value={draft.type} onValueChange={(type) => set({ type })} options={PRODUCT_TYPES.map((value) => ({ value, label: value }))} />
+            <Select id="product-type" name="product-type" value={draft.type} onValueChange={(type) => set({ type })} options={PRODUCT_TYPES.map((value) => ({ value, label: productTypeLabel[value] }))} />
           </Field>
           <Field label={t`Stock unit`} htmlFor="product-unit">
             <Input id="product-unit" name="product-unit" autoComplete="off" placeholder={t`box, bottle, tablet`} value={draft.unit} aria-invalid={errorField === 'product-unit' || undefined} onChange={(event) => set({ unit: event.target.value })} />
