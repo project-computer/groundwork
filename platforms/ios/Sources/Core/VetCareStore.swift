@@ -90,7 +90,7 @@ func nowISO() -> String {
 }
 
 /// Form time → RFC 3339 UTC. Accepts ISO-8601 and `YYYY-MM-DD HH:MM` (UTC).
-func parseFormTime(_ text: String) -> Result<String, String> {
+func parseFormTime(_ text: String) -> Result<String, VetCareError> {
     let trimmed = text.trimmingCharacters(in: .whitespaces)
     let iso = ISO8601DateFormatter()
     if let date = iso.date(from: trimmed) {
@@ -105,14 +105,14 @@ func parseFormTime(_ text: String) -> Result<String, String> {
             return .success(iso.string(from: date))
         }
     }
-    return .failure("Use YYYY-MM-DD HH:MM (UTC)")
+    return .failure(.message("Use YYYY-MM-DD HH:MM (UTC)"))
 }
 
-func bahtToMinor(_ text: String) -> Result<Int, String> {
+func bahtToMinor(_ text: String) -> Result<Int, VetCareError> {
     if let value = Double(text.trimmingCharacters(in: .whitespaces)) {
         return .success(Int((value * 100).rounded()))
     }
-    return .failure("“\(text)” is not an amount")
+    return .failure(.message("“\(text)” is not an amount"))
 }
 
 func stringField(_ record: [String: Any], _ key: String) -> String {

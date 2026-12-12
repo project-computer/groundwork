@@ -3,7 +3,7 @@ import { afterEach, expect, it } from "vitest"
 import { cleanup, render } from "vitest-browser-react"
 import { page } from "vitest/browser"
 import { App } from "@/app/App"
-import { todayKey } from "@/shared/lib/format"
+import { formatTime, todayKey } from "@/shared/lib/format"
 import { readDocument, seedDocument as persistDocument } from "@/test/document"
 
 const TZ = "+07:00"
@@ -57,7 +57,7 @@ it("warns before double-booking a vet and saves once acknowledged", async () => 
   await page.getByRole("button", { name: "Book appointment" }).click()
   await page.getByLabelText("Veterinarian (optional)").fill("Dr. Pim")
 
-  await expect.poll(warningText).toContain("already booked at 10:00")
+  await expect.poll(warningText).toContain(`already booked at ${formatTime(slot("10:00"))}`)
   await expect.poll(warningText).toContain("Moo Daeng")
 
   // Saving is refused while the clash stands: the dialog explains and stays open.

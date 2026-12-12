@@ -22,6 +22,14 @@ public sealed class Store
 
     public event Action<string>? VisitRequested;
 
+    /// Records the pending visit and asks MainWindow to navigate to it.
+    /// (Events may only be invoked from their declaring type.)
+    public void RequestVisit(string visitId)
+    {
+        PendingVisitId = visitId;
+        VisitRequested?.Invoke(visitId);
+    }
+
     public Store()
     {
         DataDirectory = Path.Combine(

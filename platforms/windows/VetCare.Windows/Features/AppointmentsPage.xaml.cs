@@ -63,7 +63,7 @@ public sealed partial class AppointmentsPage : Page
         _store.SetStatus(to == "in_consult" ? "Visit started — fill the encounter under Visits." : $"Appointment → {to}.");
         if (to == "in_consult")
         {
-            _store.VisitRequested?.Invoke(_store.PendingVisitId ?? "");
+            _store.RequestVisit(_store.PendingVisitId ?? "");
         }
         RefreshList();
     }

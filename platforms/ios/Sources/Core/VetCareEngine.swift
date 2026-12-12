@@ -1,14 +1,16 @@
 import Foundation
 import VetCareFFI
 
-enum VetCareError: Error, LocalizedError {
+public enum VetCareError: Error, LocalizedError {
     case engineOpenFailed
     case callFailed(String)
+    case message(String)
 
     var errorDescription: String? {
         switch self {
         case .engineOpenFailed: return "failed to open the VetCare store"
         case .callFailed(let message): return message
+        case .message(let message): return message
         }
     }
 }

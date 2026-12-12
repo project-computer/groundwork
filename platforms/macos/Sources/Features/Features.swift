@@ -310,8 +310,8 @@ struct AppointmentsView: View {
         let startsAt: String
         switch parseFormTime(whenText) {
         case .success(let parsed): startsAt = parsed
-        case .failure(let message):
-            store.status = "⚠ \(message)"
+        case .failure(let error):
+            store.status = "⚠ \(error.localizedDescription)"
             return
         }
         let duration = Int(durationText) ?? 30
@@ -628,8 +628,8 @@ struct PharmacyView: View {
         let sell: Int
         switch (bahtToMinor(buyText), bahtToMinor(sellText)) {
         case (.success(let b), .success(let s)): buy = b; sell = s
-        case (.failure(let message), _), (_, .failure(let message)):
-            store.status = "⚠ \(message)"
+        case (.failure(let error), _), (_, .failure(let error)):
+            store.status = "⚠ \(error.localizedDescription)"
             return
         }
         let productId = UUID().uuidString
@@ -659,8 +659,8 @@ struct PharmacyView: View {
         let unitCost: Int
         switch bahtToMinor(unitCostText) {
         case .success(let value): unitCost = value
-        case .failure(let message):
-            store.status = "⚠ \(message)"
+        case .failure(let error):
+            store.status = "⚠ \(error.localizedDescription)"
             return
         }
         var suppliers = records(store.pharmacy, "suppliers")

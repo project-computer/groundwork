@@ -292,6 +292,6 @@ public sealed partial class PatientsPage : Page
         _store.PendingVisitId = visitId;
         _store.SaveClinic();
         _store.SetStatus("Visit started — fill the encounter under Visits.");
-        _store.VisitRequested?.Invoke(visitId);
+        _store.RequestVisit(visitId);
     }
 }

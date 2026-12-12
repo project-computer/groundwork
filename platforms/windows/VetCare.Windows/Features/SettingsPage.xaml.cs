@@ -14,6 +14,11 @@ public sealed partial class SettingsPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         _store = (Store)e.Parameter;
+        RefreshFields();
+    }
+
+    private void RefreshFields()
+    {
         var clinic = _store.Clinic["clinic"]?.AsObject();
         ClinicName.Text = clinic is null ? "" : Store.Str(clinic, "name");
         ClinicAddress.Text = clinic is null ? "" : Store.Str(clinic, "address");
@@ -97,7 +102,7 @@ public sealed partial class SettingsPage : Page
         {
             _store.Engine.BackupRestore(BackupPath.Text.Trim());
             _store.Reload();
-            OnNavigatedTo(new NavigationEventArgs { Parameter = _store });
+            RefreshFields();
             _store.SetStatus("Backup restored.");
         }
         catch (Exception error)
