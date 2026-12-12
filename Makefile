@@ -25,7 +25,7 @@ SHELL := bash
 .PHONY: lint lint-ts lint-rust
 .PHONY: fmt fmt-rust
 .PHONY: test test-ts test-rust test-sync-e2e test-pages test-pwa test-screenshots
-.PHONY: linux-shell android-lib android build-linux xcframework-ios xcframework-macos windows-lib release-local
+.PHONY: linux-shell android-lib android build-linux xcframework-ios xcframework-macos windows-lib release-local generate generate-check
 .PHONY: pages-init deploy deploy-clinic
 .PHONY: i18n-extract i18n-compile typecheck ci
 
@@ -89,6 +89,17 @@ xcframework-macos: ## build VetCareFFI.xcframework for macOS (macOS only)
 
 windows-lib: ## build vetcare_ffi.dll (Windows only, MSVC toolchain)
 	cargo build -p vetcare-ffi --release --target x86_64-pc-windows-msvc
+
+# ---------- codegen (Milestone 2: shared/ -> all platforms) ----------
+
+generate: ## regenerate platform locale/token files from shared/ sources
+	cargo run -p vetcare-codegen
+
+generate-check: ## fail if generated outputs drift from shared/ sources
+	$(MAKE) generate
+	@drift="$$(git status --porcelain -- platforms/android/app/src/main/res platforms/android/app/src/main/java/com/vetcare/design platforms/windows/VetCare.Windows/Strings platforms/windows/VetCare.Windows/Styles/Tokens.xaml platforms/linux/src/generated platforms/web/src/shared/styles/tokens.generated.css platforms/ios/Resources/Localizable.xcstrings platforms/macos/Resources/Localizable.xcstrings platforms/ios/Sources/Core/GeneratedTokens.swift platforms/macos/Sources/Core/GeneratedTokens.swift)"; \
+	if [ -n "$$drift" ]; then echo "generated outputs drift:"; echo "$$drift"; exit 1; fi; \
+	echo "generated outputs in sync"
 
 # Local release bundle: web zip + Linux binary + sync server + Android APK
 # (debug-signed) into dist-release/ with SHA256SUMS. iOS/macOS/Windows

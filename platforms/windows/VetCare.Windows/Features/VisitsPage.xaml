@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer>
         <StackPanel Margin="16" Spacing="10">
-            <TextBlock Text="Visits" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock x:Name="PageTitle" Text="Visits" Style="{StaticResource TitleTextBlockStyle}" />
             <ListView x:Name="VisitList" Height="150" SelectionChanged="VisitList_SelectionChanged" />
             <TextBox x:Name="PatientQuery" Header="Patient MRN or name" />
             <Button Content="Start visit for patient" Click="Start_Click" Style="{StaticResource AccentButtonStyle}" />

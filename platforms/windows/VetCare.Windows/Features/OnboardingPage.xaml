@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer>
         <StackPanel Margin="24" Spacing="12">
-            <TextBlock Text="Welcome to VetCare" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock x:Name="PageTitle" Text="Welcome to VetCare" Style="{StaticResource TitleTextBlockStyle}" />
             <TextBlock Text="Name your clinic to create the local store. Everything stays on this device." TextWrapping="Wrap" />
             <TextBox x:Name="ClinicName" Header="Clinic name" />
             <TextBox x:Name="Timezone" Header="Timezone (e.g. Asia/Bangkok)" Text="Asia/Bangkok" />

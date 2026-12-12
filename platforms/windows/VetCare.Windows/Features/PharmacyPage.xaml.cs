@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
+using Windows.ApplicationModel.Resources;
 using VetCare.Windows.Core;
 
 namespace VetCare.Windows.Features;
@@ -13,6 +14,7 @@ public sealed partial class PharmacyPage : Page
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
+        PageTitle.Text = ResourceLoader.GetForCurrentView().GetString("nav_pharmacy");
         _store = (Store)e.Parameter;
         RefreshList();
     }

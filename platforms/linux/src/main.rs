@@ -26,6 +26,24 @@ use serde_json::{json, Value};
 use uuid::Uuid;
 use vetcare_storage::engine::Engine;
 
+mod generated;
+
+/// Thai when LANG/LC_ALL starts with `th`, else English (the generated
+/// string table falls back to the English key).
+fn thai_locale() -> bool {
+    static THAI: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *THAI.get_or_init(|| {
+        std::env::var("LANG")
+            .or_else(|_| std::env::var("LC_ALL"))
+            .map(|value| value.to_lowercase().starts_with("th"))
+            .unwrap_or(false)
+    })
+}
+
+fn tr(key: &str) -> &str {
+    generated::strings::translate(key, thai_locale())
+}
+
 const APP_ID: &str = "com.vetclinic.desktop";
 
 struct State {
@@ -113,6 +131,7 @@ fn label(text: &str) -> Label {
 }
 
 fn heading(text: &str) -> Label {
+    let text = tr(text);
     let label = label(text);
     label.set_markup(&format!("<big><b>{text}</b></big>"));
     label
@@ -917,6 +936,15 @@ fn build_ui(app: &Application, state: Shared) {
         .default_height(760)
         .build();
 
+    if let Some(display) = gtk4::gdk::Display::default() {
+        let provider = gtk4::CssProvider::new();
+        provider.load_from_data(include_str!("generated/tokens.css"));
+        gtk4::style_context_add_provider_for_display(
+            &display,
+            &provider,
+            gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
+        );
+    }
     let root = GtkBox::new(Orientation::Vertical, 0);
     let header = HeaderBar::new();
     header.set_title_widget(Some(&label("VetCare — clinic management")));
@@ -1038,7 +1066,7 @@ fn build_ui(app: &Application, state: Shared) {
     });
 
     let nav = |text: &str, page: &str, sidebar: &GtkBox, stack: Stack| {
-        let button = Button::with_label(text);
+        let button = Button::with_label(tr(text));
         let stack = stack.clone();
         let page = page.to_string();
         button.connect_clicked(move |_| {

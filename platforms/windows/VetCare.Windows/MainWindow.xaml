@@ -11,11 +11,11 @@
         <NavigationView x:Name="Nav" Grid.Row="0" IsBackButtonVisible="Collapsed"
                         SelectionChanged="Nav_SelectionChanged">
             <NavigationView.MenuItems>
-                <NavigationViewItem Content="Patients" Tag="Patients" />
-                <NavigationViewItem Content="Appointments" Tag="Appointments" />
-                <NavigationViewItem Content="Visits" Tag="Visits" />
-                <NavigationViewItem Content="Pharmacy" Tag="Pharmacy" />
-                <NavigationViewItem Content="Settings" Tag="Settings" />
+                <NavigationViewItem x:Name="NavPatients" Content="Patients" Tag="Patients" />
+                <NavigationViewItem x:Name="NavAppointments" Content="Appointments" Tag="Appointments" />
+                <NavigationViewItem x:Name="NavVisits" Content="Visits" Tag="Visits" />
+                <NavigationViewItem x:Name="NavPharmacy" Content="Pharmacy" Tag="Pharmacy" />
+                <NavigationViewItem x:Name="NavSettings" Content="Settings" Tag="Settings" />
             </NavigationView.MenuItems>
             <Frame x:Name="ContentFrame" />
         </NavigationView>

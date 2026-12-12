@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer>
         <StackPanel Margin="16" Spacing="10">
-            <TextBlock Text="Appointments" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock x:Name="PageTitle" Text="Appointments" Style="{StaticResource TitleTextBlockStyle}" />
             <TextBlock x:Name="WaitingText" />
             <ListView x:Name="AppointmentList" Height="180" />
             <StackPanel Orientation="Horizontal" Spacing="6">

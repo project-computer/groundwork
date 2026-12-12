@@ -9,7 +9,9 @@ const config: LinguiConfig = {
   fallbackLocales: { th: 'en' },
   catalogs: [
     {
-      path: 'src/locales/{locale}/messages',
+      // Canonical catalogs live in shared/locales (Milestone 2 codegen
+      // source); Lingui reads/writes them there directly.
+      path: '../../shared/locales/{locale}',
       include: ['src'],
       exclude: ['**/*.test.*', '**/*.spec.*', '**/*.d.ts'],
     },

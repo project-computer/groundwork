@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.ApplicationModel.Resources;
 using VetCare.Windows.Core;
 using VetCare.Windows.Features;
 
@@ -15,7 +16,13 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         _store.Changed += () =>
         {
-            _store.VisitRequested += _ =>
+            var resources = ResourceLoader.GetForCurrentView();
+        NavPatients.Content = resources.GetString("nav_patients");
+        NavAppointments.Content = resources.GetString("nav_appointments");
+        NavVisits.Content = resources.GetString("nav_visits");
+        NavPharmacy.Content = resources.GetString("nav_pharmacy");
+        NavSettings.Content = resources.GetString("nav_settings");
+        _store.VisitRequested += _ =>
         {
             Nav.SelectedItem = Nav.MenuItems[2];
             ContentFrame.Navigate(typeof(VisitsPage), _store);

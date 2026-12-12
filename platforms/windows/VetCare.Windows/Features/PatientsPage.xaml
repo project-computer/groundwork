@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer>
         <StackPanel Margin="16" Spacing="10">
-            <TextBlock Text="Patients" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock x:Name="PageTitle" Text="Patients" Style="{StaticResource TitleTextBlockStyle}" />
             <TextBox x:Name="Search" Header="Search by name or MRN" TextChanged="Search_TextChanged" />
             <ListView x:Name="PatientList" Height="180" SelectionChanged="PatientList_SelectionChanged" />
             <TextBlock Text="Patient profile" FontWeight="SemiBold" />

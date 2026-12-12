@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Storage.Streams;
 using Microsoft.UI.Xaml.Navigation;
+using Windows.ApplicationModel.Resources;
 using VetCare.Windows.Core;
 
 namespace VetCare.Windows.Features;
@@ -22,6 +23,7 @@ public sealed partial class PatientsPage : Page
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
+        PageTitle.Text = ResourceLoader.GetForCurrentView().GetString("nav_patients");
         _store = (Store)e.Parameter;
         RefreshList();
     }

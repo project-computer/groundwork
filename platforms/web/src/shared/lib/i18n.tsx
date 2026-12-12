@@ -26,7 +26,7 @@ const getStoredLocale = (): Locale => {
 /**
  * Catalog loading. English is the source locale, but production strips the
  * macro `message` fallbacks — English lookups go by the compiled hash id, so
- * the *compiled* catalog (`locales/en/messages.mjs`, id -> English) must be
+ * the *compiled* catalog (`shared/locales/en.mjs`, id -> English) must be
  * loaded just like Thai's. An empty `{ en: {} }` seed made every English
  * string render as its raw id on the Cloudflare deploy (dev/tests masked it:
  * the un-stripped fallback still returned the source text). The Thai catalog
@@ -40,10 +40,10 @@ const loadedLocales = new Set<Locale>([])
 const loadLocale = async (locale: Locale): Promise<void> => {
   if (loadedLocales.has(locale)) return
   if (locale === 'th') {
-    const { messages } = await import('@/locales/th/messages.po')
+    const { messages } = await import('../../../../../shared/locales/th.po')
     i18n.load({ th: messages })
   } else {
-    const { messages } = await import('@/locales/en/messages.mjs')
+    const { messages } = await import('../../../../../shared/locales/en.mjs')
     i18n.load({ en: messages })
   }
   loadedLocales.add(locale)

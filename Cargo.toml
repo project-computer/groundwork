@@ -13,6 +13,7 @@ members = [
     "core/vetcare-wasm",
     "server",
     "platforms/linux",
+    "tools/vetcare-codegen",
 ]
 
 [workspace.package]

@@ -1,12 +1,10 @@
-# Shared locales — canonical catalog location (from Phase 1)
+# Canonical locales (single source for all 6 platforms)
 
-English (`en`, source) and Thai (`th`) UI strings for **every** platform
-live here as one catalog set (`en.po` / `th.po`); each platform phase
-generates its native catalogs from these files (web: Lingui PO bundles,
-Android: `values/` + `values-th/`, iOS/macOS: `.xcstrings`,
-Windows: `.resw`, Linux: gettext).
-
-Until Phase 1 the shipping catalogs remain at
-`apps/clinic/src/locales/{en,th}/messages.po` (the legacy app still
-builds from them). Phase 1 moves them here and repoints
-`lingui.config.ts`; do not fork the catalogs in both places.
+`en.po` (source) and `th.po` are the one catalog set. The web app's
+Lingui config (`platforms/web/lingui.config.ts`) reads/writes them
+directly; `make generate` (tools/vetcare-codegen) derives the Android
+strings.xml, Apple xcstrings, Windows resw, and Linux string table
+from these files. To change a string: edit the English source in the
+web components (`<Trans>`/`t` macros), run `make i18n-extract`, fill
+`msgstr` in `th.po`, then `make generate`. Untranslated Thai falls
+back to English everywhere.
