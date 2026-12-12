@@ -198,8 +198,6 @@ struct PatientsView: View {
             store.status = "⚠ \(error.localizedDescription)"
         }
     }
-        store.status = "File attached."
-    }
 
     private func startVisitForSelected(_ patient: [String: Any]) {
         let action: [String: Any] = ["type": "visit.start", "patientId": stringField(patient, "id")]
