@@ -1,4 +1,5 @@
 import SwiftUI
+import VetCareAppleKit
 
 @main
 struct VetCareIOSApp: App {

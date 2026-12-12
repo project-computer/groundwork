@@ -1,4 +1,5 @@
 import SwiftUI
+import VetCareAppleKit
 
 private enum Section: String, CaseIterable, Identifiable {
     case patients = "Patients"
