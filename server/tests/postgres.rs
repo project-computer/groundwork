@@ -5,16 +5,16 @@
 //! `TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres cargo test`).
 //! Tests share the database, so every test uses its own clinic id.
 
-use axum::body::Body;
-use axum::http::{header, Request, StatusCode};
-use axum::response::Response;
 use axum::Router;
+use axum::body::Body;
+use axum::http::{Request, StatusCode, header};
+use axum::response::Response;
 use http_body_util::BodyExt;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tower::ServiceExt;
 use uuid::Uuid;
 use vetcare_sync::store::Store;
-use vetcare_sync::{app, DEFAULT_MAX_BODY_BYTES};
+use vetcare_sync::{DEFAULT_MAX_BODY_BYTES, app};
 
 const FIXTURE_STATE: &str = include_str!("../../fixtures/clinic-document.json");
 const ADMIN: &str = "admin-token";

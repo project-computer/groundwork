@@ -1,16 +1,16 @@
 pub mod store;
 
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
-use axum::http::{header, StatusCode};
+use axum::http::{StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tower_http::cors::CorsLayer;
 
-use store::{hash_token, DeviceAuth, PushOutcome, Store};
+use store::{DeviceAuth, PushOutcome, Store, hash_token};
 
 /// Default cap on one push's request body. The clinic document is the whole
 /// sync unit and grows monotonically (append-only audit, stock ledger), so a
@@ -211,10 +211,10 @@ async fn push(
             "requestId is required.",
         ));
     }
-    if let AuthScope::Device(device) = &scope {
-        if body.clinic_id != device.clinic_id || body.device_id != device.device_id {
-            return Err(device_mismatch());
-        }
+    if let AuthScope::Device(device) = &scope
+        && (body.clinic_id != device.clinic_id || body.device_id != device.device_id)
+    {
+        return Err(device_mismatch());
     }
     validate_document(&body.document, &body.clinic_id)
         .map_err(|message| api_error(StatusCode::BAD_REQUEST, "invalid_document", &message))?;
@@ -337,10 +337,10 @@ async fn revoke_device(
     Path(device_id): Path<String>,
     Json(body): Json<RevokeBody>,
 ) -> Result<Json<Value>, ApiError> {
-    if let AuthScope::Device(device) = &scope {
-        if body.clinic_id != device.clinic_id {
-            return Err(device_mismatch());
-        }
+    if let AuthScope::Device(device) = &scope
+        && body.clinic_id != device.clinic_id
+    {
+        return Err(device_mismatch());
     }
     if !state
         .store

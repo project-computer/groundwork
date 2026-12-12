@@ -16,7 +16,7 @@
 //! - `appointment.walkIn` {patientId, reason} → `{appointmentId}` (checked_in)
 //! - `visit.start` {patientId, appointmentId?} → `{visitId}`
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::{DomainError, DomainResult};
 
@@ -807,17 +807,17 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Domai
             }
             let content_hash = str_field(attachment, "contentHash");
             let mut attachments = doc["attachments"].as_array().cloned().unwrap_or_default();
-            if !content_hash.is_empty() {
-                if let Some(existing) = attachments.iter().find(|a| {
+            if !content_hash.is_empty()
+                && let Some(existing) = attachments.iter().find(|a| {
                     a.get("patientId").and_then(Value::as_str) == Some(patient_id)
                         && a.get("contentHash").and_then(Value::as_str) == Some(content_hash)
-                }) {
-                    let existing_id = existing["id"].as_str().unwrap_or_default().to_string();
-                    return Ok(json!({
-                        "document": doc,
-                        "result": { "attachmentId": existing_id, "deduplicated": true },
-                    }));
-                }
+                })
+            {
+                let existing_id = existing["id"].as_str().unwrap_or_default().to_string();
+                return Ok(json!({
+                    "document": doc,
+                    "result": { "attachmentId": existing_id, "deduplicated": true },
+                }));
             }
             attachments.push(attachment.clone());
             doc["attachments"] = json!(attachments);
@@ -902,12 +902,12 @@ fn payment_record(payment: &Value, expected_total: Option<i64>, now: &str) -> Do
         .ok_or_else(|| {
             DomainError::InvalidRequest("payment.amountMinor is required".to_string())
         })?;
-    if let Some(total) = expected_total {
-        if amount != total {
-            return Err(DomainError::InvalidRequest(
-                "payment amount must match the bill total".to_string(),
-            ));
-        }
+    if let Some(total) = expected_total
+        && amount != total
+    {
+        return Err(DomainError::InvalidRequest(
+            "payment amount must match the bill total".to_string(),
+        ));
     }
     let mut record = json!({
         "id": uuid::Uuid::new_v4().to_string(),

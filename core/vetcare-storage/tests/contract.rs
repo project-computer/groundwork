@@ -3,7 +3,7 @@
 //! against the storage engine — actions, projections, backup/restore,
 //! and a live sync conflict against a real `vetcare-sync` server.
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use vetcare_storage::engine::Engine;
 use vetcare_storage::sync::SyncConfig;

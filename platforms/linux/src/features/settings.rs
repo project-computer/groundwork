@@ -4,7 +4,7 @@ use std::rc::Rc;
 use chrono::Utc;
 use gtk4::prelude::*;
 use gtk4::{Box as GtkBox, Button, Entry, ListBox, Orientation, ScrolledWindow, Separator};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::core::*;
 use crate::ui::*;

@@ -24,11 +24,11 @@
 //! with [`vetcare_free_string`]. Inputs are borrowed C strings and must
 //! outlive the call.
 
-use std::ffi::{c_char, CStr, CString};
+use std::ffi::{CStr, CString, c_char};
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use vetcare_storage::{engine::Engine, sync::SyncConfig};
 
 const VERSION: &[u8] = b"0.3.0\0";
@@ -310,7 +310,7 @@ fn dispatch_inner(engine: &Engine, method: &str, payload: &Value) -> Value {
 /// Core version handshake: native shells compare this against the version
 /// they were built against before calling anything else. The returned
 /// pointer is static — do not free it.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn vetcare_version() -> *const c_char {
     VERSION.as_ptr().cast()
 }
@@ -318,7 +318,7 @@ pub extern "C" fn vetcare_version() -> *const c_char {
 /// Validates a clinic document's JSON text against the shared guard.
 /// Returns null when valid, otherwise an owned error message (free with
 /// [`vetcare_free_string`]).
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[allow(clippy::not_unsafe_ptr_arg_deref)] // C ABI: the caller guarantees a valid NUL-terminated string (see module docs).
 pub extern "C" fn vetcare_validate_clinic_document(json: *const c_char) -> *mut c_char {
     if json.is_null() {
@@ -343,7 +343,7 @@ pub extern "C" fn vetcare_validate_clinic_document(json: *const c_char) -> *mut 
 /// Opens the local store under `data_dir` and returns an opaque engine
 /// handle (null on failure). Pair with [`vetcare_engine_call`]; release
 /// it with [`vetcare_engine_close`].
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[allow(clippy::not_unsafe_ptr_arg_deref)] // C ABI: the caller guarantees a valid NUL-terminated string (see module docs).
 pub extern "C" fn vetcare_engine_open(data_dir: *const c_char) -> *mut Engine {
     if data_dir.is_null() {
@@ -360,7 +360,7 @@ pub extern "C" fn vetcare_engine_open(data_dir: *const c_char) -> *mut Engine {
 }
 
 /// Releases an engine handle from [`vetcare_engine_open`]. Null is a no-op.
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[allow(clippy::not_unsafe_ptr_arg_deref)] // C ABI: handles originate from vetcare_engine_open (see module docs).
 pub extern "C" fn vetcare_engine_close(handle: *mut Engine) {
     if handle.is_null() {
@@ -374,7 +374,7 @@ pub extern "C" fn vetcare_engine_close(handle: *mut Engine) {
 
 /// Calls one [`dispatch`] method on an engine handle with a JSON payload;
 /// returns the JSON reply (free with [`vetcare_free_string`]).
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[allow(clippy::not_unsafe_ptr_arg_deref)] // C ABI: the caller guarantees valid pointers/handles (see module docs).
 pub extern "C" fn vetcare_engine_call(
     handle: *mut Engine,
@@ -409,7 +409,7 @@ pub extern "C" fn vetcare_engine_call(
 
 /// Releases a string returned by this ABI. Null is a no-op. Never call
 /// this on [`vetcare_version`]'s static pointer.
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[allow(clippy::not_unsafe_ptr_arg_deref)] // C ABI: the caller passes only strings this ABI returned (see module docs).
 pub extern "C" fn vetcare_free_string(text: *mut c_char) {
     if text.is_null() {
@@ -774,9 +774,11 @@ mod tests {
     fn an_invalid_document_reports_the_problem() {
         let error = validate(r#"{"clinic":{"id":"clinic-01"}}"#).unwrap();
         assert_eq!(error, "document.appointments is required");
-        assert!(validate("not json")
-            .unwrap()
-            .starts_with("document must be valid JSON"));
+        assert!(
+            validate("not json")
+                .unwrap()
+                .starts_with("document must be valid JSON")
+        );
         let null_error = vetcare_validate_clinic_document(std::ptr::null());
         assert!(!null_error.is_null(), "null input must report an error");
         vetcare_free_string(null_error);

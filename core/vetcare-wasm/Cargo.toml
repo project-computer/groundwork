@@ -2,7 +2,7 @@
 name = "vetcare-wasm"
 version = "0.3.0"
 description = "VetCare WebAssembly bridge to the shared Rust core for the web app (ADR-0034)"
-edition = "2021"
+edition.workspace = true
 license = "MIT"
 
 [lib]

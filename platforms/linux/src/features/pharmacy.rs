@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use gtk4::prelude::*;
 use gtk4::{Box as GtkBox, Button, DropDown, Orientation, ScrolledWindow, Separator};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::core::*;
 use crate::ui::*;

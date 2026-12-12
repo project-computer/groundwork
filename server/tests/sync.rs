@@ -1,11 +1,11 @@
 use axum::body::Body;
-use axum::http::{header, Request, StatusCode};
+use axum::http::{Request, StatusCode, header};
 use axum::response::Response;
 use http_body_util::BodyExt;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tower::ServiceExt;
 use vetcare_sync::store::Store;
-use vetcare_sync::{app, document_collections, DEFAULT_MAX_BODY_BYTES};
+use vetcare_sync::{DEFAULT_MAX_BODY_BYTES, app, document_collections};
 
 /// fixtures/clinic-document.json is the canonical document every guard
 /// (TS `isClinicState`, Tauri `validate_state`, this server) is pinned to.

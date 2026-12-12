@@ -2,7 +2,7 @@
 name = "vetcare-ffi"
 version = "0.3.0"
 description = "VetCare C-ABI bridge to the shared Rust core for the native apps (ADR-0034)"
-edition = "2021"
+edition.workspace = true
 license = "MIT"
 
 [lib]

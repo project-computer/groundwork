@@ -11,7 +11,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
@@ -125,10 +125,10 @@ fn referenced_keys(state: &Value) -> Vec<String> {
     let mut keys = Vec::new();
     if let Some(list) = state.get("attachments").and_then(Value::as_array) {
         for attachment in list {
-            if attachment.get("storage").and_then(Value::as_str) == Some("local-file") {
-                if let Some(key) = attachment.get("storageKey").and_then(Value::as_str) {
-                    keys.push(key.to_string());
-                }
+            if attachment.get("storage").and_then(Value::as_str) == Some("local-file")
+                && let Some(key) = attachment.get("storageKey").and_then(Value::as_str)
+            {
+                keys.push(key.to_string());
             }
         }
     }

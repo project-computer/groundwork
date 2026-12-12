@@ -22,7 +22,7 @@ use gtk4::{
 use serde_json::Value;
 use vetcare_storage::engine::Engine;
 
-use crate::core::{check_versions, new_id, refresh, Shared, State};
+use crate::core::{Shared, State, check_versions, new_id, refresh};
 use crate::ui::*;
 
 const APP_ID: &str = "com.vetclinic.desktop";

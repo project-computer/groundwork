@@ -3,7 +3,7 @@
 //! clinic/pharmacy documents; the storage engine exposes them over the
 //! stored documents.
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::{DomainError, DomainResult};
 

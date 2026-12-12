@@ -4,7 +4,7 @@
 //! unit — never a partial merge; a stale `baseVersion` is a visible
 //! conflict the caller surfaces, exactly as the web app does.
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// Connection settings for one sync server (stored per device by the shell,
 /// mirroring the web app's localStorage config).

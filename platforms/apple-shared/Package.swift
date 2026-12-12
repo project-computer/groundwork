@@ -9,7 +9,7 @@ import PackageDescription
 // modulemap generated from the Rust core).
 let package = Package(
     name: "VetCareAppleKit",
-    platforms: [.iOS(.v17), .macOS(.v14)],
+    platforms: [.iOS(.v18), .macOS(.v15)],
     products: [
         .library(name: "VetCareAppleKit", targets: ["VetCareAppleKit"])
     ],

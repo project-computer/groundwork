@@ -8,11 +8,11 @@ use std::rc::Rc;
 use chrono::Utc;
 use gtk4::prelude::*;
 use gtk4::{Box as GtkBox, Button, ListBox, Orientation, Picture, Window};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use uuid::Uuid;
 use vetcare_storage::engine::Engine;
 
-use crate::ui::{clear_list, entry_text, label, row_with, set_status, set_view_text, Pages};
+use crate::ui::{Pages, clear_list, entry_text, label, row_with, set_status, set_view_text};
 
 pub struct State {
     pub(crate) engine: std::sync::Arc<Engine>,
@@ -244,11 +244,26 @@ pub(crate) fn fill_patient_detail(pages: &Rc<Pages>, state: &Shared, patient_id:
         patient.get("species").and_then(Value::as_str).unwrap_or(""),
         patient.get("breed").and_then(Value::as_str).unwrap_or(""),
         patient.get("sex").and_then(Value::as_str).unwrap_or(""),
-        patient.get("birthDate").and_then(Value::as_str).unwrap_or(""),
-        patient.get("weightKg").and_then(Value::as_str).unwrap_or(""),
-        patient.get("microchip").and_then(Value::as_str).unwrap_or(""),
-        patient.get("allergies").and_then(Value::as_array).map_or(0, Vec::len),
-        patient.get("medicalAlerts").and_then(Value::as_array).map_or(0, Vec::len),
+        patient
+            .get("birthDate")
+            .and_then(Value::as_str)
+            .unwrap_or(""),
+        patient
+            .get("weightKg")
+            .and_then(Value::as_str)
+            .unwrap_or(""),
+        patient
+            .get("microchip")
+            .and_then(Value::as_str)
+            .unwrap_or(""),
+        patient
+            .get("allergies")
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len),
+        patient
+            .get("medicalAlerts")
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len),
         owner.get("name").and_then(Value::as_str).unwrap_or(""),
         owner.get("phone").and_then(Value::as_str).unwrap_or(""),
         owner.get("email").and_then(Value::as_str).unwrap_or(""),

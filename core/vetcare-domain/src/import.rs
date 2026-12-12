@@ -4,7 +4,7 @@
 //! has a date and a note — one Visit. One audited transition per file.
 
 use chrono::NaiveDate;
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 
 /// Free text from a clinic's spreadsheet → the domain species. Unknown
 /// species are kept as `Other` rather than rejected.
@@ -57,10 +57,10 @@ pub fn normalize_date(raw: &str) -> Option<String> {
     };
     let parsed = iso_date.or_else(|| {
         for sep in ['/', '.', '-'] {
-            if let Some((d, m, y)) = split3(text, sep) {
-                if let Some(value) = parse_parts(&y, &m, &d) {
-                    return Some(value);
-                }
+            if let Some((d, m, y)) = split3(text, sep)
+                && let Some(value) = parse_parts(&y, &m, &d)
+            {
+                return Some(value);
             }
         }
         None

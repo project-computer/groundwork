@@ -148,10 +148,10 @@ pub fn missing_files(state: &Value, store: &PhotoStore) -> Vec<String> {
     for attachment in list {
         let storage = attachment.get("storage").and_then(Value::as_str);
         let key = attachment.get("storageKey").and_then(Value::as_str);
-        if let (Some("local-file"), Some(key)) = (storage, key) {
-            if read_bytes(store, key).is_err() {
-                missing.push(key.to_string());
-            }
+        if let (Some("local-file"), Some(key)) = (storage, key)
+            && read_bytes(store, key).is_err()
+        {
+            missing.push(key.to_string());
         }
     }
     missing
@@ -180,11 +180,13 @@ mod tests {
         assert_eq!(key, "photo-1.jpg");
         let loaded = load(&store, &key).expect("load");
         assert!(loaded.starts_with("data:image/jpeg;base64,"));
-        assert!(loaded.ends_with(
-            base64::engine::general_purpose::STANDARD
-                .encode(bytes)
-                .as_str()
-        ));
+        assert!(
+            loaded.ends_with(
+                base64::engine::general_purpose::STANDARD
+                    .encode(bytes)
+                    .as_str()
+            )
+        );
         delete(&store, &key).expect("delete");
         assert!(load(&store, &key).is_err(), "deleted photo must not load");
         // Deleting again is idempotent.

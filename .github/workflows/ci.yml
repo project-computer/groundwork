@@ -55,7 +55,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
@@ -197,13 +197,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: 12
       - name: Install Node + pnpm store cache
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
           cache-dependency-path: platforms/web/pnpm-lock.yaml
       - name: Install JS deps
@@ -216,7 +216,7 @@ jobs:
       - name: Build (tsc + vite)
         run: make build
       - name: Cache Playwright browsers
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('platforms/web/pnpm-lock.yaml') }}
@@ -264,7 +264,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      ANDROID_PACKAGES: "platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018"
+      ANDROID_PACKAGES: "platform-tools platforms;android-37.1 build-tools;37.0.0 ndk;27.2.12479018"
     steps:
       - uses: actions/checkout@v7
       - name: Install Rust + Android targets
@@ -277,18 +277,18 @@ jobs:
           workspaces: .
           key: android-native
       - name: Install JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
       - name: Install Android SDK + NDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           packages: ${{ env.ANDROID_PACKAGES }}
       - name: Build debug APK
         run: make android
       - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: vetcare-android-debug-apk
           path: platforms/android/app/build/outputs/apk/debug/app-debug.apk
@@ -365,8 +365,12 @@ jobs:
         with:
           workspaces: .
           key: windows-native
+      - name: Install .NET 10 SDK (for MSBuild targeting)
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
       - name: Setup MSBuild (Visual Studio, ships the Appx PRI tasks)
-        uses: microsoft/setup-msbuild@v2
+        uses: microsoft/setup-msbuild@v3
       - name: Build core DLL + copy beside the app
         shell: bash
         run: |
@@ -381,7 +385,7 @@ jobs:
             /p:RuntimeIdentifier=win-x64 /p:WindowsAppSDKSelfContained=true `
             /t:Publish "/p:PublishDir=$env:RUNNER_TEMP/windows-out/"
       - name: Upload Windows build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: vetcare-windows-x64
           path: ${{ runner.temp }}/windows-out/**
@@ -396,13 +400,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: 12
       - name: Install Node + pnpm store cache
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
           cache-dependency-path: platforms/web/pnpm-lock.yaml
       - name: Install JS deps
