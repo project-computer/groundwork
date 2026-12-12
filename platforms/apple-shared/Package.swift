@@ -9,7 +9,9 @@ import PackageDescription
 // modulemap generated from the Rust core).
 let package = Package(
     name: "VetCareAppleKit",
-    platforms: [.iOS(.v18), .macOS(.v15)],
+    // No platforms declaration: the apps' deployment targets (iOS 18 /
+    // macOS 15 in project.yml) govern; newer Swift toolchains dropped
+    // the .v18/.v15 SupportedOS cases.
     products: [
         .library(name: "VetCareAppleKit", targets: ["VetCareAppleKit"])
     ],
