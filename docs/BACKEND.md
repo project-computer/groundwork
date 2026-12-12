@@ -465,6 +465,12 @@ two days, L is three to five days.
 
 ## 11. The hosted web deployment (W → D → S)
 
+> **Superseded Dec 12, 2026 (ADR-0034):** the Worker deployment described
+> below (`apps/cloud`, D/S phases) was removed undeployed; the one Rust
+> sync server is `server/`, and the web app's future is Phase 1 of
+> [`platforms.md`](platforms.md). Kept as the record of the W phase
+> (installable PWA), which shipped.
+
 Decided 2026-12-08 (ADR-0033): the cloud tier is hosted on Cloudflare Workers,
 with Inkstone's design ported into this repo's conventions. Cloudflare Pages
 stays as the static PoC deploy (`make deploy`). Three phases, in order.

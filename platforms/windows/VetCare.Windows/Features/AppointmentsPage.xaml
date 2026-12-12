@@ -1,0 +1,33 @@
+<Page
+    x:Class="VetCare.Windows.Features.AppointmentsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Margin="16" Spacing="10">
+            <TextBlock Text="Appointments" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock x:Name="WaitingText" />
+            <ListView x:Name="AppointmentList" Height="180" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button Content="Check in" Click="Transition_Click" Tag="checked_in" />
+                <Button Content="Start visit" Click="Transition_Click" Tag="in_consult" />
+                <Button Content="Complete" Click="Transition_Click" Tag="completed" />
+                <Button Content="Cancel" Click="Transition_Click" Tag="cancelled" />
+                <Button Content="No-show" Click="Transition_Click" Tag="no_show" />
+            </StackPanel>
+            <TextBlock Text="Walk-in (checked in now)" FontWeight="SemiBold" />
+            <TextBox x:Name="WalkPatient" Header="Patient MRN or name" />
+            <TextBox x:Name="WalkReason" Header="Reason" />
+            <Button Content="Walk in" Click="WalkIn_Click" />
+            <TextBlock Text="Book appointment" FontWeight="SemiBold" />
+            <TextBox x:Name="PatientQuery" Header="Patient MRN or name" />
+            <TextBox x:Name="WhenText" Header="Date/time (YYYY-MM-DD HH:MM, UTC)" />
+            <TextBox x:Name="DurationText" Header="Duration (minutes)" Text="30" />
+            <TextBox x:Name="VetName" Header="Veterinarian name" />
+            <TextBox x:Name="Reason" Header="Reason" />
+            <TextBlock x:Name="ClashWarning" TextWrapping="Wrap" />
+            <Button Content="Book appointment" Click="Book_Click" Style="{StaticResource AccentButtonStyle}" />
+            <TextBlock Text="Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits)."
+                       Opacity="0.7" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

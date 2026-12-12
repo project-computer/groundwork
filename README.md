@@ -2,17 +2,18 @@
 
 Groundwork is a local-first foundation for business software that small
 businesses run on their own machines. `groundwork` is the repository codename.
-The first application built on it is **VetCare** (`apps/clinic`): management
+The first application built on it is **VetCare** (`platforms/web`): management
 software for veterinary clinics — patients, clinical visits, appointments,
 documents and photos, pharmacy, and settings. New industry applications are
 added only when a real use case justifies it.
 
 The current scope is the **P0 validation build**; see
-[`docs/PLAN.md`](docs/PLAN.md) for what is in and out. The cloud tier is a
-planned layer hosted on Cloudflare Workers (ADR-0033): the web app ships as an
-installable PWA and a Worker serves it with sync, while the Rust sync server
-remains for self-hosting. The reasoning behind the scope reset is in
-[`docs/HISTORY.md`](docs/HISTORY.md).
+[`docs/PLAN.md`](docs/PLAN.md) for what is in and out. The app is becoming
+**native per platform** (web, Android, iOS, Windows, Linux, macOS) on one
+shared Rust core with one Rust sync server (ADR-0034,
+[`docs/platforms.md`](docs/platforms.md)); the legacy Tauri app in
+`platforms/web` ships until its platform phases replace it. The reasoning
+behind the scope reset is in [`docs/HISTORY.md`](docs/HISTORY.md).
 
 > **Note:** Agents and humans working in this repository should read
 > [`AGENT.md`](AGENT.md) first. It sets the code, structure and workflow
@@ -37,14 +38,16 @@ remains for self-hosting. The reasoning behind the scope reset is in
 
 | Path | Purpose |
 |---|---|
-| `apps/clinic` | VetCare — Tauri 2 + React app: React UI, Rust local backend (SQLite document store + photo files) |
-| `apps/cloud` | Hosted web app + sync API: one Cloudflare Worker serving the PWA and `/v1/sync` over D1 (ADR-0033) |
-| `apps/sync-server` | Self-hosted sync server (Axum over SQLite or PostgreSQL) |
+| `platforms/web` | VetCare — Web app — React PWA (ADR-0034 Phase 1) |
+| `core/` | Shared Rust core: `vetcare-domain`, `vetcare-storage` (SQLite + photos + backup), `vetcare-ffi`, `vetcare-wasm` |
+| `server/` | The one sync server (Axum over SQLite or PostgreSQL) |
+| `platforms/` | Native apps per platform: `web`, `android`, `ios`, `windows`, `linux`, `macos` (phased, see `docs/platforms.md`) |
+| `shared/` | Canonical design tokens and locales for every platform |
 | `docs/` | Plan, history, architecture, data model, ADRs, design system |
 
 ## Prerequisites
 
-- Node 20+ and pnpm (JS package manager, used inside `apps/clinic`)
+- Node 20+ and pnpm (JS package manager, used inside `platforms/web`)
 - Rust stable (Tauri 2 prerequisites, e.g. `webkit2gtk` on Linux)
 - GNU make (the task runner across all languages)
 - Android builds only: JDK 17, Android SDK + NDK `27.2.12479018`, and the four
@@ -57,7 +60,7 @@ remains for self-hosting. The reasoning behind the scope reset is in
 (`package.json`, lockfile, `node_modules`) — the repository root has no JS.
 
 ```bash
-make install       # pnpm install (apps/clinic)
+make install       # pnpm install (platforms/web)
 make help          # list every target
 
 make dev           # Vite dev server (browser, localStorage + IndexedDB)
@@ -67,8 +70,8 @@ make build         # web build (tsc + vite)
 make android-init  # generate the (gitignored) Android project
 make android       # Android debug APK (ANDROID_TARGET=aarch64 by default)
 
-make worker-dev    # local Worker (sync API) for the clinic app
-make deploy-worker # build + deploy the Worker (web app + sync)
+make sync-server   # local Rust sync server (server/)
+make linux-shell   # native Linux shell smoke check (core-linked binary)
 
 make lint          # every linter (TS + Rust)
 make lint-ts       # oxlint + knip (unused files, deps, exports)
@@ -81,8 +84,6 @@ make test-ts       # vitest (unit + component; screenshots local-only)
 make test-rust     # cargo tests for the Rust crates (Tauri shell + sync server)
 make test-pages    # Playwright page tests
 make test-pwa      # offline e2e: the built web app reopens with no network
-make test-worker   # the Cloudflare Worker's tests (D1 over node:sqlite)
-make test-sync-e2e-worker # clinic app against the Worker's sync API
 make ci            # exactly what the CI workflow runs
 ```
 
@@ -93,7 +94,7 @@ on-device SQLite database and photo files in the app data directory, exactly
 like the desktop build. The theme follows the system setting, keeping the
 status-bar icons readable (the in-app theme toggle is hidden there).
 
-`apps/clinic/src-tauri/gen/android` is **generated and gitignored**.
+`platforms/web/src-tauri/gen/android` is **generated and gitignored**.
 Regenerate it on demand with `make android-init`; any local edits to it are
 disposable.
 
@@ -127,7 +128,7 @@ make android ANDROID_TARGET=x86_64  # emulator/debug APK
 
 `make android` fails early with an actionable message if the SDK, NDK, JDK 17
 or any Rust target is missing. The APK lands under
-`apps/clinic/src-tauri/gen/android/app/build/outputs/apk/`. CI builds an
+`platforms/web/src-tauri/gen/android/app/build/outputs/apk/`. CI builds an
 `x86_64` debug APK and uploads it as the `android-debug-apk` artifact.
 
 ### Signed release (AAB/APK)
@@ -138,7 +139,7 @@ or any Rust target is missing. The APK lands under
    keytool -genkey -v -keystore ~/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
    ```
 
-2. Create `apps/clinic/src-tauri/gen/android/keystore.properties` (gitignored
+2. Create `platforms/web/src-tauri/gen/android/keystore.properties` (gitignored
    with the rest of `gen/`):
 
    ```properties
@@ -155,7 +156,7 @@ or any Rust target is missing. The APK lands under
 4. Build the bundle:
 
    ```bash
-   pnpm -C apps/clinic exec tauri android build --aab
+   pnpm -C platforms/web exec tauri android build --aab
    ```
 
 > **Note:** `gen/android` is regenerated by `make android-init`, so re-apply
@@ -168,7 +169,7 @@ or any Rust target is missing. The APK lands under
 The UI ships in English (`en`, source) and Thai (`th`) via
 [Lingui](https://lingui.dev). Strings live in the components as
 `<Trans>…</Trans>` / `t` macros; catalogs are PO files under
-`apps/clinic/src/locales/{en,th}/messages.po`. English renders from the source
+`platforms/web/src/locales/{en,th}/messages.po`. English renders from the source
 strings; the Thai catalog is lazy-loaded on first use. The language toggle is
 in the top bar and Settings, and the choice persists per device
 (`vet.locale`, defaults to the OS language).

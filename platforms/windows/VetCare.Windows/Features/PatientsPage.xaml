@@ -1,0 +1,42 @@
+<Page
+    x:Class="VetCare.Windows.Features.PatientsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Margin="16" Spacing="10">
+            <TextBlock Text="Patients" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBox x:Name="Search" Header="Search by name or MRN" TextChanged="Search_TextChanged" />
+            <ListView x:Name="PatientList" Height="180" SelectionChanged="PatientList_SelectionChanged" />
+            <TextBlock Text="Patient profile" FontWeight="SemiBold" />
+            <TextBlock x:Name="DetailText" TextWrapping="Wrap" />
+            <ListView x:Name="AttachmentList" Height="110" />
+            <TextBox x:Name="AttachPath" Header="Photo/document file path to attach" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button Content="Attach file" Click="Attach_Click" />
+                <Button Content="Delete selected attachment" Click="DeleteAttachment_Click" />
+                <Button Content="Start visit" Click="StartVisit_Click" Style="{StaticResource AccentButtonStyle}" />
+            </StackPanel>
+            <TextBlock Text="Register a patient" FontWeight="SemiBold" />
+            <TextBox x:Name="PatientName" Header="Patient name" />
+            <ComboBox x:Name="Species" Header="Species" SelectedIndex="0">
+                <ComboBoxItem Content="Dog" />
+                <ComboBoxItem Content="Cat" />
+                <ComboBoxItem Content="Rabbit" />
+                <ComboBoxItem Content="Bird" />
+                <ComboBoxItem Content="Other" />
+            </ComboBox>
+            <TextBox x:Name="Breed" Header="Breed" />
+            <ComboBox x:Name="Sex" Header="Sex" SelectedIndex="0">
+                <ComboBoxItem Content="Male" />
+                <ComboBoxItem Content="Female" />
+                <ComboBoxItem Content="Male (neutered)" />
+                <ComboBoxItem Content="Female (spayed)" />
+                <ComboBoxItem Content="Unknown" />
+            </ComboBox>
+            <TextBox x:Name="BirthDate" Header="Birth date (YYYY-MM-DD, optional)" />
+            <TextBox x:Name="OwnerName" Header="Owner name" />
+            <TextBox x:Name="OwnerPhone" Header="Owner phone" />
+            <Button Content="Register patient" Click="Register_Click" Style="{StaticResource AccentButtonStyle}" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

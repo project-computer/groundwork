@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VetCare</string>
+    <string name="nav_patients">ผู้ป่วย</string>
+    <string name="nav_appointments">นัดหมาย</string>
+    <string name="nav_visits">การรักษา</string>
+    <string name="nav_pharmacy">ร้านยา</string>
+    <string name="nav_settings">ตั้งค่า</string>
+    <string name="welcome_title">ยินดีต้อนรับสู่ VetCare</string>
+    <string name="welcome_body">ตั้งชื่อคลินิกเพื่อสร้างที่เก็บข้อมูลในเครื่อง อุปกรณ์นี้ offline 100%</string>
+    <string name="book_appointment">จองนัดหมาย</string>
+    <string name="walk_in">Walk-in (เช็คอินทันที)</string>
+    <string name="start_visit">เริ่มการรักษา</string>
+    <string name="save_encounter">บันทึกการรักษา</string>
+    <string name="add_diagnosis">เพิ่มการวินิจฉัย</string>
+    <string name="add_treatment">เพิ่มการรักษา</string>
+    <string name="add_prescription">เพิ่มยา</string>
+    <string name="register_patient">ลงทะเบียนผู้ป่วย</string>
+    <string name="add_product">เพิ่มสินค้า</string>
+    <string name="receive_stock">รับเข้าสินค้า</string>
+    <string name="sell_dispense">ขาย / จ่ายยา</string>
+    <string name="adjust_stock">ปรับสต็อก</string>
+    <string name="save_settings">บันทึกการตั้งค่า</string>
+    <string name="create_backup">สร้างไฟล์สำรอง</string>
+    <string name="restore_backup">กู้คืนจากไฟล์สำรอง</string>
+    <string name="export_json">ส่งออกข้อมูลเป็น JSON</string>
+    <string name="import_csv">นำเข้า CSV</string>
+    <string name="sync_push">ส่งข้อมูลขึ้นเซิร์ฟเวอร์</string>
+    <string name="sync_pull">ดึงข้อมูลจากเซิร์ฟเวอร์</string>
+    <string name="register_device">ลงทะเบียนอุปกรณ์นี้</string>
+</resources>

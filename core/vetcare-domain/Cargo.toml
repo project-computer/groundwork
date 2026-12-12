@@ -1,0 +1,11 @@
+[package]
+name = "vetcare-domain"
+version = "0.3.0"
+description = "VetCare shared domain core: document guards and pure rules (ADR-0034)"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }

@@ -1,13 +1,15 @@
 # AGENT.md — repo standard for agents (and humans)
 
 You are working in the VetCare repo: a local-first veterinary clinic
-management app (`apps/clinic` — Tauri 2 + React + TypeScript UI, Rust local
-backend owning SQLite and the photo files). The scope is the P0 validation
-build: **Patients, Visits (clinical encounter), Appointments, Settings**.
+management app (`platforms/web` — legacy transitional Tauri 2 + React +
+TypeScript UI; its Rust storage now lives in the shared core,
+`core/vetcare-storage`). The scope is the P0 validation build:
+**Patients, Visits (clinical encounter), Appointments, Settings**.
 Polyglot: TypeScript + Rust, orchestrated by GNU make at the root. The Go
-sidecar/server modules were retired in the scope reset; the cloud tier
-(a Cloudflare Worker hosting the web app and sync, ADR-0033; the Rust sync
-server remains for self-hosting) is a planned future layer.
+sidecar/server modules were retired in the scope reset. Native apps per
+platform on the shared Rust core + the one Rust sync server (`server/`)
+are the ADR-0034 direction — see `docs/platforms.md`; the undeployed
+Cloudflare Worker port (ADR-0033) was removed.
 
 Read this file before writing code. Where a rule points to a canonical
 source, the source wins — this file must not drift from it.
@@ -60,7 +62,7 @@ source, the source wins — this file must not drift from it.
    against its token variables; never redefine tokens there.
 9. **i18n**: English source strings live inside `<Trans>`/`t` macros; run
    `make i18n-extract`, then fill `msgstr` in
-   `apps/clinic/src/locales/th/messages.po`. Untranslated Thai falls back to
+   `platforms/web/src/locales/th/messages.po`. Untranslated Thai falls back to
    English. Never hardcode user-facing strings outside a macro.
 10. **Tests go through the interface and live in the reserved spots:**
 
@@ -69,7 +71,7 @@ source, the source wins — this file must not drift from it.
     | Pure logic | beside the module: `src/shared/**/__tests__/*.test.ts`, `src/app/store/__tests__/*.test.ts` |
     | Components | `<feature or component>/__tests__/*.component.test.tsx` |
     | Visual | `<folder>/__componentTests__/*.screenshot.test.tsx` |
-    | Pages | `apps/clinic/e2e/pages/` (Playwright) |
+    | Pages | `platforms/web/e2e/pages/` (Playwright) |
     | Rust | `src-tauri/tests/` |
 
     Prefer the real reducer and real adapters; mock only what leaves the
@@ -81,13 +83,14 @@ Root layout:
 
 | Path | Purpose |
 |---|---|
-| `apps/clinic` | Tauri 2 + React app: UI, Rust store (`src-tauri/`) |
-| `apps/cloud` | Cloudflare Worker: serves the web app and the sync API over D1 (ADR-0033) |
-| `apps/sync-server` | Self-hosted sync server (Axum) |
+| `platforms/web` | Web app — React PWA (ADR-0034 Phase 1) |
+| `core/` | Shared Rust core: domain, storage, FFI/WASM bridges |
+| `server/` | The one Rust sync server (Axum) |
+| `platforms/` | Native apps per platform (phased; Linux shell exists) |
 | `fixtures` | Pinned single-source: clinic document shape |
 | `docs` | Plan, history, architecture, data model, ADRs, design system |
 
-New frontend Views live in `apps/clinic/src/features/<view>/` — one folder
+New frontend Views live in `platforms/web/src/features/<view>/` — one folder
 per View, `index.tsx` exports only the View, parts in `<view>/components/`
 (or sibling files like `profile.tsx`). Shared code lives under
 `src/shared/` (`ui/`, `api/`, `lib/`, `domain/`, `styles/`); app composition
@@ -100,7 +103,7 @@ through its public barrel. Full folder map and placement rules:
 `make help` lists everything. The ones that matter day to day:
 
 ```bash
-make install    # pnpm install (apps/clinic)
+make install    # pnpm install (platforms/web)
 make dev        # Vite dev server (browser, localStorage adapter)
 make tauri      # desktop shell (SQLite + photo files)
 make lint       # every linter (TS + Rust)
@@ -111,7 +114,7 @@ make i18n-extract / i18n-compile
 make ci         # exactly what CI runs — run before handing back
 ```
 
-- pnpm is used only inside `apps/clinic` via `pnpm -C apps/clinic …`. The
+- pnpm is used only inside `platforms/web` via `pnpm -C platforms/web …`. The
   repo root has **no** package.json, lockfile, or workspace file — never add
   one; Make is the only root task surface.
 - Before declaring work done: `make lint` and the relevant `make test-*` must
@@ -143,7 +146,7 @@ Read the matching skill before its kind of work:
 |---|---|
 | `repo-structure` | Adding/moving files, migrations, store, persistence |
 | `code-standard` | Writing/reviewing any TS/JS |
-| `component-testing` | Component or screenshot tests in `apps/clinic` |
+| `component-testing` | Component or screenshot tests in `platforms/web` |
 | `add-page-test` | Playwright page tests |
 | `deploy-poc` | Cloudflare Pages PoC deploys |
 | `web-design-guidelines` | UI review |

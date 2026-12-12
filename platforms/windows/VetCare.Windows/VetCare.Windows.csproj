@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>VetCare.Windows</RootNamespace>
+    <AssemblyName>VetCare</AssemblyName>
+    <Platforms>x86;x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.6.240923002" />
+  </ItemGroup>
+
+  <!-- vetcare_ffi.dll is built from core/vetcare-ffi (cargo, see the
+       windows CI job / Makefile `windows-lib`) and copied next to the
+       executable; it is gitignored build output, never committed. -->
+  <ItemGroup>
+    <None Include="vetcare_ffi.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('vetcare_ffi.dll')" />
+  </ItemGroup>
+
+</Project>

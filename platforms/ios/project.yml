@@ -1,0 +1,40 @@
+# VetCare iOS — XcodeGen spec (ADR-0034 Phase 3).
+# Generate the project with: xcodegen generate (CI: brew install xcodegen)
+# VetCareFFI.xcframework is built by scripts/build-xcframework.sh (gitignored).
+name: VetCare
+options:
+  bundleIdPrefix: com.vetclinic
+targets:
+  VetCare:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    resources:
+      - Resources
+    dependencies:
+      - framework: Frameworks/VetCareFFI.xcframework
+    info:
+      path: Resources/Info.plist
+      properties:
+        UILaunchStoryboardName: ""
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        CFBundleDisplayName: VetCare
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vetclinic.ios
+        MARKETING_VERSION: "0.3.0"
+        CURRENT_PROJECT_VERSION: "3"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+schemes:
+  VetCare:
+    build:
+      targets:
+        VetCare: all
+    run:
+      config: Debug

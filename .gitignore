@@ -2,8 +2,7 @@
 node_modules/
 
 # Build output
-apps/clinic/dist/
-apps/clinic/src-tauri/target/
+platforms/web/dist/
 
 # Environment files
 .env
@@ -41,4 +40,20 @@ __screenshots__/**/*-failed-*.png
 
 # Tauri build-time generated schemas
 target/
-apps/clinic/src-tauri/gen/
+
+# Native platform build artifacts (ADR-0034)
+platforms/android/**/build/
+platforms/android/local.properties
+platforms/android/.gradle/
+platforms/android/**/jniLibs/**/*.so
+platforms/ios/.build/
+platforms/ios/Pods/
+platforms/macos/.build/
+platforms/windows/**/bin/
+platforms/windows/**/obj/
+platforms/*/Frameworks/*.xcframework/
+platforms/ios/*.xcodeproj/
+platforms/macos/*.xcodeproj/
+
+# Local release bundle (make release-local)
+dist-release/

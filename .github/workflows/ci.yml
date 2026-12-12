@@ -50,7 +50,8 @@ jobs:
       # The sync contract has two implementations (clinic app, server); either
       # side changing means the live e2e must run.
       sync: ${{ steps.filter.outputs.ts == 'true' || steps.filter.outputs.rust == 'true' || github.event_name == 'workflow_dispatch' }}
-      worker: ${{ steps.filter.outputs.worker == 'true' || github.event_name == 'workflow_dispatch' }}
+      apple: ${{ steps.filter.outputs.apple == 'true' || github.event_name == 'workflow_dispatch' }}
+      windows: ${{ steps.filter.outputs.windows == 'true' || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -63,30 +64,41 @@ jobs:
           # A stack runs only when a file that can affect it changed.
           filters: |
             ts:
-              - 'apps/clinic/**'
-              - '!apps/clinic/src-tauri/**'
+              - 'platforms/web/**'
+              - 'shared/**'
               - 'fixtures/**'
               - 'Makefile'
               - '.github/workflows/ci.yml'
             rust:
-              - 'apps/clinic/src-tauri/**'
-              - 'apps/sync-server/**'
+              - 'core/**'
+              - 'server/**'
+              - 'platforms/linux/**'
               - 'fixtures/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
               - 'Makefile'
               - '.github/workflows/ci.yml'
             android:
-              - 'apps/clinic/src-tauri/**'
-              - 'apps/clinic/pnpm-lock.yaml'
-              - 'apps/clinic/package.json'
+              - 'platforms/android/**'
+              - '!platforms/android/**/build/**'
+              - 'core/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
               - 'Makefile'
               - '.github/workflows/ci.yml'
-            worker:
-              - 'apps/cloud/**'
-              # The live test drives the clinic app's real sync client.
-              - 'apps/clinic/src/shared/api/**'
-              - 'apps/clinic/src/shared/domain/**'
-              - 'apps/clinic/src/app/store/**'
-              - 'fixtures/**'
+            apple:
+              - 'platforms/ios/**'
+              - 'platforms/macos/**'
+              - 'core/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'Makefile'
+              - '.github/workflows/ci.yml'
+            windows:
+              - 'platforms/windows/**'
+              - 'core/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
               - 'Makefile'
               - '.github/workflows/ci.yml'
 
@@ -115,10 +127,10 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: apps/clinic/pnpm-lock.yaml
+          cache-dependency-path: platforms/web/pnpm-lock.yaml
 
       - name: Install JS deps
-        run: pnpm -C apps/clinic install --frozen-lockfile
+        run: pnpm -C platforms/web install --frozen-lockfile
 
       - name: Lint (TS)
         run: make lint-ts
@@ -148,10 +160,10 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: apps/clinic/pnpm-lock.yaml
+          cache-dependency-path: platforms/web/pnpm-lock.yaml
 
       - name: Install JS deps
-        run: pnpm -C apps/clinic install --frozen-lockfile
+        run: pnpm -C platforms/web install --frozen-lockfile
 
       - name: i18n catalogs
         run: make i18n-compile
@@ -180,10 +192,10 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: apps/clinic/pnpm-lock.yaml
+          cache-dependency-path: platforms/web/pnpm-lock.yaml
 
       - name: Install JS deps
-        run: pnpm -C apps/clinic install --frozen-lockfile
+        run: pnpm -C platforms/web install --frozen-lockfile
 
       # Chromium for browser-mode vitest (component tests); --with-deps also
       # installs its OS libraries. The cache only covers the browsers, so a
@@ -192,10 +204,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ hashFiles('apps/clinic/pnpm-lock.yaml') }}
+          key: pw-${{ runner.os }}-${{ hashFiles('platforms/web/pnpm-lock.yaml') }}
 
       - name: Install Playwright Chromium
-        run: pnpm -C apps/clinic exec playwright install --with-deps chromium
+        run: pnpm -C platforms/web exec playwright install --with-deps chromium
 
       - name: Tests (TS)
         run: make test-ts
@@ -219,19 +231,19 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: apps/clinic/pnpm-lock.yaml
+          cache-dependency-path: platforms/web/pnpm-lock.yaml
 
       - name: Install JS deps
-        run: pnpm -C apps/clinic install --frozen-lockfile
+        run: pnpm -C platforms/web install --frozen-lockfile
 
       - name: Cache Playwright browsers
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ hashFiles('apps/clinic/pnpm-lock.yaml') }}
+          key: pw-${{ runner.os }}-${{ hashFiles('platforms/web/pnpm-lock.yaml') }}
 
       - name: Install Playwright Chromium
-        run: pnpm -C apps/clinic exec playwright install --with-deps chromium
+        run: pnpm -C platforms/web exec playwright install --with-deps chromium
 
       - name: Page tests (Playwright)
         run: make test-pages
@@ -265,10 +277,10 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: apps/clinic/pnpm-lock.yaml
+          cache-dependency-path: platforms/web/pnpm-lock.yaml
 
       - name: Install JS deps
-        run: pnpm -C apps/clinic install --frozen-lockfile
+        run: pnpm -C platforms/web install --frozen-lockfile
 
       # The sync server needs no system libraries (rusqlite is bundled), so a
       # plain stable toolchain builds it.
@@ -278,52 +290,11 @@ jobs:
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: apps/sync-server
+          workspaces: .
           key: sync-e2e
 
       - name: Clinic app against a real sync server
         run: make test-sync-e2e
-
-  # ---------- Cloud Worker ----------
-  #
-  # The hosted web app + sync API (apps/cloud, ADR-0033). It has no
-  # dependencies of its own: Node runs the TypeScript directly and the tests
-  # use node:sqlite as D1. Node 24 is the minimum (type stripping and
-  # node:sqlite without flags). The last step drives the clinic app's real
-  # sync client against the Worker's dev server.
-
-  worker:
-    name: Worker — lint, test, sync e2e
-    needs: changes
-    if: needs.changes.outputs.worker == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12
-
-      - name: Install Node + pnpm store cache
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: apps/clinic/pnpm-lock.yaml
-
-      - name: Install JS deps
-        run: pnpm -C apps/clinic install --frozen-lockfile
-
-      - name: Lint (Worker)
-        run: make lint-worker
-
-      - name: Tests (Worker)
-        run: make test-worker
-
-      - name: Clinic app against the Worker's sync API
-        run: make test-sync-e2e-worker
 
   # ---------- Rust ----------
 
@@ -360,23 +331,18 @@ jobs:
         uses: swatinem/rust-cache@v2
         with:
           workspaces: |
-            apps/clinic/src-tauri
-            apps/sync-server
+            .
           # Keep host artifacts apart from the Android cross-build's cache.
           key: ci-host
 
-      # cargo clippy/fmt compile the Tauri shell, which needs the webkit
-      # system libraries on Linux (same list as the release workflow).
+      # cargo clippy/fmt compile the workspace, including the GTK4 Linux
+      # app (libgtk-4-dev) — the Tauri shell's webkit deps are gone.
       - name: Install Linux system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            build-essential \
-            libxdo-dev \
-            libssl-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev
+            libgtk-4-dev \
+            build-essential
 
       - name: Lint (Rust)
         run: make lint-rust
@@ -387,47 +353,32 @@ jobs:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/sync_test
         run: make test-rust
 
-  # ---------- Android ----------
+      - name: Linux app smoke check (headless core)
+        run: make linux-shell
+
+  # ---------- Android (native Compose app + Rust core) ----------
 
   android:
     name: Android — debug APK
     needs: changes
     if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     env:
-      # Single source for the cache key and the installer below.
-      ANDROID_PACKAGES: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018"
+      ANDROID_PACKAGES: "platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018"
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12
-
-      - name: Install Node + pnpm store cache
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: apps/clinic/pnpm-lock.yaml
-
-      - name: Install JS deps
-        run: pnpm -C apps/clinic install --frozen-lockfile
-
-      # The Tauri Android build needs all four Rust targets; make android-check
-      # verifies them (and the SDK/NDK/JDK) before invoking Gradle.
-      - name: Install Rust
+      - name: Install Rust + Android targets
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+          targets: aarch64-linux-android,x86_64-linux-android
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: apps/clinic/src-tauri
-          key: android-x86_64
+          workspaces: .
+          key: android-native
 
       - name: Install JDK 17
         uses: actions/setup-java@v4
@@ -435,41 +386,104 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # setup-android re-downloads the NDK (~2 GB) on every run otherwise.
-      # Keyed on the package list; a miss just re-downloads, a hit skips most
-      # of the setup time.
-      - name: Cache Android SDK + NDK
-        uses: actions/cache@v4
-        with:
-          path: /usr/local/lib/android/sdk
-          key: android-sdk-${{ runner.os }}-${{ env.ANDROID_PACKAGES }}
-
       - name: Install Android SDK + NDK
         uses: android-actions/setup-android@v3
         with:
           packages: ${{ env.ANDROID_PACKAGES }}
 
-      # Gradle downloads its distribution and every dependency on a cold run;
-      # gen/android is generated during the build, so key on the lockfile (the
-      # Tauri CLI/Gradle template version) rather than on absent Gradle files.
-      - name: Cache Gradle
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/clinic/pnpm-lock.yaml') }}
-          restore-keys: |
-            gradle-${{ runner.os }}-
-
-      # x86_64 keeps the CI build fast and produces an APK the Android
-      # emulator can install; release builds pick their ABI explicitly.
       - name: Build debug APK
-        run: make android ANDROID_TARGET=x86_64
+        run: make android
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: android-debug-apk
-          path: apps/clinic/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          name: vetcare-android-debug-apk
+          path: platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  # ---------- Apple (iOS + macOS compile check) ----------
+
+  apple:
+    name: Apple — iOS simulator + macOS builds
+    needs: changes
+    if: needs.changes.outputs.apple == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust + Apple targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios,aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: .
+          key: apple-native
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build XCFrameworks
+        run: make xcframework-ios xcframework-macos
+
+      - name: Build iOS (simulator, unsigned)
+        working-directory: platforms/ios
+        run: |
+          xcodegen generate
+          xcodebuild build -scheme VetCare -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+
+      - name: Build macOS (unsigned)
+        working-directory: platforms/macos
+        run: |
+          xcodegen generate
+          xcodebuild build -scheme VetCare -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
+
+  # ---------- Windows (WinUI 3 compile check) ----------
+
+  windows:
+    name: Windows — WinUI 3 build
+    needs: changes
+    if: needs.changes.outputs.windows == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust + MSVC target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: .
+          key: windows-native
+
+      - name: Install .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build core DLL + copy beside the app
+        shell: bash
+        run: |
+          cargo build -p vetcare-ffi --release --target x86_64-pc-windows-msvc
+          cp target/x86_64-pc-windows-msvc/release/vetcare_ffi.dll platforms/windows/VetCare.Windows/
+
+      - name: Publish WinUI app (self-contained win-x64)
+        shell: bash
+        run: |
+          dotnet publish platforms/windows/VetCare.Windows/VetCare.Windows.csproj \
+            -c Release -r win-x64 -p:Platform=x64 --self-contained true \
+            -o windows-out
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: vetcare-windows-x64
+          path: windows-out/**
           if-no-files-found: error

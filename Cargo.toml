@@ -1,0 +1,21 @@
+# Root Rust workspace (ADR-0034): the shared core every native platform
+# shells onto, the one Rust sync server, and the Linux native app.
+# `apps/clinic/src-tauri` is deliberately NOT a member yet: it is the legacy
+# Tauri shell that Phase 1 (web) and Phase 5 (Linux) replace. It depends on
+# `vetcare-storage` by path and keeps its own lockfile until then.
+
+[workspace]
+resolver = "2"
+members = [
+    "core/vetcare-domain",
+    "core/vetcare-storage",
+    "core/vetcare-ffi",
+    "core/vetcare-wasm",
+    "server",
+    "platforms/linux",
+]
+
+[workspace.package]
+edition = "2021"
+version = "0.3.0"
+license = "MIT"

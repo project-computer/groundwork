@@ -1,41 +1,25 @@
-# Cross-platform desktop builds for the Tauri shell (apps/clinic).
+# Release builds for the native apps (ADR-0034) — one job per platform,
+# each on a native runner:
 #
-# Produces installers for every desktop platform/arch pair GitHub
-# hosts a runner for (one job per pair, all native — no cross-compiling):
+#   web      (ubuntu-latest)    vetcare-web.zip          PWA static build
+#   server   (ubuntu-latest)    vetcare-server-linux-x64.zip  Rust sync server
+#   linux    (ubuntu-24.04)     vetcare-linux-x86_64.tar.gz   GTK4 app + .desktop
+#   android  (ubuntu-latest)    VetCare_<v>_arm64.apk     Compose + Rust core;
+#                               signed when ANDROID_KEYSTORE_* secrets exist
+#   windows  (windows-latest)   vetcare-windows-x64.zip  WinUI 3 (self-contained)
+#   macos    (macos-latest)     vetcare-macos.zip        unsigned .app
+#   ios      (macos-latest)     vetcare-ios-unsigned.ipa unsigned Payload/VetCare.app
 #
-#   macOS   Apple Silicon (macos-latest)      .app/.dmg  — unsigned
-#   macOS   Intel         (macos-15-intel)    .app/.dmg  — unsigned
-#   Windows x64           (windows-latest)    .msi/.exe  — NSIS + WiX, unsigned
-#   Windows ARM64         (windows-11-arm)    .exe only  — NSIS; WiX/MSI has
-#                                             no ARM64 support, so this
-#                                             target passes --bundles nsis
-#   Linux   x64           (ubuntu-24.04)      .deb/.rpm/.AppImage
-#   Linux   ARM64         (ubuntu-24.04-arm)  .deb/.rpm/.AppImage
-#
-# plus one Android build (ARM64 — the pilot hardware; more ABIs would mean
-# more jobs, not a wider matrix):
-#
-#   Android ARM64          (ubuntu-latest)     .apk — signed only when the
-#                          ANDROID_KEYSTORE_B64 / _PASSWORD / _ALIAS secrets
-#                          exist; otherwise an unsigned APK is uploaded that
-#                          must be signed before it is published.
-#
-# Both Linux runners are pinned to the same 24.04 base so the x64 and
-# ARM64 bundles share one glibc floor. The desktop bundles are unsigned —
+# The Tauri bundle matrix is gone (ADR-0034 Phase 1+): desktop/Android
+# artifacts are the native apps now. Desktop bundles are unsigned —
 # signing certificates are not configured yet (see docs/PLAN.md §5).
 #
-# Triggered by pushed `v*` tags (draft GitHub release with bundle assets)
-# or manually (artifacts-only). beforeBuildCommand in tauri.conf.json is
-# just `pnpm build` (the Rust backend compiles inside `tauri build`). The
-# Android job reuses the Makefile's `android-init` target (SDK/NDK/JDK/
-# target checks + `tauri android init --ci`, regenerating the gitignored
-# `gen/` project).
-#
-# Release choreography: on a tag push a single `create-release` job makes
-# (or reuses) the draft release once and hands its ID to the build jobs,
-# so they upload assets instead of each racing to create the same
-# release. On a manual run that job is skipped and the builders fall back
-# to artifacts-only mode.
+# Triggered by pushed `v*` tags (draft GitHub release with assets) or
+# manually (artifacts-only). On a tag push a single create-release job
+# makes (or reuses) the draft release once and hands its ID to the build
+# jobs, so they upload assets instead of racing to create the same
+# release. On a manual run that job is skipped and builders fall back to
+# artifacts-only mode.
 
 name: Release
 
@@ -55,8 +39,6 @@ permissions:
 jobs:
   create-release:
     name: create draft release
-    # Tag pushes only; on workflow_dispatch the build jobs skip release
-    # creation entirely.
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -71,8 +53,6 @@ jobs:
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
-          # A retry of the same tag must keep filling the existing draft
-          # instead of spawning a second release for it.
           if id="$(gh release view "$tag" --json id --jq .id 2>/dev/null)"; then
             echo "Reusing existing release $id for $tag"
           else
@@ -80,192 +60,164 @@ jobs:
               --draft \
               --target "$GITHUB_SHA" \
               --title "VetCare $tag"
-            # `gh release create` has no --json on every runner's gh, so the
-            # id is read back from the release it just made.
             id="$(gh release view "$tag" --json id --jq .id)"
             echo "Created draft release $id for $tag"
           fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
-  build:
-    name: build (${{ matrix.label }})
-    # always() because create-release is skipped on manual runs — the
-    # builds must still run, artifacts-only.
+  web:
+    name: build (web PWA)
     if: always()
     needs: create-release
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: macos-latest
-            label: macOS Apple Silicon
-            target: aarch64-apple-darwin
-            args: --target aarch64-apple-darwin
-          - platform: macos-15-intel
-            label: macOS Intel
-            target: x86_64-apple-darwin
-            args: --target x86_64-apple-darwin
-          - platform: windows-latest
-            label: Windows x64
-            target: x86_64-pc-windows-msvc
-            args: --target x86_64-pc-windows-msvc
-          - platform: windows-11-arm
-            label: Windows ARM64
-            target: aarch64-pc-windows-msvc
-            # NSIS only — WiX cannot produce ARM64 MSIs.
-            args: --target aarch64-pc-windows-msvc --bundles nsis
-          - platform: ubuntu-24.04
-            label: Linux x64
-            target: x86_64-unknown-linux-gnu
-            args: --target x86_64-unknown-linux-gnu
-          - platform: ubuntu-24.04-arm
-            label: Linux ARM64
-            target: aarch64-unknown-linux-gnu
-            args: --target aarch64-unknown-linux-gnu
-    runs-on: ${{ matrix.platform }}
-    # Release builds compile the whole Tauri shell from scratch; the ARM
-    # runners are the slowest, so give every job generous headroom.
-    timeout-minutes: 90
-
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-
       - name: Install pnpm
         uses: pnpm/action-setup@v4
         with:
           version: 12
-
       - name: Install Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: apps/clinic/pnpm-lock.yaml
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: apps/clinic/src-tauri
-          # One cache per target triple so the arch-specific build artifacts
-          # of the six matrix jobs never bleed into each other.
-          key: ${{ matrix.target }}
-
-      - name: Install Linux system dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            build-essential \
-            curl wget file \
-            libxdo-dev \
-            libssl-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev
-
+          cache-dependency-path: platforms/web/pnpm-lock.yaml
       - name: Install JS deps
-        run: pnpm -C apps/clinic install --frozen-lockfile
-
-      - name: Build desktop app
-        uses: tauri-apps/tauri-action@v0
+        run: pnpm -C platforms/web install --frozen-lockfile
+      - name: Build web app
+        run: make build
+      - name: Package web build
+        run: |
+          cd platforms/web/dist && zip -qr "$RUNNER_TEMP/vetcare-web.zip" .
+      - name: Upload to the draft release
+        if: startsWith(github.ref, 'refs/tags/')
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          projectPath: apps/clinic
-          # Set only on tag pushes (empty on workflow_dispatch → skip release
-          # creation, artifacts only). When set, assets upload to the draft
-          # the create-release job made; if that job failed, the empty ID
-          # falls back to tagName/releaseName creation below.
-          releaseId: ${{ needs.create-release.outputs.release_id }}
-          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-          releaseName: "VetCare v__VERSION__"
-          releaseDraft: true
-          prerelease: false
-          retryAttempts: 3
-          args: ${{ matrix.args }}
-
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/vetcare-web.zip" --clobber
       - name: Upload build artifacts
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: actions/upload-artifact@v4
         with:
-          name: vetcare-${{ matrix.target }}
-          # `--target <triple>` moves the bundle output under target/<triple>/.
-          path: apps/clinic/src-tauri/target/${{ matrix.target }}/release/bundle/**
+          name: vetcare-web
+          path: ${{ runner.temp }}/vetcare-web.zip
           if-no-files-found: error
 
-  build-android:
-    name: build (Android ARM64)
-    # always() mirrors the desktop builds: create-release is skipped on
-    # manual runs, and this job must still produce its artifact.
+  server:
+    name: build (sync server, linux x64)
     if: always()
     needs: create-release
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12
-
-      - name: Install Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: apps/clinic/pnpm-lock.yaml
-
-      # All four targets because `make android-check` (via android-init)
-      # refuses to run unless rustup has the full set the Tauri template
-      # can build; only aarch64 is actually compiled below.
-      - name: Install Rust + Android targets
+      - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
-
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: apps/clinic/src-tauri
-          key: android-aarch64
+          workspaces: .
+          key: server-release
+      - name: Build sync server
+        run: cargo build --release -p vetcare-sync
+      - name: Package server binary
+        run: |
+          mkdir -p "$RUNNER_TEMP/server-pkg"
+          cp target/release/vetcare-sync "$RUNNER_TEMP/server-pkg/"
+          cp server/README.md "$RUNNER_TEMP/server-pkg/" 2>/dev/null || true
+          cd "$RUNNER_TEMP/server-pkg" && zip -qr "$RUNNER_TEMP/vetcare-server-linux-x64.zip" .
+      - name: Upload to the draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/vetcare-server-linux-x64.zip" --clobber
+      - name: Upload build artifacts
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: vetcare-server-linux-x64
+          path: ${{ runner.temp }}/vetcare-server-linux-x64.zip
+          if-no-files-found: error
 
+  linux:
+    name: build (Linux GTK4, x64)
+    if: always()
+    needs: create-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: .
+          key: linux-release
+      - name: Install GTK4 build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev build-essential
+      - name: Build Linux app
+        run: cargo build --release -p vetcare-linux
+      - name: Package Linux bundle
+        run: |
+          mkdir -p "$RUNNER_TEMP/linux-pkg"
+          cp target/release/vetcare-linux "$RUNNER_TEMP/linux-pkg/"
+          cp platforms/linux/data/com.vetclinic.desktop.desktop "$RUNNER_TEMP/linux-pkg/"
+          cp shared/design/icons/icon.png "$RUNNER_TEMP/linux-pkg/com.vetclinic.desktop.png" 2>/dev/null || true
+          tar -czf "$RUNNER_TEMP/vetcare-linux-x86_64.tar.gz" -C "$RUNNER_TEMP/linux-pkg" .
+      - name: Upload to the draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/vetcare-linux-x86_64.tar.gz" --clobber
+      - name: Upload build artifacts
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: vetcare-linux-x86_64
+          path: ${{ runner.temp }}/vetcare-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  android:
+    name: build (Android, Compose + Rust core)
+    if: always()
+    needs: create-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANDROID_PACKAGES: "platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust + Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: .
+          key: android-release
       - name: Install JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
       - name: Install Android SDK + NDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018"
-
-      # The Tauri Android toolchain looks the NDK up through NDK_HOME; the
-      # runner image sets ANDROID_HOME but never NDK_HOME.
-      - name: Export NDK_HOME
-        run: echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
-
-      - name: Install JS deps
-        run: pnpm -C apps/clinic install --frozen-lockfile
-
-      # gen/ is gitignored, so every CI run regenerates the Gradle project.
-      - name: Generate Android project
-        run: make android-init
-
-      # beforeBuildCommand is just the Vite production build; the Rust
-      # backend compiles inside the Tauri Android build.
-      - name: Build release APK (ARM64)
-        run: pnpm -C apps/clinic exec tauri android build --target aarch64 --apk --ci
-
-      # AGP emits the release APK unsigned. With the keystore secrets set,
-      # sign it here (installable + upgradable); without them, ship the
-      # unsigned APK and let the maintainer sign before publishing.
-      - name: Sign APK
+          packages: ${{ env.ANDROID_PACKAGES }}
+      - name: Build release APK (unsigned)
+        run: |
+          make android-lib
+          cd platforms/android && ./gradlew assembleRelease --no-daemon
+      - name: Sign APK when a keystore is configured
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -273,13 +225,13 @@ jobs:
         run: |
           set -euo pipefail
           tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          version="$(pnpm -C apps/clinic exec node -p "require('./src-tauri/tauri.conf.json').version")"
+          version="$(grep -o 'versionName = "[^"]*"' platforms/android/app/build.gradle.kts | head -1 | cut -d'"' -f2)"
+          version="${version:-0.3.0}"
           name="VetCare_${version}_arm64.apk"
-          out="apps/clinic/src-tauri/gen/android/signed"
+          out="$RUNNER_TEMP/android-signed"
           mkdir -p "$out"
-          apk="$(find apps/clinic/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | sort)"
+          apk="$(find platforms/android/app/build/outputs/apk/release -name '*.apk' | sort | head -1)"
           test -n "$apk" || { echo 'no APK produced by the Gradle build'; exit 1; }
-          apk="$(printf '%s\n' "$apk" | head -1)"
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > keystore.jks
             "$tools/apksigner" sign \
@@ -293,18 +245,148 @@ jobs:
             echo "ANDROID_KEYSTORE_B64 not set — uploading $name unsigned; sign before publishing."
             cp "$apk" "$out/$name"
           fi
-
-      - name: Upload APK to the draft release
+      - name: Upload to the draft release
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-        run: gh release upload "$GITHUB_REF_NAME" apps/clinic/src-tauri/gen/android/signed/*.apk --clobber
-
+        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/android-signed/"*.apk --clobber
       - name: Upload build artifacts
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: actions/upload-artifact@v4
         with:
-          name: vetcare-android-aarch64
-          path: apps/clinic/src-tauri/gen/android/signed/*.apk
+          name: vetcare-android-release
+          path: ${{ runner.temp }}/android-signed/*.apk
+          if-no-files-found: error
+
+  windows:
+    name: build (Windows WinUI 3, x64)
+    if: always()
+    needs: create-release
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust + MSVC target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: .
+          key: windows-release
+      - name: Install .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build core DLL + publish app
+        shell: bash
+        run: |
+          cargo build -p vetcare-ffi --release --target x86_64-pc-windows-msvc
+          cp target/x86_64-pc-windows-msvc/release/vetcare_ffi.dll platforms/windows/VetCare.Windows/
+          dotnet publish platforms/windows/VetCare.Windows/VetCare.Windows.csproj \
+            -c Release -r win-x64 -p:Platform=x64 --self-contained true \
+            -o "$RUNNER_TEMP/windows-out"
+          cd "$RUNNER_TEMP/windows-out" && zip -qr "$RUNNER_TEMP/vetcare-windows-x64.zip" .
+      - name: Upload to the draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/vetcare-windows-x64.zip" --clobber
+      - name: Upload build artifacts
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: vetcare-windows-x64
+          path: ${{ runner.temp }}/vetcare-windows-x64.zip
+          if-no-files-found: error
+
+  macos:
+    name: build (macOS, unsigned)
+    if: always()
+    needs: create-release
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust + macOS targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: .
+          key: macos-release
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build XCFramework + app
+        workdir: ${{ github.workspace }}/platforms/macos
+        run: |
+          make -C "$GITHUB_WORKSPACE" xcframework-macos
+          xcodegen generate
+          xcodebuild build -scheme VetCare -configuration Release \
+            -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
+          APP="$(find ~/Library/Developer/Xcode/DerivedData -name 'VetCare.app' -path '*Release*' | head -1)"
+          test -n "$APP" || { echo 'VetCare.app not produced'; exit 1; }
+          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/vetcare-macos.zip"
+      - name: Upload to the draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/vetcare-macos.zip" --clobber
+      - name: Upload build artifacts
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: vetcare-macos
+          path: ${{ runner.temp }}/vetcare-macos.zip
+          if-no-files-found: error
+
+  ios:
+    name: build (iOS, unsigned .ipa)
+    if: always()
+    needs: create-release
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust + iOS targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: .
+          key: ios-release
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build XCFramework + unsigned .ipa payload
+        workdir: ${{ github.workspace }}/platforms/ios
+        run: |
+          make -C "$GITHUB_WORKSPACE" xcframework-ios
+          xcodegen generate
+          xcodebuild build -scheme VetCare -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
+          APP="$(find ~/Library/Developer/Xcode/DerivedData -name 'VetCare.app' -path '*Release-iphoneos*' | head -1)"
+          test -n "$APP" || { echo 'VetCare.app not produced'; exit 1; }
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/Payload/"
+          cd "$RUNNER_TEMP" && zip -qr "$RUNNER_TEMP/vetcare-ios-unsigned.ipa" Payload
+      - name: Upload to the draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/vetcare-ios-unsigned.ipa" --clobber
+      - name: Upload build artifacts
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: vetcare-ios-unsigned
+          path: ${{ runner.temp }}/vetcare-ios-unsigned.ipa
           if-no-files-found: error

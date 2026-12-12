@@ -1,0 +1,39 @@
+<Page
+    x:Class="VetCare.Windows.Features.PharmacyPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Margin="16" Spacing="10">
+            <TextBlock Text="Pharmacy" Style="{StaticResource TitleTextBlockStyle}" />
+            <ListView x:Name="ProductList" Height="150" />
+            <TextBlock Text="Add product" FontWeight="SemiBold" />
+            <TextBox x:Name="ProductName" Header="Product name" />
+            <TextBox x:Name="Sku" Header="SKU" />
+            <TextBox x:Name="Unit" Header="Unit (bottle, tablet, …)" />
+            <TextBox x:Name="BuyText" Header="Purchase price (THB)" />
+            <TextBox x:Name="SellText" Header="Selling price (THB)" />
+            <Button Content="Add product" Click="AddProduct_Click" Style="{StaticResource AccentButtonStyle}" />
+            <TextBlock Text="Receive stock (batch + ledger movement)" FontWeight="SemiBold" />
+            <ComboBox x:Name="ReceiveProduct" Header="Product" />
+            <TextBox x:Name="SupplierName" Header="Supplier name" />
+            <TextBox x:Name="BatchNumber" Header="Batch / lot number" />
+            <TextBox x:Name="Expiry" Header="Expiry (YYYY-MM, optional)" />
+            <TextBox x:Name="ReceiveQty" Header="Quantity" />
+            <TextBox x:Name="UnitCostText" Header="Unit cost (THB)" />
+            <Button Content="Receive stock" Click="Receive_Click" Style="{StaticResource AccentButtonStyle}" />
+            <TextBlock Text="Sell / dispense (FEFO)" FontWeight="SemiBold" />
+            <ComboBox x:Name="SellProduct" Header="Product" />
+            <ComboBox x:Name="SellKind" Header="Kind" SelectedIndex="0">
+                <ComboBoxItem Content="Retail sale" />
+                <ComboBoxItem Content="Clinical dispensing" />
+            </ComboBox>
+            <TextBox x:Name="SellQty" Header="Quantity" />
+            <Button Content="Sell / dispense" Click="Sell_Click" Style="{StaticResource AccentButtonStyle}" />
+            <TextBlock Text="Adjust stock" FontWeight="SemiBold" />
+            <ComboBox x:Name="BatchPicker" Header="Batch" />
+            <TextBox x:Name="AdjDelta" Header="Quantity delta (e.g. -2 or 5)" />
+            <TextBox x:Name="AdjReason" Header="Reason" />
+            <Button Content="Adjust stock" Click="Adjust_Click" Style="{StaticResource AccentButtonStyle}" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

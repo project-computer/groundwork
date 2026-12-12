@@ -1,0 +1,37 @@
+<Page
+    x:Class="VetCare.Windows.Features.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Margin="16" Spacing="10">
+            <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock Text="Clinic profile" FontWeight="SemiBold" />
+            <TextBox x:Name="ClinicName" Header="Clinic name" />
+            <TextBox x:Name="ClinicAddress" Header="Address" />
+            <TextBox x:Name="ClinicPhone" Header="Phone" />
+            <TextBox x:Name="ClinicEmail" Header="Email" />
+            <TextBox x:Name="PharmacyName" Header="Pharmacy name" />
+            <Button Content="Save settings" Click="Save_Click" Style="{StaticResource AccentButtonStyle}" />
+            <TextBlock x:Name="DataStatus" TextWrapping="Wrap" />
+            <TextBlock Text="Backup (one ZIP: document + photos)" FontWeight="SemiBold" />
+            <TextBox x:Name="BackupPath" Header="Backup file path" />
+            <Button Content="Create backup" Click="BackupCreate_Click" />
+            <Button Content="Restore backup" Click="BackupRestore_Click" />
+            <Button Content="Export clinic records as JSON" Click="Export_Click" />
+            <TextBlock Text="Synchronization (server/)" FontWeight="SemiBold" />
+            <TextBlock Text="Share one clinic document between devices. Stored on this device only." />
+            <TextBox x:Name="SyncUrl" Header="Server URL" />
+            <TextBox x:Name="SyncToken" Header="Token (administrator or device)" />
+            <TextBox x:Name="SyncClinicId" Header="Clinic ID" />
+            <TextBox x:Name="SyncDeviceId" Header="Device ID" />
+            <TextBox x:Name="SyncDeviceName" Header="Device name" />
+            <Button Content="Save sync settings" Click="SyncSave_Click" />
+            <Button Content="Register this device" Click="SyncRegister_Click" />
+            <Button Content="Push now" Click="SyncPush_Click" />
+            <Button Content="Pull &amp; apply server copy" Click="SyncPull_Click" />
+            <TextBlock Text="Import CSV" FontWeight="SemiBold" />
+            <TextBox x:Name="ImportPath" Header="CSV file path" />
+            <Button Content="Import CSV" Click="Import_Click" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>
