@@ -47,7 +47,7 @@ public final class VetCareEngine {
             throw VetCareError.message("core version mismatch: expected \(Self.expectedVersion), got \(coreVersion) — update the app")
         }
         try FileManager.default.createDirectory(at: dataDirectory, withIntermediateDirectories: true)
-        uni = try UniEngine(dataDirectory: dataDirectory.path)
+        uni = try UniEngine(dataDir: dataDirectory.path)
         listenerBox.owner = self
         uni.setListener(listener: listenerBox)
     }
