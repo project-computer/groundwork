@@ -86,4 +86,56 @@ mod tests {
             Some("document.appointments is required".to_string())
         );
     }
+    #[test]
+    fn clinic_action_json_runs_the_contract_register_and_book() {
+        let now = "2026-12-12T09:00:00.000Z";
+        let empty =
+            vetcare_domain::new_clinic_document("clinic-01", "Baan Sathorn", "Asia/Bangkok")
+                .to_string();
+        let created = apply_clinic_action_json(
+            &empty,
+            r#"{"type":"clinic.create","id":"clinic-01","name":"Baan Sathorn","timezone":"Asia/Bangkok"}"#,
+            now,
+        )
+        .unwrap();
+        let created_doc: Value = serde_json::from_str(&created).unwrap();
+        let document = created_doc["document"].to_string();
+        let registered = apply_clinic_action_json(
+            &document,
+            r#"{"type":"patient.register","ownerName":"Kanya","ownerPhone":"081","patient":{"name":"Mocha","species":"Dog","breed":"","sex":"Male","birthDate":""},"year":2026}"#,
+            now,
+        )
+        .unwrap();
+        let registered_doc: Value = serde_json::from_str(&registered).unwrap();
+        assert_eq!(registered_doc["result"]["mrn"], "PT-2026-0001");
+        let clash = apply_clinic_action_json(
+            &registered_doc["document"].to_string(),
+            r#"{"type":"appointment.book","patientId":"x","startsAt":"2026-12-08T10:00:00+07:00","vetName":"Dr. Pim"}"#,
+            now,
+        )
+        .unwrap_err();
+        assert!(clash.starts_with("not_found:"), "{clash}");
+    }
+
+    #[test]
+    fn pharmacy_action_json_creates_a_product() {
+        let now = "2026-12-12T09:00:00.000Z";
+        let empty =
+            vetcare_domain::new_pharmacy_document("ph-1", "Pharmacy", "Asia/Bangkok").to_string();
+        let created = apply_pharmacy_action_json(
+            &empty,
+            r#"{"type":"pharmacy.create","id":"ph-1","name":"Pharmacy","timezone":"Asia/Bangkok"}"#,
+            now,
+        )
+        .unwrap();
+        let created_doc: Value = serde_json::from_str(&created).unwrap();
+        let with_product = apply_pharmacy_action_json(
+            &created_doc["document"].to_string(),
+            r#"{"type":"product.create","product":{"name":"Amoxicillin","sku":"AMX-250","unit":"tablet","purchasePriceMinor":500,"sellingPriceMinor":900}}"#,
+            now,
+        )
+        .unwrap();
+        let doc: Value = serde_json::from_str(&with_product).unwrap();
+        assert_eq!(doc["document"]["products"].as_array().unwrap().len(), 1);
+    }
 }

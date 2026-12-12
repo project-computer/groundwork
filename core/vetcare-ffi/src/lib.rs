@@ -736,3 +736,253 @@ impl UniEngine {
 pub fn core_version() -> String {
     VERSION_STR.to_string()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::ffi::CString;
+
+    fn validate(text: &str) -> Option<String> {
+        let input = CString::new(text).unwrap();
+        let error = vetcare_validate_clinic_document(input.as_ptr());
+        if error.is_null() {
+            None
+        } else {
+            let message = unsafe { CStr::from_ptr(error) }
+                .to_string_lossy()
+                .into_owned();
+            vetcare_free_string(error);
+            Some(message)
+        }
+    }
+
+    #[test]
+    fn version_is_a_static_c_string() {
+        let version = unsafe { CStr::from_ptr(vetcare_version()) }
+            .to_str()
+            .unwrap();
+        assert_eq!(version, "0.3.0");
+    }
+
+    #[test]
+    fn a_valid_document_validates() {
+        let valid = r#"{"clinic":{"id":"clinic-01"},"owners":[],"patients":[],"appointments":[],"visits":[],"attachments":[],"audit":[]}"#;
+        assert_eq!(validate(valid), None);
+    }
+
+    #[test]
+    fn an_invalid_document_reports_the_problem() {
+        let error = validate(r#"{"clinic":{"id":"clinic-01"}}"#).unwrap();
+        assert_eq!(error, "document.appointments is required");
+        assert!(validate("not json")
+            .unwrap()
+            .starts_with("document must be valid JSON"));
+        let null_error = vetcare_validate_clinic_document(std::ptr::null());
+        assert!(!null_error.is_null(), "null input must report an error");
+        vetcare_free_string(null_error);
+    }
+
+    #[test]
+    fn dispatch_roundtrips_a_clinic_document() {
+        let engine = Engine::open_in_memory().unwrap();
+        let document =
+            vetcare_domain::new_clinic_document("clinic-01", "Baan Sathorn", "Asia/Bangkok");
+        let saved = dispatch(
+            &engine,
+            "applyClinicAction",
+            &json!({ "action": { "type": "clinic.create", "id": "clinic-01", "name": "Baan Sathorn", "timezone": "Asia/Bangkok" } }),
+        );
+        assert_eq!(saved["ok"], true, "{saved}");
+        let loaded = dispatch(&engine, "loadClinic", &json!({}));
+        assert_eq!(loaded["ok"], true, "{loaded}");
+        assert_eq!(loaded["value"]["document"]["clinic"]["id"], "clinic-01");
+
+        let mrn = dispatch(
+            &engine,
+            "nextMrn",
+            &json!({ "document": document, "year": 2026 }),
+        );
+        assert_eq!(mrn["value"], "PT-2026-0001");
+
+        let invalid = dispatch(
+            &engine,
+            "validateClinic",
+            &json!({ "document": { "clinic": {} } }),
+        );
+        assert_eq!(invalid["ok"], false, "{invalid}");
+        assert_eq!(invalid["code"], "invalid_document", "{invalid}");
+
+        let unknown = dispatch(&engine, "nope", &json!({}));
+        assert_eq!(unknown["ok"], false, "{unknown}");
+    }
+
+    #[test]
+    fn dispatch_allocates_fefo() {
+        let engine = Engine::open_in_memory().unwrap();
+        let document = json!({
+            "batches": [
+                { "id": "b1", "productId": "p1", "expiryDate": "2026-08", "receivedAt": "2026-01-01T00:00:00Z" }
+            ],
+            "stockMovements": [
+                { "id": "m1", "batchId": "b1", "productId": "p1", "quantityDelta": 4.0 }
+            ]
+        });
+        let reply = dispatch(
+            &engine,
+            "allocateFefo",
+            &json!({ "document": document, "productId": "p1", "quantity": 3.0 }),
+        );
+        assert_eq!(reply["ok"], true, "{reply}");
+        assert_eq!(reply["value"][0]["batchId"], "b1");
+        let short = dispatch(
+            &engine,
+            "allocateFefo",
+            &json!({ "document": document, "productId": "p1", "quantity": 99.0 }),
+        );
+        assert_eq!(short["ok"], false, "{short}");
+    }
+
+    #[test]
+    fn dispatch_applies_clinic_actions_and_codes_errors() {
+        let engine = Engine::open_in_memory().unwrap();
+        let document =
+            vetcare_domain::new_clinic_document("clinic-01", "Baan Sathorn", "Asia/Bangkok");
+        assert!(
+            dispatch(
+                &engine,
+                "applyClinicAction",
+                &json!({ "action": { "type": "clinic.create", "id": "clinic-01", "name": "Baan Sathorn", "timezone": "Asia/Bangkok" } }),
+            )["ok"]
+                .as_bool()
+                .unwrap()
+        );
+        let _ = document;
+        let registered = dispatch(
+            &engine,
+            "applyClinicAction",
+            &json!({ "action": {
+                "type": "patient.register",
+                "ownerName": "Kanya",
+                "ownerPhone": "081",
+                "patient": { "name": "Mocha", "species": "Dog", "breed": "", "sex": "Male", "birthDate": "" },
+                "year": 2026,
+            } }),
+        );
+        assert_eq!(registered["ok"], true, "{registered}");
+        assert_eq!(registered["value"]["result"]["mrn"], "PT-2026-0001");
+        let loaded = dispatch(&engine, "loadClinic", &json!({}));
+        assert_eq!(
+            loaded["value"]["document"]["patients"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+
+        let unknown = dispatch(&engine, "nope", &json!({}));
+        assert_eq!(unknown["code"], "unknown_method", "{unknown}");
+        let clash = dispatch(
+            &engine,
+            "applyClinicAction",
+            &json!({ "action": { "type": "appointment.book", "patientId": "missing", "startsAt": "2026-12-08T10:00:00Z", "vetName": "Dr. Pim" } }),
+        );
+        assert_eq!(clash["code"], "not_found", "{clash}");
+    }
+
+    #[test]
+    fn engine_call_roundtrips_through_the_c_abi() {
+        let dir = tempfile::tempdir().unwrap();
+        let dir_text = CString::new(dir.path().to_str().unwrap()).unwrap();
+        let handle = vetcare_engine_open(dir_text.as_ptr());
+        assert!(!handle.is_null(), "engine must open");
+        let method = CString::new("loadClinic").unwrap();
+        let reply_ptr = vetcare_engine_call(handle, method.as_ptr(), std::ptr::null());
+        assert!(!reply_ptr.is_null());
+        let reply: Value =
+            serde_json::from_str(unsafe { CStr::from_ptr(reply_ptr) }.to_str().unwrap()).unwrap();
+        assert_eq!(reply["ok"], true, "{reply}");
+        assert_eq!(reply["value"]["document"], Value::Null);
+        vetcare_free_string(reply_ptr);
+        vetcare_engine_close(handle);
+    }
+    #[test]
+    fn dispatch_runs_the_contract_workflow() {
+        // Golden workflow (fixtures/contract-tests/workflow.json) via dispatch.
+        let engine = Engine::open_in_memory().unwrap();
+        let created = dispatch(
+            &engine,
+            "applyClinicAction",
+            &json!({ "action": { "type": "clinic.create", "id": "clinic-01", "name": "Baan Sathorn Animal Clinic", "timezone": "Asia/Bangkok" } }),
+        );
+        assert_eq!(created["ok"], true, "{created}");
+
+        let registered = dispatch(
+            &engine,
+            "applyClinicAction",
+            &json!({ "action": {
+                "type": "patient.register",
+                "ownerName": "Kanya Thongdee", "ownerPhone": "0812345678",
+                "patient": { "name": "Mocha", "species": "Dog", "breed": "Thai Ridgeback", "sex": "Male", "birthDate": "2021-03-12" },
+                "year": 2026,
+            } }),
+        );
+        assert_eq!(registered["ok"], true, "{registered}");
+        assert_eq!(registered["value"]["result"]["mrn"], "PT-2026-0001");
+        let patient_id = registered["value"]["result"]["patientId"]
+            .as_str()
+            .unwrap()
+            .to_string();
+
+        let booked = dispatch(
+            &engine,
+            "applyClinicAction",
+            &json!({ "action": {
+                "type": "appointment.book", "patientId": patient_id,
+                "startsAt": "2026-12-08T10:00:00+07:00", "durationMin": 30,
+                "reason": "Check-up", "vetName": "Dr. Pim",
+            } }),
+        );
+        assert_eq!(booked["ok"], true, "{booked}");
+        let appointment_id = booked["value"]["result"]["appointmentId"]
+            .as_str()
+            .unwrap()
+            .to_string();
+
+        let clash = dispatch(
+            &engine,
+            "applyClinicAction",
+            &json!({ "action": {
+                "type": "appointment.book", "patientId": patient_id,
+                "startsAt": "2026-12-08T10:15:00+07:00", "durationMin": 30,
+                "reason": "Overlap", "vetName": "Dr. Pim",
+            } }),
+        );
+        assert_eq!(clash["code"], "appointment_clash", "{clash}");
+
+        dispatch(
+            &engine,
+            "applyClinicAction",
+            &json!({ "action": { "type": "appointment.transition", "appointmentId": appointment_id, "to": "checked_in" } }),
+        );
+        let board = dispatch(&engine, "dayBoard", &json!({ "date": "2026-12-08" }));
+        assert_eq!(
+            board["value"]["waitingQueue"].as_array().unwrap().len(),
+            1,
+            "{board}"
+        );
+
+        let started = dispatch(
+            &engine,
+            "applyClinicAction",
+            &json!({ "action": { "type": "appointment.transition", "appointmentId": appointment_id, "to": "in_consult" } }),
+        );
+        assert_eq!(started["ok"], true, "{started}");
+        assert!(
+            started["value"]["result"]["visitId"].is_string(),
+            "{started}"
+        );
+
+        let found = dispatch(&engine, "searchPatients", &json!({ "query": "mocha" }));
+        assert_eq!(found["value"].as_array().unwrap().len(), 1, "{found}");
+    }
+}

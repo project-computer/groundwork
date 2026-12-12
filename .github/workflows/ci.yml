@@ -1,11 +1,18 @@
-# CI — pushes + manual runs. One `changes` job filters the pushed paths and
-# gates the stacks, then each stack runs as independent parallel jobs:
-# TS splits into lint/typecheck/i18n, build, unit+component tests and page
-# tests; Rust stays one job covering both crates (Tauri shell + sync server,
-# clippy and tests share the compiled target dir); Android builds the debug
-# APK. A fifth job runs the sync e2e (the real clinic app against a real
-# sync server) whenever either side of the sync protocol changed — the one
-# check that catches the two implementations drifting apart.
+# CI — pushes + manual runs. Milestone 5 parallel layout (ADR-0035):
+# one `changes` job gates independent per-stack jobs so six parallel
+# branches/worktrees touch disjoint paths:
+#
+#   core-and-server  pure Rust workspace (no GTK): fmt/clippy/tests + Postgres
+#   codegen-check    make generate-check drift gate (~15s)
+#   web              TS lint/typecheck/i18n/build/vitest/playwright/pwa
+#   linux            GTK4 build + headless smoke
+#   android          NDK .so + Gradle debug APK
+#   ios / macos      separate XCFramework + build jobs (shared package)
+#   windows          MSBuild WinUI 3 publish
+#   sync-e2e         live web client <-> Rust sync server (protocol drift)
+#
+# Touching platforms/windows/** runs only `windows`; touching core/**
+# fans out to every platform job. Manual runs force every stack.
 #
 # `pull_request` is deliberately off: with this repo's public MIT posture, a
 # fork's PR would execute unreviewed code on our runners, and pushing to the
@@ -13,14 +20,8 @@
 # with an approval gate (e.g. label-gated workflow_run) once external
 # contributions become expected.
 #
-# Speed model: a docs-only push runs nothing; a TS-only push skips the Rust
-# and Android toolchains; the Rust shell change still triggers Android because
-# the APK compiles it. A push that touches everything still runs everything.
-# Toolchains, browsers, Gradle, the Android SDK and Rust target dirs are all
-# cached, and the TS checks no longer queue behind each other.
-#
-# Runs on GitHub-hosted runners. The languages are independent, so they run
-# in parallel and a failure in one never hides the others.
+# Runs on GitHub-hosted runners; stacks are independent, so they run in
+# parallel and a failure in one never hides the others.
 
 name: CI
 
@@ -32,64 +33,84 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# CI never writes — read-only token, least privilege.
 permissions:
   contents: read
 
 jobs:
-  # Cheap gate (no toolchains): filter the pushed files so unrelated stacks
-  # never start. Manual runs force every stack on.
   changes:
     name: Detect changed stacks
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      ts: ${{ steps.filter.outputs.ts == 'true' || github.event_name == 'workflow_dispatch' }}
-      rust: ${{ steps.filter.outputs.rust == 'true' || github.event_name == 'workflow_dispatch' }}
+      core: ${{ steps.filter.outputs.core == 'true' || github.event_name == 'workflow_dispatch' }}
+      codegen: ${{ steps.filter.outputs.codegen == 'true' || github.event_name == 'workflow_dispatch' }}
+      web: ${{ steps.filter.outputs.web == 'true' || github.event_name == 'workflow_dispatch' }}
+      linux: ${{ steps.filter.outputs.linux == 'true' || github.event_name == 'workflow_dispatch' }}
       android: ${{ steps.filter.outputs.android == 'true' || github.event_name == 'workflow_dispatch' }}
-      # The sync contract has two implementations (clinic app, server); either
-      # side changing means the live e2e must run.
-      sync: ${{ steps.filter.outputs.ts == 'true' || steps.filter.outputs.rust == 'true' || github.event_name == 'workflow_dispatch' }}
-      apple: ${{ steps.filter.outputs.apple == 'true' || github.event_name == 'workflow_dispatch' }}
+      ios: ${{ steps.filter.outputs.ios == 'true' || github.event_name == 'workflow_dispatch' }}
+      macos: ${{ steps.filter.outputs.macos == 'true' || github.event_name == 'workflow_dispatch' }}
       windows: ${{ steps.filter.outputs.windows == 'true' || github.event_name == 'workflow_dispatch' }}
+      sync: ${{ steps.filter.outputs.sync == 'true' || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v7
         with:
-          # The base commit of the push is only reachable with full history.
           fetch-depth: 0
-
       - uses: dorny/paths-filter@v3
         id: filter
         with:
-          # A stack runs only when a file that can affect it changed.
           filters: |
-            ts:
-              - 'platforms/web/**'
+            core:
+              - 'core/**'
+              - 'server/**'
+              - 'fixtures/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'Makefile'
+              - '.github/workflows/ci.yml'
+            codegen:
               - 'shared/**'
+              - 'tools/**'
+              - 'core/vetcare-ffi/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'Makefile'
+              - '.github/workflows/ci.yml'
+            web:
+              - 'platforms/web/**'
+              - 'shared/locales/**'
               - 'fixtures/**'
               - 'Makefile'
               - '.github/workflows/ci.yml'
-            rust:
-              - 'core/**'
-              - 'server/**'
+            linux:
               - 'platforms/linux/**'
-              - 'fixtures/**'
+              - 'core/**'
+              - 'shared/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'Makefile'
               - '.github/workflows/ci.yml'
             android:
               - 'platforms/android/**'
-              - '!platforms/android/**/build/**'
               - 'core/**'
+              - 'shared/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'Makefile'
               - '.github/workflows/ci.yml'
-            apple:
+            ios:
               - 'platforms/ios/**'
-              - 'platforms/macos/**'
+              - 'platforms/apple-shared/**'
               - 'core/**'
+              - 'shared/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'Makefile'
+              - '.github/workflows/ci.yml'
+            macos:
+              - 'platforms/macos/**'
+              - 'platforms/apple-shared/**'
+              - 'core/**'
+              - 'shared/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'Makefile'
@@ -97,215 +118,26 @@ jobs:
             windows:
               - 'platforms/windows/**'
               - 'core/**'
+              - 'shared/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'Makefile'
               - '.github/workflows/ci.yml'
+            sync:
+              - 'core/**'
+              - 'server/**'
+              - 'platforms/web/**'
+              - 'fixtures/**'
+              - 'Makefile'
+              - '.github/workflows/ci.yml'
 
-  # ---------- TypeScript: four parallel jobs ----------
-  #
-  # Each job repeats the checkout + pnpm/node setup; the pnpm store cache makes
-  # that ~20s, far less than the serial job it replaces. Browser jobs also
-  # share the Playwright cache.
-
-  ts-checks:
-    name: TS — lint, typecheck, i18n
+  core-and-server:
+    name: Core — fmt, clippy, tests (no GTK)
     needs: changes
-    if: needs.changes.outputs.ts == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12
-
-      - name: Install Node + pnpm store cache
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: platforms/web/pnpm-lock.yaml
-
-      - name: Install JS deps
-        run: pnpm -C platforms/web install --frozen-lockfile
-
-      - name: Lint (TS)
-        run: make lint-ts
-
-      - name: Typecheck (TS)
-        run: make typecheck
-
-      - name: i18n catalogs
-        run: make i18n-compile
-
-  ts-build:
-    name: TS — build
-    needs: changes
-    if: needs.changes.outputs.ts == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12
-
-      - name: Install Node + pnpm store cache
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: platforms/web/pnpm-lock.yaml
-
-      - name: Install JS deps
-        run: pnpm -C platforms/web install --frozen-lockfile
-
-      - name: i18n catalogs
-        run: make i18n-compile
-
-      # Production build (tsc + vite). The typecheck also runs in ts-checks for
-      # a fast, isolated failure, but the build must prove the real output.
-      - name: Build (tsc + vite)
-        run: make build
-
-  ts-test:
-    name: TS — unit + component tests
-    needs: changes
-    if: needs.changes.outputs.ts == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12
-
-      - name: Install Node + pnpm store cache
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: platforms/web/pnpm-lock.yaml
-
-      - name: Install JS deps
-        run: pnpm -C platforms/web install --frozen-lockfile
-
-      # Chromium for browser-mode vitest (component tests); --with-deps also
-      # installs its OS libraries. The cache only covers the browsers, so a
-      # hit still needs the apt step.
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ hashFiles('platforms/web/pnpm-lock.yaml') }}
-
-      - name: Install Playwright Chromium
-        run: pnpm -C platforms/web exec playwright install --with-deps chromium
-
-      - name: Tests (TS)
-        run: make test-ts
-
-  ts-pages:
-    name: TS — page tests (Playwright)
-    needs: changes
-    if: needs.changes.outputs.ts == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12
-
-      - name: Install Node + pnpm store cache
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: platforms/web/pnpm-lock.yaml
-
-      - name: Install JS deps
-        run: pnpm -C platforms/web install --frozen-lockfile
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ hashFiles('platforms/web/pnpm-lock.yaml') }}
-
-      - name: Install Playwright Chromium
-        run: pnpm -C platforms/web exec playwright install --with-deps chromium
-
-      - name: Page tests (Playwright)
-        run: make test-pages
-
-      # The production build installs the service worker; this reopens the app
-      # with the network off (playwright.pwa.config.ts builds and previews it).
-      - name: Offline e2e (service worker)
-        run: make test-pwa
-
-  # ---------- Sync e2e ----------
-
-  # The clinic app's real sync cycle against a real sync server on a throwaway
-  # database (`make test-sync-e2e`). Neither the TS mocks nor the Rust store
-  # tests cover the two implementations talking to each other — this job does.
-  sync-e2e:
-    name: Sync — clinic ↔ server e2e
-    needs: changes
-    if: needs.changes.outputs.sync == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12
-
-      - name: Install Node + pnpm store cache
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: platforms/web/pnpm-lock.yaml
-
-      - name: Install JS deps
-        run: pnpm -C platforms/web install --frozen-lockfile
-
-      # The sync server needs no system libraries (rusqlite is bundled), so a
-      # plain stable toolchain builds it.
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: .
-          key: sync-e2e
-
-      - name: Clinic app against a real sync server
-        run: make test-sync-e2e
-
-  # ---------- Rust ----------
-
-  rust:
-    name: Rust — fmt, clippy, tests
-    needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.core == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     services:
-      # The sync server's PostgreSQL store is tested against a real server.
       postgres:
         image: postgres:17
         env:
@@ -317,46 +149,113 @@ jobs:
         options: >-
           --health-cmd pg_isready
           --health-interval 5s
-          --health-timeout 5s
           --health-retries 10
     steps:
       - uses: actions/checkout@v7
-
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: |
-            .
-          # Keep host artifacts apart from the Android cross-build's cache.
-          key: ci-host
+          workspaces: .
+          key: core-and-server
+      - name: Lint (Rust, core packages)
+        run: |
+          cargo fmt --all --check
+          cargo clippy -p vetcare-domain -p vetcare-storage -p vetcare-ffi -p vetcare-wasm -p vetcare-sync -p vetcare-codegen --all-targets -- -D warnings
+      - name: Tests (Rust, core packages)
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/sync_test
+        run: cargo test -p vetcare-domain -p vetcare-storage -p vetcare-ffi -p vetcare-wasm -p vetcare-sync -p vetcare-codegen
 
-      # cargo clippy/fmt compile the workspace, including the GTK4 Linux
-      # app (libgtk-4-dev) — the Tauri shell's webkit deps are gone.
-      - name: Install Linux system dependencies
+  codegen-check:
+    name: Codegen — drift gate
+    needs: changes
+    if: needs.changes.outputs.codegen == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: .
+          key: codegen-check
+      - name: Generated outputs in sync with shared/
+        run: make generate-check
+
+  web:
+    name: Web — lint, build, tests, e2e
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - name: Install Node + pnpm store cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: platforms/web/pnpm-lock.yaml
+      - name: Install JS deps
+        run: pnpm -C platforms/web install --frozen-lockfile
+      - name: Lint + typecheck + i18n
+        run: |
+          make lint-ts
+          make typecheck
+          make i18n-compile
+      - name: Build (tsc + vite)
+        run: make build
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('platforms/web/pnpm-lock.yaml') }}
+      - name: Install Playwright Chromium
+        run: pnpm -C platforms/web exec playwright install --with-deps chromium
+      - name: Tests (unit + component)
+        run: make test-ts
+      - name: Page tests (Playwright)
+        run: make test-pages
+      - name: Offline e2e (service worker)
+        run: make test-pwa
+
+  linux:
+    name: Linux — GTK4 build + smoke
+    needs: changes
+    if: needs.changes.outputs.linux == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: .
+          key: linux-native
+      - name: Install GTK4 build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            libgtk-4-dev \
-            build-essential
-
-      - name: Lint (Rust)
-        run: make lint-rust
-
-      - name: Tests (Rust)
-        env:
-          # Enables the sync server's PostgreSQL store tests; without it they skip.
-          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/sync_test
-        run: make test-rust
-
-      - name: Linux app smoke check (headless core)
-        run: make linux-shell
-
-  # ---------- Android (native Compose app + Rust core) ----------
+          sudo apt-get install -y libgtk-4-dev build-essential
+      - name: Lint (Linux app)
+        run: cargo clippy -p vetcare-linux --all-targets -- -D warnings
+      - name: Build + smoke
+        run: |
+          cargo build -p vetcare-linux
+          make linux-shell
 
   android:
     name: Android — debug APK
@@ -368,32 +267,26 @@ jobs:
       ANDROID_PACKAGES: "platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018"
     steps:
       - uses: actions/checkout@v7
-
       - name: Install Rust + Android targets
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,x86_64-linux-android
-
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
           workspaces: .
           key: android-native
-
       - name: Install JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
       - name: Install Android SDK + NDK
         uses: android-actions/setup-android@v3
         with:
           packages: ${{ env.ANDROID_PACKAGES }}
-
       - name: Build debug APK
         run: make android
-
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -401,47 +294,59 @@ jobs:
           path: platforms/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-  # ---------- Apple (iOS + macOS compile check) ----------
-
-  apple:
-    name: Apple — iOS simulator + macOS builds
+  ios:
+    name: iOS — simulator build
     needs: changes
-    if: needs.changes.outputs.apple == 'true'
+    if: needs.changes.outputs.ios == 'true'
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-
-      - name: Install Rust + Apple targets
+      - name: Install Rust + iOS targets
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios,aarch64-apple-darwin,x86_64-apple-darwin
-
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios,aarch64-apple-darwin
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
           workspaces: .
-          key: apple-native
-
+          key: ios-native
       - name: Install XcodeGen
         run: brew install xcodegen
-
-      - name: Build combined XCFramework (iOS + macOS slices, one artifact)
-        run: bash platforms/ios/scripts/build-xcframework.sh all
-
+      - name: Build XCFramework (iOS slices)
+        run: make xcframework-ios
       - name: Build iOS (simulator, unsigned)
         working-directory: platforms/ios
         run: |
           xcodegen generate
           xcodebuild build -scheme VetCare -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
 
+  macos:
+    name: macOS — app build
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust + macOS targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: .
+          key: macos-native
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build XCFramework (macOS slices)
+        run: make xcframework-macos
       - name: Build macOS (unsigned)
         working-directory: platforms/macos
         run: |
           xcodegen generate
           xcodebuild build -scheme VetCare -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
-
-  # ---------- Windows (WinUI 3 compile check) ----------
 
   windows:
     name: Windows — WinUI 3 build
@@ -451,27 +356,22 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-
       - name: Install Rust + MSVC target
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
-
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
           workspaces: .
           key: windows-native
-
       - name: Setup MSBuild (Visual Studio, ships the Appx PRI tasks)
         uses: microsoft/setup-msbuild@v2
-
       - name: Build core DLL + copy beside the app
         shell: bash
         run: |
           cargo build -p vetcare-ffi --release --target x86_64-pc-windows-msvc
           cp target/x86_64-pc-windows-msvc/release/vetcare_ffi.dll platforms/windows/VetCare.Windows/
-
       - name: Publish WinUI app (self-contained win-x64)
         shell: pwsh
         working-directory: platforms/windows
@@ -479,11 +379,40 @@ jobs:
           msbuild VetCare.Windows/VetCare.Windows.csproj `
             /restore /p:Configuration=Release /p:Platform=x64 `
             /p:RuntimeIdentifier=win-x64 /p:WindowsAppSDKSelfContained=true `
-            /t:Publish "/p:PublishDir=$env:RUNNER_TEMP/windows-out/" 
-
+            /t:Publish "/p:PublishDir=$env:RUNNER_TEMP/windows-out/"
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
           name: vetcare-windows-x64
           path: ${{ runner.temp }}/windows-out/**
           if-no-files-found: error
+
+  sync-e2e:
+    name: Sync — clinic ↔ server e2e
+    needs: changes
+    if: needs.changes.outputs.sync == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - name: Install Node + pnpm store cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: platforms/web/pnpm-lock.yaml
+      - name: Install JS deps
+        run: pnpm -C platforms/web install --frozen-lockfile
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: .
+          key: sync-e2e
+      - name: Clinic app against a real sync server
+        run: make test-sync-e2e

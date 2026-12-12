@@ -2533,6 +2533,7 @@ dependencies = [
 name = "vetcare-storage"
 version = "0.3.0"
 dependencies = [
+ "axum",
  "base64 0.23.1",
  "chrono",
  "rusqlite",
@@ -2540,9 +2541,11 @@ dependencies = [
  "serde_json",
  "sha2",
  "tempfile",
+ "tokio",
  "ureq",
  "uuid",
  "vetcare-domain",
+ "vetcare-sync",
  "zip",
 ]
 
