@@ -94,6 +94,7 @@ windows-lib: ## build vetcare_ffi.dll (Windows only, MSVC toolchain)
 
 generate: ## regenerate platform locale/token files from shared/ sources
 	cargo run -p vetcare-codegen
+	cargo fmt --all
 
 generate-check: ## fail if generated outputs drift from shared/ sources
 	$(MAKE) generate
