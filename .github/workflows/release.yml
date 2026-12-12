@@ -292,9 +292,9 @@ jobs:
             /p:RuntimeIdentifier=win-x64 /p:WindowsAppSDKSelfContained=true `
             /t:Publish "/p:PublishDir=$env:RUNNER_TEMP/windows-out/"
       - name: Package Windows build
-        shell: bash
+        shell: pwsh
         run: |
-          cd "$RUNNER_TEMP/windows-out" && zip -qr "$RUNNER_TEMP/vetcare-windows-x64.zip" .
+          Compress-Archive -Path "$env:RUNNER_TEMP/windows-out/*" -DestinationPath "$env:RUNNER_TEMP/vetcare-windows-x64.zip" -Force
       - name: Upload to the draft release
         if: startsWith(github.ref, 'refs/tags/')
         env:
