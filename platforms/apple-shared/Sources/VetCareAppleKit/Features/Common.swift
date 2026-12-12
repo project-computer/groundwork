@@ -1,5 +1,8 @@
 import SwiftUI
 
+let speciesOptions = ["Dog", "Cat", "Rabbit", "Bird", "Other"]
+let sexOptions = ["Male", "Female", "Male (neutered)", "Female (spayed)", "Unknown"]
+
 extension Dictionary where Key == String {
     /// Stable-ish identity for ForEach lists of JSON records.
     var idHash: String { self["id"] as? String ?? "" }
