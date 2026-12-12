@@ -323,7 +323,7 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Build XCFramework + app
-        workdir: ${{ github.workspace }}/platforms/macos
+        working-directory: platforms/macos
         run: |
           make -C "$GITHUB_WORKSPACE" xcframework-macos
           xcodegen generate
@@ -366,7 +366,7 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Build XCFramework + unsigned .ipa payload
-        workdir: ${{ github.workspace }}/platforms/ios
+        working-directory: platforms/ios
         run: |
           make -C "$GITHUB_WORKSPACE" xcframework-ios
           xcodegen generate
