@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds VetCareFFI.xcframework (iOS device+simulator, macOS) from
-# core/vetcare-ffi and installs it where XcodeGen expects it.
+# core/vetcare-ffi into platforms/apple-shared/Frameworks, and refreshes
+# the generated UniFFI Swift bindings in apple-shared.
 # Usage: build-xcframework.sh [ios-only|macos-only|all]
 set -euo pipefail
 
@@ -16,7 +17,7 @@ build_lib() {
 
 prepare_swift_bindings() {
   # UniFFI Swift bindings + FFI header/modulemap from the macOS library;
-  # the generated Swift file is copied into both apps' Sources.
+  # the generated Swift file lands in apple-shared (single copy).
   local maclib="$1"
   local outdir="$2"
   rm -rf "$outdir"
@@ -29,17 +30,8 @@ prepare_swift_bindings() {
   cp "$outdir/vetcare_ffiFFI.modulemap" "$outdir/module.modulemap"
 }
 
-make_xcframework() {
-  local out="$1"; shift
-  local harness="$1"; shift
-  rm -rf "$out"
-  # $harness already holds the UniFFI-generated header + modulemap.
-  local args=()
-  for lib in "$@"; do
-    args+=(-library "$lib" -headers "$harness")
-  done
-  xcodebuild -create-xcframework "${args[@]}" -output "$out"
-}
+LIBS=()
+BINDTMP=""
 
 if [ "$FLAVOR" = "ios-only" ] || [ "$FLAVOR" = "all" ]; then
   IOS_DEV="$(build_lib aarch64-apple-ios)"
@@ -47,12 +39,8 @@ if [ "$FLAVOR" = "ios-only" ] || [ "$FLAVOR" = "all" ]; then
   IOS_SIM_X86="$(build_lib x86_64-apple-ios)"
   mkdir -p /tmp/vetcare-ios-sim
   lipo -create "$IOS_SIM_ARM" "$IOS_SIM_X86" -output /tmp/vetcare-ios-sim/libvetcare_ffi.a
-  mkdir -p platforms/apple-shared/Frameworks
-  MAC_TMP="$(build_lib aarch64-apple-darwin)"
-  prepare_swift_bindings "$MAC_TMP" /tmp/vetcare-swiftgen
-  make_xcframework platforms/apple-shared/Frameworks/VetCareFFI.xcframework /tmp/vetcare-swiftgen \
-    "$IOS_DEV" /tmp/vetcare-ios-sim/libvetcare_ffi.a
-  echo "built platforms/apple-shared/Frameworks/VetCareFFI.xcframework"
+  LIBS+=("$IOS_DEV" /tmp/vetcare-ios-sim/libvetcare_ffi.a)
+  BINDTMP="$(build_lib aarch64-apple-darwin)"
 fi
 
 if [ "$FLAVOR" = "macos-only" ] || [ "$FLAVOR" = "all" ]; then
@@ -60,9 +48,20 @@ if [ "$FLAVOR" = "macos-only" ] || [ "$FLAVOR" = "all" ]; then
   MAC_X86="$(build_lib x86_64-apple-darwin)"
   mkdir -p /tmp/vetcare-mac
   lipo -create "$MAC_ARM" "$MAC_X86" -output /tmp/vetcare-mac/libvetcare_ffi.a
-  mkdir -p platforms/apple-shared/Frameworks
-  prepare_swift_bindings "$MAC_ARM" /tmp/vetcare-swiftgen
-  make_xcframework platforms/apple-shared/Frameworks/VetCareFFI.xcframework /tmp/vetcare-swiftgen \
-    /tmp/vetcare-mac/libvetcare_ffi.a
-  echo "built platforms/apple-shared/Frameworks/VetCareFFI.xcframework"
+  LIBS+=(/tmp/vetcare-mac/libvetcare_ffi.a)
+  BINDTMP="$MAC_ARM"
 fi
+
+# Swift bindings are generated from a macOS library in every flavor:
+# ios-only builds one above just for bindgen; macos flavors reuse theirs.
+prepare_swift_bindings "$BINDTMP" /tmp/vetcare-swiftgen
+
+OUT="platforms/apple-shared/Frameworks/VetCareFFI.xcframework"
+rm -rf "$OUT"
+mkdir -p platforms/apple-shared/Frameworks
+ARGS=()
+for lib in "${LIBS[@]}"; do
+  ARGS+=(-library "$lib" -headers /tmp/vetcare-swiftgen)
+done
+xcodebuild -create-xcframework "${ARGS[@]}" -output "$OUT"
+echo "built $OUT (${FLAVOR})"
