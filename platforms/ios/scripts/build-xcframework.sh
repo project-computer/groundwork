@@ -26,6 +26,8 @@ prepare_swift_bindings() {
   mkdir -p platforms/ios/Sources/Core/Generated platforms/macos/Sources/Core/Generated
   cp "$outdir/vetcare_ffi.swift" platforms/ios/Sources/Core/Generated/vetcare_ffi.swift
   cp "$outdir/vetcare_ffi.swift" platforms/macos/Sources/Core/Generated/vetcare_ffi.swift
+  # xcodebuild only honors a modulemap literally named module.modulemap.
+  cp "$outdir/vetcare_ffiFFI.modulemap" "$outdir/module.modulemap"
 }
 
 make_xcframework() {
