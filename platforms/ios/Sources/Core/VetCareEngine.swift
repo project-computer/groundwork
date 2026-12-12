@@ -1,6 +1,6 @@
 import Foundation
 
-enum VetCareError: Error, LocalizedError {
+public enum VetCareError: Error, LocalizedError {
     case engineOpenFailed
     case callFailed(String)
     case message(String)
