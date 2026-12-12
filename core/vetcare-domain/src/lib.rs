@@ -16,6 +16,84 @@ use serde_json::{json, Value};
 
 pub mod actions;
 pub mod import;
+pub mod projections;
+
+/// Typed domain errors with stable machine-readable codes (M1 typed
+/// contract): shells branch on `code()`, never on message text. The
+/// `Display` form is `"<code>: <message>"` for logs/legacy string paths.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DomainError {
+    InvalidRequest(String),
+    InvalidDocument(String),
+    NotFound { entity: String, id: String },
+    AppointmentClash(String),
+    InvalidTransition { from: String, to: String },
+    InsufficientStock(String),
+    UnknownAction(String),
+    NoClinicDocument,
+    NoPharmacyDocument,
+    SyncFailed(String),
+    SyncConflict(String),
+    Storage(String),
+}
+
+impl DomainError {
+    pub fn code(&self) -> &'static str {
+        match self {
+            DomainError::InvalidRequest(_) => "invalid_request",
+            DomainError::InvalidDocument(_) => "invalid_document",
+            DomainError::NotFound { .. } => "not_found",
+            DomainError::AppointmentClash(_) => "appointment_clash",
+            DomainError::InvalidTransition { .. } => "invalid_transition",
+            DomainError::InsufficientStock(_) => "insufficient_stock",
+            DomainError::UnknownAction(_) => "unknown_action",
+            DomainError::NoClinicDocument => "no_clinic_document",
+            DomainError::NoPharmacyDocument => "no_pharmacy_document",
+            DomainError::SyncFailed(_) => "sync_failed",
+            DomainError::SyncConflict(_) => "sync_conflict",
+            DomainError::Storage(_) => "storage_error",
+        }
+    }
+
+    pub fn message(&self) -> String {
+        match self {
+            DomainError::InvalidRequest(message)
+            | DomainError::InvalidDocument(message)
+            | DomainError::AppointmentClash(message)
+            | DomainError::InsufficientStock(message)
+            | DomainError::UnknownAction(message)
+            | DomainError::SyncFailed(message)
+            | DomainError::SyncConflict(message)
+            | DomainError::Storage(message) => message.clone(),
+            DomainError::NotFound { entity, id } => format!("{entity} {id} does not exist"),
+            DomainError::InvalidTransition { from, to } => {
+                format!("cannot move an appointment from {from} to {to}")
+            }
+            DomainError::NoClinicDocument => {
+                "no clinic has been created on this device yet".to_string()
+            }
+            DomainError::NoPharmacyDocument => {
+                "no pharmacy has been created on this device yet".to_string()
+            }
+        }
+    }
+}
+
+impl std::fmt::Display for DomainError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.code(), self.message())
+    }
+}
+
+impl std::error::Error for DomainError {}
+
+impl From<String> for DomainError {
+    fn from(message: String) -> Self {
+        DomainError::Storage(message)
+    }
+}
+
+pub type DomainResult<T> = Result<T, DomainError>;
 
 /// Domain crate version — matched against `vetcare_storage::VERSION` by
 /// shells at startup (the FFI handshake serves the same value as text).
@@ -288,14 +366,14 @@ pub fn allocate_fefo(
     document: &Value,
     product_id: &str,
     quantity: f64,
-) -> Result<Vec<Value>, String> {
+) -> DomainResult<Vec<Value>> {
     if quantity <= 0.0 {
         return Ok(Vec::new());
     }
     let batches = document
         .get("batches")
         .and_then(Value::as_array)
-        .ok_or_else(|| "document.batches is required".to_string())?;
+        .ok_or_else(|| DomainError::InvalidDocument("document.batches is required".to_string()))?;
     // Sort keys are owned strings so the comparator needs no lifetimes:
     // (expiry with no-expiry last, receivedAt, id, batch, remaining).
     let text = |batch: &Value, key: &str| {
@@ -333,9 +411,9 @@ pub fn allocate_fefo(
         .map(|(_, _, _, _, remaining)| remaining)
         .sum();
     if available < quantity - 1e-9 {
-        return Err(format!(
-            "insufficient stock for product {product_id}: have {available}, need {quantity}"
-        ));
+        return Err(DomainError::InsufficientStock(format!(
+            "product {product_id}: have {available}, need {quantity}"
+        )));
     }
     let mut allocations = Vec::new();
     let mut needed = quantity;
@@ -513,6 +591,6 @@ mod tests {
         assert_eq!(allocations[1]["batchId"], "b-late");
         assert_eq!(allocations[1]["quantity"], 2.0);
         let error = allocate_fefo(&document, "prod-1", 99.0).unwrap_err();
-        assert!(error.starts_with("insufficient stock"), "{error}");
+        assert_eq!(error.code(), "insufficient_stock", "{error}");
     }
 }

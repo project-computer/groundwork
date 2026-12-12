@@ -9,7 +9,6 @@ namespace VetCare.Windows.Features;
 public sealed partial class SettingsPage : Page
 {
     private Store _store = null!;
-    private long _syncBaseVersion;
     private readonly List<JsonObject> _snapshots = [];
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -45,7 +44,6 @@ public sealed partial class SettingsPage : Page
                 SyncClinicId.Text = saved["clinicId"]?.GetValue<string>() ?? "";
                 SyncDeviceId.Text = saved["deviceId"]?.GetValue<string>() ?? "";
                 SyncDeviceName.Text = saved["deviceName"]?.GetValue<string>() ?? "Front desk";
-                _syncBaseVersion = saved["baseVersion"]?.GetValue<long>() ?? 0;
             }
             if (string.IsNullOrWhiteSpace(SyncClinicId.Text))
             {
@@ -68,21 +66,35 @@ public sealed partial class SettingsPage : Page
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        var clinic = _store.Clinic["clinic"]?.AsObject() ?? new System.Text.Json.Nodes.JsonObject();
-        clinic["name"] = ClinicName.Text.Trim();
-        clinic["address"] = ClinicAddress.Text.Trim();
-        clinic["phone"] = ClinicPhone.Text.Trim();
-        clinic["email"] = ClinicEmail.Text.Trim();
-        clinic["setupComplete"] = true;
-        _store.Clinic["clinic"] = clinic;
-        var pharmacy = _store.Pharmacy["pharmacy"]?.AsObject() ?? new System.Text.Json.Nodes.JsonObject();
-        pharmacy["name"] = PharmacyName.Text.Trim();
-        pharmacy["setupComplete"] = true;
-        _store.Pharmacy["pharmacy"] = pharmacy;
-        Store.AddAudit(_store.Clinic, "clinic.update", "Clinic", "clinic", "Updated clinic profile");
-        _store.SaveClinic();
-        _store.SavePharmacy();
-        _store.SetStatus("Settings saved.");
+        try
+        {
+            _store.ApplyClinicAction(new JsonObject
+            {
+                ["type"] = "clinic.update",
+                ["patch"] = new JsonObject
+                {
+                    ["name"] = ClinicName.Text.Trim(),
+                    ["address"] = ClinicAddress.Text.Trim(),
+                    ["phone"] = ClinicPhone.Text.Trim(),
+                    ["email"] = ClinicEmail.Text.Trim(),
+                    ["setupComplete"] = true,
+                },
+            });
+            _store.ApplyPharmacyAction(new JsonObject
+            {
+                ["type"] = "pharmacy.update",
+                ["patch"] = new JsonObject
+                {
+                    ["name"] = PharmacyName.Text.Trim(),
+                    ["setupComplete"] = true,
+                },
+            });
+            _store.SetStatus("Settings saved.");
+        }
+        catch (Exception error)
+        {
+            _store.SetStatus($"⚠ {error.Message}");
+        }
     }
 
     private void BackupCreate_Click(object sender, RoutedEventArgs e)
@@ -137,34 +149,29 @@ public sealed partial class SettingsPage : Page
         ["deviceName"] = SyncDeviceName.Text.Trim(),
     };
 
-    private void PersistSync()
+    private void SyncSave_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            var saved = SyncConfig();
-            saved["baseVersion"] = _syncBaseVersion;
-            File.WriteAllText(
-                Path.Combine(_store.DataDirectory, "sync-state.json"),
-                saved.ToJsonString());
+            _store.Engine.SyncConfigure(SyncConfig());
+            _store.SetStatus("Sync settings saved on this device.");
         }
-        catch
+        catch (Exception error)
         {
-            // Surfaced by the next sync attempt.
+            _store.SetStatus($"⚠ {error.Message}");
         }
-    }
-
-    private void SyncSave_Click(object sender, RoutedEventArgs e)
-    {
-        PersistSync();
-        _store.SetStatus("Sync settings saved on this device.");
     }
 
     private async void SyncRegister_Click(object sender, RoutedEventArgs e)
     {
+        var config = SyncConfig();
         try
         {
-            _ = await Task.Run(() => _store.Engine.SyncCall(
-                "syncRegisterDevice", new JsonObject { ["config"] = SyncConfig() }));
+            await Task.Run(() =>
+            {
+                _store.Engine.SyncConfigure(config);
+                return _store.Engine.SyncRegister();
+            });
             _store.SetStatus("Device registered.");
         }
         catch (Exception error)
@@ -175,18 +182,14 @@ public sealed partial class SettingsPage : Page
 
     private async void SyncPush_Click(object sender, RoutedEventArgs e)
     {
-        var payload = new JsonObject
-        {
-            ["config"] = SyncConfig(),
-            ["baseVersion"] = _syncBaseVersion,
-            ["requestId"] = Store.NewId(),
-            ["document"] = _store.Clinic.DeepClone(),
-        };
+        var config = SyncConfig();
         try
         {
-            var value = await Task.Run(() => _store.Engine.SyncCall("syncPush", payload));
-            _syncBaseVersion = value["version"]?.GetValue<long>() ?? _syncBaseVersion;
-            PersistSync();
+            _ = await Task.Run(() =>
+            {
+                _store.Engine.SyncConfigure(config);
+                return _store.Engine.SyncPush();
+            });
             _store.SetStatus("Pushed to the sync server.");
         }
         catch (Exception error)
@@ -197,23 +200,14 @@ public sealed partial class SettingsPage : Page
 
     private async void SyncPull_Click(object sender, RoutedEventArgs e)
     {
-        var payload = new JsonObject
-        {
-            ["config"] = SyncConfig(),
-            ["since"] = 0,
-        };
+        var config = SyncConfig();
         try
         {
-            var value = await Task.Run(() => _store.Engine.SyncCall("syncPull", payload));
-            var document = value["document"]?.AsObject();
-            if (document is null)
+            _ = await Task.Run(() =>
             {
-                _store.SetStatus("⚠ The server reply carries no document.");
-                return;
-            }
-            _syncBaseVersion = value["version"]?.GetValue<long>() ?? _syncBaseVersion;
-            PersistSync();
-            _store.Engine.SaveClinic(document);
+                _store.Engine.SyncConfigure(config);
+                return _store.Engine.SyncPull(false);
+            });
             _store.Reload();
             _store.SetStatus("Server copy applied.");
         }
@@ -228,22 +222,21 @@ public sealed partial class SettingsPage : Page
         var path = ImportPath.Text.Trim();
         try
         {
-            var value = await Task.Run(() =>
+            var report = await Task.Run(() =>
             {
                 var text = File.ReadAllText(path);
                 var source = Path.GetFileName(path);
-                return _store.Engine.ImportCsv(
-                    _store.Clinic, text, string.IsNullOrWhiteSpace(source) ? "a spreadsheet" : source);
+                var parsed = _store.Engine.ParseCsv(text);
+                var rows = parsed["rows"]?.AsArray() ?? new JsonArray();
+                var action = new JsonObject
+                {
+                    ["type"] = "import.apply",
+                    ["rows"] = rows.DeepClone(),
+                    ["source"] = string.IsNullOrWhiteSpace(source) ? "a spreadsheet" : source,
+                    ["year"] = DateTime.Now.Year,
+                };
+                return _store.ApplyClinicAction(action);
             });
-            var document = value["document"]?.AsObject();
-            if (document is null)
-            {
-                _store.SetStatus("⚠ Import produced no document.");
-                return;
-            }
-            _store.Engine.SaveClinic(document);
-            _store.Reload();
-            var report = value["report"]?.AsObject() ?? new JsonObject();
             _store.SetStatus(
                 $"Imported {report["patientsAdded"]?.GetValue<int>() ?? 0} patients " +
                 $"({report["patientsSkipped"]?.GetValue<int>() ?? 0} skipped), " +

@@ -18,6 +18,8 @@
 
 use serde_json::{json, Value};
 
+use crate::{DomainError, DomainResult};
+
 fn str_field<'a>(value: &'a Value, key: &str) -> &'a str {
     value.get(key).and_then(Value::as_str).unwrap_or("")
 }
@@ -57,22 +59,28 @@ fn year_of(action: &Value, now: &str) -> i32 {
 
 /// Applies one clinic action to `document`, returning
 /// `{document: <new document>, result: {...}}`.
-pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Result<Value, String> {
-    crate::validate_clinic_document(document)?;
+pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> DomainResult<Value> {
+    if str_field(action, "type") != "clinic.create" {
+        crate::validate_clinic_document(document).map_err(DomainError::InvalidDocument)?;
+    }
     let mut doc = document.clone();
     let action_type = str_field(action, "type");
     let result: Value = match action_type {
         "patient.register" => {
             let patient_in = action
                 .get("patient")
-                .ok_or_else(|| "invalid_request: patient is required".to_string())?;
+                .ok_or_else(|| DomainError::InvalidRequest("patient is required".to_string()))?;
             let name = str_field(patient_in, "name").trim();
             if name.is_empty() {
-                return Err("invalid_request: patient.name is required".to_string());
+                return Err(DomainError::InvalidRequest(
+                    "patient.name is required".to_string(),
+                ));
             }
             let phone = str_field(action, "ownerPhone").trim();
             if phone.is_empty() {
-                return Err("invalid_request: ownerPhone is required".to_string());
+                return Err(DomainError::InvalidRequest(
+                    "ownerPhone is required".to_string(),
+                ));
             }
             let owner_name = str_field(action, "ownerName").trim();
             let mut owners = doc["owners"].as_array().cloned().unwrap_or_default();
@@ -151,7 +159,10 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Resul
                 })
                 .unwrap_or(false);
             if !exists {
-                return Err(format!("not_found: patient {patient_id} does not exist"));
+                return Err(DomainError::NotFound {
+                    entity: "patient".to_string(),
+                    id: patient_id.to_string(),
+                });
             }
             let starts_at = str_field(action, "startsAt");
             let duration = action
@@ -166,9 +177,9 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Resul
             if !allow_clash
                 && crate::has_appointment_clash(&doc, vet_name, starts_at, duration, None)?
             {
-                return Err(format!(
-                    "appointment_clash: {vet_name} is already booked at {starts_at}"
-                ));
+                return Err(DomainError::AppointmentClash(format!(
+                    "{vet_name} is already booked at {starts_at}"
+                )));
             }
             let appointment_id = uuid::Uuid::new_v4().to_string();
             let mut appointments = doc["appointments"].as_array().cloned().unwrap_or_default();
@@ -201,9 +212,10 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Resul
                 .iter_mut()
                 .find(|a| a.get("id").and_then(Value::as_str) == Some(appointment_id.as_str()))
             else {
-                return Err(format!(
-                    "not_found: appointment {appointment_id} does not exist"
-                ));
+                return Err(DomainError::NotFound {
+                    entity: "appointment".to_string(),
+                    id: appointment_id.clone(),
+                });
             };
             let from = slot
                 .get("status")
@@ -211,9 +223,10 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Resul
                 .unwrap_or("")
                 .to_string();
             if !crate::can_transition_appointment(&from, &to) {
-                return Err(format!(
-                    "invalid_transition: cannot move an appointment from {from} to {to}"
-                ));
+                return Err(DomainError::InvalidTransition {
+                    from: from.clone(),
+                    to: to.clone(),
+                });
             }
             slot["status"] = json!(to);
             slot["version"] = json!(slot.get("version").and_then(Value::as_i64).unwrap_or(1) + 1);
@@ -254,7 +267,10 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Resul
                 })
                 .unwrap_or(false);
             if !exists {
-                return Err(format!("not_found: patient {patient_id} does not exist"));
+                return Err(DomainError::NotFound {
+                    entity: "patient".to_string(),
+                    id: patient_id.to_string(),
+                });
             }
             let appointment_id = uuid::Uuid::new_v4().to_string();
             let mut appointments = doc["appointments"].as_array().cloned().unwrap_or_default();
@@ -290,7 +306,10 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Resul
                 })
                 .unwrap_or(false);
             if !exists {
-                return Err(format!("not_found: patient {patient_id} does not exist"));
+                return Err(DomainError::NotFound {
+                    entity: "patient".to_string(),
+                    id: patient_id.to_string(),
+                });
             }
             let visit_id = uuid::Uuid::new_v4().to_string();
             let mut visit = crate::blank_visit(&visit_id, patient_id, now);
@@ -311,10 +330,377 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Resul
             );
             json!({ "visitId": visit_id })
         }
-        other => return Err(format!("unknown_action: {other}")),
+        "clinic.create" => {
+            let id = str_field(action, "id").trim();
+            let name = str_field(action, "name").trim();
+            if id.is_empty() || name.is_empty() {
+                return Err(DomainError::InvalidRequest(
+                    "clinic id and name are required".to_string(),
+                ));
+            }
+            let timezone = str_field(action, "timezone");
+            let timezone = if timezone.trim().is_empty() {
+                "Asia/Bangkok"
+            } else {
+                timezone.trim()
+            };
+            doc = crate::new_clinic_document(id, name, timezone);
+            push_audit(
+                &mut doc,
+                now,
+                "clinic.create",
+                "Clinic",
+                id,
+                &format!("Created clinic {name}."),
+            );
+            json!({ "clinicId": id })
+        }
+        "clinic.update" => {
+            let patch = action
+                .get("patch")
+                .ok_or_else(|| DomainError::InvalidRequest("patch is required".to_string()))?;
+            let clinic_id = doc["clinic"]["id"].as_str().unwrap_or_default().to_string();
+            if let Some(clinic) = doc.get_mut("clinic").and_then(Value::as_object_mut) {
+                for key in ["name", "address", "phone", "email", "timezone", "currency"] {
+                    if let Some(value) = patch.get(key) {
+                        clinic.insert(key.to_string(), value.clone());
+                    }
+                }
+                if let Some(setup) = patch.get("setupComplete").and_then(Value::as_bool) {
+                    clinic.insert("setupComplete".to_string(), json!(setup));
+                }
+            }
+            push_audit(
+                &mut doc,
+                now,
+                "clinic.update",
+                "Clinic",
+                &clinic_id,
+                "Updated clinic profile.",
+            );
+            json!({ "clinicId": clinic_id })
+        }
+        "patient.update" => {
+            let patient_id = str_field(action, "patientId").to_string();
+            let patch = action
+                .get("patch")
+                .ok_or_else(|| DomainError::InvalidRequest("patch is required".to_string()))?;
+            let mut patients = doc["patients"].as_array().cloned().unwrap_or_default();
+            let Some(slot) = patients
+                .iter_mut()
+                .find(|p| p.get("id").and_then(Value::as_str) == Some(patient_id.as_str()))
+            else {
+                return Err(DomainError::NotFound {
+                    entity: "patient".to_string(),
+                    id: patient_id,
+                });
+            };
+            for key in [
+                "name",
+                "species",
+                "breed",
+                "sex",
+                "birthDate",
+                "weightKg",
+                "microchip",
+                "allergies",
+                "medicalAlerts",
+                "ownerId",
+            ] {
+                if let Some(value) = patch.get(key) {
+                    slot[key] = value.clone();
+                }
+            }
+            slot["version"] = json!(slot.get("version").and_then(Value::as_i64).unwrap_or(1) + 1);
+            doc["patients"] = json!(patients);
+            push_audit(
+                &mut doc,
+                now,
+                "patient.update",
+                "Patient",
+                &patient_id,
+                "Updated patient.",
+            );
+            json!({ "patientId": patient_id })
+        }
+        "visit.update" => {
+            let visit_id = str_field(action, "visitId").to_string();
+            let patch = action
+                .get("patch")
+                .ok_or_else(|| DomainError::InvalidRequest("patch is required".to_string()))?;
+            let mut visits = doc["visits"].as_array().cloned().unwrap_or_default();
+            let Some(slot) = visits
+                .iter_mut()
+                .find(|v| v.get("id").and_then(Value::as_str) == Some(visit_id.as_str()))
+            else {
+                return Err(DomainError::NotFound {
+                    entity: "visit".to_string(),
+                    id: visit_id,
+                });
+            };
+            // Sections are replaced wholesale; encounter edits carry no
+            // per-keystroke audit (the web store's documented exception).
+            for key in ["cc", "hx", "pe", "assessment", "tx", "rx", "plan"] {
+                if let Some(value) = patch.get(key) {
+                    slot[key] = value.clone();
+                }
+            }
+            slot["version"] = json!(slot.get("version").and_then(Value::as_i64).unwrap_or(1) + 1);
+            doc["visits"] = json!(visits);
+            json!({ "visitId": visit_id })
+        }
+        "attachment.add" => {
+            let attachment = action
+                .get("attachment")
+                .ok_or_else(|| DomainError::InvalidRequest("attachment is required".to_string()))?;
+            let patient_id = str_field(attachment, "patientId");
+            let patient_exists = doc["patients"]
+                .as_array()
+                .map(|patients| {
+                    patients
+                        .iter()
+                        .any(|p| p.get("id").and_then(Value::as_str) == Some(patient_id))
+                })
+                .unwrap_or(false);
+            if !patient_exists {
+                return Err(DomainError::NotFound {
+                    entity: "patient".to_string(),
+                    id: patient_id.to_string(),
+                });
+            }
+            let attachment_id = str_field(attachment, "id").trim();
+            if attachment_id.is_empty() {
+                return Err(DomainError::InvalidRequest(
+                    "attachment.id is required".to_string(),
+                ));
+            }
+            let content_hash = str_field(attachment, "contentHash");
+            let mut attachments = doc["attachments"].as_array().cloned().unwrap_or_default();
+            if !content_hash.is_empty() {
+                if let Some(existing) = attachments.iter().find(|a| {
+                    a.get("patientId").and_then(Value::as_str) == Some(patient_id)
+                        && a.get("contentHash").and_then(Value::as_str) == Some(content_hash)
+                }) {
+                    let existing_id = existing["id"].as_str().unwrap_or_default().to_string();
+                    return Ok(json!({
+                        "document": doc,
+                        "result": { "attachmentId": existing_id, "deduplicated": true },
+                    }));
+                }
+            }
+            attachments.push(attachment.clone());
+            doc["attachments"] = json!(attachments);
+            push_audit(
+                &mut doc,
+                now,
+                "attachment.add",
+                "Attachment",
+                attachment_id,
+                "Attached a file.",
+            );
+            json!({ "attachmentId": attachment_id })
+        }
+        "attachment.remove" => {
+            let attachment_id = str_field(action, "attachmentId").to_string();
+            let mut attachments = doc["attachments"].as_array().cloned().unwrap_or_default();
+            let before = attachments.len();
+            attachments
+                .retain(|a| a.get("id").and_then(Value::as_str) != Some(attachment_id.as_str()));
+            if attachments.len() == before {
+                return Err(DomainError::NotFound {
+                    entity: "attachment".to_string(),
+                    id: attachment_id,
+                });
+            }
+            doc["attachments"] = json!(attachments);
+            push_audit(
+                &mut doc,
+                now,
+                "attachment.remove",
+                "Attachment",
+                &attachment_id,
+                "Removed attachment.",
+            );
+            json!({ "attachmentId": attachment_id })
+        }
+        "import.apply" => {
+            let rows = action
+                .get("rows")
+                .and_then(Value::as_array)
+                .ok_or_else(|| DomainError::InvalidRequest("rows is required".to_string()))?;
+            let year = year_of(action, now);
+            let source = str_field(action, "source");
+            let source = if source.trim().is_empty() {
+                "a spreadsheet"
+            } else {
+                source.trim()
+            };
+            let applied = crate::import::apply_import_rows(&doc, rows, year, source)?;
+            doc = applied["document"].clone();
+            applied["report"].clone()
+        }
+        other => return Err(DomainError::UnknownAction(other.to_string())),
     };
-    crate::validate_clinic_document(&doc)?;
+    crate::validate_clinic_document(&doc).map_err(DomainError::InvalidDocument)?;
     Ok(json!({ "document": doc, "result": result }))
+}
+
+/// Next sale number `SL-<year>-<seq:04>` (max existing sequence + 1).
+fn next_sale_number(sales: &[Value], year: i32) -> String {
+    let prefix = format!("SL-{year}-");
+    let max_seq = sales
+        .iter()
+        .filter_map(|sale| sale.get("number").and_then(Value::as_str))
+        .filter_map(|number| number.strip_prefix(&prefix))
+        .filter_map(|tail| tail.parse::<i64>().ok())
+        .max()
+        .unwrap_or(0);
+    format!("SL-{year}-{:04}", max_seq + 1)
+}
+
+fn payment_record(payment: &Value, expected_total: Option<i64>, now: &str) -> DomainResult<Value> {
+    let method = str_field(payment, "method");
+    if !["cash", "bank_transfer", "qr", "card", "other"].contains(&method) {
+        return Err(DomainError::InvalidRequest(format!(
+            "unknown payment method {method}"
+        )));
+    }
+    let amount = payment
+        .get("amountMinor")
+        .and_then(Value::as_i64)
+        .ok_or_else(|| {
+            DomainError::InvalidRequest("payment.amountMinor is required".to_string())
+        })?;
+    if let Some(total) = expected_total {
+        if amount != total {
+            return Err(DomainError::InvalidRequest(
+                "payment amount must match the bill total".to_string(),
+            ));
+        }
+    }
+    let mut record = json!({
+        "id": uuid::Uuid::new_v4().to_string(),
+        "method": method,
+        "amountMinor": amount,
+        "paidAt": now,
+        "status": "confirmed",
+    });
+    if !str_field(payment, "reference").is_empty() {
+        record["reference"] = json!(str_field(payment, "reference"));
+    }
+    Ok(record)
+}
+
+/// Validates + prices sale lines, optionally allocating FEFO stock.
+/// Returns (expanded lines, stock movements, subtotalMinor).
+fn prepare_sale_lines(
+    doc: &Value,
+    lines_in: &[Value],
+    kind: &str,
+    sale_id: &str,
+    now: &str,
+    allocate: bool,
+) -> DomainResult<(Vec<Value>, Vec<Value>, i64)> {
+    let mut lines: Vec<Value> = Vec::new();
+    let mut movements: Vec<Value> = Vec::new();
+    let mut subtotal: i64 = 0;
+    for line_in in lines_in {
+        let quantity = line_in
+            .get("quantity")
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0);
+        if !quantity.is_finite() || quantity <= 0.0 {
+            return Err(DomainError::InvalidRequest(
+                "every line needs a quantity above zero".to_string(),
+            ));
+        }
+        let unit_price = line_in
+            .get("unitPriceMinor")
+            .and_then(Value::as_i64)
+            .unwrap_or(0);
+        if unit_price < 0 {
+            return Err(DomainError::InvalidRequest(
+                "a price cannot be negative".to_string(),
+            ));
+        }
+        let product_id = str_field(line_in, "productId");
+        let product = if product_id.is_empty() {
+            None
+        } else {
+            doc["products"]
+                .as_array()
+                .and_then(|products| {
+                    products
+                        .iter()
+                        .find(|p| p.get("id").and_then(Value::as_str) == Some(product_id))
+                })
+                .cloned()
+        };
+        if !product_id.is_empty() && product.is_none() {
+            return Err(DomainError::NotFound {
+                entity: "product".to_string(),
+                id: product_id.to_string(),
+            });
+        }
+        let mut description = str_field(line_in, "description").trim().to_string();
+        if description.is_empty() {
+            description = product
+                .as_ref()
+                .map(|p| str_field(p, "name").to_string())
+                .unwrap_or_default();
+        }
+        if description.is_empty() {
+            return Err(DomainError::InvalidRequest(
+                "every line needs a description".to_string(),
+            ));
+        }
+        subtotal += (quantity * unit_price as f64).round() as i64;
+        let base_line = |batch_id: Option<String>, qty: f64| {
+            let mut line = json!({
+                "id": uuid::Uuid::new_v4().to_string(),
+                "description": description.clone(),
+                "quantity": qty,
+                "unitPriceMinor": unit_price,
+            });
+            if !product_id.is_empty() {
+                line["productId"] = json!(product_id);
+            }
+            if let Some(batch_id) = batch_id {
+                line["batchId"] = json!(batch_id);
+            } else if let Some(existing) = line_in.get("batchId") {
+                line["batchId"] = existing.clone();
+            }
+            if let Some(source_type) = line_in.get("sourceType") {
+                line["sourceType"] = source_type.clone();
+            }
+            if let Some(source_id) = line_in.get("sourceId") {
+                line["sourceId"] = source_id.clone();
+            }
+            line
+        };
+        if allocate && !product_id.is_empty() {
+            let allocations = crate::allocate_fefo(doc, product_id, quantity)?;
+            for allocation in &allocations {
+                let taken = allocation["quantity"].as_f64().unwrap_or(0.0);
+                let batch_id = allocation["batchId"].as_str().unwrap_or("").to_string();
+                lines.push(base_line(Some(batch_id.clone()), taken));
+                movements.push(json!({
+                    "id": uuid::Uuid::new_v4().to_string(),
+                    "productId": product_id,
+                    "batchId": batch_id,
+                    "type": if kind == "clinical" { "clinical_dispensing" } else { "retail_sale" },
+                    "quantityDelta": -taken,
+                    "occurredAt": now,
+                    "sourceType": "sale",
+                    "sourceId": sale_id,
+                    "version": 1,
+                }));
+            }
+        } else {
+            lines.push(base_line(None, quantity));
+        }
+    }
+    Ok((lines, movements, subtotal))
 }
 
 /// Pharmacy actions (same intent-in/document-out shape):
@@ -328,17 +714,21 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Resul
 ///   (refuses to drive a batch below zero)
 /// - `sale.dispense` {productId, quantity, kind:"sale"|"dispensing"}
 ///   → `{sourceId, allocations}` (FEFO via `allocate_fefo`)
-pub fn apply_pharmacy_action(document: &Value, action: &Value, now: &str) -> Result<Value, String> {
-    crate::validate_pharmacy_document(document)?;
+pub fn apply_pharmacy_action(document: &Value, action: &Value, now: &str) -> DomainResult<Value> {
+    if str_field(action, "type") != "pharmacy.create" {
+        crate::validate_pharmacy_document(document).map_err(DomainError::InvalidDocument)?;
+    }
     let mut doc = document.clone();
     let action_type = str_field(action, "type");
     let result: Value = match action_type {
         "product.create" => {
             let product_in = action
                 .get("product")
-                .ok_or_else(|| "invalid_request: product is required".to_string())?;
+                .ok_or_else(|| DomainError::InvalidRequest("product is required".to_string()))?;
             if str_field(product_in, "name").trim().is_empty() {
-                return Err("invalid_request: product.name is required".to_string());
+                return Err(DomainError::InvalidRequest(
+                    "product.name is required".to_string(),
+                ));
             }
             let product_id = uuid::Uuid::new_v4().to_string();
             let category = str_field(product_in, "category");
@@ -390,9 +780,11 @@ pub fn apply_pharmacy_action(document: &Value, action: &Value, now: &str) -> Res
             let lines = action
                 .get("lines")
                 .and_then(Value::as_array)
-                .ok_or_else(|| "invalid_request: lines is required".to_string())?;
+                .ok_or_else(|| DomainError::InvalidRequest("lines is required".to_string()))?;
             if lines.is_empty() {
-                return Err("invalid_request: purchase needs at least one line".to_string());
+                return Err(DomainError::InvalidRequest(
+                    "purchase needs at least one line".to_string(),
+                ));
             }
             // Validate products/quantities before mutating anything.
             for line in lines {
@@ -406,11 +798,16 @@ pub fn apply_pharmacy_action(document: &Value, action: &Value, now: &str) -> Res
                     })
                     .unwrap_or(false);
                 if !exists {
-                    return Err(format!("not_found: product {product_id} does not exist"));
+                    return Err(DomainError::NotFound {
+                        entity: "product".to_string(),
+                        id: product_id.to_string(),
+                    });
                 }
                 let quantity = line.get("quantity").and_then(Value::as_f64).unwrap_or(0.0);
                 if quantity <= 0.0 {
-                    return Err("invalid_request: line quantity must be positive".to_string());
+                    return Err(DomainError::InvalidRequest(
+                        "line quantity must be positive".to_string(),
+                    ));
                 }
             }
             let supplier_name = str_field(action, "supplierName").trim();
@@ -512,18 +909,21 @@ pub fn apply_pharmacy_action(document: &Value, action: &Value, now: &str) -> Res
                 })
                 .unwrap_or(false);
             if !exists {
-                return Err(format!("not_found: batch {batch_id} does not exist"));
+                return Err(DomainError::NotFound {
+                    entity: "batch".to_string(),
+                    id: batch_id.to_string(),
+                });
             }
             let delta = action
                 .get("delta")
                 .and_then(Value::as_f64)
-                .ok_or_else(|| "invalid_request: delta is required".to_string())?;
+                .ok_or_else(|| DomainError::InvalidRequest("delta is required".to_string()))?;
             let current = crate::batch_quantity(&doc, batch_id);
             if current + delta < 0.0 {
                 let needed = -delta;
-                return Err(format!(
-                    "insufficient stock for batch {batch_id}: have {current}, need {needed}"
-                ));
+                return Err(DomainError::InsufficientStock(format!(
+                    "batch {batch_id}: have {current}, need {needed}"
+                )));
             }
             let product_id = doc["batches"]
                 .as_array()
@@ -569,9 +969,11 @@ pub fn apply_pharmacy_action(document: &Value, action: &Value, now: &str) -> Res
             let quantity = action
                 .get("quantity")
                 .and_then(Value::as_f64)
-                .ok_or_else(|| "invalid_request: quantity is required".to_string())?;
+                .ok_or_else(|| DomainError::InvalidRequest("quantity is required".to_string()))?;
             if quantity <= 0.0 {
-                return Err("invalid_request: quantity must be positive".to_string());
+                return Err(DomainError::InvalidRequest(
+                    "quantity must be positive".to_string(),
+                ));
             }
             let (movement_type, source_type) = match str_field(action, "kind") {
                 "dispensing" => ("clinical_dispensing", "dispensing"),
@@ -607,9 +1009,449 @@ pub fn apply_pharmacy_action(document: &Value, action: &Value, now: &str) -> Res
             );
             json!({ "sourceId": source_id, "allocations": allocations })
         }
-        other => return Err(format!("unknown_action: {other}")),
+        "pharmacy.create" => {
+            let id = str_field(action, "id").trim();
+            let name = str_field(action, "name").trim();
+            if id.is_empty() || name.is_empty() {
+                return Err(DomainError::InvalidRequest(
+                    "pharmacy id and name are required".to_string(),
+                ));
+            }
+            let timezone = str_field(action, "timezone");
+            let timezone = if timezone.trim().is_empty() {
+                "Asia/Bangkok"
+            } else {
+                timezone.trim()
+            };
+            doc = crate::new_pharmacy_document(id, name, timezone);
+            push_audit(
+                &mut doc,
+                now,
+                "pharmacy.create",
+                "Pharmacy",
+                id,
+                &format!("Created pharmacy {name}."),
+            );
+            json!({ "pharmacyId": id })
+        }
+        "pharmacy.update" => {
+            let patch = action
+                .get("patch")
+                .ok_or_else(|| DomainError::InvalidRequest("patch is required".to_string()))?;
+            let pharmacy_id = doc["pharmacy"]["id"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string();
+            if let Some(pharmacy) = doc.get_mut("pharmacy").and_then(Value::as_object_mut) {
+                for key in ["name", "address", "phone", "email", "timezone", "currency"] {
+                    if let Some(value) = patch.get(key) {
+                        pharmacy.insert(key.to_string(), value.clone());
+                    }
+                }
+                if let Some(setup) = patch.get("setupComplete").and_then(Value::as_bool) {
+                    pharmacy.insert("setupComplete".to_string(), json!(setup));
+                }
+            }
+            push_audit(
+                &mut doc,
+                now,
+                "pharmacy.update",
+                "Pharmacy",
+                &pharmacy_id,
+                "Updated pharmacy profile.",
+            );
+            json!({ "pharmacyId": pharmacy_id })
+        }
+        "product.update" => {
+            let product_id = str_field(action, "productId").to_string();
+            let patch = action
+                .get("patch")
+                .ok_or_else(|| DomainError::InvalidRequest("patch is required".to_string()))?;
+            let mut products = doc["products"].as_array().cloned().unwrap_or_default();
+            let Some(slot) = products
+                .iter_mut()
+                .find(|p| p.get("id").and_then(Value::as_str) == Some(product_id.as_str()))
+            else {
+                return Err(DomainError::NotFound {
+                    entity: "product".to_string(),
+                    id: product_id,
+                });
+            };
+            if let Some(object) = patch.as_object() {
+                for (key, value) in object {
+                    if key != "id" && key != "version" {
+                        slot[key] = value.clone();
+                    }
+                }
+            }
+            slot["version"] = json!(slot.get("version").and_then(Value::as_i64).unwrap_or(1) + 1);
+            doc["products"] = json!(products);
+            push_audit(
+                &mut doc,
+                now,
+                "product.update",
+                "Product",
+                &product_id,
+                "Updated product.",
+            );
+            json!({ "productId": product_id })
+        }
+        "supplier.upsert" => {
+            let supplier_in = action
+                .get("supplier")
+                .ok_or_else(|| DomainError::InvalidRequest("supplier is required".to_string()))?;
+            let name = str_field(supplier_in, "name").trim();
+            if name.is_empty() {
+                return Err(DomainError::InvalidRequest(
+                    "supplier.name is required".to_string(),
+                ));
+            }
+            let given_id = str_field(supplier_in, "id").trim();
+            let mut suppliers = doc["suppliers"].as_array().cloned().unwrap_or_default();
+            let existing = suppliers.iter_mut().find(|s| {
+                (!given_id.is_empty() && s.get("id").and_then(Value::as_str) == Some(given_id))
+                    || s.get("name").and_then(Value::as_str) == Some(name)
+            });
+            let supplier_id = match existing {
+                Some(slot) => {
+                    for key in ["name", "phone", "email", "address"] {
+                        if let Some(value) = supplier_in.get(key) {
+                            slot[key] = value.clone();
+                        }
+                    }
+                    slot["version"] =
+                        json!(slot.get("version").and_then(Value::as_i64).unwrap_or(1) + 1);
+                    slot["id"].as_str().unwrap_or_default().to_string()
+                }
+                None => {
+                    let id = if given_id.is_empty() {
+                        uuid::Uuid::new_v4().to_string()
+                    } else {
+                        given_id.to_string()
+                    };
+                    let mut created = json!({ "id": id, "name": name, "version": 1 });
+                    for key in ["phone", "email", "address"] {
+                        if let Some(value) = supplier_in.get(key) {
+                            created[key] = value.clone();
+                        }
+                    }
+                    suppliers.push(created);
+                    id
+                }
+            };
+            doc["suppliers"] = json!(suppliers);
+            push_audit(
+                &mut doc,
+                now,
+                "supplier.upsert",
+                "Supplier",
+                &supplier_id,
+                "Saved supplier.",
+            );
+            json!({ "supplierId": supplier_id })
+        }
+        "sale.create" => {
+            let kind_raw = str_field(action, "kind");
+            let kind = if kind_raw.is_empty() {
+                "retail"
+            } else {
+                kind_raw
+            };
+            if kind != "retail" && kind != "clinical" {
+                return Err(DomainError::InvalidRequest(format!(
+                    "unknown sale kind {kind}"
+                )));
+            }
+            let lines_in = action
+                .get("lines")
+                .and_then(Value::as_array)
+                .ok_or_else(|| DomainError::InvalidRequest("lines is required".to_string()))?;
+            if lines_in.is_empty() {
+                return Err(DomainError::InvalidRequest(
+                    "add at least one item to the sale".to_string(),
+                ));
+            }
+            let sale_id = uuid::Uuid::new_v4().to_string();
+            let with_payment = action.get("payment").is_some();
+            let (lines, movements, subtotal) =
+                prepare_sale_lines(&doc, lines_in, kind, &sale_id, now, with_payment)?;
+            let discount = action
+                .get("discountMinor")
+                .and_then(Value::as_i64)
+                .unwrap_or(0);
+            if discount < 0 || discount > subtotal {
+                return Err(DomainError::InvalidRequest(
+                    "the discount must be between zero and the subtotal".to_string(),
+                ));
+            }
+            let total = subtotal - discount;
+            let currency = doc["pharmacy"]["currency"]
+                .as_str()
+                .unwrap_or("THB")
+                .to_string();
+            let year: i32 = now.get(..4).and_then(|y| y.parse().ok()).unwrap_or(2026);
+            let number = next_sale_number(doc["sales"].as_array().map_or(&[], Vec::as_slice), year);
+            let (status, payments, closed_at): (&str, Vec<Value>, Option<Value>) = if with_payment {
+                let payment = payment_record(action.get("payment").unwrap(), Some(total), now)?;
+                ("paid", vec![payment], Some(json!(now)))
+            } else {
+                ("open", vec![], None)
+            };
+            let mut sale = json!({
+                "id": sale_id,
+                "number": number,
+                "kind": kind,
+                "lines": lines,
+                "discountMinor": discount,
+                "totalMinor": total,
+                "status": status,
+                "payments": payments,
+                "createdAt": now,
+                "version": 1,
+            });
+            if !str_field(action, "customerId").is_empty() {
+                sale["customerId"] = json!(str_field(action, "customerId"));
+            }
+            if !str_field(action, "customerName").trim().is_empty() {
+                sale["customerName"] = json!(str_field(action, "customerName").trim());
+            }
+            if !str_field(action, "prescriptionId").is_empty() {
+                sale["prescriptionId"] = json!(str_field(action, "prescriptionId"));
+            }
+            if let Some(closed) = closed_at {
+                sale["closedAt"] = closed;
+            }
+            let mut sales = doc["sales"].as_array().cloned().unwrap_or_default();
+            sales.insert(0, sale);
+            doc["sales"] = json!(sales);
+            if with_payment {
+                let mut all_movements = movements;
+                let mut existing = doc["stockMovements"]
+                    .as_array()
+                    .cloned()
+                    .unwrap_or_default();
+                all_movements.append(&mut existing);
+                doc["stockMovements"] = json!(all_movements);
+                push_audit(
+                    &mut doc,
+                    now,
+                    "sale.complete",
+                    "Sale",
+                    &sale_id,
+                    &format!(
+                        "Completed sale {number} ({kind}) for {} {currency}.",
+                        total as f64 / 100.0
+                    ),
+                );
+            } else {
+                push_audit(
+                    &mut doc,
+                    now,
+                    "sale.hold",
+                    "Sale",
+                    &sale_id,
+                    &format!("Held bill {number}."),
+                );
+            }
+            json!({ "saleId": sale_id, "number": number, "status": status, "totalMinor": total })
+        }
+        "sale.pay" => {
+            let sale_id = str_field(action, "saleId").to_string();
+            let mut sales = doc["sales"].as_array().cloned().unwrap_or_default();
+            let Some(slot) = sales
+                .iter_mut()
+                .find(|s| s.get("id").and_then(Value::as_str) == Some(sale_id.as_str()))
+            else {
+                return Err(DomainError::NotFound {
+                    entity: "sale".to_string(),
+                    id: sale_id,
+                });
+            };
+            if slot.get("status").and_then(Value::as_str) != Some("open") {
+                return Err(DomainError::InvalidRequest(
+                    "only an open bill can be settled; a paid sale is corrected with a refund"
+                        .to_string(),
+                ));
+            }
+            let kind = slot
+                .get("kind")
+                .and_then(Value::as_str)
+                .unwrap_or("retail")
+                .to_string();
+            let total = slot.get("totalMinor").and_then(Value::as_i64).unwrap_or(0);
+            let number = slot
+                .get("number")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            let currency = doc["pharmacy"]["currency"]
+                .as_str()
+                .unwrap_or("THB")
+                .to_string();
+            let held_lines: Vec<Value> = slot["lines"].as_array().cloned().unwrap_or_default();
+            let payment_in = action
+                .get("payment")
+                .ok_or_else(|| DomainError::InvalidRequest("payment is required".to_string()))?
+                .clone();
+            let (lines, movements, _subtotal) =
+                prepare_sale_lines(&doc, &held_lines, &kind, &sale_id, now, true)?;
+            let payment = payment_record(&payment_in, Some(total), now)?;
+            slot["lines"] = json!(lines);
+            slot["status"] = json!("paid");
+            slot["payments"] = json!([payment]);
+            slot["closedAt"] = json!(now);
+            slot["version"] = json!(slot.get("version").and_then(Value::as_i64).unwrap_or(1) + 1);
+            doc["sales"] = json!(sales);
+            let mut all_movements = movements;
+            let mut existing = doc["stockMovements"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default();
+            all_movements.append(&mut existing);
+            doc["stockMovements"] = json!(all_movements);
+            push_audit(
+                &mut doc,
+                now,
+                "sale.settle",
+                "Sale",
+                &sale_id,
+                &format!(
+                    "Settled bill {number} for {} {currency}.",
+                    total as f64 / 100.0
+                ),
+            );
+            json!({ "saleId": sale_id, "number": number, "status": "paid" })
+        }
+        "sale.refund" => {
+            let sale_id = str_field(action, "saleId").to_string();
+            let amount = action
+                .get("amountMinor")
+                .and_then(Value::as_i64)
+                .unwrap_or(0);
+            let reason = str_field(action, "reason").trim().to_string();
+            let restock = action
+                .get("restock")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let currency = doc["pharmacy"]["currency"]
+                .as_str()
+                .unwrap_or("THB")
+                .to_string();
+            let sales = doc["sales"].as_array().cloned().unwrap_or_default();
+            let Some(sale) = sales
+                .iter()
+                .find(|s| s.get("id").and_then(Value::as_str) == Some(sale_id.as_str()))
+                .cloned()
+            else {
+                return Err(DomainError::NotFound {
+                    entity: "sale".to_string(),
+                    id: sale_id,
+                });
+            };
+            if sale.get("status").and_then(Value::as_str) != Some("paid") {
+                return Err(DomainError::InvalidRequest(
+                    "only a paid sale can be refunded".to_string(),
+                ));
+            }
+            if reason.is_empty() {
+                return Err(DomainError::InvalidRequest(
+                    "give a reason for the refund".to_string(),
+                ));
+            }
+            let total = sale.get("totalMinor").and_then(Value::as_i64).unwrap_or(0);
+            let already: i64 = doc["refunds"]
+                .as_array()
+                .map(|refunds| {
+                    refunds
+                        .iter()
+                        .filter(|r| {
+                            r.get("saleId").and_then(Value::as_str) == Some(sale_id.as_str())
+                        })
+                        .filter_map(|r| r.get("amountMinor").and_then(Value::as_i64))
+                        .sum()
+                })
+                .unwrap_or(0);
+            let remaining = total - already;
+            if amount <= 0 || amount > remaining {
+                return Err(DomainError::InvalidRequest(format!(
+                    "refund must be between 0 and {} {currency}",
+                    remaining as f64 / 100.0
+                )));
+            }
+            let full = amount == remaining;
+            if restock && (!full || already > 0) {
+                return Err(DomainError::InvalidRequest(
+                    "stock can only be returned once, with a single full refund of the sale"
+                        .to_string(),
+                ));
+            }
+            let number = sale
+                .get("number")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            let refund_id = uuid::Uuid::new_v4().to_string();
+            let refund = json!({
+                "id": refund_id,
+                "saleId": sale_id,
+                "amountMinor": amount,
+                "reason": reason,
+                "restocked": restock,
+                "refundedAt": now,
+                "version": 1,
+            });
+            let mut refunds = doc["refunds"].as_array().cloned().unwrap_or_default();
+            refunds.insert(0, refund);
+            doc["refunds"] = json!(refunds);
+            if restock {
+                let mut movements = doc["stockMovements"]
+                    .as_array()
+                    .cloned()
+                    .unwrap_or_default();
+                if let Some(lines) = sale["lines"].as_array() {
+                    for line in lines {
+                        let batch_id = str_field(line, "batchId");
+                        let product_id = str_field(line, "productId");
+                        if batch_id.is_empty() || product_id.is_empty() {
+                            continue;
+                        }
+                        movements.push(json!({
+                            "id": uuid::Uuid::new_v4().to_string(),
+                            "productId": product_id,
+                            "batchId": batch_id,
+                            "type": "customer_return",
+                            "quantityDelta": line.get("quantity").cloned().unwrap_or(json!(0)),
+                            "occurredAt": now,
+                            "sourceType": "refund",
+                            "sourceId": refund_id,
+                            "reason": reason,
+                            "version": 1,
+                        }));
+                    }
+                }
+                doc["stockMovements"] = json!(movements);
+            }
+            push_audit(
+                &mut doc,
+                now,
+                "sale.refund",
+                "Sale",
+                &sale_id,
+                &format!(
+                    "Refunded {} {currency} on {number}{}: {reason}",
+                    amount as f64 / 100.0,
+                    if restock {
+                        " and returned the stock"
+                    } else {
+                        ""
+                    }
+                ),
+            );
+            json!({ "refundId": refund_id, "saleId": sale_id })
+        }
+        other => return Err(DomainError::UnknownAction(other.to_string())),
     };
-    crate::validate_pharmacy_document(&doc)?;
+    crate::validate_pharmacy_document(&doc).map_err(DomainError::InvalidDocument)?;
     Ok(json!({ "document": doc, "result": result }))
 }
 
@@ -660,7 +1502,7 @@ mod tests {
             NOW,
         )
         .unwrap_err();
-        assert!(error.starts_with("invalid_request:"), "{error}");
+        assert_eq!(error.code(), "invalid_request", "{error}");
     }
 
     #[test]
@@ -671,7 +1513,7 @@ mod tests {
             "reason": "x", "vetName": "Dr. Pim",
         });
         let error = apply_clinic_action(&seeded(), &clash, NOW).unwrap_err();
-        assert!(error.starts_with("appointment_clash:"), "{error}");
+        assert_eq!(error.code(), "appointment_clash", "{error}");
         let mut allowed = clash.clone();
         allowed["allowClash"] = json!(true);
         let out = apply_clinic_action(&seeded(), &allowed, NOW).unwrap();
@@ -682,7 +1524,7 @@ mod tests {
             NOW,
         )
         .unwrap_err();
-        assert!(missing.starts_with("not_found:"), "{missing}");
+        assert_eq!(missing.code(), "not_found", "{missing}");
     }
 
     #[test]
@@ -693,7 +1535,7 @@ mod tests {
             NOW,
         )
         .unwrap_err();
-        assert!(bad.starts_with("invalid_transition:"), "{bad}");
+        assert_eq!(bad.code(), "invalid_transition", "{bad}");
 
         let checked = apply_clinic_action(
             &seeded(),
@@ -808,7 +1650,7 @@ mod tests {
             PHARMACY_NOW,
         )
         .unwrap_err();
-        assert!(short.starts_with("insufficient stock"), "{short}");
+        assert_eq!(short.code(), "insufficient_stock", "{short}");
 
         // Adjusting below zero is refused; a stock-count lift is fine.
         let bad_adjust = apply_pharmacy_action(
@@ -817,7 +1659,7 @@ mod tests {
             PHARMACY_NOW,
         )
         .unwrap_err();
-        assert!(bad_adjust.starts_with("insufficient stock"), "{bad_adjust}");
+        assert_eq!(bad_adjust.code(), "insufficient_stock", "{bad_adjust}");
         let adjusted = apply_pharmacy_action(
             &doc,
             &json!({ "type": "stock.adjust", "batchId": early_batch, "delta": 3.0, "reason": "found stock" }),

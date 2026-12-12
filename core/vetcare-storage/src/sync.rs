@@ -27,46 +27,71 @@ impl SyncConfig {
     }
 }
 
-fn parse_response(response: ureq::Response) -> Result<Value, String> {
+/// A sync failure with a stable machine code (the server's `error`
+/// field) plus the version it reported, when the body carried one.
+#[derive(Clone, Debug)]
+pub struct SyncError {
+    pub code: String,
+    pub message: String,
+    pub version: Option<i64>,
+}
+
+pub type SyncResult<T> = Result<T, SyncError>;
+
+fn parse_typed(response: ureq::Response) -> SyncResult<Value> {
     let status = response.status();
-    let body = response
-        .into_string()
-        .map_err(|e| format!("sync response unreadable: {e}"))?;
+    let body = response.into_string().map_err(|e| SyncError {
+        code: "sync_error".to_string(),
+        message: format!("sync response unreadable: {e}"),
+        version: None,
+    })?;
     let value: Value = serde_json::from_str(&body).unwrap_or_else(|_| json!({ "raw": body }));
     if (200..300).contains(&status) {
         return Ok(value);
     }
-    let code = value
-        .get("error")
-        .and_then(Value::as_str)
-        .unwrap_or("sync_error");
-    let message = value
-        .get("message")
-        .and_then(Value::as_str)
-        .unwrap_or("sync failed");
-    Err(format!("{code}: {message}"))
+    Err(SyncError {
+        code: value
+            .get("error")
+            .and_then(Value::as_str)
+            .unwrap_or("sync_error")
+            .to_string(),
+        message: value
+            .get("message")
+            .and_then(Value::as_str)
+            .unwrap_or("sync failed")
+            .to_string(),
+        version: value.get("version").and_then(Value::as_i64),
+    })
 }
 
-fn send(request: ureq::Request, body: Option<Value>) -> Result<Value, String> {
+fn send_typed(request: ureq::Request, body: Option<Value>) -> SyncResult<Value> {
     let result = match body {
         Some(body) => request.send_json(body),
         None => request.call(),
     };
     match result {
-        Ok(response) => parse_response(response),
-        Err(ureq::Error::Status(_, response)) => parse_response(response),
-        Err(error) => Err(format!("sync request failed: {error}")),
+        Ok(response) => parse_typed(response),
+        Err(ureq::Error::Status(_, response)) => parse_typed(response),
+        Err(error) => Err(SyncError {
+            code: "network_error".to_string(),
+            message: format!("sync request failed: {error}"),
+            version: None,
+        }),
     }
+}
+
+fn display(error: SyncError) -> String {
+    format!("{}: {}", error.code, error.message)
 }
 
 /// `POST /v1/sync/push` — uploads the whole document at `base_version`.
 /// An idempotent `request_id` makes a retry safe (the server deduplicates).
-pub fn push(
+pub fn push_typed(
     config: &SyncConfig,
     base_version: i64,
     request_id: &str,
     document: &Value,
-) -> Result<Value, String> {
+) -> SyncResult<Value> {
     let body = json!({
         "clinicId": config.clinic_id,
         "deviceId": config.device_id,
@@ -75,52 +100,77 @@ pub fn push(
         "requestId": request_id,
         "document": document,
     });
-    send(
+    send_typed(
         config.authed(ureq::post(&config.url("v1/sync/push"))),
         Some(body),
     )
 }
 
+pub fn push(
+    config: &SyncConfig,
+    base_version: i64,
+    request_id: &str,
+    document: &Value,
+) -> Result<Value, String> {
+    push_typed(config, base_version, request_id, document).map_err(display)
+}
+
 /// `GET /v1/sync/pull?clinicId=&since=` — the server's document at or
 /// after `since` (0 = the authoritative copy, whatever its version).
-pub fn pull(config: &SyncConfig, since: i64) -> Result<Value, String> {
+pub fn pull_typed(config: &SyncConfig, since: i64) -> SyncResult<Value> {
     let url = format!(
         "{}?clinicId={}&since={}",
         config.url("v1/sync/pull"),
         url_escape(&config.clinic_id),
         since
     );
-    send(config.authed(ureq::get(&url)), None)
+    send_typed(config.authed(ureq::get(&url)), None)
+}
+
+pub fn pull(config: &SyncConfig, since: i64) -> Result<Value, String> {
+    pull_typed(config, since).map_err(display)
 }
 
 /// `POST /v1/sync/devices` — registers this device (administrator token).
-pub fn register_device(config: &SyncConfig) -> Result<Value, String> {
+pub fn register_typed(config: &SyncConfig) -> SyncResult<Value> {
     let body = json!({
         "clinicId": config.clinic_id,
         "deviceId": config.device_id,
         "name": config.device_name,
     });
-    send(
+    send_typed(
         config.authed(ureq::post(&config.url("v1/sync/devices"))),
         Some(body),
     )
 }
 
+pub fn register_device(config: &SyncConfig) -> Result<Value, String> {
+    register_typed(config).map_err(display)
+}
+
 /// `GET /v1/sync/devices?clinicId=` — the clinic's registered devices.
-pub fn list_devices(config: &SyncConfig) -> Result<Value, String> {
+pub fn list_typed(config: &SyncConfig) -> SyncResult<Value> {
     let url = format!(
         "{}?clinicId={}",
         config.url("v1/sync/devices"),
         url_escape(&config.clinic_id)
     );
-    send(config.authed(ureq::get(&url)), None)
+    send_typed(config.authed(ureq::get(&url)), None)
+}
+
+pub fn list_devices(config: &SyncConfig) -> Result<Value, String> {
+    list_typed(config).map_err(display)
 }
 
 /// `POST /v1/sync/devices/:deviceId/revoke` — administrator revokes a device.
-pub fn revoke_device(config: &SyncConfig, device_id: &str) -> Result<Value, String> {
+pub fn revoke_typed(config: &SyncConfig, device_id: &str) -> SyncResult<Value> {
     let body = json!({ "clinicId": config.clinic_id });
     let url = config.url(&format!("v1/sync/devices/{device_id}/revoke"));
-    send(config.authed(ureq::post(&url)), Some(body))
+    send_typed(config.authed(ureq::post(&url)), Some(body))
+}
+
+pub fn revoke_device(config: &SyncConfig, device_id: &str) -> Result<Value, String> {
+    revoke_typed(config, device_id).map_err(display)
 }
 
 fn url_escape(value: &str) -> String {

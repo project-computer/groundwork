@@ -31,7 +31,8 @@ pub fn apply_clinic_action_json(document: &str, action: &str, now: &str) -> Resu
         serde_json::from_str(document).map_err(|e| format!("document must be valid JSON: {e}"))?;
     let action: Value =
         serde_json::from_str(action).map_err(|e| format!("action must be valid JSON: {e}"))?;
-    let applied = vetcare_domain::actions::apply_clinic_action(&document, &action, now)?;
+    let applied = vetcare_domain::actions::apply_clinic_action(&document, &action, now)
+        .map_err(|e| e.to_string())?;
     Ok(applied.to_string())
 }
 
@@ -54,7 +55,8 @@ pub fn apply_pharmacy_action_json(
         serde_json::from_str(document).map_err(|e| format!("document must be valid JSON: {e}"))?;
     let action: Value =
         serde_json::from_str(action).map_err(|e| format!("action must be valid JSON: {e}"))?;
-    let applied = vetcare_domain::actions::apply_pharmacy_action(&document, &action, now)?;
+    let applied = vetcare_domain::actions::apply_pharmacy_action(&document, &action, now)
+        .map_err(|e| e.to_string())?;
     Ok(applied.to_string())
 }
 

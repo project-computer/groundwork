@@ -64,6 +64,30 @@ class Engine(context: Context) : AutoCloseable {
         else Result.failure(IllegalStateException(reply.optString("error", "action failed")))
     }
 
+    fun syncConfigure(config: JSONObject): Result<Unit> {
+        val reply = call("syncConfigure", JSONObject().put("config", config))
+        return if (reply.optBoolean("ok")) Result.success(Unit)
+        else Result.failure(IllegalStateException(reply.optString("error", "sync configure failed")))
+    }
+
+    fun syncRegister(): Result<JSONObject> {
+        val reply = call("syncRegister")
+        return if (reply.optBoolean("ok")) Result.success(reply.optJSONObject("value") ?: JSONObject())
+        else Result.failure(IllegalStateException(reply.optString("error", "registration failed")))
+    }
+
+    fun syncPush(): Result<JSONObject> {
+        val reply = call("syncPush")
+        return if (reply.optBoolean("ok")) Result.success(reply.optJSONObject("value") ?: JSONObject())
+        else Result.failure(IllegalStateException(reply.optString("error", "push failed")))
+    }
+
+    fun syncPull(force: Boolean = false): Result<JSONObject> {
+        val reply = call("syncPull", JSONObject().put("force", force))
+        return if (reply.optBoolean("ok")) Result.success(reply.optJSONObject("value") ?: JSONObject())
+        else Result.failure(IllegalStateException(reply.optString("error", "pull failed")))
+    }
+
     /** Success(null) = no clinic created yet; failure = the load failed
      * (distinct states — never conflated into a fake first run). */
     fun loadClinic(): Result<JSONObject?> {
@@ -74,24 +98,12 @@ class Engine(context: Context) : AutoCloseable {
         return Result.success(reply.optJSONObject("value")?.optJSONObject("document"))
     }
 
-    fun saveClinic(document: JSONObject): Result<Unit> {
-        val reply = call("saveClinic", JSONObject().put("document", document))
-        return if (reply.optBoolean("ok")) Result.success(Unit)
-        else Result.failure(IllegalStateException(reply.optString("error", "save failed")))
-    }
-
     fun loadPharmacy(): Result<JSONObject?> {
         val reply = call("loadPharmacy")
         if (!reply.optBoolean("ok")) {
             return Result.failure(IllegalStateException(reply.optString("error", "load failed")))
         }
         return Result.success(reply.optJSONObject("value")?.optJSONObject("document"))
-    }
-
-    fun savePharmacy(document: JSONObject): Result<Unit> {
-        val reply = call("savePharmacy", JSONObject().put("document", document))
-        return if (reply.optBoolean("ok")) Result.success(Unit)
-        else Result.failure(IllegalStateException(reply.optString("error", "save failed")))
     }
 
     fun newClinicDocument(id: String, name: String, timezone: String): JSONObject {

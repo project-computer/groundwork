@@ -1,5 +1,4 @@
 use serde_json::Value;
-use std::sync::OnceLock;
 
 use crate::db::{self, Db};
 
@@ -7,48 +6,19 @@ fn lock(db: &Db) -> Result<std::sync::MutexGuard<'_, rusqlite::Connection>, Stri
     db.conn.lock().map_err(|e| e.to_string())
 }
 
-/// The canonical pharmacy document. The TS `isPharmacyState` and this
-/// validator both derive their collection lists from its top-level arrays, so
-/// a collection can never exist in one language and not the other
-/// (AGENT.md rule 6; `pharmacy` is required separately on every side).
-const FIXTURE_DOCUMENT: &str = include_str!("../../../fixtures/pharmacy-document.json");
-
-/// The fixture's collection keys (its top-level arrays), sorted.
+/// The fixture's collection keys, derived by the shared domain crate
+/// (`vetcare_domain::pharmacy_document_collections`) from the single-source fixture — no local
+/// copy of the derivation (Milestone 1 dedup).
 pub fn collections() -> &'static [String] {
-    static COLLECTIONS: OnceLock<Vec<String>> = OnceLock::new();
-    COLLECTIONS.get_or_init(|| {
-        let value: Value = serde_json::from_str(FIXTURE_DOCUMENT)
-            .expect("fixtures/pharmacy-document.json must parse");
-        let mut keys: Vec<String> = value
-            .as_object()
-            .expect("fixtures/pharmacy-document.json must be an object")
-            .iter()
-            .filter(|(_, collection)| collection.is_array())
-            .map(|(key, _)| key.clone())
-            .collect();
-        keys.sort();
-        keys
-    })
+    vetcare_domain::pharmacy_document_collections()
 }
 
-/// Structural guard mirroring the frontend `isPharmacyState`: the document
-/// must carry `pharmacy` and every collection the fixture carries.
+/// Structural guard mirroring the frontend `isClinicState` /
+/// `isPharmacyState`: delegates to the domain validator (wording keeps
+/// the storage `state.*` prefix callers expect).
 pub fn validate_state(state: &Value) -> Result<(), String> {
-    let obj = state
-        .as_object()
-        .ok_or_else(|| "state must be a JSON object".to_string())?;
-    for key in collections() {
-        let value = obj
-            .get(key)
-            .ok_or_else(|| format!("state.{key} is required"))?;
-        if !value.is_array() {
-            return Err(format!("state.{key} must be an array"));
-        }
-    }
-    if !obj.contains_key("pharmacy") {
-        return Err("state.pharmacy is required".to_string());
-    }
-    Ok(())
+    vetcare_domain::validate_pharmacy_document(state)
+        .map_err(|error| error.replacen("document", "state", 1))
 }
 
 pub fn state_load(db: &Db) -> Result<Value, String> {

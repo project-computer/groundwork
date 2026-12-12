@@ -49,52 +49,41 @@ final class VetCareStore: ObservableObject {
         }
     }
 
-    func saveClinic() {
-        switch engine.saveClinic(clinic) {
-        case .success:
-            reload()
-            status = "Saved."
-        case .failure(let error):
-            status = "⚠ \(error.localizedDescription)"
-        }
-    }
-
-    func savePharmacy() {
-        switch engine.savePharmacy(pharmacy) {
-        case .success:
-            reload()
-            status = "Saved."
-        case .failure(let error):
-            status = "⚠ \(error.localizedDescription)"
-        }
-    }
-
     func createClinic(name: String, timezone: String, pharmacyName: String) {
         guard !loadFailed else {
             status = "⚠ Records failed to load — restart the app instead of overwriting them."
             return
         }
         let tz = timezone.isEmpty ? "Asia/Bangkok" : timezone
-        switch engine.newClinicDocument(id: UUID().uuidString, name: name, timezone: tz) {
+        let clinicAction: [String: Any] = [
+            "type": "clinic.create",
+            "id": UUID().uuidString,
+            "name": name,
+            "timezone": tz,
+        ]
+        switch engine.applyClinicAction(clinicAction) {
         case .failure(let error):
             status = "⚠ \(error.localizedDescription)"
             return
-        case .success(let document):
-            clinic = document
+        case .success(let value):
+            if let document = value["document"] as? [String: Any] { clinic = document }
         }
-        switch engine.newPharmacyDocument(
-            id: UUID().uuidString,
-            name: pharmacyName.isEmpty ? "\(name) Pharmacy" : pharmacyName,
-            timezone: tz
-        ) {
+        let pharmacyAction: [String: Any] = [
+            "type": "pharmacy.create",
+            "id": UUID().uuidString,
+            "name": pharmacyName.isEmpty ? "\(name) Pharmacy" : pharmacyName,
+            "timezone": tz,
+        ]
+        switch engine.applyPharmacyAction(pharmacyAction) {
         case .failure(let error):
             status = "⚠ \(error.localizedDescription)"
             return
-        case .success(let document):
-            pharmacy = document
+        case .success(let value):
+            if let document = value["document"] as? [String: Any] { pharmacy = document }
         }
-        saveClinic()
-        savePharmacy()
+        loadFailed = false
+        reload()
+        status = "Clinic created."
     }
 }
 
@@ -104,20 +93,6 @@ func records(_ document: [String: Any], _ key: String) -> [[String: Any]] {
 
 func setRecords(_ document: inout [String: Any], _ key: String, _ value: [[String: Any]]) {
     document[key] = value
-}
-
-func addAudit(_ document: inout [String: Any], action: String, entityType: String, entityId: String, summary: String) {
-    var events = records(document, "audit")
-    events.insert([
-        "id": UUID().uuidString,
-        "action": action,
-        "entityType": entityType,
-        "entityId": entityId,
-        "summary": summary,
-        "occurredAt": ISO8601DateFormatter().string(from: Date()),
-        "version": 1,
-    ], at: 0)
-    document["audit"] = events
 }
 
 func nowISO() -> String {

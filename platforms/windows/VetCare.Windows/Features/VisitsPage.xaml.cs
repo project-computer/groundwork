@@ -186,46 +186,47 @@ public sealed partial class VisitsPage : Page
             _store.SetStatus("⚠ Start or open a visit first.");
             return;
         }
-        var doc = _store.Clinic;
-        var visits = Store.Records(doc, "visits");
-        foreach (var node in visits)
+        var diagArray = new JsonArray();
+        foreach (var diagnosis in _diagnoses) diagArray.Add(diagnosis.DeepClone());
+        var txArray = new JsonArray();
+        foreach (var treatment in _treatments) txArray.Add(treatment.DeepClone());
+        var rxArray = new JsonArray();
+        foreach (var prescription in _prescriptions) rxArray.Add(prescription.DeepClone());
+        var action = new JsonObject
         {
-            var visit = node!.AsObject();
-            if (Store.Str(visit, "id") != _currentVisitId)
+            ["type"] = "visit.update",
+            ["visitId"] = _currentVisitId,
+            ["patch"] = new JsonObject
             {
-                continue;
-            }
-            visit["cc"] = Cc.Text;
-            visit["hx"] = Hx.Text;
-            visit["pe"] = new JsonObject
-            {
-                ["weightKg"] = PeWeight.Text,
-                ["tempC"] = PeTemp.Text,
-                ["heartRate"] = PeHeartRate.Text,
-                ["respRate"] = PeRespRate.Text,
-                ["notes"] = PeNotes.Text,
-            };
-            var diagArray = new JsonArray();
-            foreach (var diagnosis in _diagnoses) diagArray.Add(diagnosis.DeepClone());
-            visit["assessment"] = new JsonObject
-            {
-                ["notes"] = AssessmentNotes.Text,
-                ["diagnoses"] = diagArray,
-            };
-            var txArray = new JsonArray();
-            foreach (var treatment in _treatments) txArray.Add(treatment.DeepClone());
-            visit["tx"] = new JsonObject { ["items"] = txArray };
-            var rxArray = new JsonArray();
-            foreach (var prescription in _prescriptions) rxArray.Add(prescription.DeepClone());
-            visit["rx"] = new JsonObject { ["items"] = rxArray };
-            var plan = visit["plan"]?.AsObject() ?? new JsonObject();
-            plan["text"] = PlanText.Text;
-            visit["plan"] = plan;
-            visit["version"] = (visit["version"]?.GetValue<int>() ?? 1) + 1;
+                ["cc"] = Cc.Text,
+                ["hx"] = Hx.Text,
+                ["pe"] = new JsonObject
+                {
+                    ["weightKg"] = PeWeight.Text,
+                    ["tempC"] = PeTemp.Text,
+                    ["heartRate"] = PeHeartRate.Text,
+                    ["respRate"] = PeRespRate.Text,
+                    ["notes"] = PeNotes.Text,
+                },
+                ["assessment"] = new JsonObject
+                {
+                    ["notes"] = AssessmentNotes.Text,
+                    ["diagnoses"] = diagArray,
+                },
+                ["tx"] = new JsonObject { ["items"] = txArray },
+                ["rx"] = new JsonObject { ["items"] = rxArray },
+                ["plan"] = new JsonObject { ["text"] = PlanText.Text },
+            },
+        };
+        try
+        {
+            _store.ApplyClinicAction(action);
+            _store.SetStatus("Encounter saved.");
         }
-        Store.SetRecords(doc, "visits", visits);
-        _store.SaveClinic();
-        _store.SetStatus("Encounter saved.");
+        catch (Exception error)
+        {
+            _store.SetStatus($"⚠ {error.Message}");
+        }
         RefreshList();
     }
 }

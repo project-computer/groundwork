@@ -195,13 +195,17 @@ fn header_key(header: &str) -> &'static str {
 
 /// Parses CSV text into import rows (JSON objects keyed like `ImportRow`,
 /// plus the 1-based `line`). The header row must name owner + patient.
-pub fn parse_csv_rows(text: &str) -> Result<Vec<Value>, String> {
+pub fn parse_csv_rows(text: &str) -> crate::DomainResult<Vec<Value>> {
     let records = parse_csv_records(text);
     let mut iter = records.iter();
-    let (_, headers) = iter.next().ok_or_else(|| "the file is empty".to_string())?;
+    let (_, headers) = iter
+        .next()
+        .ok_or_else(|| crate::DomainError::InvalidRequest("the file is empty".to_string()))?;
     let keys: Vec<&'static str> = headers.iter().map(|h| header_key(h)).collect();
     if !keys.contains(&"ownerName") || !keys.contains(&"patientName") {
-        return Err("the CSV needs ownerName and patientName columns".to_string());
+        return Err(crate::DomainError::InvalidRequest(
+            "the CSV needs ownerName and patientName columns".to_string(),
+        ));
     }
     let mut rows = Vec::new();
     for (line, cells) in iter {
@@ -228,8 +232,8 @@ pub fn apply_import_rows(
     rows: &[Value],
     year: i32,
     source: &str,
-) -> Result<Value, String> {
-    crate::validate_clinic_document(document)?;
+) -> crate::DomainResult<Value> {
+    crate::validate_clinic_document(document).map_err(crate::DomainError::InvalidDocument)?;
     let mut doc = document.clone();
     let mut owners: Vec<Value> = doc["owners"].as_array().cloned().unwrap_or_default();
     let mut patients: Vec<Value> = doc["patients"].as_array().cloned().unwrap_or_default();

@@ -51,7 +51,6 @@ public sealed class Store
         {
             Pharmacy = document;
         }
-        Changed?.Invoke();
         return value["result"]?.AsObject() ?? new JsonObject();
     }
 
@@ -83,7 +82,6 @@ public sealed class Store
         {
             Clinic = document;
         }
-        Changed?.Invoke();
         return value["result"]?.AsObject() ?? new JsonObject();
     }
 
@@ -91,34 +89,6 @@ public sealed class Store
     {
         Status = message;
         Changed?.Invoke();
-    }
-
-    public void SaveClinic()
-    {
-        try
-        {
-            Engine.SaveClinic(Clinic);
-            Reload();
-            SetStatus("Saved.");
-        }
-        catch (Exception error)
-        {
-            SetStatus($"⚠ {error.Message}");
-        }
-    }
-
-    public void SavePharmacy()
-    {
-        try
-        {
-            Engine.SavePharmacy(Pharmacy);
-            Reload();
-            SetStatus("Saved.");
-        }
-        catch (Exception error)
-        {
-            SetStatus($"⚠ {error.Message}");
-        }
     }
 
     public void CreateClinic(string name, string timezone, string pharmacyName)
@@ -131,19 +101,28 @@ public sealed class Store
         var tz = string.IsNullOrWhiteSpace(timezone) ? "Asia/Bangkok" : timezone.Trim();
         try
         {
-            Clinic = Engine.NewClinicDocument(NewId(), name.Trim(), tz);
-            Pharmacy = Engine.NewPharmacyDocument(
-                NewId(),
-                string.IsNullOrWhiteSpace(pharmacyName) ? $"{name.Trim()} Pharmacy" : pharmacyName.Trim(),
-                tz);
+            ApplyClinicAction(new JsonObject
+            {
+                ["type"] = "clinic.create",
+                ["id"] = NewId(),
+                ["name"] = name.Trim(),
+                ["timezone"] = tz,
+            });
+            ApplyPharmacyAction(new JsonObject
+            {
+                ["type"] = "pharmacy.create",
+                ["id"] = NewId(),
+                ["name"] = string.IsNullOrWhiteSpace(pharmacyName) ? $"{name.Trim()} Pharmacy" : pharmacyName.Trim(),
+                ["timezone"] = tz,
+            });
+            LoadFailed = false;
+            Reload();
+            SetStatus("Clinic created.");
         }
         catch (Exception error)
         {
             SetStatus($"⚠ {error.Message}");
-            return;
         }
-        SaveClinic();
-        SavePharmacy();
     }
 
     public static string NewId() => Guid.NewGuid().ToString();
@@ -156,22 +135,6 @@ public sealed class Store
 
     public static void SetRecords(JsonObject document, string key, JsonArray value) =>
         document[key] = value;
-
-    public static void AddAudit(JsonObject document, string action, string entityType, string entityId, string summary)
-    {
-        var events = Records(document, "audit");
-        events.Insert(0, new JsonObject
-        {
-            ["id"] = NewId(),
-            ["action"] = action,
-            ["entityType"] = entityType,
-            ["entityId"] = entityId,
-            ["summary"] = summary,
-            ["occurredAt"] = NowIso(),
-            ["version"] = 1,
-        });
-        document["audit"] = events;
-    }
 
     /// Form time → RFC 3339 UTC. Accepts offset date-times and
     /// `YYYY-MM-DD HH:MM` read as UTC.

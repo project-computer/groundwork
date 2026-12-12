@@ -72,10 +72,6 @@ public final class VetCareEngine {
         }
     }
 
-    public func saveClinic(_ document: [String: Any]) -> Result<Void, VetCareError> {
-        value(call("saveClinic", payload: ["document": document])).map { _ in () }
-    }
-
     public func loadPharmacy() -> Result<[String: Any]?, VetCareError> {
         switch value(call("loadPharmacy")) {
         case .failure(let error):
@@ -85,10 +81,6 @@ public final class VetCareEngine {
             if dict["document"] is NSNull { return .success(nil) }
             return .success(dict["document"] as? [String: Any])
         }
-    }
-
-    public func savePharmacy(_ document: [String: Any]) -> Result<Void, VetCareError> {
-        value(call("savePharmacy", payload: ["document": document])).map { _ in () }
     }
 
     public func newClinicDocument(id: String, name: String, timezone: String) -> Result<[String: Any], VetCareError> {
@@ -180,26 +172,28 @@ public final class VetCareEngine {
         }
     }
 
-    public func syncRegisterDevice(config: [String: Any]) -> Result<[String: Any], VetCareError> {
-        value(call("syncRegisterDevice", payload: ["config": config]))
-            .map { ($0 as? [String: Any]) ?? [:] }
+    public func syncConfigure(config: [String: Any]) -> Result<Void, VetCareError> {
+        value(call("syncConfigure", payload: ["config": config])).map { _ in () }
     }
 
-    public func syncPush(config: [String: Any], baseVersion: Int, requestId: String, document: [String: Any]) -> Result<[String: Any], VetCareError> {
-        value(call("syncPush", payload: ["config": config, "baseVersion": baseVersion, "requestId": requestId, "document": document]))
-            .map { ($0 as? [String: Any]) ?? [:] }
+    public func syncRegister() -> Result<[String: Any], VetCareError> {
+        value(call("syncRegister")).map { ($0 as? [String: Any]) ?? [:] }
     }
 
-    public func syncPull(config: [String: Any], since: Int = 0) -> Result<[String: Any], VetCareError> {
-        value(call("syncPull", payload: ["config": config, "since": since]))
-            .map { ($0 as? [String: Any]) ?? [:] }
+    public func syncPush() -> Result<[String: Any], VetCareError> {
+        value(call("syncPush")).map { ($0 as? [String: Any]) ?? [:] }
     }
 
-    /// CSV import: returns (newDocument, report) from the core importer.
-    public func importCsv(document: [String: Any], text: String, source: String = "a spreadsheet") -> Result<([String: Any], [String: Any]), VetCareError> {
-        value(call("importCsv", payload: ["document": document, "text": text, "source": source])).map { raw in
-            let dict = raw as? [String: Any] ?? [:]
-            return (dict["document"] as? [String: Any] ?? [:], dict["report"] as? [String: Any] ?? [:])
-        }
+    public func syncPull(force: Bool = false) -> Result<[String: Any], VetCareError> {
+        value(call("syncPull", payload: ["force": force])).map { ($0 as? [String: Any]) ?? [:] }
     }
+
+    public func syncState() -> [String: Any] {
+        call("syncState")
+    }
+
+    public func parseCsv(text: String) -> Result<[[String: Any]], VetCareError> {
+        value(call("parseCsv", payload: ["text": text])).map { ($0 as? [String: Any])?["rows"] as? [[String: Any]] ?? [] }
+    }
+
 }

@@ -29,7 +29,7 @@ use vetcare_storage::engine::Engine;
 const APP_ID: &str = "com.vetclinic.desktop";
 
 struct State {
-    engine: Engine,
+    engine: std::sync::Arc<Engine>,
     clinic: Value,
     pharmacy: Value,
 }
@@ -42,23 +42,6 @@ fn now_iso() -> String {
 
 fn new_id() -> String {
     Uuid::new_v4().to_string()
-}
-
-fn audit(document: &mut Value, action: &str, entity_type: &str, entity_id: &str, summary: &str) {
-    if let Some(events) = document.get_mut("audit").and_then(Value::as_array_mut) {
-        events.insert(
-            0,
-            json!({
-                "id": new_id(),
-                "action": action,
-                "entityType": entity_type,
-                "entityId": entity_id,
-                "summary": summary,
-                "occurredAt": now_iso(),
-                "version": 1,
-            }),
-        );
-    }
 }
 
 fn reload(state: &Shared) {
@@ -440,30 +423,22 @@ fn fill_patient_detail(pages: &Rc<Pages>, state: &Shared, patient_id: &str) {
                 let _ = guard.engine.delete_photo(key);
             }
             let _ = guard.engine.delete_photo(&attachment_id);
-            if let Some(list) = guard
-                .clinic
-                .get_mut("attachments")
-                .and_then(Value::as_array_mut)
-            {
-                list.retain(|a| {
-                    a.get("id").and_then(Value::as_str) != Some(attachment_id.as_str())
-                });
-            }
-            audit(
-                &mut guard.clinic,
-                "attachment.remove",
-                "Attachment",
-                &attachment_id,
-                "Removed attachment",
-            );
-            let result = guard.engine.save_clinic_document(&guard.clinic);
-            drop(guard);
+            let remove_action = json!({
+                "type": "attachment.remove",
+                "attachmentId": attachment_id,
+            });
+            let result = guard.engine.apply_clinic_action(&remove_action);
             match result {
-                Ok(()) => {
+                Ok(applied) => {
+                    guard.clinic = applied["document"].clone();
+                    drop(guard);
                     refresh(&pages_clone, &shared);
                     fill_patient_detail(&pages_clone, &shared, &patient_id_for(&pages_clone));
                 }
-                Err(error) => set_status(&pages_clone, &format!("⚠ {error}")),
+                Err(error) => {
+                    drop(guard);
+                    set_status(&pages_clone, &format!("⚠ {error}"));
+                }
             }
         });
         let row_box = GtkBox::new(Orientation::Horizontal, 8);
@@ -1104,7 +1079,6 @@ fn build_ui(app: &Application, state: Shared) {
         let ob_timezone = ob_timezone.clone();
         let ob_pharmacy = ob_pharmacy.clone();
         ob_button.connect_clicked(move |_| {
-            let mut state = shared.borrow_mut();
             let name = entry_text(&ob_clinic);
             let timezone = entry_text(&ob_timezone);
             let timezone = if timezone.trim().is_empty() {
@@ -1112,27 +1086,45 @@ fn build_ui(app: &Application, state: Shared) {
             } else {
                 timezone.trim()
             };
-            let clinic = vetcare_domain::new_clinic_document(&new_id(), name.trim(), timezone);
-            if let Err(error) = state.engine.save_clinic_document(&clinic) {
-                drop(state);
-                fail(&pages, &error);
-                return;
-            }
-            state.clinic = clinic;
             let pharmacy_name = entry_text(&ob_pharmacy);
             let pharmacy_name = if pharmacy_name.trim().is_empty() {
                 format!("{} Pharmacy", name.trim())
             } else {
                 pharmacy_name.trim().to_string()
             };
-            let pharmacy =
-                vetcare_domain::new_pharmacy_document(&new_id(), &pharmacy_name, timezone);
-            if let Err(error) = state.engine.save_pharmacy_document(&pharmacy) {
-                drop(state);
-                fail(&pages, &error);
-                return;
+            let mut state = shared.borrow_mut();
+            let clinic_action = json!({
+                "type": "clinic.create",
+                "id": new_id(),
+                "name": name.trim(),
+                "timezone": timezone,
+            });
+            match state.engine.apply_clinic_action(&clinic_action) {
+                Ok(applied) => {
+                    state.clinic = applied["document"].clone();
+                }
+                Err(error) => {
+                    drop(state);
+                    fail(&pages, &error.to_string());
+                    return;
+                }
             }
-            state.pharmacy = pharmacy;
+            let pharmacy_action = json!({
+                "type": "pharmacy.create",
+                "id": new_id(),
+                "name": pharmacy_name,
+                "timezone": timezone,
+            });
+            match state.engine.apply_pharmacy_action(&pharmacy_action) {
+                Ok(applied) => {
+                    state.pharmacy = applied["document"].clone();
+                }
+                Err(error) => {
+                    drop(state);
+                    fail(&pages, &error.to_string());
+                    return;
+                }
+            }
             drop(state);
             refresh(&pages, &shared);
             set_status(
@@ -1229,39 +1221,32 @@ fn build_ui(app: &Application, state: Shared) {
                     return;
                 }
             };
-            if let Some(list) = guard
-                .clinic
-                .get_mut("attachments")
-                .and_then(Value::as_array_mut)
-            {
-                list.push(json!({
-                    "id": attachment_id,
-                    "patientId": patient_id,
-                    "kind": kind,
-                    "caption": caption,
-                    "mime": mime,
-                    "bytes": byte_count,
-                    "storage": "local-file",
-                    "storageKey": saved_key,
-                    "createdAt": now_iso(),
-                }));
-            }
-            audit(
-                &mut guard.clinic,
-                "attachment.add",
-                "Attachment",
-                &attachment_id,
-                "Attached a file",
-            );
-            let result = guard.engine.save_clinic_document(&guard.clinic);
-            drop(guard);
+            let record = json!({
+                "id": attachment_id,
+                "patientId": patient_id,
+                "kind": kind,
+                "caption": caption,
+                "mime": mime,
+                "bytes": byte_count,
+                "storage": "local-file",
+                "storageKey": saved_key,
+                "contentHash": "",
+                "createdAt": now_iso(),
+            });
+            let add_action = json!({ "type": "attachment.add", "attachment": record });
+            let result = guard.engine.apply_clinic_action(&add_action);
             match result {
-                Ok(()) => {
+                Ok(applied) => {
+                    guard.clinic = applied["document"].clone();
+                    drop(guard);
                     refresh(&pages_clone, &shared);
                     fill_patient_detail(&pages_clone, &shared, &patient_id);
                     set_status(&pages_clone, "File attached.");
                 }
-                Err(error) => set_status(&pages_clone, &format!("⚠ {error}")),
+                Err(error) => {
+                    drop(guard);
+                    set_status(&pages_clone, &format!("⚠ {error}"));
+                }
             }
         });
     }
@@ -1303,131 +1288,6 @@ fn build_ui(app: &Application, state: Shared) {
     detail_row.append(&attach_button);
     detail_row.append(&detail_visit_button);
     patients_page.append(&detail_row);
-    {
-        let shared = state.clone();
-        let pages_clone = pages.clone();
-        attach_button.connect_clicked(move |_| {
-            use base64::Engine as _;
-            let patient_id = pages_clone.detail_patient.borrow().clone();
-            let Some(patient_id) = patient_id else {
-                set_status(&pages_clone, "⚠ Select a patient profile first.");
-                return;
-            };
-            let path = PathBuf::from(entry_text(&pages_clone.attach_path));
-            let bytes = match std::fs::read(&path) {
-                Ok(bytes) => bytes,
-                Err(error) => {
-                    set_status(&pages_clone, &format!("⚠ {error}"));
-                    return;
-                }
-            };
-            let extension = path
-                .extension()
-                .and_then(|value| value.to_str())
-                .unwrap_or("")
-                .to_lowercase();
-            let (mime, kind) = match extension.as_str() {
-                "jpg" | "jpeg" => ("image/jpeg", "photo"),
-                "png" => ("image/png", "photo"),
-                "webp" => ("image/webp", "photo"),
-                "gif" => ("image/gif", "photo"),
-                "pdf" => ("application/pdf", "document"),
-                _ => ("application/octet-stream", "document"),
-            };
-            let attachment_id = new_id();
-            let data_url = format!(
-                "data:{mime};base64,{}",
-                base64::engine::general_purpose::STANDARD.encode(&bytes)
-            );
-            let byte_count = bytes.len() as i64;
-            let caption = path
-                .file_name()
-                .and_then(|value| value.to_str())
-                .unwrap_or("attachment")
-                .to_string();
-            let mut guard = shared.borrow_mut();
-            let saved_key = match guard.engine.save_photo(&attachment_id, &data_url) {
-                Ok(key) => key,
-                Err(error) => {
-                    drop(guard);
-                    set_status(&pages_clone, &format!("⚠ {error}"));
-                    return;
-                }
-            };
-            if let Some(list) = guard
-                .clinic
-                .get_mut("attachments")
-                .and_then(Value::as_array_mut)
-            {
-                list.push(json!({
-                    "id": attachment_id,
-                    "patientId": patient_id,
-                    "kind": kind,
-                    "caption": caption,
-                    "mime": mime,
-                    "bytes": byte_count,
-                    "storage": "local-file",
-                    "storageKey": saved_key,
-                    "createdAt": now_iso(),
-                }));
-            }
-            audit(
-                &mut guard.clinic,
-                "attachment.add",
-                "Attachment",
-                &attachment_id,
-                "Attached a file",
-            );
-            let result = guard.engine.save_clinic_document(&guard.clinic);
-            drop(guard);
-            match result {
-                Ok(()) => {
-                    refresh(&pages_clone, &shared);
-                    fill_patient_detail(&pages_clone, &shared, &patient_id);
-                    set_status(&pages_clone, "File attached.");
-                }
-                Err(error) => set_status(&pages_clone, &format!("⚠ {error}")),
-            }
-        });
-    }
-    {
-        let shared = state.clone();
-        let pages_clone = pages.clone();
-        detail_visit_button.connect_clicked(move |_| {
-            let patient_id = pages_clone.detail_patient.borrow().clone();
-            let Some(patient_id) = patient_id else {
-                set_status(&pages_clone, "⚠ Select a patient profile first.");
-                return;
-            };
-            let visit_id = new_id();
-            let mut guard = shared.borrow_mut();
-            let visit = vetcare_domain::blank_visit(&visit_id, &patient_id, &now_iso());
-            if let Some(visits) = guard.clinic.get_mut("visits").and_then(Value::as_array_mut) {
-                visits.push(visit);
-            }
-            audit(
-                &mut guard.clinic,
-                "visit.start",
-                "Visit",
-                &visit_id,
-                "Started visit",
-            );
-            let result = guard.engine.save_clinic_document(&guard.clinic);
-            drop(guard);
-            match result {
-                Ok(()) => {
-                    refresh(&pages_clone, &shared);
-                    open_visit(&pages_clone, &shared, &visit_id);
-                    pages_clone.stack.set_visible_child_name("visits");
-                    set_status(
-                        &pages_clone,
-                        "Visit started — fill the encounter under Visits.",
-                    );
-                }
-                Err(error) => set_status(&pages_clone, &format!("⚠ {error}")),
-            }
-        });
-    }
     patients_page.append(&Separator::new(Orientation::Horizontal));
     patients_page.append(&label(
         "Register a patient (owner is found or created by phone):",
@@ -1603,7 +1463,7 @@ fn build_ui(app: &Application, state: Shared) {
                     refresh(&pages, &shared);
                     set_status(&pages, "Appointment booked.");
                 }
-                Err(error) if error.starts_with("appointment_clash") => {
+                Err(error) if error.code() == "appointment_clash" => {
                     drop(guard);
                     *clash_ack.borrow_mut() = true;
                     a_clash.set_text(&format!("⚠ {error} — click Book again to book anyway."));
@@ -1869,51 +1729,44 @@ fn build_ui(app: &Application, state: Shared) {
                 set_status(&pages_clone, "⚠ Start or open a visit first.");
                 return;
             };
-            let mut guard = shared.borrow_mut();
-            let found = records(&guard.clinic, "visits")
-                .iter()
-                .any(|v| v.get("id").and_then(Value::as_str) == Some(visit_id.as_str()));
-            if !found {
-                drop(guard);
-                set_status(&pages_clone, "⚠ The current visit no longer exists.");
-                return;
-            }
             let diagnoses = pages_clone.diag_items.borrow().clone();
             let treatments = pages_clone.tx_items.borrow().clone();
             let prescriptions = pages_clone.rx_items.borrow().clone();
-            if let Some(visits) = guard.clinic.get_mut("visits").and_then(Value::as_array_mut) {
-                if let Some(visit) = visits
-                    .iter_mut()
-                    .find(|v| v.get("id").and_then(Value::as_str) == Some(visit_id.as_str()))
-                {
-                    visit["cc"] = json!(view_text(&pages_clone.v_cc));
-                    visit["hx"] = json!(view_text(&pages_clone.v_hx));
-                    visit["pe"] = json!({
-                        "weightKg": entry_text(&pages_clone.pe_weight),
-                        "tempC": entry_text(&pages_clone.pe_temp),
-                        "heartRate": entry_text(&pages_clone.pe_hr),
-                        "respRate": entry_text(&pages_clone.pe_rr),
-                        "notes": view_text(&pages_clone.v_pe_notes),
-                    });
-                    visit["assessment"] = json!({
-                        "notes": view_text(&pages_clone.v_assessment),
-                        "diagnoses": diagnoses,
-                    });
-                    visit["tx"] = json!({ "items": treatments });
-                    visit["rx"] = json!({ "items": prescriptions });
-                    visit["plan"]["text"] = json!(view_text(&pages_clone.v_plan));
-                    visit["version"] =
-                        json!(visit.get("version").and_then(Value::as_i64).unwrap_or(1) + 1);
-                }
-            }
-            let result = guard.engine.save_clinic_document(&guard.clinic);
-            drop(guard);
-            match result {
-                Ok(()) => {
+            let patch = json!({
+                "cc": view_text(&pages_clone.v_cc),
+                "hx": view_text(&pages_clone.v_hx),
+                "pe": {
+                    "weightKg": entry_text(&pages_clone.pe_weight),
+                    "tempC": entry_text(&pages_clone.pe_temp),
+                    "heartRate": entry_text(&pages_clone.pe_hr),
+                    "respRate": entry_text(&pages_clone.pe_rr),
+                    "notes": view_text(&pages_clone.v_pe_notes),
+                },
+                "assessment": {
+                    "notes": view_text(&pages_clone.v_assessment),
+                    "diagnoses": diagnoses,
+                },
+                "tx": { "items": treatments },
+                "rx": { "items": prescriptions },
+                "plan": { "text": view_text(&pages_clone.v_plan) },
+            });
+            let action = json!({
+                "type": "visit.update",
+                "visitId": visit_id,
+                "patch": patch,
+            });
+            let mut guard = shared.borrow_mut();
+            match guard.engine.apply_clinic_action(&action) {
+                Ok(applied) => {
+                    guard.clinic = applied["document"].clone();
+                    drop(guard);
                     refresh(&pages_clone, &shared);
                     set_status(&pages_clone, "Encounter saved.");
                 }
-                Err(error) => set_status(&pages_clone, &format!("⚠ {error}")),
+                Err(error) => {
+                    drop(guard);
+                    set_status(&pages_clone, &format!("⚠ {error}"));
+                }
             }
         });
     }
@@ -2201,34 +2054,43 @@ fn build_ui(app: &Application, state: Shared) {
         let shared = state.clone();
         let pages = pages.clone();
         settings_save.connect_clicked(move |_| {
-            let mut state = shared.borrow_mut();
-            if let Some(clinic) = state.clinic.get_mut("clinic") {
-                clinic["name"] = json!(entry_text(&pages.clinic_name).trim());
-                clinic["address"] = json!(entry_text(&pages.clinic_address).trim());
-                clinic["phone"] = json!(entry_text(&pages.clinic_phone).trim());
-                clinic["email"] = json!(entry_text(&pages.clinic_email).trim());
-                clinic["setupComplete"] = json!(true);
-            }
-            if let Some(pharmacy_record) = state.pharmacy.get_mut("pharmacy") {
-                pharmacy_record["name"] = json!(entry_text(&pages.pharmacy_name).trim());
-                pharmacy_record["setupComplete"] = json!(true);
-            }
-            audit(
-                &mut state.clinic,
-                "clinic.update",
-                "Clinic",
-                "clinic",
-                "Updated clinic profile",
-            );
-            let clinic_result = state.engine.save_clinic_document(&state.clinic);
-            let pharmacy_result = state.engine.save_pharmacy_document(&state.pharmacy);
-            drop(state);
-            match (clinic_result, pharmacy_result) {
-                (Ok(()), Ok(())) => {
+            let clinic_action = json!({
+                "type": "clinic.update",
+                "patch": {
+                    "name": entry_text(&pages.clinic_name).trim(),
+                    "address": entry_text(&pages.clinic_address).trim(),
+                    "phone": entry_text(&pages.clinic_phone).trim(),
+                    "email": entry_text(&pages.clinic_email).trim(),
+                    "setupComplete": true,
+                },
+            });
+            let pharmacy_action = json!({
+                "type": "pharmacy.update",
+                "patch": {
+                    "name": entry_text(&pages.pharmacy_name).trim(),
+                    "setupComplete": true,
+                },
+            });
+            let mut guard = shared.borrow_mut();
+            let clinic_result = guard.engine.apply_clinic_action(&clinic_action);
+            let pharmacy_result = match &clinic_result {
+                Ok(applied) => {
+                    guard.clinic = applied["document"].clone();
+                    guard.engine.apply_pharmacy_action(&pharmacy_action)
+                }
+                Err(error) => Err(error.clone()),
+            };
+            match pharmacy_result {
+                Ok(applied) => {
+                    guard.pharmacy = applied["document"].clone();
+                    drop(guard);
                     refresh(&pages, &shared);
                     set_status(&pages, "Settings saved.");
                 }
-                (Err(error), _) | (_, Err(error)) => fail(&pages, &error),
+                Err(error) => {
+                    drop(guard);
+                    set_status(&pages, &format!("⚠ {error}"));
+                }
             }
         });
     }
@@ -2427,7 +2289,7 @@ fn build_ui(app: &Application, state: Shared) {
     settings_page.append(&sync_push_button);
     settings_page.append(&sync_pull_button);
     {
-        let sync_file = sync_file.clone();
+        let shared = state.clone();
         let fields = (
             sync_url.clone(),
             sync_token.clone(),
@@ -2439,22 +2301,14 @@ fn build_ui(app: &Application, state: Shared) {
         sync_save_button.connect_clicked(move |_| {
             let (url, token, clinic, device, name) = &fields;
             let config = sync_config_of(url, token, clinic, device, name);
-            let mut saved: Value = std::fs::read_to_string(&sync_file)
-                .ok()
-                .and_then(|text| serde_json::from_str(&text).ok())
-                .unwrap_or_else(|| json!({}));
-            saved["baseUrl"] = json!(config.base_url);
-            saved["token"] = json!(config.token);
-            saved["clinicId"] = json!(config.clinic_id);
-            saved["deviceId"] = json!(config.device_id);
-            saved["deviceName"] = json!(config.device_name);
-            match std::fs::write(&sync_file, saved.to_string()) {
+            match shared.borrow().engine.sync_configure(config) {
                 Ok(()) => sync_status.set_text("Sync settings saved on this device."),
                 Err(error) => sync_status.set_text(&format!("⚠ {error}")),
             }
         });
     }
     {
+        let shared = state.clone();
         let fields = (
             sync_url.clone(),
             sync_token.clone(),
@@ -2467,12 +2321,19 @@ fn build_ui(app: &Application, state: Shared) {
         sync_register_button.connect_clicked(move |_| {
             let (url, token, clinic, device, name) = &fields;
             let config = sync_config_of(url, token, clinic, device, name);
+            let engine = shared.borrow().engine.clone();
             let status_label = sync_status.clone();
+            if let Err(error) = engine.sync_configure(config) {
+                status_label.set_text(&format!("⚠ {error}"));
+                return;
+            }
             spawn_sync_work(
                 &button,
                 move || {
-                    vetcare_storage::sync::register_device(&config)
+                    engine
+                        .sync_register()
                         .map(|registration| format!("Device registered: {registration}"))
+                        .map_err(|error| error.to_string())
                 },
                 move |result| match result {
                     Ok(message) => status_label.set_text(&message),
@@ -2483,52 +2344,21 @@ fn build_ui(app: &Application, state: Shared) {
     }
     {
         let shared = state.clone();
-        let sync_file = sync_file.clone();
-        let fields = (
-            sync_url.clone(),
-            sync_token.clone(),
-            sync_clinic.clone(),
-            sync_device.clone(),
-            sync_device_name.clone(),
-        );
         let sync_status = sync_status.clone();
         let button = sync_push_button.clone();
         sync_push_button.connect_clicked(move |_| {
-            let (url, token, clinic, device, name) = &fields;
-            let config = sync_config_of(url, token, clinic, device, name);
-            let saved: Value = std::fs::read_to_string(&sync_file)
-                .ok()
-                .and_then(|text| serde_json::from_str(&text).ok())
-                .unwrap_or_else(|| json!({}));
-            let base_version = saved
-                .get("baseVersion")
-                .and_then(Value::as_i64)
-                .unwrap_or(0);
-            let document = shared.borrow().clinic.clone();
-            let request_id = new_id();
+            let engine = shared.borrow().engine.clone();
             let status_label = sync_status.clone();
-            let sync_file_done = sync_file.clone();
             spawn_sync_work(
                 &button,
                 move || {
-                    vetcare_storage::sync::push(&config, base_version, &request_id, &document)
-                        .and_then(|reply| {
-                            reply
-                                .get("version")
-                                .and_then(Value::as_i64)
-                                .ok_or_else(|| "sync_failed: reply carried no version".to_string())
-                        })
+                    engine
+                        .sync_push()
+                        .map(|_| "Pushed to the sync server.".to_string())
+                        .map_err(|error| error.to_string())
                 },
                 move |result| match result {
-                    Ok(version) => {
-                        let mut saved: Value = std::fs::read_to_string(&sync_file_done)
-                            .ok()
-                            .and_then(|text| serde_json::from_str(&text).ok())
-                            .unwrap_or_else(|| json!({}));
-                        saved["baseVersion"] = json!(version);
-                        let _ = std::fs::write(&sync_file_done, saved.to_string());
-                        status_label.set_text("Pushed to the sync server.");
-                    }
+                    Ok(message) => status_label.set_text(&message),
                     Err(error) => status_label.set_text(&format!("⚠ {error}")),
                 },
             );
@@ -2537,49 +2367,26 @@ fn build_ui(app: &Application, state: Shared) {
     {
         let shared = state.clone();
         let pages_clone = pages.clone();
-        let sync_file = sync_file.clone();
-        let fields = (
-            sync_url.clone(),
-            sync_token.clone(),
-            sync_clinic.clone(),
-            sync_device.clone(),
-            sync_device_name.clone(),
-        );
         let sync_status = sync_status.clone();
         let button = sync_pull_button.clone();
         sync_pull_button.connect_clicked(move |_| {
-            let (url, token, clinic, device, name) = &fields;
-            let config = sync_config_of(url, token, clinic, device, name);
+            let engine = shared.borrow().engine.clone();
             let status_label = sync_status.clone();
-            let sync_file_done = sync_file.clone();
             let shared_done = shared.clone();
             let pages_done = pages_clone.clone();
             spawn_sync_work(
                 &button,
-                move || vetcare_storage::sync::pull(&config, 0),
+                move || {
+                    engine
+                        .sync_pull(false)
+                        .map(|_| "Server copy applied.".to_string())
+                        .map_err(|error| error.to_string())
+                },
                 move |result| match result {
-                    Ok(reply) => {
-                        let Some(document) = reply.get("document").cloned() else {
-                            status_label.set_text("⚠ The server reply carries no document.");
-                            return;
-                        };
-                        let mut guard = shared_done.borrow_mut();
-                        match guard.engine.save_clinic_document(&document) {
-                            Ok(()) => {
-                                guard.clinic = document;
-                                drop(guard);
-                                let mut saved: Value = std::fs::read_to_string(&sync_file_done)
-                                    .ok()
-                                    .and_then(|text| serde_json::from_str(&text).ok())
-                                    .unwrap_or_else(|| json!({}));
-                                saved["baseVersion"] =
-                                    reply.get("version").cloned().unwrap_or(json!(0));
-                                let _ = std::fs::write(&sync_file_done, saved.to_string());
-                                refresh(&pages_done, &shared_done);
-                                status_label.set_text("Server copy applied.");
-                            }
-                            Err(error) => status_label.set_text(&format!("⚠ {error}")),
-                        }
+                    Ok(message) => {
+                        reload(&shared_done);
+                        refresh(&pages_done, &shared_done);
+                        status_label.set_text(&message);
                     }
                     Err(error) => status_label.set_text(&format!("⚠ {error}")),
                 },
@@ -2616,7 +2423,6 @@ fn build_ui(app: &Application, state: Shared) {
                     return;
                 }
             };
-            let mut guard = shared.borrow_mut();
             let year = Utc::now()
                 .format("%Y")
                 .to_string()
@@ -2627,27 +2433,31 @@ fn build_ui(app: &Application, state: Shared) {
                 .and_then(|value| value.to_str())
                 .unwrap_or("a spreadsheet")
                 .to_string();
-            match vetcare_domain::import::apply_import_rows(&guard.clinic, &rows, year, &source) {
-                Ok(result) => {
-                    let document = result["document"].clone();
-                    let report = result["report"].clone();
-                    match guard.engine.save_clinic_document(&document) {
-                        Ok(()) => {
-                            guard.clinic = document;
-                            drop(guard);
-                            refresh(&pages_clone, &shared);
-                            import_status.set_text(&format!(
-                                "Imported {} patients ({} skipped), {} visits; {} owners added.",
-                                report["patientsAdded"],
-                                report["patientsSkipped"],
-                                report["visitsAdded"],
-                                report["ownersAdded"],
-                            ));
-                        }
-                        Err(error) => import_status.set_text(&format!("⚠ {error}")),
-                    }
+            let action = json!({
+                "type": "import.apply",
+                "rows": rows,
+                "source": source,
+                "year": year,
+            });
+            let mut guard = shared.borrow_mut();
+            match guard.engine.apply_clinic_action(&action) {
+                Ok(applied) => {
+                    guard.clinic = applied["document"].clone();
+                    let report = applied["result"].clone();
+                    drop(guard);
+                    refresh(&pages_clone, &shared);
+                    import_status.set_text(&format!(
+                        "Imported {} patients ({} skipped), {} visits; {} owners added.",
+                        report["patientsAdded"],
+                        report["patientsSkipped"],
+                        report["visitsAdded"],
+                        report["ownersAdded"],
+                    ));
                 }
-                Err(error) => import_status.set_text(&format!("⚠ {error}")),
+                Err(error) => {
+                    drop(guard);
+                    import_status.set_text(&format!("⚠ {error}"));
+                }
             }
         });
     }
@@ -2766,7 +2576,7 @@ fn main() {
         .flatten()
         .unwrap_or_else(|| vetcare_domain::new_pharmacy_document(&new_id(), "", "Asia/Bangkok"));
     let state: Shared = Rc::new(RefCell::new(State {
-        engine,
+        engine: std::sync::Arc::new(engine),
         clinic,
         pharmacy,
     }));

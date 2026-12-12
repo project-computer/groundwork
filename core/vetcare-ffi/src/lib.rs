@@ -6,15 +6,19 @@
 //! One generic entry point drives the opened [`Engine`]:
 //! `vetcare_engine_call(handle, method, payloadJson) -> String` where the
 //! reply is always JSON: `{"ok":true,"value":…}` or
-//! `{"ok":false,"error":"…"}`. Methods: `loadClinic`, `saveClinic`,
-//! `loadPharmacy`, `savePharmacy`, `savePhoto`, `loadPhoto`,
-//! `deletePhoto`, `missingPhotos`, `databaseStatus`, `backupCreate`,
-//! `backupInspect`, `backupRestore`, `snapshots`, `validateClinic`,
-//! `validatePharmacy`, `nextMrn`, `newClinicDocument`,
-//! `newPharmacyDocument`, `canTransition`, `hasClash`, `batchQuantity`,
-//! `allocateFefo`, `syncPush`, `syncPull`, `syncRegisterDevice`,
-//! `syncListDevices`, `syncRevokeDevice`, `applyClinicAction` (core-applied
-//! patient/appointment intents — see `vetcare_domain::actions`).
+//! `{"ok":false,"error":"…","code":"…"}` (stable codes from
+//! `vetcare_domain::DomainError`). Methods: `loadClinic`, `loadPharmacy`,
+//! `savePhoto`, `loadPhoto`, `deletePhoto`, `missingPhotos`,
+//! `databaseStatus`, `backupCreate`, `backupInspect`, `backupRestore`,
+//! `snapshots`, `validateClinic`, `validatePharmacy`, `nextMrn`,
+//! `newClinicDocument`, `newPharmacyDocument`, `canTransition`,
+//! `hasClash`, `batchQuantity`, `allocateFefo`, `parseCsv`, `applyClinicAction` / `applyPharmacyAction` (core-applied
+//! intents — see `vetcare_domain::actions`), `syncConfigure`,
+//! `syncRegister`, `syncPush`, `syncPull`, `syncState` (engine-owned sync
+//! state), and read projections `searchPatients`,
+//! `patientMedicalRecord`, `dayBoard`, `pharmacyOverview`,
+//! `lowStockProducts`. There is deliberately no raw document-save method:
+//! every mutation goes through an action.
 //!
 //! Ownership: every `*mut c_char` returned here is yours — release it
 //! with [`vetcare_free_string`]. Inputs are borrowed C strings and must
@@ -83,6 +87,19 @@ fn from_result<T: Serialize>(result: Result<T, String>) -> Value {
     }
 }
 
+/// Typed-domain-error variant: the reply code comes straight from the
+/// `DomainError` enum (no string-prefix classification).
+fn from_result_domain<T: Serialize>(result: vetcare_domain::DomainResult<T>) -> Value {
+    match result {
+        Ok(value) => ok(value),
+        Err(error) => json!({
+            "ok": false,
+            "error": error.to_string(),
+            "code": error.code(),
+        }),
+    }
+}
+
 fn str_field<'a>(payload: &'a Value, key: &str) -> Result<&'a str, String> {
     payload
         .get(key)
@@ -94,19 +111,6 @@ fn doc_field<'a>(payload: &'a Value, key: &str) -> Result<&'a Value, String> {
     payload
         .get(key)
         .ok_or_else(|| format!("payload.{key} is required"))
-}
-
-fn sync_config(payload: &Value) -> Result<SyncConfig, String> {
-    let config = payload
-        .get("config")
-        .ok_or_else(|| "payload.config is required".to_string())?;
-    Ok(SyncConfig {
-        base_url: str_field(config, "baseUrl")?.to_string(),
-        token: str_field(config, "token")?.to_string(),
-        clinic_id: str_field(config, "clinicId")?.to_string(),
-        device_id: str_field(config, "deviceId")?.to_string(),
-        device_name: str_field(config, "deviceName")?.to_string(),
-    })
 }
 
 /// Dispatches one method against the engine. Pure glue over
@@ -125,30 +129,18 @@ pub fn dispatch(engine: &Engine, method: &str, payload: &Value) -> Value {
 
 fn dispatch_inner(engine: &Engine, method: &str, payload: &Value) -> Value {
     match method {
-        "loadClinic" => from_result(
+        "loadClinic" => from_result_domain(
             engine
                 .load_clinic_document()
-                .map(|document| json!({ "document": document })),
+                .map(|document| json!({ "document": document }))
+                .map_err(vetcare_domain::DomainError::Storage),
         ),
-        "saveClinic" => match doc_field(payload, "document") {
-            Ok(document) => {
-                from_result(engine.save_clinic_document(document).map(|()| json!(true)))
-            }
-            Err(error) => err(error),
-        },
-        "loadPharmacy" => from_result(
+        "loadPharmacy" => from_result_domain(
             engine
                 .load_pharmacy_document()
-                .map(|document| json!({ "document": document })),
+                .map(|document| json!({ "document": document }))
+                .map_err(vetcare_domain::DomainError::Storage),
         ),
-        "savePharmacy" => match doc_field(payload, "document") {
-            Ok(document) => from_result(
-                engine
-                    .save_pharmacy_document(document)
-                    .map(|()| json!(true)),
-            ),
-            Err(error) => err(error),
-        },
         "savePhoto" => from_result((|| {
             engine.save_photo(str_field(payload, "id")?, str_field(payload, "dataUrl")?)
         })()),
@@ -253,7 +245,7 @@ fn dispatch_inner(engine: &Engine, method: &str, payload: &Value) -> Value {
                 str_field(payload, "batchId")?
             )))
         })()),
-        "allocateFefo" => from_result((|| {
+        "allocateFefo" => from_result_domain((|| {
             let quantity = payload
                 .get("quantity")
                 .and_then(Value::as_f64)
@@ -264,99 +256,54 @@ fn dispatch_inner(engine: &Engine, method: &str, payload: &Value) -> Value {
                 quantity,
             )
         })()),
-        "applyPharmacyAction" => from_result(engine.apply_pharmacy_action(
-            match doc_field(payload, "action") {
-                Ok(action) => action,
-                Err(error) => return err(error),
-            },
-        )),
-        "parseCsv" => from_result((|| {
+        "applyPharmacyAction" => from_result_domain(engine.apply_pharmacy_action(match doc_field(
+            payload, "action",
+        ) {
+            Ok(action) => action,
+            Err(error) => return err(error),
+        })),
+        "parseCsv" => from_result_domain((|| {
             vetcare_domain::import::parse_csv_rows(str_field(payload, "text")?)
         })()),
-        "importRows" => from_result((|| {
-            let rows = payload
-                .get("rows")
-                .and_then(Value::as_array)
-                .ok_or_else(|| "payload.rows is required".to_string())?;
-            let year = payload.get("year").and_then(Value::as_i64).unwrap_or(0);
-            let year = if year == 0 {
-                chrono::Utc::now()
-                    .format("%Y")
-                    .to_string()
-                    .parse::<i32>()
-                    .unwrap_or(2026)
-            } else {
-                year as i32
-            };
-            let source = payload
-                .get("source")
-                .and_then(Value::as_str)
-                .unwrap_or("a spreadsheet");
-            vetcare_domain::import::apply_import_rows(
-                doc_field(payload, "document")?,
-                rows,
-                year,
-                source,
-            )
-        })()),
-        "importCsv" => from_result((|| {
-            let rows = vetcare_domain::import::parse_csv_rows(str_field(payload, "text")?)?;
-            let year = payload.get("year").and_then(Value::as_i64).unwrap_or(0);
-            let year = if year == 0 {
-                chrono::Utc::now()
-                    .format("%Y")
-                    .to_string()
-                    .parse::<i32>()
-                    .unwrap_or(2026)
-            } else {
-                year as i32
-            };
-            let source = payload
-                .get("source")
-                .and_then(Value::as_str)
-                .unwrap_or("a spreadsheet");
-            vetcare_domain::import::apply_import_rows(
-                doc_field(payload, "document")?,
-                &rows,
-                year,
-                source,
-            )
-        })()),
-        "applyClinicAction" => from_result(engine.apply_clinic_action(
+        "applyClinicAction" => from_result_domain(engine.apply_clinic_action(
             match doc_field(payload, "action") {
                 Ok(action) => action,
                 Err(error) => return err(error),
             },
         )),
-        "syncPush" => from_result((|| {
-            let config = sync_config(payload)?;
-            let base_version = payload
-                .get("baseVersion")
-                .and_then(Value::as_i64)
-                .unwrap_or(0);
-            let request_id = str_field(payload, "requestId")?;
-            vetcare_storage::sync::push(
-                &config,
-                base_version,
-                request_id,
-                doc_field(payload, "document")?,
-            )
+        "syncConfigure" => from_result_domain((|| {
+            let config = payload.get("config").ok_or_else(|| {
+                vetcare_domain::DomainError::InvalidRequest("config is required".to_string())
+            })?;
+            engine.sync_configure(SyncConfig {
+                base_url: str_field(config, "baseUrl")?.to_string(),
+                token: str_field(config, "token")?.to_string(),
+                clinic_id: str_field(config, "clinicId")?.to_string(),
+                device_id: str_field(config, "deviceId")?.to_string(),
+                device_name: str_field(config, "deviceName")?.to_string(),
+            })?;
+            Ok(json!(true))
         })()),
-        "syncPull" => from_result((|| {
-            let config = sync_config(payload)?;
-            let since = payload.get("since").and_then(Value::as_i64).unwrap_or(0);
-            vetcare_storage::sync::pull(&config, since)
-        })()),
-        "syncRegisterDevice" => from_result(
-            sync_config(payload).and_then(|c| vetcare_storage::sync::register_device(&c)),
-        ),
-        "syncListDevices" => {
-            from_result(sync_config(payload).and_then(|c| vetcare_storage::sync::list_devices(&c)))
+        "syncRegister" => from_result_domain(engine.sync_register()),
+        "syncPush" => from_result_domain(engine.sync_push()),
+        "syncPull" => {
+            let force = payload
+                .get("force")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            from_result_domain(engine.sync_pull(force))
         }
-        "syncRevokeDevice" => from_result((|| {
-            let config = sync_config(payload)?;
-            vetcare_storage::sync::revoke_device(&config, str_field(payload, "deviceId")?)
+        "syncState" => ok(engine.sync_state()),
+        "searchPatients" => {
+            let query = payload.get("query").and_then(Value::as_str).unwrap_or("");
+            from_result_domain(engine.search_patients(query))
+        }
+        "patientMedicalRecord" => from_result_domain((|| {
+            engine.patient_medical_record(str_field(payload, "patientId")?)
         })()),
+        "dayBoard" => from_result_domain((|| engine.day_board(str_field(payload, "date")?))()),
+        "pharmacyOverview" => from_result_domain(engine.pharmacy_overview()),
+        "lowStockProducts" => from_result_domain(engine.low_stock_products()),
         other => err(format!("unknown method: {other}")),
     }
 }
@@ -613,7 +560,11 @@ mod tests {
         let engine = Engine::open_in_memory().unwrap();
         let document =
             vetcare_domain::new_clinic_document("clinic-01", "Baan Sathorn", "Asia/Bangkok");
-        let saved = dispatch(&engine, "saveClinic", &json!({ "document": document }));
+        let saved = dispatch(
+            &engine,
+            "applyClinicAction",
+            &json!({ "action": { "type": "clinic.create", "id": "clinic-01", "name": "Baan Sathorn", "timezone": "Asia/Bangkok" } }),
+        );
         assert_eq!(saved["ok"], true, "{saved}");
         let loaded = dispatch(&engine, "loadClinic", &json!({}));
         assert_eq!(loaded["ok"], true, "{loaded}");
@@ -628,10 +579,11 @@ mod tests {
 
         let invalid = dispatch(
             &engine,
-            "saveClinic",
+            "validateClinic",
             &json!({ "document": { "clinic": {} } }),
         );
         assert_eq!(invalid["ok"], false, "{invalid}");
+        assert_eq!(invalid["code"], "invalid_document", "{invalid}");
 
         let unknown = dispatch(&engine, "nope", &json!({}));
         assert_eq!(unknown["ok"], false, "{unknown}");
@@ -669,10 +621,15 @@ mod tests {
         let document =
             vetcare_domain::new_clinic_document("clinic-01", "Baan Sathorn", "Asia/Bangkok");
         assert!(
-            dispatch(&engine, "saveClinic", &json!({ "document": document }))["ok"]
+            dispatch(
+                &engine,
+                "applyClinicAction",
+                &json!({ "action": { "type": "clinic.create", "id": "clinic-01", "name": "Baan Sathorn", "timezone": "Asia/Bangkok" } }),
+            )["ok"]
                 .as_bool()
                 .unwrap()
         );
+        let _ = document;
         let registered = dispatch(
             &engine,
             "applyClinicAction",

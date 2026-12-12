@@ -69,21 +69,6 @@ private fun nowIso(): String = Instant.now().toString()
 private fun arrayOf(doc: JSONObject, key: String): JSONArray =
     doc.optJSONArray(key) ?: JSONArray()
 
-private fun addAudit(doc: JSONObject, action: String, entityType: String, entityId: String, summary: String) {
-    val events = doc.optJSONArray("audit") ?: JSONArray().also { doc.put("audit", it) }
-    events.put(
-        0,
-        JSONObject()
-            .put("id", newId())
-            .put("action", action)
-            .put("entityType", entityType)
-            .put("entityId", entityId)
-            .put("summary", summary)
-            .put("occurredAt", nowIso())
-            .put("version", 1),
-    )
-}
-
 /** Form time → RFC 3339 UTC. Accepts offset date-times and `YYYY-MM-DD HH:MM` (UTC). */
 private fun parseFormTime(text: String): Result<String> {
     val trimmed = text.trim()
@@ -219,24 +204,20 @@ fun VetCareApp() {
         )
     }
 
-    fun saveClinic(doc: JSONObject) {
-        engine.saveClinic(doc).fold(
-            onSuccess = {
-                clinic = engine.loadClinic().getOrNull() ?: doc // just saved; reload keeps it fresh
-                status = "Saved."
-            },
-            onFailure = { status = "⚠ ${it.message}" },
-        )
+    // Actions save in the core; these only adopt the returned document
+    // into Compose state (plus a reload of the sibling document).
+    fun adoptClinic(doc: JSONObject) {
+        clinic = doc
+        pharmacy = engine.loadPharmacy().getOrNull() ?: pharmacy
+        loadFailed = false
+        status = "Saved."
     }
 
-    fun savePharmacy(doc: JSONObject) {
-        engine.savePharmacy(doc).fold(
-            onSuccess = {
-                pharmacy = engine.loadPharmacy().getOrNull() ?: doc // just saved; reload keeps it fresh
-                status = "Saved."
-            },
-            onFailure = { status = "⚠ ${it.message}" },
-        )
+    fun adoptPharmacy(doc: JSONObject) {
+        pharmacy = doc
+        clinic = engine.loadClinic().getOrNull() ?: clinic
+        loadFailed = false
+        status = "Saved."
     }
 
     val clinicDoc = clinic
@@ -263,28 +244,22 @@ fun VetCareApp() {
                         return@Button
                     }
                     val tz = timezone.trim().ifEmpty { "Asia/Bangkok" }
-                    val clinicNew = try {
-                        engine.newClinicDocument(newId(), name.trim(), tz)
-                    } catch (error: Exception) {
-                        status = "⚠ ${error.message}"
-                        return@Button
-                    }
-                    val pharmacyNew = try {
-                        engine.newPharmacyDocument(
-                            newId(),
-                            pharmacyName.trim().ifEmpty { "${name.trim()} Pharmacy" },
-                            tz,
-                        )
-                    } catch (error: Exception) {
-                        status = "⚠ ${error.message}"
-                        return@Button
-                    }
-                    engine.saveClinic(clinicNew).fold(
-                        onSuccess = {
-                            engine.savePharmacy(pharmacyNew).fold(
-                                onSuccess = {
-                                    clinic = engine.loadClinic().getOrNull()
-                                    pharmacy = engine.loadPharmacy().getOrNull()
+                    val clinicAction = JSONObject()
+                        .put("type", "clinic.create")
+                        .put("id", newId())
+                        .put("name", name.trim())
+                        .put("timezone", tz)
+                    val pharmacyAction = JSONObject()
+                        .put("type", "pharmacy.create")
+                        .put("id", newId())
+                        .put("name", pharmacyName.trim().ifEmpty { "${name.trim()} Pharmacy" })
+                        .put("timezone", tz)
+                    engine.applyClinicAction(clinicAction).fold(
+                        onSuccess = { clinicValue ->
+                            clinicValue.optJSONObject("document")?.let { clinic = it }
+                            engine.applyPharmacyAction(pharmacyAction).fold(
+                                onSuccess = { pharmacyValue ->
+                                    pharmacyValue.optJSONObject("document")?.let { pharmacy = it }
                                     loadFailed = false
                                     status = "Clinic created."
                                 },
@@ -335,22 +310,22 @@ fun VetCareApp() {
                 Text(status, modifier = Modifier.padding(bottom = 8.dp))
             }
             when (screen) {
-                Screen.Patients -> PatientsScreen(engine, currentClinic, ::saveClinic, { status = it }) { visitId ->
+                Screen.Patients -> PatientsScreen(engine, currentClinic, ::adoptClinic, { status = it }) { visitId ->
                     pendingVisitId = visitId
                     screen = Screen.Visits
                 }
-                Screen.Appointments -> AppointmentsScreen(engine, currentClinic, ::saveClinic, { status = it }) { visitId ->
+                Screen.Appointments -> AppointmentsScreen(engine, currentClinic, ::adoptClinic, { status = it }) { visitId ->
                     pendingVisitId = visitId
                     screen = Screen.Visits
                 }
-                Screen.Visits -> VisitsScreen(engine, currentClinic, ::saveClinic, { status = it }, pendingVisitId) { pendingVisitId = null }
-                Screen.Pharmacy -> PharmacyScreen(engine, currentPharmacy, ::savePharmacy) { status = it }
+                Screen.Visits -> VisitsScreen(engine, currentClinic, ::adoptClinic, { status = it }, pendingVisitId) { pendingVisitId = null }
+                Screen.Pharmacy -> PharmacyScreen(engine, currentPharmacy, ::adoptPharmacy) { status = it }
                 Screen.Settings -> SettingsScreen(
                     engine = engine,
                     clinic = currentClinic,
                     pharmacy = currentPharmacy,
-                    onSaveClinic = ::saveClinic,
-                    onSavePharmacy = ::savePharmacy,
+                    onAdoptClinic = ::adoptClinic,
+                    onAdoptPharmacy = ::adoptPharmacy,
                     onRestored = { message ->
                         clinic = engine.loadClinic().getOrNull()
                         pharmacy = engine.loadPharmacy().getOrNull()
@@ -425,21 +400,26 @@ private fun PatientsScreen(
                 onStatus("⚠ ${key.optString("error", "attach failed")}")
                 return@rememberLauncherForActivityResult
             }
-            attachments.put(
-                JSONObject()
-                    .put("id", attachmentId)
-                    .put("patientId", patient.optString("id"))
-                    .put("kind", kind)
-                    .put("caption", caption)
-                    .put("mime", mime)
-                    .put("bytes", bytes.size)
-                    .put("storage", "local-file")
-                    .put("storageKey", key.optString("value"))
-                    .put("createdAt", nowIso()),
+            val record = JSONObject()
+                .put("id", attachmentId)
+                .put("patientId", patient.optString("id"))
+                .put("kind", kind)
+                .put("caption", caption)
+                .put("mime", mime)
+                .put("bytes", bytes.size)
+                .put("storage", "local-file")
+                .put("storageKey", key.optString("value"))
+                .put("createdAt", nowIso())
+            val addAction = JSONObject()
+                .put("type", "attachment.add")
+                .put("attachment", record)
+            engine.applyClinicAction(addAction).fold(
+                onSuccess = { value ->
+                    value.optJSONObject("document")?.let { onSave(it) }
+                    onStatus("File attached.")
+                },
+                onFailure = { onStatus("⚠ ${it.message}") },
             )
-            doc.put("attachments", attachments)
-            addAudit(doc, "attachment.add", "Attachment", attachmentId, "Attached a file")
-            onSave(doc)
             onStatus("File attached.")
         } catch (error: Exception) {
             onStatus("⚠ ${error.message}")
@@ -521,13 +501,15 @@ private fun PatientsScreen(
                                 engine.call("deletePhoto", JSONObject().put("key", key))
                             }
                             engine.call("deletePhoto", JSONObject().put("key", attachment.optString("id")))
-                            val kept = JSONArray()
-                            for (j in 0 until attachments.length()) {
-                                val other = attachments.getJSONObject(j)
-                                if (other.optString("id") != attachment.optString("id")) kept.put(other)
-                            }
-                            doc.put("attachments", kept)
-                            addAudit(doc, "attachment.remove", "Attachment", attachment.optString("id"), "Removed attachment")
+                            val removeAction = JSONObject()
+                                .put("type", "attachment.remove")
+                                .put("attachmentId", attachment.optString("id"))
+                            engine.applyClinicAction(removeAction).fold(
+                                onSuccess = { value ->
+                                    value.optJSONObject("document")?.let { onSave(it) }
+                                },
+                                onFailure = { onStatus("⚠ ${it.message}") },
+                            )
                             onSave(doc)
                         }) { Text("Delete") }
                     }
@@ -935,45 +917,40 @@ private fun VisitsScreen(
                 onStatus("⚠ Start or open a visit first.")
                 return@Button
             }
-            var found = false
-            for (i in 0 until visits.length()) {
-                val visit = visits.getJSONObject(i)
-                if (visit.optString("id") == visitId) {
-                    found = true
-                    visit.put("cc", cc)
-                    visit.put("hx", hx)
-                    visit.put(
-                        "pe",
-                        JSONObject()
-                            .put("weightKg", peWeight).put("tempC", peTemp)
-                            .put("heartRate", peHeartRate).put("respRate", peRespRate)
-                            .put("notes", peNotes),
-                    )
-                    val diagArray = JSONArray()
-                    for (diagnosis in diagnoses) diagArray.put(diagnosis)
-                    visit.put(
-                        "assessment",
-                        JSONObject().put("notes", assessmentNotes).put("diagnoses", diagArray),
-                    )
-                    val txArray = JSONArray()
-                    for (treatment in treatments) txArray.put(treatment)
-                    visit.put("tx", JSONObject().put("items", txArray))
-                    val rxArray = JSONArray()
-                    for (prescription in prescriptions) rxArray.put(prescription)
-                    visit.put("rx", JSONObject().put("items", rxArray))
-                    val planObject = visit.optJSONObject("plan") ?: JSONObject()
-                    planObject.put("text", plan)
-                    visit.put("plan", planObject)
-                    visit.put("version", visit.optInt("version", 1) + 1)
-                }
-            }
-            if (!found) {
-                onStatus("⚠ The current visit no longer exists.")
-                return@Button
-            }
-            doc.put("visits", visits)
-            onSave(doc)
-            onStatus("Encounter saved.")
+            val diagArray = JSONArray()
+            for (diagnosis in diagnoses) diagArray.put(diagnosis)
+            val txArray = JSONArray()
+            for (treatment in treatments) txArray.put(treatment)
+            val rxArray = JSONArray()
+            for (prescription in prescriptions) rxArray.put(prescription)
+            val patch = JSONObject()
+                .put("cc", cc)
+                .put("hx", hx)
+                .put(
+                    "pe",
+                    JSONObject()
+                        .put("weightKg", peWeight).put("tempC", peTemp)
+                        .put("heartRate", peHeartRate).put("respRate", peRespRate)
+                        .put("notes", peNotes),
+                )
+                .put(
+                    "assessment",
+                    JSONObject().put("notes", assessmentNotes).put("diagnoses", diagArray),
+                )
+                .put("tx", JSONObject().put("items", txArray))
+                .put("rx", JSONObject().put("items", rxArray))
+                .put("plan", JSONObject().put("text", plan))
+            val action = JSONObject()
+                .put("type", "visit.update")
+                .put("visitId", visitId)
+                .put("patch", patch)
+            engine.applyClinicAction(action).fold(
+                onSuccess = { value ->
+                    value.optJSONObject("document")?.let { onSave(it) }
+                    onStatus("Encounter saved.")
+                },
+                onFailure = { onStatus("⚠ ${it.message}") },
+            )
         }) {
             Text(stringResource(R.string.save_encounter))
         }
@@ -1205,8 +1182,8 @@ private fun SettingsScreen(
     engine: Engine,
     clinic: JSONObject,
     pharmacy: JSONObject,
-    onSaveClinic: (JSONObject) -> Unit,
-    onSavePharmacy: (JSONObject) -> Unit,
+    onAdoptClinic: (JSONObject) -> Unit,
+    onAdoptPharmacy: (JSONObject) -> Unit,
     onRestored: (String) -> Unit,
     onStatus: (String) -> Unit,
 ) {
@@ -1241,7 +1218,6 @@ private fun SettingsScreen(
         mutableStateOf(syncSaved.optString("deviceId").ifEmpty { newId() })
     }
     var syncDeviceName by remember { mutableStateOf(syncSaved.optString("deviceName", "Front desk")) }
-    var syncBaseVersion by remember { mutableStateOf(syncSaved.optLong("baseVersion", 0)) }
     var snapshots by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
 
     fun loadSnapshots() {
@@ -1263,21 +1239,6 @@ private fun SettingsScreen(
         .put("deviceId", syncDeviceId.trim())
         .put("deviceName", syncDeviceName.trim())
 
-    fun persistSync() {
-        try {
-            val saved = JSONObject()
-                .put("baseUrl", syncUrl.trim())
-                .put("token", syncToken.trim())
-                .put("clinicId", syncClinicId.trim())
-                .put("deviceId", syncDeviceId.trim())
-                .put("deviceName", syncDeviceName.trim())
-                .put("baseVersion", syncBaseVersion)
-            syncFile.writeText(saved.toString())
-        } catch (_: Exception) {
-            // Status surfaces through the next sync attempt.
-        }
-    }
-
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -1285,16 +1246,22 @@ private fun SettingsScreen(
                 val reply = withContext(Dispatchers.IO) {
                     val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
                         ?: throw IllegalStateException("could not read the selected file")
-                    val payload = JSONObject()
-                        .put("document", clinic)
-                        .put("text", text)
+                    val parseReply = engine.call("parseCsv", JSONObject().put("text", text))
+                    if (!parseReply.optBoolean("ok")) {
+                        throw IllegalStateException(parseReply.optString("error", "could not parse the CSV"))
+                    }
+                    val rows = parseReply.optJSONObject("value")?.optJSONArray("rows") ?: JSONArray()
+                    val action = JSONObject()
+                        .put("type", "import.apply")
+                        .put("rows", rows)
                         .put("source", "a spreadsheet")
-                    engine.call("importCsv", payload)
+                        .put("year", Calendar.getInstance().get(Calendar.YEAR))
+                    engine.call("applyClinicAction", JSONObject().put("action", action))
                 }
                 val imported = reply.optJSONObject("value")?.optJSONObject("document")
                 if (reply.optBoolean("ok") && imported != null) {
-                    val report = reply.optJSONObject("value")?.optJSONObject("report") ?: JSONObject()
-                    onSaveClinic(imported)
+                    val report = reply.optJSONObject("value")?.optJSONObject("result") ?: JSONObject()
+                    onAdoptClinic(imported)
                     onStatus(
                         "Imported ${report.optInt("patientsAdded")} patients " +
                             "(${report.optInt("patientsSkipped")} skipped), ${report.optInt("visitsAdded")} visits; " +
@@ -1326,19 +1293,38 @@ private fun SettingsScreen(
         Field(email, { email = it }, "Email")
         Field(pharmacyName, { pharmacyName = it }, "Pharmacy name")
         Button(onClick = {
-            clinicRecord.put("name", name.trim())
-            clinicRecord.put("address", address.trim())
-            clinicRecord.put("phone", phone.trim())
-            clinicRecord.put("email", email.trim())
-            clinicRecord.put("setupComplete", true)
-            clinic.put("clinic", clinicRecord)
-            pharmacyRecord.put("name", pharmacyName.trim())
-            pharmacyRecord.put("setupComplete", true)
-            pharmacy.put("pharmacy", pharmacyRecord)
-            addAudit(clinic, "clinic.update", "Clinic", "clinic", "Updated clinic profile")
-            onSaveClinic(clinic)
-            onSavePharmacy(pharmacy)
-            onStatus("Settings saved.")
+            val clinicAction = JSONObject()
+                .put("type", "clinic.update")
+                .put(
+                    "patch",
+                    JSONObject()
+                        .put("name", name.trim())
+                        .put("address", address.trim())
+                        .put("phone", phone.trim())
+                        .put("email", email.trim())
+                        .put("setupComplete", true),
+                )
+            val pharmacyAction = JSONObject()
+                .put("type", "pharmacy.update")
+                .put(
+                    "patch",
+                    JSONObject()
+                        .put("name", pharmacyName.trim())
+                        .put("setupComplete", true),
+                )
+            engine.applyClinicAction(clinicAction).fold(
+                onSuccess = { clinicValue ->
+                    clinicValue.optJSONObject("document")?.let { onAdoptClinic(it) }
+                    engine.applyPharmacyAction(pharmacyAction).fold(
+                        onSuccess = { pharmacyValue ->
+                            pharmacyValue.optJSONObject("document")?.let { onAdoptPharmacy(it) }
+                            onStatus("Settings saved.")
+                        },
+                        onFailure = { onStatus("⚠ ${it.message}") },
+                    )
+                },
+                onFailure = { onStatus("⚠ ${it.message}") },
+            )
         }) {
             Text("Save settings")
         }
@@ -1409,52 +1395,42 @@ private fun SettingsScreen(
         Field(syncDeviceId, { syncDeviceId = it }, "Device ID")
         Field(syncDeviceName, { syncDeviceName = it }, "Device name")
         Button(onClick = {
-            persistSync()
-            onStatus("Sync settings saved on this device.")
+            engine.syncConfigure(syncConfig()).fold(
+                onSuccess = { onStatus("Sync settings saved on this device.") },
+                onFailure = { onStatus("⚠ ${it.message}") },
+            )
         }) { Text("Save sync settings") }
         Button(onClick = {
-            val config = syncConfig()
+            engine.syncConfigure(syncConfig())
             scope.launch {
-                val reply = withContext(Dispatchers.IO) {
-                    engine.call("syncRegisterDevice", JSONObject().put("config", config))
-                }
-                if (reply.optBoolean("ok")) {
-                    onStatus("Device registered.")
-                } else {
-                    onStatus("⚠ ${reply.optString("error", "registration failed")}")
-                }
+                val result = withContext(Dispatchers.IO) { engine.syncRegister() }
+                result.fold(
+                    onSuccess = { onStatus("Device registered.") },
+                    onFailure = { onStatus("⚠ ${it.message}") },
+                )
             }
         }) { Text(stringResource(R.string.register_device)) }
         Button(onClick = {
-            val payload = JSONObject()
-                .put("config", syncConfig())
-                .put("baseVersion", syncBaseVersion)
-                .put("requestId", newId())
-                .put("document", clinic)
+            engine.syncConfigure(syncConfig())
             scope.launch {
-                val reply = withContext(Dispatchers.IO) { engine.call("syncPush", payload) }
-                if (reply.optBoolean("ok")) {
-                    syncBaseVersion = reply.optJSONObject("value")?.optLong("version", syncBaseVersion) ?: syncBaseVersion
-                    persistSync()
-                    onStatus("Pushed to the sync server.")
-                } else {
-                    onStatus("⚠ ${reply.optString("error", "push failed")}")
-                }
+                val result = withContext(Dispatchers.IO) { engine.syncPush() }
+                result.fold(
+                    onSuccess = { onStatus("Pushed to the sync server.") },
+                    onFailure = { onStatus("⚠ ${it.message}") },
+                )
             }
         }) { Text(stringResource(R.string.sync_push)) }
         Button(onClick = {
-            val payload = JSONObject().put("config", syncConfig()).put("since", 0)
+            engine.syncConfigure(syncConfig())
             scope.launch {
-                val reply = withContext(Dispatchers.IO) { engine.call("syncPull", payload) }
-                val serverDoc = reply.optJSONObject("value")?.optJSONObject("document")
-                if (reply.optBoolean("ok") && serverDoc != null) {
-                    syncBaseVersion = reply.optJSONObject("value")?.optLong("version", syncBaseVersion) ?: syncBaseVersion
-                    persistSync()
-                    onSaveClinic(serverDoc)
-                    onStatus("Server copy applied.")
-                } else {
-                    onStatus("⚠ ${reply.optString("error", "pull failed")}")
-                }
+                val result = withContext(Dispatchers.IO) { engine.syncPull(false) }
+                result.fold(
+                    onSuccess = { value ->
+                        value.optJSONObject("document")?.let { onAdoptClinic(it) }
+                        onStatus("Server copy applied.")
+                    },
+                    onFailure = { onStatus("⚠ ${it.message}") },
+                )
             }
         }) { Text(stringResource(R.string.sync_pull)) }
         Text("Import — CSV spreadsheet (ownerName, ownerPhone, patientName, species, sex, visitAt, visitNote)", fontWeight = FontWeight.Bold)

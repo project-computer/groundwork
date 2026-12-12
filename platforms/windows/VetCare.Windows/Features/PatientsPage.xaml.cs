@@ -205,9 +205,7 @@ public sealed partial class PatientsPage : Page
             _store.SetStatus($"⚠ {reply["error"]?.GetValue<string>() ?? "attach failed"}");
             return;
         }
-        var doc = _store.Clinic;
-        var attachments = Store.Records(doc, "attachments");
-        attachments.Add(new JsonObject
+        var record = new JsonObject
         {
             ["id"] = attachmentId,
             ["patientId"] = Store.Str(patient, "id"),
@@ -217,12 +215,22 @@ public sealed partial class PatientsPage : Page
             ["bytes"] = bytes.LongLength,
             ["storage"] = "local-file",
             ["storageKey"] = reply["value"]?.GetValue<string>() ?? "",
+            ["contentHash"] = "",
             ["createdAt"] = Store.NowIso(),
-        });
-        Store.SetRecords(doc, "attachments", attachments);
-        Store.AddAudit(doc, "attachment.add", "Attachment", attachmentId, "Attached a file");
-        _store.SaveClinic();
-        _store.SetStatus("File attached.");
+        };
+        try
+        {
+            _store.ApplyClinicAction(new JsonObject
+            {
+                ["type"] = "attachment.add",
+                ["attachment"] = record,
+            });
+            _store.SetStatus("File attached.");
+        }
+        catch (Exception error)
+        {
+            _store.SetStatus($"⚠ {error.Message}");
+        }
         FillDetail();
     }
 
@@ -241,18 +249,19 @@ public sealed partial class PatientsPage : Page
             _store.Engine.Call("deletePhoto", new JsonObject { ["key"] = key });
         }
         _store.Engine.Call("deletePhoto", new JsonObject { ["key"] = Store.Str(attachment, "id") });
-        var doc = _store.Clinic;
-        var attachments = Store.Records(doc, "attachments");
-        for (var i = attachments.Count - 1; i >= 0; i--)
+        try
         {
-            if (Store.Str(attachments[i]!.AsObject(), "id") == Store.Str(attachment, "id"))
+            _store.ApplyClinicAction(new JsonObject
             {
-                attachments.RemoveAt(i);
-            }
+                ["type"] = "attachment.remove",
+                ["attachmentId"] = Store.Str(attachment, "id"),
+            });
         }
-        Store.SetRecords(doc, "attachments", attachments);
-        Store.AddAudit(doc, "attachment.remove", "Attachment", Store.Str(attachment, "id"), "Removed attachment");
-        _store.SaveClinic();
+        catch (Exception error)
+        {
+            _store.SetStatus($"⚠ {error.Message}");
+            return;
+        }
         FillDetail();
     }
 

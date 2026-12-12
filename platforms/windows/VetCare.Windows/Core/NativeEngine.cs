@@ -95,15 +95,6 @@ public sealed class Engine : IDisposable
         return value["document"]?.AsObject();
     }
 
-    public void SaveClinic(JsonObject document)
-    {
-        var reply = Call("saveClinic", new JsonObject { ["document"] = document.DeepClone() });
-        if (reply["ok"]?.GetValue<bool>() != true)
-        {
-            throw new InvalidOperationException(ErrorOf(reply));
-        }
-    }
-
     public JsonObject? LoadPharmacy()
     {
         var reply = Call("loadPharmacy");
@@ -118,15 +109,6 @@ public sealed class Engine : IDisposable
             return null;
         }
         return value["document"]?.AsObject();
-    }
-
-    public void SavePharmacy(JsonObject document)
-    {
-        var reply = Call("savePharmacy", new JsonObject { ["document"] = document.DeepClone() });
-        if (reply["ok"]?.GetValue<bool>() != true)
-        {
-            throw new InvalidOperationException(ErrorOf(reply));
-        }
     }
 
     public JsonObject NewClinicDocument(string id, string name, string timezone)
@@ -269,22 +251,6 @@ public sealed class Engine : IDisposable
         return reply["value"]?.AsObject() ?? new JsonObject();
     }
 
-    /// CSV import via the core importer: returns {document, report}.
-    public JsonObject ImportCsv(JsonObject document, string text, string source)
-    {
-        var reply = Call("importCsv", new JsonObject
-        {
-            ["document"] = document.DeepClone(),
-            ["text"] = text,
-            ["source"] = source,
-        });
-        if (reply["ok"]?.GetValue<bool>() != true)
-        {
-            throw new InvalidOperationException(ErrorOf(reply));
-        }
-        return reply["value"]?.AsObject() ?? new JsonObject();
-    }
-
     /// Applies a pharmacy action in the core and returns `{document, result}`.
     public JsonObject ApplyPharmacyAction(JsonObject action)
     {
@@ -304,6 +270,55 @@ public sealed class Engine : IDisposable
             throw new InvalidOperationException(ErrorOf(reply));
         }
         return reply["value"]?.AsArray() ?? new JsonArray();
+    }
+
+    public JsonObject ParseCsv(string text)
+    {
+        var reply = Call("parseCsv", new JsonObject { ["text"] = text });
+        if (reply["ok"]?.GetValue<bool>() != true)
+        {
+            throw new InvalidOperationException(ErrorOf(reply));
+        }
+        return reply["value"]?.AsObject() ?? new JsonObject();
+    }
+
+    public void SyncConfigure(JsonObject config)
+    {
+        var reply = Call("syncConfigure", new JsonObject { ["config"] = config });
+        if (reply["ok"]?.GetValue<bool>() != true)
+        {
+            throw new InvalidOperationException(ErrorOf(reply));
+        }
+    }
+
+    public JsonObject SyncRegister()
+    {
+        var reply = Call("syncRegister");
+        if (reply["ok"]?.GetValue<bool>() != true)
+        {
+            throw new InvalidOperationException(ErrorOf(reply));
+        }
+        return reply["value"]?.AsObject() ?? new JsonObject();
+    }
+
+    public JsonObject SyncPush()
+    {
+        var reply = Call("syncPush");
+        if (reply["ok"]?.GetValue<bool>() != true)
+        {
+            throw new InvalidOperationException(ErrorOf(reply));
+        }
+        return reply["value"]?.AsObject() ?? new JsonObject();
+    }
+
+    public JsonObject SyncPull(bool force = false)
+    {
+        var reply = Call("syncPull", new JsonObject { ["force"] = force });
+        if (reply["ok"]?.GetValue<bool>() != true)
+        {
+            throw new InvalidOperationException(ErrorOf(reply));
+        }
+        return reply["value"]?.AsObject() ?? new JsonObject();
     }
 
     public void Dispose()
