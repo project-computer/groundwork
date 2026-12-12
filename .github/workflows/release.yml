@@ -285,8 +285,9 @@ jobs:
           cp target/x86_64-pc-windows-msvc/release/vetcare_ffi.dll platforms/windows/VetCare.Windows/
       - name: Publish WinUI app (self-contained win-x64)
         shell: pwsh
+        working-directory: platforms/windows
         run: |
-          msbuild platforms/windows/VetCare.Windows/VetCare.Windows.csproj `
+          msbuild VetCare.Windows/VetCare.Windows.csproj `
             /restore /p:Configuration=Release /p:Platform=x64 `
             /p:RuntimeIdentifier=win-x64 /p:WindowsAppSDKSelfContained=true `
             /t:Publish "/p:PublishDir=$env:RUNNER_TEMP/windows-out/"

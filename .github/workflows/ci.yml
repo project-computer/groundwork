@@ -474,8 +474,9 @@ jobs:
 
       - name: Publish WinUI app (self-contained win-x64)
         shell: pwsh
+        working-directory: platforms/windows
         run: |
-          msbuild platforms/windows/VetCare.Windows/VetCare.Windows.csproj `
+          msbuild VetCare.Windows/VetCare.Windows.csproj `
             /restore /p:Configuration=Release /p:Platform=x64 `
             /p:RuntimeIdentifier=win-x64 /p:WindowsAppSDKSelfContained=true `
             /t:Publish "/p:PublishDir=$env:RUNNER_TEMP/windows-out/" 
