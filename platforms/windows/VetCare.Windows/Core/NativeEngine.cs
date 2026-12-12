@@ -34,7 +34,7 @@ public sealed class Engine : IDisposable
     private IntPtr _handle;
 
     // Keep in step with core/vetcare-ffi VERSION (the version handshake).
-    private const string ExpectedVersion = "0.3.0";
+    private const string ExpectedVersion = "0.6.0";
 
     public Engine(string dataDirectory)
     {

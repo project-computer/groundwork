@@ -226,7 +226,7 @@ jobs:
           set -euo pipefail
           tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           version="$(grep -o 'versionName = "[^"]*"' platforms/android/app/build.gradle.kts | head -1 | cut -d'"' -f2)"
-          version="${version:-0.3.0}"
+          version="${version:-0.6.0}"
           name="VetCare_${version}_arm64.apk"
           out="$RUNNER_TEMP/android-signed"
           mkdir -p "$out"

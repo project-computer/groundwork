@@ -31,8 +31,8 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use vetcare_storage::{engine::Engine, sync::SyncConfig};
 
-const VERSION: &[u8] = b"0.3.0\0";
-const VERSION_STR: &str = "0.3.0";
+const VERSION: &[u8] = b"0.6.0\0";
+const VERSION_STR: &str = "0.6.0";
 
 fn into_c_string(text: String) -> *mut c_char {
     CString::new(text)
@@ -761,7 +761,7 @@ mod tests {
         let version = unsafe { CStr::from_ptr(vetcare_version()) }
             .to_str()
             .unwrap();
-        assert_eq!(version, "0.3.0");
+        assert_eq!(version, "0.6.0");
     }
 
     #[test]

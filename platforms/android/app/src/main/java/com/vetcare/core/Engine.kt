@@ -18,7 +18,7 @@ import uniffi.vetcare_ffi.coreVersion
  */
 class Engine(context: Context) : AutoCloseable {
     // Keep in step with core/vetcare-ffi VERSION (the version handshake).
-    private val expectedVersion = "0.3.0"
+    private val expectedVersion = "0.6.0"
 
     private val uni: UniEngine = run {
         require(coreVersion() == expectedVersion) {

@@ -24,7 +24,7 @@ public final class VetCareEngine {
     private let listenerBox = ListenerBox()
 
     // Keep in step with core/vetcare-ffi VERSION (the version handshake).
-    private static let expectedVersion = "0.3.0"
+    private static let expectedVersion = "0.6.0"
 
     /// Fired on a Rust callback thread when the core changes state
     /// outside a direct call (background sync, restores). Owners hop

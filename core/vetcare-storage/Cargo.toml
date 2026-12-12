@@ -1,6 +1,6 @@
 [package]
 name = "vetcare-storage"
-version = "0.3.0"
+version = "0.6.0"
 description = "VetCare local storage: SQLite document store, photo files, ZIP backup/snapshots (ADR-0034)"
 edition.workspace = true
 license = "MIT"
