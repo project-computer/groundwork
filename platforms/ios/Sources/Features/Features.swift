@@ -488,6 +488,30 @@ struct VisitsView: View {
         }
     }
 
+    private func addDiagnosis() {
+        guard !diagText.isEmpty else { return }
+        diagnoses.append([
+            "id": UUID().uuidString, "text": diagText,
+            "status": diagConfirmed ? "confirmed" : "provisional",
+        ])
+        diagText = ""
+    }
+
+    private func addTreatment() {
+        guard !txText.isEmpty else { return }
+        treatments.append(["id": UUID().uuidString, "description": txText])
+        txText = ""
+    }
+
+    private func addPrescription() {
+        guard !rxMed.isEmpty else { return }
+        prescriptions.append([
+            "id": UUID().uuidString, "medication": rxMed, "dose": rxDose,
+            "route": rxRoute, "frequency": "", "duration": "",
+        ])
+        rxMed = ""; rxDose = ""; rxRoute = ""
+    }
+
     private func saveEncounter() {
         guard let visitId = currentVisitId else {
             store.status = "⚠ Start or open a visit first."

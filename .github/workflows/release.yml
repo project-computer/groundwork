@@ -276,18 +276,17 @@ jobs:
         with:
           workspaces: .
           key: windows-release
-      - name: Install .NET 8
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
+      - name: Setup MSBuild (Visual Studio, ships the Appx PRI tasks)
+        uses: microsoft/setup-msbuild@v2
       - name: Build core DLL + publish app
         shell: bash
         run: |
           cargo build -p vetcare-ffi --release --target x86_64-pc-windows-msvc
           cp target/x86_64-pc-windows-msvc/release/vetcare_ffi.dll platforms/windows/VetCare.Windows/
-          dotnet publish platforms/windows/VetCare.Windows/VetCare.Windows.csproj \
-            -c Release -r win-x64 -p:Platform=x64 --self-contained true \
-            -o "$RUNNER_TEMP/windows-out"
+          msbuild platforms/windows/VetCare.Windows/VetCare.Windows.csproj \
+            /restore /p:Configuration=Release /p:Platform=x64 \
+            /p:RuntimeIdentifier=win-x64 /p:WindowsAppSDKSelfContained=true \
+            /t:Publish /p:PublishDir="$RUNNER_TEMP/windows-out/"
           cd "$RUNNER_TEMP/windows-out" && zip -qr "$RUNNER_TEMP/vetcare-windows-x64.zip" .
       - name: Upload to the draft release
         if: startsWith(github.ref, 'refs/tags/')
