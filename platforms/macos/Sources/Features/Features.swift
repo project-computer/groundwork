@@ -40,7 +40,7 @@ struct PatientsView: View {
     @State private var selectedPatientId: String?
     @State private var showAttachImporter = false
     @State private var previewData: Data?
-    @State private var previewCaption = 
+    @State private var previewCaption = ""
 
     var body: some View {
         ScrollView {
