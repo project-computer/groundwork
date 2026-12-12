@@ -32,6 +32,7 @@ This file is the index; each ADR is a separate file.
 | [0032](0032-whole-document-sync.md) | Whole-document sync with explicit conflicts | active |
 | [0033](0033-cloud-on-workers.md) | The cloud tier is hosted on Cloudflare Workers | superseded by 0034 |
 | [0034](0034-native-platforms-shared-rust-core.md) | Native apps per platform on one shared Rust core; one Rust sync server | active (supersedes 0033; amends 0001/0002) |
+| [0035](0035-parallel-monorepo-typed-core-contract.md) | Parallel monorepo: frozen core contract, generated bindings, mirrored shells | active (amends 0034) |
 
 ## Retired in the P0 reset
 

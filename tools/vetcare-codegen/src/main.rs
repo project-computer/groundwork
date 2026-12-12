@@ -461,11 +461,7 @@ fn main() {
     );
     let swift_tokens = apple_tokens(&tokens);
     write(
-        &root.join("platforms/ios/Sources/Core/GeneratedTokens.swift"),
-        &swift_tokens,
-    );
-    write(
-        &root.join("platforms/macos/Sources/Core/GeneratedTokens.swift"),
+        &root.join("platforms/apple-shared/Sources/VetCareAppleKit/Core/GeneratedTokens.swift"),
         &swift_tokens,
     );
 

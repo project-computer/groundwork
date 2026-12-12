@@ -4,22 +4,22 @@ import Foundation
 /// holds the clinic + pharmacy documents, prepends audit events, and
 /// persists through `VetCareEngine` (validated in Rust on every save).
 @MainActor
-final class VetCareStore: ObservableObject {
-    let engine: VetCareEngine
-    let dataDirectory: URL
-    @Published var clinic: [String: Any] = [:]
-    @Published var pharmacy: [String: Any] = [:]
-    @Published var status: String = ""
+public final class VetCareStore: ObservableObject {
+    public let engine: VetCareEngine
+    public let dataDirectory: URL
+    @Published public var clinic: [String: Any] = [:]
+    @Published public var pharmacy: [String: Any] = [:]
+    @Published public var status: String = ""
     /// Set when a patient-profile or appointment action starts a visit:
     /// the Visits tab opens it (see RootView pending-visit handling).
-    @Published var pendingVisitId: String?
-    @Published var selectedTab: String = "patients"
+    @Published public var pendingVisitId: String?
+    @Published public var selectedTab: String = "patients"
     /// True when the initial load FAILED (distinct from "no clinic yet"):
     /// creating a clinic is refused so a failed load can never overwrite
     /// the stored document.
-    @Published var loadFailed: Bool = false
+    @Published public var loadFailed: Bool = false
 
-    init(engine: VetCareEngine, dataDirectory: URL) {
+    public init(engine: VetCareEngine, dataDirectory: URL) {
         self.engine = engine
         self.dataDirectory = dataDirectory
         engine.onExternalChange = { [weak self] in
@@ -28,11 +28,11 @@ final class VetCareStore: ObservableObject {
         reload()
     }
 
-    var setupComplete: Bool {
+    public var setupComplete: Bool {
         ((clinic["clinic"] as? [String: Any])?["setupComplete"] as? Bool) ?? false
     }
 
-    func reload() {
+    public func reload() {
         switch engine.loadClinic() {
         case .success(let loaded):
             if let loaded { clinic = loaded }
@@ -52,7 +52,7 @@ final class VetCareStore: ObservableObject {
         }
     }
 
-    func createClinic(name: String, timezone: String, pharmacyName: String) {
+    public func createClinic(name: String, timezone: String, pharmacyName: String) {
         guard !loadFailed else {
             status = "⚠ Records failed to load — restart the app instead of overwriting them."
             return

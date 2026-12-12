@@ -23,9 +23,8 @@ prepare_swift_bindings() {
   mkdir -p "$outdir"
   cargo run -q -p vetcare-ffi --bin uniffi-bindgen -- generate \
     --library "$maclib" --language swift --out-dir "$outdir" --no-format
-  mkdir -p platforms/ios/Sources/Core/Generated platforms/macos/Sources/Core/Generated
-  cp "$outdir/vetcare_ffi.swift" platforms/ios/Sources/Core/Generated/vetcare_ffi.swift
-  cp "$outdir/vetcare_ffi.swift" platforms/macos/Sources/Core/Generated/vetcare_ffi.swift
+  mkdir -p platforms/apple-shared/Sources/VetCareAppleKit/Generated
+  cp "$outdir/vetcare_ffi.swift" platforms/apple-shared/Sources/VetCareAppleKit/Generated/vetcare_ffi.swift
   # xcodebuild only honors a modulemap literally named module.modulemap.
   cp "$outdir/vetcare_ffiFFI.modulemap" "$outdir/module.modulemap"
 }
@@ -48,12 +47,12 @@ if [ "$FLAVOR" = "ios-only" ] || [ "$FLAVOR" = "all" ]; then
   IOS_SIM_X86="$(build_lib x86_64-apple-ios)"
   mkdir -p /tmp/vetcare-ios-sim
   lipo -create "$IOS_SIM_ARM" "$IOS_SIM_X86" -output /tmp/vetcare-ios-sim/libvetcare_ffi.a
-  mkdir -p platforms/ios/Frameworks
+  mkdir -p platforms/apple-shared/Frameworks
   MAC_TMP="$(build_lib aarch64-apple-darwin)"
   prepare_swift_bindings "$MAC_TMP" /tmp/vetcare-swiftgen
-  make_xcframework platforms/ios/Frameworks/VetCareFFI.xcframework /tmp/vetcare-swiftgen \
+  make_xcframework platforms/apple-shared/Frameworks/VetCareFFI.xcframework /tmp/vetcare-swiftgen \
     "$IOS_DEV" /tmp/vetcare-ios-sim/libvetcare_ffi.a
-  echo "built platforms/ios/Frameworks/VetCareFFI.xcframework"
+  echo "built platforms/apple-shared/Frameworks/VetCareFFI.xcframework"
 fi
 
 if [ "$FLAVOR" = "macos-only" ] || [ "$FLAVOR" = "all" ]; then
@@ -61,9 +60,9 @@ if [ "$FLAVOR" = "macos-only" ] || [ "$FLAVOR" = "all" ]; then
   MAC_X86="$(build_lib x86_64-apple-darwin)"
   mkdir -p /tmp/vetcare-mac
   lipo -create "$MAC_ARM" "$MAC_X86" -output /tmp/vetcare-mac/libvetcare_ffi.a
-  mkdir -p platforms/macos/Frameworks
+  mkdir -p platforms/apple-shared/Frameworks
   prepare_swift_bindings "$MAC_ARM" /tmp/vetcare-swiftgen
-  make_xcframework platforms/macos/Frameworks/VetCareFFI.xcframework /tmp/vetcare-swiftgen \
+  make_xcframework platforms/apple-shared/Frameworks/VetCareFFI.xcframework /tmp/vetcare-swiftgen \
     /tmp/vetcare-mac/libvetcare_ffi.a
-  echo "built platforms/macos/Frameworks/VetCareFFI.xcframework"
+  echo "built platforms/apple-shared/Frameworks/VetCareFFI.xcframework"
 fi

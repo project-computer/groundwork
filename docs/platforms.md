@@ -22,8 +22,8 @@ core/
   vetcare-wasm/                 # wasm-bindgen bridge (web)
 server/                         # the one Rust sync server (Axum; was apps/sync-server)
 platforms/
-  web/      android/   ios/     # README per platform: stack, core binding, status
-  windows/  linux/     macos/   # linux/ has a compiling core-linked shell binary
+  web/      android/   apple-shared/  # VetCareAppleKit SwiftPM package (ios+macos)
+  ios/      macos/     windows/  linux/
 shared/
   design/tokens.json            # canonical theme tokens (light+dark) for every platform
   locales/                      # canonical EN/TH catalogs (move in Phase 1, see README there)
@@ -105,6 +105,14 @@ Build reality: core, server, web, Android, and Linux build and test on
 Linux. iOS/macOS need macOS+Xcode and Windows needs the Windows SDK —
 sources and CI workflows are authored here, compilation runs on those
 runners.
+
+**Milestones 1–2 (done):** all mutations are core actions with typed
+`DomainError`s; sync state lives in the engine; validators deduped;
+read projections in core. `make generate` produces every platform's
+strings/tokens (and UniFFI bindings) from `shared/`.
+**Milestone 4 (done):** `platforms/apple-shared/` serves iOS+macOS
+from one Swift implementation; Linux/Android/Apple shells split into
+mirrored feature modules; ADR-0035 records the architecture.
 
 ## Verification
 

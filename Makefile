@@ -96,15 +96,15 @@ generate: ## regenerate platform locale/token files from shared/ sources + UniFF
 	cargo run -p vetcare-codegen
 	cargo build -p vetcare-ffi
 	cargo run -q -p vetcare-ffi --bin uniffi-bindgen -- generate --library target/debug/libvetcare_ffi.so --language kotlin --out-dir platforms/android/app/src/main/java --no-format
-	mkdir -p /tmp/vetcare-swiftgen platforms/ios/Sources/Core/Generated platforms/macos/Sources/Core/Generated
+	mkdir -p /tmp/vetcare-swiftgen
 	cargo run -q -p vetcare-ffi --bin uniffi-bindgen -- generate --library target/debug/libvetcare_ffi.so --language swift --out-dir /tmp/vetcare-swiftgen --no-format
-	cp /tmp/vetcare-swiftgen/vetcare_ffi.swift platforms/ios/Sources/Core/Generated/vetcare_ffi.swift
-	cp /tmp/vetcare-swiftgen/vetcare_ffi.swift platforms/macos/Sources/Core/Generated/vetcare_ffi.swift
+	mkdir -p platforms/apple-shared/Sources/VetCareAppleKit/Generated
+	cp /tmp/vetcare-swiftgen/vetcare_ffi.swift platforms/apple-shared/Sources/VetCareAppleKit/Generated/vetcare_ffi.swift
 	cargo fmt --all
 
 generate-check: ## fail if generated outputs drift from shared/ sources
 	$(MAKE) generate
-	@drift="$$(git status --porcelain -- platforms/android/app/src/main/res platforms/android/app/src/main/java/com/vetcare/design platforms/windows/VetCare.Windows/Strings platforms/windows/VetCare.Windows/Styles/Tokens.xaml platforms/linux/src/generated platforms/web/src/shared/styles/tokens.generated.css platforms/ios/Resources/Localizable.xcstrings platforms/macos/Resources/Localizable.xcstrings platforms/ios/Sources/Core/GeneratedTokens.swift platforms/macos/Sources/Core/GeneratedTokens.swift platforms/android/app/src/main/java/uniffi platforms/ios/Sources/Core/Generated platforms/macos/Sources/Core/Generated)"; \
+	@drift="$$(git status --porcelain -- platforms/android/app/src/main/res platforms/android/app/src/main/java/com/vetcare/design platforms/windows/VetCare.Windows/Strings platforms/windows/VetCare.Windows/Styles/Tokens.xaml platforms/linux/src/generated platforms/web/src/shared/styles/tokens.generated.css platforms/ios/Resources/Localizable.xcstrings platforms/macos/Resources/Localizable.xcstrings platforms/apple-shared/Sources/VetCareAppleKit/Core/GeneratedTokens.swift platforms/android/app/src/main/java/uniffi platforms/apple-shared/Sources/VetCareAppleKit/Generated)"; \
 	if [ -n "$$drift" ]; then echo "generated outputs drift:"; echo "$$drift"; exit 1; fi; \
 	echo "generated outputs in sync"
 
