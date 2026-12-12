@@ -426,8 +426,8 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Build XCFrameworks
-        run: make xcframework-ios xcframework-macos
+      - name: Build combined XCFramework (iOS + macOS slices, one artifact)
+        run: bash platforms/ios/scripts/build-xcframework.sh all
 
       - name: Build iOS (simulator, unsigned)
         working-directory: platforms/ios
