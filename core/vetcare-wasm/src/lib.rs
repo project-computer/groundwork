@@ -23,6 +23,50 @@ pub fn vetcare_validate_clinic_document(text: &str) -> Option<String> {
     validate_clinic_document_json(text)
 }
 
+/// Applies a clinic action to a document JSON string, returning the new
+/// `{document, result}` JSON string. Pure (the web store persists the
+/// result through its IndexedDB adapter).
+pub fn apply_clinic_action_json(document: &str, action: &str, now: &str) -> Result<String, String> {
+    let document: Value =
+        serde_json::from_str(document).map_err(|e| format!("document must be valid JSON: {e}"))?;
+    let action: Value =
+        serde_json::from_str(action).map_err(|e| format!("action must be valid JSON: {e}"))?;
+    let applied = vetcare_domain::actions::apply_clinic_action(&document, &action, now)?;
+    Ok(applied.to_string())
+}
+
+#[wasm_bindgen]
+pub fn vetcare_apply_clinic_action(
+    document: &str,
+    action: &str,
+    now: &str,
+) -> Result<String, String> {
+    apply_clinic_action_json(document, action, now)
+}
+
+/// Pharmacy counterpart of [`apply_clinic_action_json`].
+pub fn apply_pharmacy_action_json(
+    document: &str,
+    action: &str,
+    now: &str,
+) -> Result<String, String> {
+    let document: Value =
+        serde_json::from_str(document).map_err(|e| format!("document must be valid JSON: {e}"))?;
+    let action: Value =
+        serde_json::from_str(action).map_err(|e| format!("action must be valid JSON: {e}"))?;
+    let applied = vetcare_domain::actions::apply_pharmacy_action(&document, &action, now)?;
+    Ok(applied.to_string())
+}
+
+#[wasm_bindgen]
+pub fn vetcare_apply_pharmacy_action(
+    document: &str,
+    action: &str,
+    now: &str,
+) -> Result<String, String> {
+    apply_pharmacy_action_json(document, action, now)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

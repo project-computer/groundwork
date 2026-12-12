@@ -29,14 +29,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vetcare.R
@@ -377,6 +381,8 @@ private fun PatientsScreen(
     var ownerName by remember { mutableStateOf("") }
     var ownerPhone by remember { mutableStateOf("") }
     var selectedPatientId by remember { mutableStateOf<String?>(null) }
+    var previewImage by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    val viewerScope = rememberCoroutineScope()
 
     val species = listOf("Dog", "Cat", "Rabbit", "Bird", "Other")
     val sexes = listOf("Male", "Female", "Male (neutered)", "Female (spayed)", "Unknown")
@@ -490,6 +496,25 @@ private fun PatientsScreen(
                             "• ${attachment.optString("caption")} · ${attachment.optString("kind")} · ${attachment.optInt("bytes")} bytes",
                             modifier = Modifier.weight(1f),
                         )
+                        if (attachment.optString("kind") == "photo") {
+                            TextButton(onClick = {
+                                val key = attachment.optString("storageKey").ifEmpty { attachment.optString("id") }
+                                viewerScope.launch {
+                                    val reply = withContext(Dispatchers.IO) {
+                                        engine.call("loadPhoto", JSONObject().put("key", key))
+                                    }
+                                    val dataUrl = reply.optString("value")
+                                    val encoded = dataUrl.substringAfter(",", "")
+                                    if (encoded.isNotEmpty()) {
+                                        val bytes = withContext(Dispatchers.IO) {
+                                            Base64.decode(encoded, Base64.DEFAULT)
+                                        }
+                                        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                        if (bitmap != null) previewImage = bitmap.asImageBitmap()
+                                    }
+                                }
+                            }) { Text("View") }
+                        }
                         TextButton(onClick = {
                             val key = attachment.optString("storageKey")
                             if (key.isNotEmpty()) {
@@ -574,6 +599,12 @@ private fun PatientsScreen(
             )
         }) {
             Text(stringResource(R.string.register_patient))
+        }
+        val bitmap = previewImage
+        if (bitmap != null) {
+            Dialog(onDismissRequest = { previewImage = null }) {
+                Image(bitmap = bitmap, contentDescription = "Photo")
+            }
         }
     }
 }
@@ -1035,27 +1066,24 @@ private fun PharmacyScreen(
                 onStatus("⚠ ${it.message}")
                 return@Button
             }
-            val productId = newId()
-            products.put(
-                JSONObject()
-                    .put("id", productId)
-                    .put("name", productName.trim())
-                    .put("sku", sku.trim())
-                    .put("category", "general_retail")
-                    .put("type", "retail")
-                    .put("regulatory", "unclassified")
-                    .put("unit", unit.trim())
-                    .put("purchasePriceMinor", buy)
-                    .put("sellingPriceMinor", sell)
-                    .put("trackBatches", true)
-                    .put("trackExpiry", true)
-                    .put("minimumStock", 0)
-                    .put("version", 1),
+            val action = JSONObject()
+                .put("type", "product.create")
+                .put(
+                    "product",
+                    JSONObject()
+                        .put("name", productName.trim())
+                        .put("sku", sku.trim())
+                        .put("unit", unit.trim())
+                        .put("purchasePriceMinor", buy)
+                        .put("sellingPriceMinor", sell),
+                )
+            engine.applyPharmacyAction(action).fold(
+                onSuccess = { value ->
+                    value.optJSONObject("document")?.let { onSave(it) }
+                    onStatus("Product added.")
+                },
+                onFailure = { onStatus("⚠ ${it.message}") },
             )
-            doc.put("products", products)
-            addAudit(doc, "product.create", "Product", productId, "Added product")
-            onSave(doc)
-            onStatus("Product added.")
         }) {
             Text("Add product")
         }
@@ -1084,71 +1112,23 @@ private fun PharmacyScreen(
                 onStatus("⚠ ${it.message}")
                 return@Button
             }
-            val suppliers = arrayOf(doc, "suppliers")
-            var supplierId = ""
-            if (supplierName.isNotBlank()) {
-                for (i in 0 until suppliers.length()) {
-                    val supplier = suppliers.getJSONObject(i)
-                    if (supplier.optString("name") == supplierName.trim()) {
-                        supplierId = supplier.optString("id")
-                    }
-                }
-                if (supplierId.isEmpty()) {
-                    supplierId = newId()
-                    suppliers.put(
-                        JSONObject().put("id", supplierId).put("name", supplierName.trim()).put("version", 1),
-                    )
-                    doc.put("suppliers", suppliers)
-                }
-            }
-            val purchaseId = newId()
-            val batchId = newId()
-            val batch = JSONObject()
-                .put("id", batchId)
+            val line = JSONObject()
                 .put("productId", product.optString("id"))
                 .put("batchNumber", batchNumber.trim())
-                .put("receivedAt", nowIso())
+                .put("quantity", quantity)
                 .put("unitCostMinor", unitCost)
-                .put("purchaseId", purchaseId)
-                .put("version", 1)
-            if (expiry.isNotBlank()) batch.put("expiryDate", expiry.trim())
-            arrayOf(doc, "batches").put(batch)
-            doc.put("batches", arrayOf(doc, "batches"))
-            arrayOf(doc, "purchases").put(
-                JSONObject()
-                    .put("id", purchaseId)
-                    .put("supplierId", supplierId)
-                    .put("invoiceNumber", "")
-                    .put("receivedAt", nowIso())
-                    .put(
-                        "lines",
-                        JSONArray().put(
-                            JSONObject()
-                                .put("productId", product.optString("id"))
-                                .put("batchId", batchId)
-                                .put("quantity", quantity)
-                                .put("unitCostMinor", unitCost),
-                        ),
-                    )
-                    .put("version", 1),
+            if (expiry.isNotBlank()) line.put("expiryDate", expiry.trim())
+            val action = JSONObject()
+                .put("type", "purchase.receive")
+                .put("supplierName", supplierName.trim())
+                .put("lines", org.json.JSONArray().put(line))
+            engine.applyPharmacyAction(action).fold(
+                onSuccess = { value ->
+                    value.optJSONObject("document")?.let { onSave(it) }
+                    onStatus("Stock received (FEFO batch created).")
+                },
+                onFailure = { onStatus("⚠ ${it.message}") },
             )
-            doc.put("purchases", arrayOf(doc, "purchases"))
-            arrayOf(doc, "stockMovements").put(
-                JSONObject()
-                    .put("id", newId())
-                    .put("productId", product.optString("id"))
-                    .put("batchId", batchId)
-                    .put("type", "purchase_received")
-                    .put("quantityDelta", quantity)
-                    .put("occurredAt", nowIso())
-                    .put("sourceType", "purchase")
-                    .put("sourceId", purchaseId)
-                    .put("version", 1),
-            )
-            doc.put("stockMovements", arrayOf(doc, "stockMovements"))
-            addAudit(doc, "purchase.receive", "Purchase", purchaseId, "Received stock")
-            onSave(doc)
-            onStatus("Stock received (FEFO batch created).")
         }) {
             Text("Receive stock")
         }
@@ -1170,36 +1150,18 @@ private fun PharmacyScreen(
                 onStatus("⚠ Quantity must be a positive number.")
                 return@Button
             }
-            val allocations = engine.allocateFefo(doc, product.optString("id"), quantity).getOrElse {
-                onStatus("⚠ ${it.message}")
-                return@Button
-            }
-            val (movementType, sourceType) = if (sellKindIndex == 0) {
-                "retail_sale" to "sale"
-            } else {
-                "clinical_dispensing" to "dispensing"
-            }
-            val sourceId = newId()
-            val movements = arrayOf(doc, "stockMovements")
-            for (i in 0 until allocations.length()) {
-                val allocation = allocations.getJSONObject(i)
-                movements.put(
-                    JSONObject()
-                        .put("id", newId())
-                        .put("productId", product.optString("id"))
-                        .put("batchId", allocation.optString("batchId"))
-                        .put("type", movementType)
-                        .put("quantityDelta", -allocation.optDouble("quantity"))
-                        .put("occurredAt", nowIso())
-                        .put("sourceType", sourceType)
-                        .put("sourceId", sourceId)
-                        .put("version", 1),
-                )
-            }
-            doc.put("stockMovements", movements)
-            addAudit(doc, "stock.dispense", "Product", product.optString("id"), "Sold/dispensed stock")
-            onSave(doc)
-            onStatus("Stock moved (FEFO batches consumed).")
+            val action = JSONObject()
+                .put("type", "sale.dispense")
+                .put("productId", product.optString("id"))
+                .put("quantity", quantity)
+                .put("kind", if (sellKindIndex == 0) "sale" else "dispensing")
+            engine.applyPharmacyAction(action).fold(
+                onSuccess = { value ->
+                    value.optJSONObject("document")?.let { onSave(it) }
+                    onStatus("Stock moved (FEFO batches consumed).")
+                },
+                onFailure = { onStatus("⚠ ${it.message}") },
+            )
         }) {
             Text(stringResource(R.string.sell_dispense))
         }
@@ -1220,40 +1182,18 @@ private fun PharmacyScreen(
                 onStatus("⚠ Delta must be a number.")
                 return@Button
             }
-            var productId = ""
-            val batches = arrayOf(doc, "batches")
-            for (i in 0 until batches.length()) {
-                val batch = batches.getJSONObject(i)
-                if (batch.optString("id") == batchId) productId = batch.optString("productId")
-            }
-            val currentQuantity = engine.batchQuantity(doc, batchId)
-            val current = currentQuantity.getOrNull()
-            if (current == null) {
-                onStatus("⚠ ${currentQuantity.exceptionOrNull()?.message}")
-                return@Button
-            }
-            if (current + delta < 0.0) {
-                onStatus("⚠ Adjustment would drive this batch below zero.")
-                return@Button
-            }
-            val movementId = newId()
-            arrayOf(doc, "stockMovements").put(
-                JSONObject()
-                    .put("id", movementId)
-                    .put("productId", productId)
-                    .put("batchId", batchId)
-                    .put("type", "stock_count")
-                    .put("quantityDelta", delta)
-                    .put("occurredAt", nowIso())
-                    .put("sourceType", "adjustment")
-                    .put("sourceId", movementId)
-                    .put("reason", adjReason.trim())
-                    .put("version", 1),
+            val action = JSONObject()
+                .put("type", "stock.adjust")
+                .put("batchId", batchId)
+                .put("delta", delta)
+                .put("reason", adjReason.trim())
+            engine.applyPharmacyAction(action).fold(
+                onSuccess = { value ->
+                    value.optJSONObject("document")?.let { onSave(it) }
+                    onStatus("Stock adjusted.")
+                },
+                onFailure = { onStatus("⚠ ${it.message}") },
             )
-            doc.put("stockMovements", arrayOf(doc, "stockMovements"))
-            addAudit(doc, "stock.adjust", "Batch", batchId, "Adjusted stock")
-            onSave(doc)
-            onStatus("Stock adjusted.")
         }) {
             Text(stringResource(R.string.adjust_stock))
         }
@@ -1302,6 +1242,19 @@ private fun SettingsScreen(
     }
     var syncDeviceName by remember { mutableStateOf(syncSaved.optString("deviceName", "Front desk")) }
     var syncBaseVersion by remember { mutableStateOf(syncSaved.optLong("baseVersion", 0)) }
+    var snapshots by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+
+    fun loadSnapshots() {
+        scope.launch {
+            val reply = withContext(Dispatchers.IO) { engine.call("snapshots") }
+            val array = reply.optJSONArray("value") ?: org.json.JSONArray()
+            val items = mutableListOf<JSONObject>()
+            for (i in 0 until array.length()) items.add(array.getJSONObject(i))
+            snapshots = items
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) { loadSnapshots() }
 
     fun syncConfig(): JSONObject = JSONObject()
         .put("baseUrl", syncUrl.trim())
@@ -1424,6 +1377,30 @@ private fun SettingsScreen(
         }) {
             Text(stringResource(R.string.export_json))
         }
+        Text("Daily snapshots", fontWeight = FontWeight.Bold)
+        for (snapshot in snapshots) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(
+                    "${snapshot.optString("file")} · ${snapshot.optJSONObject("manifest")?.optString("createdAt") ?: ""}",
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = {
+                    val path = snapshot.optString("path")
+                    scope.launch {
+                        val reply = withContext(Dispatchers.IO) {
+                            engine.call("backupRestore", JSONObject().put("path", path))
+                        }
+                        if (reply.optBoolean("ok")) {
+                            onRestored("Snapshot restored.")
+                            loadSnapshots()
+                        } else {
+                            onStatus("⚠ ${reply.optString("error", "restore failed")}")
+                        }
+                    }
+                }) { Text("Restore") }
+            }
+        }
+        TextButton(onClick = { loadSnapshots() }) { Text("Refresh snapshots") }
         Text("Synchronization (server/)", fontWeight = FontWeight.Bold)
         Text("Share one clinic document between devices. Stored on this device only.")
         Field(syncUrl, { syncUrl = it }, "Server URL")

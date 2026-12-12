@@ -285,6 +285,27 @@ public sealed class Engine : IDisposable
         return reply["value"]?.AsObject() ?? new JsonObject();
     }
 
+    /// Applies a pharmacy action in the core and returns `{document, result}`.
+    public JsonObject ApplyPharmacyAction(JsonObject action)
+    {
+        var reply = Call("applyPharmacyAction", new JsonObject { ["action"] = action });
+        if (reply["ok"]?.GetValue<bool>() != true)
+        {
+            throw new InvalidOperationException(ErrorOf(reply));
+        }
+        return reply["value"]?.AsObject() ?? new JsonObject();
+    }
+
+    public JsonArray SnapshotsList()
+    {
+        var reply = Call("snapshots");
+        if (reply["ok"]?.GetValue<bool>() != true)
+        {
+            throw new InvalidOperationException(ErrorOf(reply));
+        }
+        return reply["value"]?.AsArray() ?? new JsonArray();
+    }
+
     public void Dispose()
     {
         if (_handle != IntPtr.Zero)

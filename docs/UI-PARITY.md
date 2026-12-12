@@ -20,7 +20,7 @@ Legend: ✓ present · ◐ present in simpler form · ✗ absent in natives
 | Patient register dialog | ✓ fields | ◐ inline form | ◐ inline form | ◐ inline form | ◐ inline form |
 | Patient profile: Overview tab | ✓ | ◐ detail card | ◐ detail card | ◐ detail card | ◐ detail card |
 | Patient profile: Visit history tab | ✓ | ◐ in detail | ◐ in detail | ◐ in detail | ◐ in detail |
-| Patient profile: Files tab (view photos) | ✓ thumbnails | ◐ list + attach/delete, no viewer | ◐ same | ◐ same | ◐ same |
+| Patient profile: Files tab (view photos) | ✓ thumbnails | ◐ list + attach/delete + viewer window | ◐ same (+viewer) | ◐ same (+viewer) | ◐ same (+viewer) |
 | Visit encounter: CC/Hx | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Visit: PE structured vitals + notes | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Visit: Assessment + diagnoses list | ✓ | ✓ add/list | ✓ add/list | ✓ add/list | ✓ add/list |
@@ -34,13 +34,13 @@ Legend: ✓ present · ◐ present in simpler form · ✗ absent in natives
 | Appointment lifecycle actions | ✓ | ✓ buttons | ✓ buttons | ✓ buttons | ✓ buttons |
 | Pharmacy: product catalog + stock | ✓ | ✓ derived stock | ✓ (+low-stock) | ✓ (+low-stock) | ✓ (+low-stock) |
 | Pharmacy: receive stock (batch/expiry) | ✓ dialog | ✓ inline | ✓ inline | ✓ inline | ✓ inline |
-| Pharmacy: POS cart + billing/receipts | ✓ | ◐ sell/dispense direct | ◐ same | ◐ same | ◐ same |
+| Pharmacy: POS cart + billing/receipts | ✓ | ◐ sell/dispense direct (core action) | ◐ same | ◐ same | ◐ same |
 | Pharmacy: dispensing from prescription | ✓ | ◐ FEFO dispense action | ◐ same | ◐ same | ◐ same |
-| Pharmacy: stock adjust | ✓ dialog | ✓ inline | ✓ inline | ✓ inline | ✓ inline |
+| Pharmacy: stock adjust | ✓ dialog | ✓ core action | ✓ core action | ✓ core action | ✓ core action |
 | Pharmacy: suppliers CRUD | ✓ panel | ◐ create-by-name on receive | ◐ same | ◐ same | ◐ same |
 | Pharmacy: reports + compliance workspace | ✓ | ✗ | ✗ | ✗ | ✗ |
 | Settings: clinic profile | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Settings: backup / restore / snapshots list | ✓ | ◐ backup+restore, no snapshot list UI | ◐ same | ◐ same | ◐ same |
+| Settings: backup / restore / snapshots list | ✓ | ◐ backup+restore+snapshot list/restore | ◐ same | ◐ same | ◐ same |
 | Settings: JSON export | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Settings: sync (register/push/pull, conflicts) | ✓ panel + conflict banner | ◐ panel, manual pull-apply | ◐ same | ◐ same | ◐ same |
 | Settings: CSV import + report | ✓ (+xlsx) | ◐ CSV only | ◐ CSV only | ◐ CSV only | ◐ CSV only |
@@ -79,11 +79,12 @@ Legend: ✓ present · ◐ present in simpler form · ✗ absent in natives
 
 ## Core-action parity (Dec 12 review follow-up)
 
-- Patient registration, appointment book/transition/walk-in, and
-  visit-start are applied by the Rust core (`applyClinicAction`) on
+- Patient registration, appointment book/transition/walk-in,
+  visit-start, and all pharmacy mutations (product.create,
+  purchase.receive, stock.adjust, sale.dispense FEFO) are applied by
+  the Rust core (`applyClinicAction` / `applyPharmacyAction`) on
   Linux/Android/iOS/macOS/Windows — shells send intents and adopt the
-  returned document. Pharmacy mutations remain shell-side over the
-  engine's validated storage.
+  returned document.
 - Load failure ≠ empty store on every platform; failed MRN/quantity
   calls surface errors (no fabricated `PT-…-0001`); stable error codes
   ride beside messages; the version handshake is enforced at engine

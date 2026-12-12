@@ -18,6 +18,12 @@
             <Button Content="Create backup" Click="BackupCreate_Click" />
             <Button Content="Restore backup" Click="BackupRestore_Click" />
             <Button Content="Export clinic records as JSON" Click="Export_Click" />
+            <TextBlock Text="Daily snapshots" FontWeight="SemiBold" />
+            <ListView x:Name="SnapshotList" Height="110" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button Content="Refresh snapshots" Click="RefreshSnapshots_Click" />
+                <Button Content="Restore selected snapshot" Click="RestoreSnapshot_Click" />
+            </StackPanel>
             <TextBlock Text="Synchronization (server/)" FontWeight="SemiBold" />
             <TextBlock Text="Share one clinic document between devices. Stored on this device only." />
             <TextBox x:Name="SyncUrl" Header="Server URL" />

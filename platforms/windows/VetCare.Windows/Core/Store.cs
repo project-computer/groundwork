@@ -43,6 +43,18 @@ public sealed class Store
         Reload();
     }
 
+    /// Sends a pharmacy intent to the core; adopts the returned document.
+    public JsonObject ApplyPharmacyAction(JsonObject action)
+    {
+        var value = Engine.ApplyPharmacyAction(action);
+        if (value["document"]?.AsObject() is { } document)
+        {
+            Pharmacy = document;
+        }
+        Changed?.Invoke();
+        return value["result"]?.AsObject() ?? new JsonObject();
+    }
+
     public bool SetupComplete =>
         Clinic["clinic"]?["setupComplete"]?.GetValue<bool>() ?? false;
 

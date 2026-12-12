@@ -264,6 +264,12 @@ fn dispatch_inner(engine: &Engine, method: &str, payload: &Value) -> Value {
                 quantity,
             )
         })()),
+        "applyPharmacyAction" => from_result(engine.apply_pharmacy_action(
+            match doc_field(payload, "action") {
+                Ok(action) => action,
+                Err(error) => return err(error),
+            },
+        )),
         "parseCsv" => from_result((|| {
             vetcare_domain::import::parse_csv_rows(str_field(payload, "text")?)
         })()),

@@ -98,29 +98,27 @@ public sealed partial class PharmacyPage : Page
             _store.SetStatus("⚠ Prices must be amounts in THB.");
             return;
         }
-        var doc = _store.Pharmacy;
-        var productId = Store.NewId();
-        var products = Store.Records(doc, "products");
-        products.Add(new JsonObject
+        var action = new JsonObject
         {
-            ["id"] = productId,
-            ["name"] = ProductName.Text.Trim(),
-            ["sku"] = Sku.Text.Trim(),
-            ["category"] = "general_retail",
-            ["type"] = "retail",
-            ["regulatory"] = "unclassified",
-            ["unit"] = Unit.Text.Trim(),
-            ["purchasePriceMinor"] = buy,
-            ["sellingPriceMinor"] = sell,
-            ["trackBatches"] = true,
-            ["trackExpiry"] = true,
-            ["minimumStock"] = 0,
-            ["version"] = 1,
-        });
-        Store.SetRecords(doc, "products", products);
-        Store.AddAudit(doc, "product.create", "Product", productId, "Added product");
-        _store.SavePharmacy();
-        _store.SetStatus("Product added.");
+            ["type"] = "product.create",
+            ["product"] = new JsonObject
+            {
+                ["name"] = ProductName.Text.Trim(),
+                ["sku"] = Sku.Text.Trim(),
+                ["unit"] = Unit.Text.Trim(),
+                ["purchasePriceMinor"] = buy,
+                ["sellingPriceMinor"] = sell,
+            },
+        };
+        try
+        {
+            _store.ApplyPharmacyAction(action);
+            _store.SetStatus("Product added.");
+        }
+        catch (Exception error)
+        {
+            _store.SetStatus($"⚠ {error.Message}");
+        }
         RefreshList();
     }
 
@@ -143,84 +141,32 @@ public sealed partial class PharmacyPage : Page
             _store.SetStatus("⚠ Unit cost must be an amount in THB.");
             return;
         }
-        var doc = _store.Pharmacy;
-        var suppliers = Store.Records(doc, "suppliers");
-        var supplierId = "";
-        if (!string.IsNullOrWhiteSpace(SupplierName.Text))
+        var line = new JsonObject
         {
-            foreach (var node in suppliers)
-            {
-                var supplier = node!.AsObject();
-                if (Store.Str(supplier, "name") == SupplierName.Text.Trim())
-                {
-                    supplierId = Store.Str(supplier, "id");
-                }
-            }
-            if (supplierId.Length == 0)
-            {
-                supplierId = Store.NewId();
-                suppliers.Add(new JsonObject
-                {
-                    ["id"] = supplierId,
-                    ["name"] = SupplierName.Text.Trim(),
-                    ["version"] = 1,
-                });
-                Store.SetRecords(doc, "suppliers", suppliers);
-            }
-        }
-        var purchaseId = Store.NewId();
-        var batchId = Store.NewId();
-        var batch = new JsonObject
-        {
-            ["id"] = batchId,
             ["productId"] = Store.Str(product, "id"),
             ["batchNumber"] = BatchNumber.Text.Trim(),
-            ["receivedAt"] = Store.NowIso(),
+            ["quantity"] = quantity,
             ["unitCostMinor"] = unitCost,
-            ["purchaseId"] = purchaseId,
-            ["version"] = 1,
         };
         if (!string.IsNullOrWhiteSpace(Expiry.Text))
         {
-            batch["expiryDate"] = Expiry.Text.Trim();
+            line["expiryDate"] = Expiry.Text.Trim();
         }
-        var batches = Store.Records(doc, "batches");
-        batches.Add(batch);
-        Store.SetRecords(doc, "batches", batches);
-        var purchases = Store.Records(doc, "purchases");
-        purchases.Add(new JsonObject
+        var action = new JsonObject
         {
-            ["id"] = purchaseId,
-            ["supplierId"] = supplierId,
-            ["invoiceNumber"] = "",
-            ["receivedAt"] = Store.NowIso(),
-            ["lines"] = new JsonArray(new JsonObject
-            {
-                ["productId"] = Store.Str(product, "id"),
-                ["batchId"] = batchId,
-                ["quantity"] = quantity,
-                ["unitCostMinor"] = unitCost,
-            }),
-            ["version"] = 1,
-        });
-        Store.SetRecords(doc, "purchases", purchases);
-        var movements = Store.Records(doc, "stockMovements");
-        movements.Add(new JsonObject
+            ["type"] = "purchase.receive",
+            ["supplierName"] = SupplierName.Text.Trim(),
+            ["lines"] = new JsonArray(line),
+        };
+        try
         {
-            ["id"] = Store.NewId(),
-            ["productId"] = Store.Str(product, "id"),
-            ["batchId"] = batchId,
-            ["type"] = "purchase_received",
-            ["quantityDelta"] = quantity,
-            ["occurredAt"] = Store.NowIso(),
-            ["sourceType"] = "purchase",
-            ["sourceId"] = purchaseId,
-            ["version"] = 1,
-        });
-        Store.SetRecords(doc, "stockMovements", movements);
-        Store.AddAudit(doc, "purchase.receive", "Purchase", purchaseId, "Received stock");
-        _store.SavePharmacy();
-        _store.SetStatus("Stock received (FEFO batch created).");
+            _store.ApplyPharmacyAction(action);
+            _store.SetStatus("Stock received (FEFO batch created).");
+        }
+        catch (Exception error)
+        {
+            _store.SetStatus($"⚠ {error.Message}");
+        }
         RefreshList();
     }
 
@@ -238,42 +184,22 @@ public sealed partial class PharmacyPage : Page
             _store.SetStatus("⚠ Quantity must be a positive number.");
             return;
         }
-        JsonArray allocations;
+        var action = new JsonObject
+        {
+            ["type"] = "sale.dispense",
+            ["productId"] = Store.Str(product, "id"),
+            ["quantity"] = quantity,
+            ["kind"] = SellKind.SelectedIndex == 0 ? "sale" : "dispensing",
+        };
         try
         {
-            allocations = _store.Engine.AllocateFefo(_store.Pharmacy, Store.Str(product, "id"), quantity);
+            _store.ApplyPharmacyAction(action);
+            _store.SetStatus("Stock moved (FEFO batches consumed).");
         }
         catch (Exception error)
         {
             _store.SetStatus($"⚠ {error.Message}");
-            return;
         }
-        var (movementType, sourceType) = SellKind.SelectedIndex == 0
-            ? ("retail_sale", "sale")
-            : ("clinical_dispensing", "dispensing");
-        var doc = _store.Pharmacy;
-        var movements = Store.Records(doc, "stockMovements");
-        var sourceId = Store.NewId();
-        foreach (var node in allocations)
-        {
-            var allocation = node!.AsObject();
-            movements.Add(new JsonObject
-            {
-                ["id"] = Store.NewId(),
-                ["productId"] = Store.Str(product, "id"),
-                ["batchId"] = Store.Str(allocation, "batchId"),
-                ["type"] = movementType,
-                ["quantityDelta"] = -(allocation["quantity"]?.GetValue<double>() ?? 0),
-                ["occurredAt"] = Store.NowIso(),
-                ["sourceType"] = sourceType,
-                ["sourceId"] = sourceId,
-                ["version"] = 1,
-            });
-        }
-        Store.SetRecords(doc, "stockMovements", movements);
-        Store.AddAudit(doc, "stock.dispense", "Product", Store.Str(product, "id"), "Sold/dispensed stock");
-        _store.SavePharmacy();
-        _store.SetStatus("Stock moved (FEFO batches consumed).");
         RefreshList();
     }
 
@@ -285,56 +211,27 @@ public sealed partial class PharmacyPage : Page
             _store.SetStatus("⚠ Receive stock into a batch first.");
             return;
         }
-        var batchId = _batchIds[index];
         if (!double.TryParse(AdjDelta.Text.Trim(), out var delta))
         {
             _store.SetStatus("⚠ Delta must be a number.");
             return;
         }
-        var doc = _store.Pharmacy;
-        var productId = "";
-        foreach (var node in Store.Records(doc, "batches"))
+        var action = new JsonObject
         {
-            var batch = node!.AsObject();
-            if (Store.Str(batch, "id") == batchId)
-            {
-                productId = Store.Str(batch, "productId");
-            }
-        }
-        double current;
+            ["type"] = "stock.adjust",
+            ["batchId"] = _batchIds[index],
+            ["delta"] = delta,
+            ["reason"] = AdjReason.Text.Trim(),
+        };
         try
         {
-            current = _store.Engine.BatchQuantity(doc, batchId);
+            _store.ApplyPharmacyAction(action);
+            _store.SetStatus("Stock adjusted.");
         }
         catch (Exception error)
         {
             _store.SetStatus($"⚠ {error.Message}");
-            return;
         }
-        if (current + delta < 0)
-        {
-            _store.SetStatus("⚠ Adjustment would drive this batch below zero.");
-            return;
-        }
-        var movementId = Store.NewId();
-        var movements = Store.Records(doc, "stockMovements");
-        movements.Add(new JsonObject
-        {
-            ["id"] = movementId,
-            ["productId"] = productId,
-            ["batchId"] = batchId,
-            ["type"] = "stock_count",
-            ["quantityDelta"] = delta,
-            ["occurredAt"] = Store.NowIso(),
-            ["sourceType"] = "adjustment",
-            ["sourceId"] = movementId,
-            ["reason"] = AdjReason.Text.Trim(),
-            ["version"] = 1,
-        });
-        Store.SetRecords(doc, "stockMovements", movements);
-        Store.AddAudit(doc, "stock.adjust", "Batch", batchId, "Adjusted stock");
-        _store.SavePharmacy();
-        _store.SetStatus("Stock adjusted.");
         RefreshList();
     }
 }

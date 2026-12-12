@@ -1,6 +1,8 @@
 using System.Text.Json.Nodes;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.Storage.Streams;
 using Microsoft.UI.Xaml.Navigation;
 using VetCare.Windows.Core;
 
@@ -16,6 +18,7 @@ public sealed partial class PatientsPage : Page
     private readonly List<JsonObject> _patientRows = [];
     private readonly List<JsonObject> _attachmentRows = [];
     private string? _selectedPatientId;
+    private Window? _previewWindow;
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
@@ -272,6 +275,53 @@ public sealed partial class PatientsPage : Page
             var visitId = result["visitId"]?.GetValue<string>() ?? "";
             _store.SetStatus("Visit started — fill the encounter under Visits.");
             _store.RequestVisit(visitId);
+        }
+        catch (Exception error)
+        {
+            _store.SetStatus($"⚠ {error.Message}");
+        }
+    }
+
+    private async void ViewAttachment_Click(object sender, RoutedEventArgs e)
+    {
+        var index = AttachmentList.SelectedIndex;
+        if (index < 0 || index >= _attachmentRows.Count)
+        {
+            _store.SetStatus("⚠ Select an attachment first.");
+            return;
+        }
+        var attachment = _attachmentRows[index];
+        if (Store.Str(attachment, "kind") != "photo")
+        {
+            _store.SetStatus("⚠ Only photos can be viewed here.");
+            return;
+        }
+        try
+        {
+            var key = Store.Str(attachment, "storageKey");
+            if (key.Length == 0) key = Store.Str(attachment, "id");
+            var reply = _store.Engine.Call("loadPhoto", new JsonObject { ["key"] = key });
+            if (reply["ok"]?.GetValue<bool>() != true)
+            {
+                throw new InvalidOperationException(reply["error"]?.GetValue<string>() ?? "photo load failed");
+            }
+            var dataUrl = reply["value"]?.GetValue<string>() ?? "";
+            var encoded = dataUrl[(dataUrl.IndexOf(',') + 1)..];
+            var bytes = Convert.FromBase64String(encoded);
+            using var stream = new MemoryStream(bytes);
+            var bitmap = new BitmapImage();
+            await bitmap.SetSourceAsync(stream.AsRandomAccessStream());
+            var window = new Window
+            {
+                Title = Store.Str(attachment, "caption"),
+                Content = new Image
+                {
+                    Source = bitmap,
+                    Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
+                },
+            };
+            window.Activate();
+            _previewWindow = window;
         }
         catch (Exception error)
         {

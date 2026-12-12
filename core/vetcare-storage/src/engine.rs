@@ -85,6 +85,23 @@ impl Engine {
         Ok(applied)
     }
 
+    /// Applies one pharmacy action in the core (see
+    /// `vetcare_domain::actions::apply_pharmacy_action`): load → apply →
+    /// save → return `{document, result}`.
+    pub fn apply_pharmacy_action(&self, action: &Value) -> Result<Value, String> {
+        let document = self.load_pharmacy_document()?.ok_or_else(|| {
+            "no_pharmacy_document: no pharmacy has been created on this device yet".to_string()
+        })?;
+        let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+        let applied = vetcare_domain::actions::apply_pharmacy_action(&document, action, &now)?;
+        let new_document = applied
+            .get("document")
+            .cloned()
+            .ok_or_else(|| "internal_error: action produced no document".to_string())?;
+        pharmacy::state_save(&self.database, &new_document)?;
+        Ok(applied)
+    }
+
     pub fn load_pharmacy_document(&self) -> Result<Option<Value>, String> {
         let document = pharmacy::state_load(&self.database)?;
         Ok(if document.is_null() {

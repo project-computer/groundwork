@@ -14,6 +14,7 @@
             <StackPanel Orientation="Horizontal" Spacing="6">
                 <Button Content="Attach file" Click="Attach_Click" />
                 <Button Content="Delete selected attachment" Click="DeleteAttachment_Click" />
+                <Button Content="View photo" Click="ViewAttachment_Click" />
                 <Button Content="Start visit" Click="StartVisit_Click" Style="{StaticResource AccentButtonStyle}" />
             </StackPanel>
             <TextBlock Text="Register a patient" FontWeight="SemiBold" />

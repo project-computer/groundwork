@@ -159,6 +159,27 @@ public final class VetCareEngine {
         return allowed
     }
 
+    /// Applies a pharmacy action in the core (product/stock/sale intents):
+    /// returns `{document, result}`; the core has already saved.
+    public func applyPharmacyAction(_ action: [String: Any]) -> Result<[String: Any], VetCareError> {
+        value(call("applyPharmacyAction", payload: ["action": action]))
+            .map { ($0 as? [String: Any]) ?? [:] }
+    }
+
+    public func snapshots() -> [[String: Any]] {
+        guard case .success(let raw) = value(call("snapshots")),
+              let list = raw as? [[String: Any]]
+        else { return [] }
+        return list
+    }
+
+    public func loadPhoto(key: String) -> Result<String, VetCareError> {
+        value(call("loadPhoto", payload: ["key": key])).flatMap { raw in
+            guard let url = raw as? String else { return .failure(.message("core returned no photo")) }
+            return .success(url)
+        }
+    }
+
     public func syncRegisterDevice(config: [String: Any]) -> Result<[String: Any], VetCareError> {
         value(call("syncRegisterDevice", payload: ["config": config]))
             .map { ($0 as? [String: Any]) ?? [:] }

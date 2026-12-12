@@ -39,6 +39,8 @@ struct PatientsView: View {
     @State private var ownerPhone = ""
     @State private var selectedPatientId: String?
     @State private var showAttachImporter = false
+    @State private var previewData: Data?
+    @State private var previewCaption = 
 
     var body: some View {
         ScrollView {
@@ -70,6 +72,9 @@ struct PatientsView: View {
                         HStack {
                             Text("• \(stringField(attachment, "caption")) · \(stringField(attachment, "kind")) · \(attachment["bytes"] as? Int ?? 0) bytes")
                             Spacer()
+                            if stringField(attachment, "kind") == "photo" {
+                                Button("View") { viewPhoto(attachment) }
+                            }
                             Button("Delete") { deleteAttachment(attachment) }
                         }
                     }
@@ -79,6 +84,15 @@ struct PatientsView: View {
                     }
                     .fileImporter(isPresented: $showAttachImporter, allowedContentTypes: [.data]) { result in
                         if case .success(let url) = result { attachFile(at: url, to: selected) }
+                    }
+                    .sheet(isPresented: Binding(get: { previewData != nil }, set: { if !$0 { previewData = nil } })) {
+                        if let data = previewData {
+                            VStack {
+                                PhotoImageView(data: data)
+                                Text(previewCaption)
+                            }
+                            .padding()
+                        }
                     }
                 }
                 Divider()
@@ -98,6 +112,28 @@ struct PatientsView: View {
                     .buttonStyle(.borderedProminent)
             }
             .padding()
+        }
+    }
+
+    private func viewPhoto(_ attachment: [String: Any]) {
+        let key = stringField(attachment, "storageKey")
+        let lookupKey = key.isEmpty ? stringField(attachment, "id") : key
+        Task.detached {
+            let result = store.engine.loadPhoto(key: lookupKey)
+            await MainActor.run {
+                switch result {
+                case .success(let dataUrl):
+                    let encoded = dataUrl.split(separator: ",", maxSplits: 1).last.map(String.init) ?? ""
+                    if let data = Data(base64Encoded: encoded) {
+                        previewCaption = stringField(attachment, "caption")
+                        previewData = data
+                    } else {
+                        store.status = "⚠ Photo bytes are unreadable."
+                    }
+                case .failure(let error):
+                    store.status = "⚠ \(error.localizedDescription)"
+                }
+            }
         }
     }
 
@@ -653,18 +689,27 @@ struct PharmacyView: View {
             store.status = "⚠ \(error.localizedDescription)"
             return
         }
-        let productId = UUID().uuidString
-        var items = products
-        items.append([
-            "id": productId, "name": productName, "sku": sku,
-            "category": "general_retail", "type": "retail", "regulatory": "unclassified",
-            "unit": unit, "purchasePriceMinor": buy, "sellingPriceMinor": sell,
-            "trackBatches": true, "trackExpiry": true, "minimumStock": 0, "version": 1,
-        ])
-        setRecords(&store.pharmacy, "products", items)
-        addAudit(&store.pharmacy, action: "product.create", entityType: "Product", entityId: productId, summary: "Added product")
-        store.savePharmacy()
-        store.status = "Product added."
+        let action: [String: Any] = [
+            "type": "product.create",
+            "product": [
+                "name": productName, "sku": sku, "unit": unit,
+                "purchasePriceMinor": buy, "sellingPriceMinor": sell,
+            ],
+        ]
+        applyPharmacy(action, successMessage: "Product added.")
+    }
+
+    private func applyPharmacy(_ action: [String: Any], successMessage: String) {
+        switch store.engine.applyPharmacyAction(action) {
+        case .success(let value):
+            if let document = value["document"] as? [String: Any] {
+                store.pharmacy = document
+                store.reload()
+            }
+            store.status = successMessage
+        case .failure(let error):
+            store.status = "⚠ \(error.localizedDescription)"
+        }
     }
 
     private func receiveStock() {
@@ -684,47 +729,19 @@ struct PharmacyView: View {
             store.status = "⚠ \(error.localizedDescription)"
             return
         }
-        var suppliers = records(store.pharmacy, "suppliers")
-        var supplierId = ""
-        if !supplierName.isEmpty {
-            if let existing = suppliers.first(where: { stringField($0, "name") == supplierName }) {
-                supplierId = stringField(existing, "id")
-            } else {
-                supplierId = UUID().uuidString
-                suppliers.append(["id": supplierId, "name": supplierName, "version": 1])
-                setRecords(&store.pharmacy, "suppliers", suppliers)
-            }
-        }
-        let purchaseId = UUID().uuidString
-        let batchId = UUID().uuidString
-        var batch: [String: Any] = [
-            "id": batchId, "productId": stringField(product, "id"), "batchNumber": batchNumber,
-            "receivedAt": nowISO(), "unitCostMinor": unitCost, "purchaseId": purchaseId, "version": 1,
+        var line: [String: Any] = [
+            "productId": stringField(product, "id"),
+            "batchNumber": batchNumber,
+            "quantity": quantity,
+            "unitCostMinor": unitCost,
         ]
-        if !expiry.isEmpty { batch["expiryDate"] = expiry }
-        var batches = records(store.pharmacy, "batches")
-        batches.append(batch)
-        setRecords(&store.pharmacy, "batches", batches)
-        var purchases = records(store.pharmacy, "purchases")
-        purchases.append([
-            "id": purchaseId, "supplierId": supplierId, "invoiceNumber": "", "receivedAt": nowISO(),
-            "lines": [[
-                "productId": stringField(product, "id"), "batchId": batchId,
-                "quantity": quantity, "unitCostMinor": unitCost,
-            ]],
-            "version": 1,
-        ])
-        setRecords(&store.pharmacy, "purchases", purchases)
-        var movements = records(store.pharmacy, "stockMovements")
-        movements.append([
-            "id": UUID().uuidString, "productId": stringField(product, "id"), "batchId": batchId,
-            "type": "purchase_received", "quantityDelta": quantity, "occurredAt": nowISO(),
-            "sourceType": "purchase", "sourceId": purchaseId, "version": 1,
-        ])
-        setRecords(&store.pharmacy, "stockMovements", movements)
-        addAudit(&store.pharmacy, action: "purchase.receive", entityType: "Purchase", entityId: purchaseId, summary: "Received stock")
-        store.savePharmacy()
-        store.status = "Stock received (FEFO batch created)."
+        if !expiry.isEmpty { line["expiryDate"] = expiry }
+        let action: [String: Any] = [
+            "type": "purchase.receive",
+            "supplierName": supplierName,
+            "lines": [line],
+        ]
+        applyPharmacy(action, successMessage: "Stock received (FEFO batch created).")
     }
 
     private func adjustStock() {
@@ -734,33 +751,17 @@ struct PharmacyView: View {
             return
         }
         let batch = batches[adjIndex]
-        let batchId = stringField(batch, "id")
         guard let delta = Double(adjDelta) else {
             store.status = "⚠ Delta must be a number."
             return
         }
-        let current: Double
-        switch store.engine.batchQuantity(pharmacy: store.pharmacy, batchId: batchId) {
-        case .success(let quantity): current = quantity
-        case .failure(let error):
-            store.status = "⚠ \(error.localizedDescription)"
-            return
-        }
-        if current + delta < 0 {
-            store.status = "⚠ Adjustment would drive this batch below zero."
-            return
-        }
-        let movementId = UUID().uuidString
-        var movements = records(store.pharmacy, "stockMovements")
-        movements.append([
-            "id": movementId, "productId": stringField(batch, "productId"), "batchId": batchId,
-            "type": "stock_count", "quantityDelta": delta, "occurredAt": nowISO(),
-            "sourceType": "adjustment", "sourceId": movementId, "reason": adjReason, "version": 1,
-        ])
-        setRecords(&store.pharmacy, "stockMovements", movements)
-        addAudit(&store.pharmacy, action: "stock.adjust", entityType: "Batch", entityId: batchId, summary: "Adjusted stock")
-        store.savePharmacy()
-        store.status = "Stock adjusted."
+        let action: [String: Any] = [
+            "type": "stock.adjust",
+            "batchId": stringField(batch, "id"),
+            "delta": delta,
+            "reason": adjReason,
+        ]
+        applyPharmacy(action, successMessage: "Stock adjusted.")
     }
 
     private func sellStock() {
@@ -773,37 +774,16 @@ struct PharmacyView: View {
             store.status = "⚠ Quantity must be a positive number."
             return
         }
-        let allocations: [[String: Any]]
-        switch store.engine.allocateFefo(pharmacy: store.pharmacy, productId: stringField(product, "id"), quantity: quantity) {
-        case .success(let value): allocations = value
-        case .failure(let error):
-            store.status = "⚠ \(error.localizedDescription)"
-            return
-        }
-        let (movementType, sourceType) = sellKindIndex == 0
-            ? ("retail_sale", "sale")
-            : ("clinical_dispensing", "dispensing")
-        let sourceId = UUID().uuidString
-        var movements = records(store.pharmacy, "stockMovements")
-        for allocation in allocations {
-            movements.append([
-                "id": UUID().uuidString,
-                "productId": stringField(product, "id"),
-                "batchId": allocation["batchId"] as? String ?? "",
-                "type": movementType,
-                "quantityDelta": -(allocation["quantity"] as? Double ?? 0),
-                "occurredAt": nowISO(),
-                "sourceType": sourceType,
-                "sourceId": sourceId,
-                "version": 1,
-            ])
-        }
-        setRecords(&store.pharmacy, "stockMovements", movements)
-        addAudit(&store.pharmacy, action: "stock.dispense", entityType: "Product", entityId: stringField(product, "id"), summary: "Sold/dispensed stock")
-        store.savePharmacy()
-        store.status = "Stock moved (FEFO batches consumed)."
+        let action: [String: Any] = [
+            "type": "sale.dispense",
+            "productId": stringField(product, "id"),
+            "quantity": quantity,
+            "kind": sellKindIndex == 0 ? "sale" : "dispensing",
+        ]
+        applyPharmacy(action, successMessage: "Stock moved (FEFO batches consumed).")
     }
 }
+
 
 struct SettingsView: View {
     @ObservedObject var store: VetCareStore
@@ -819,6 +799,7 @@ struct SettingsView: View {
     @State private var syncDeviceId = ""
     @State private var syncDeviceName = "Front desk"
     @State private var syncBaseVersion = 0
+    @State private var snapshots: [[String: Any]] = []
     @State private var showImportImporter = false
 
     var body: some View {
@@ -840,6 +821,17 @@ struct SettingsView: View {
                 Button("Create backup", action: createBackup)
                 Button("Restore backup", action: restoreBackup)
                 Button("Export clinic records as JSON", action: exportJSON)
+                Divider()
+                Text("Daily snapshots").bold()
+                ForEach(snapshots.indices, id: \.self) { index in
+                    let snapshot = snapshots[index]
+                    HStack {
+                        Text("\(stringField(snapshot, "file")) · \(((snapshot["manifest"] as? [String: Any])?["createdAt"] as? String) ?? "")")
+                        Spacer()
+                        Button("Restore") { restoreSnapshot(snapshot) }
+                    }
+                }
+                Button("Refresh snapshots") { loadSnapshots() }
                 Divider()
                 Text("Synchronization (server/)").bold()
                 Text("Share one clinic document between devices. Stored on this device only.")
@@ -865,6 +857,7 @@ struct SettingsView: View {
             .padding()
         }
         .onAppear {
+            loadSnapshots()
             let clinic = store.clinic["clinic"] as? [String: Any] ?? [:]
             name = stringField(clinic, "name")
             address = stringField(clinic, "address")
@@ -886,6 +879,30 @@ struct SettingsView: View {
             } else {
                 syncClinicId = stringField(store.clinic["clinic"] as? [String: Any] ?? [:], "id")
                 syncDeviceId = UUID().uuidString
+            }
+        }
+    }
+
+    private func loadSnapshots() {
+        Task.detached {
+            let loaded = store.engine.snapshots()
+            await MainActor.run { snapshots = loaded }
+        }
+    }
+
+    private func restoreSnapshot(_ snapshot: [String: Any]) {
+        let path = stringField(snapshot, "path")
+        Task.detached {
+            let result = store.engine.backupRestore(path: path)
+            await MainActor.run {
+                switch result {
+                case .success:
+                    store.reload()
+                    loadSnapshots()
+                    store.status = "Snapshot restored."
+                case .failure(let error):
+                    store.status = "⚠ \(error.localizedDescription)"
+                }
             }
         }
     }
@@ -1047,4 +1064,21 @@ struct SettingsView: View {
 extension Dictionary where Key == String {
     /// Stable-ish identity for ForEach lists of JSON records.
     var idHash: String { self["id"] as? String ?? "" }
+}
+
+/// Cross-platform decoded-photo view (UIKit on iOS, AppKit on macOS).
+struct PhotoImageView: View {
+    let data: Data
+
+    var body: some View {
+        #if os(iOS)
+        if let image = UIImage(data: data) {
+            Image(uiImage: image).resizable().scaledToFit()
+        }
+        #else
+        if let image = NSImage(data: data) {
+            Image(nsImage: image).resizable().scaledToFit()
+        }
+        #endif
+    }
 }

@@ -55,6 +55,15 @@ class Engine(context: Context) : AutoCloseable {
         else Result.failure(IllegalStateException(reply.optString("error", "action failed")))
     }
 
+    /** Applies a pharmacy action in the core (product.create,
+     * purchase.receive, stock.adjust, sale.dispense): the core applies,
+     * saves, and returns `{document, result}`. */
+    fun applyPharmacyAction(action: JSONObject): Result<JSONObject> {
+        val reply = call("applyPharmacyAction", JSONObject().put("action", action))
+        return if (reply.optBoolean("ok")) Result.success(reply.optJSONObject("value") ?: JSONObject())
+        else Result.failure(IllegalStateException(reply.optString("error", "action failed")))
+    }
+
     /** Success(null) = no clinic created yet; failure = the load failed
      * (distinct states — never conflated into a fake first run). */
     fun loadClinic(): Result<JSONObject?> {

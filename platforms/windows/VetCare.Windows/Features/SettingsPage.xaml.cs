@@ -10,6 +10,7 @@ public sealed partial class SettingsPage : Page
 {
     private Store _store = null!;
     private long _syncBaseVersion;
+    private readonly List<JsonObject> _snapshots = [];
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
@@ -32,6 +33,7 @@ public sealed partial class SettingsPage : Page
         DataStatus.Text = $"Database {(healthy ? "healthy" : "needs attention")} · " +
             $"{Store.Records(_store.Clinic, "patients").Count} patients · " +
             $"{Store.Records(_store.Clinic, "visits").Count} visits";
+        LoadSnapshots();
         var syncFile = Path.Combine(_store.DataDirectory, "sync-state.json");
         try
         {
@@ -247,6 +249,51 @@ public sealed partial class SettingsPage : Page
                 $"({report["patientsSkipped"]?.GetValue<int>() ?? 0} skipped), " +
                 $"{report["visitsAdded"]?.GetValue<int>() ?? 0} visits; " +
                 $"{report["ownersAdded"]?.GetValue<int>() ?? 0} owners added.");
+        }
+        catch (Exception error)
+        {
+            _store.SetStatus($"⚠ {error.Message}");
+        }
+    }
+
+    private void LoadSnapshots()
+    {
+        _snapshots.Clear();
+        try
+        {
+            foreach (var node in _store.Engine.SnapshotsList())
+            {
+                _snapshots.Add(node!.AsObject());
+            }
+        }
+        catch
+        {
+            // No snapshots directory yet — the list simply stays empty.
+        }
+        SnapshotList.ItemsSource = _snapshots.Select(snapshot =>
+            $"{Store.Str(snapshot, "file")} · {snapshot["manifest"]?["createdAt"]?.GetValue<string>() ?? ""}").ToList();
+    }
+
+    private void RefreshSnapshots_Click(object sender, RoutedEventArgs e)
+    {
+        LoadSnapshots();
+    }
+
+    private void RestoreSnapshot_Click(object sender, RoutedEventArgs e)
+    {
+        var index = SnapshotList.SelectedIndex;
+        if (index < 0 || index >= _snapshots.Count)
+        {
+            _store.SetStatus("⚠ Select a snapshot first.");
+            return;
+        }
+        var path = Store.Str(_snapshots[index], "path");
+        try
+        {
+            _store.Engine.BackupRestore(path);
+            _store.Reload();
+            RefreshFields();
+            _store.SetStatus("Snapshot restored.");
         }
         catch (Exception error)
         {

@@ -19,7 +19,8 @@ use chrono::Utc;
 use gtk4::prelude::*;
 use gtk4::{
     Adjustment, Align, Application, ApplicationWindow, Box as GtkBox, Button, DropDown, Entry,
-    HeaderBar, Label, ListBox, Orientation, ScrolledWindow, Separator, SpinButton, Stack, TextView,
+    HeaderBar, Label, ListBox, Orientation, Picture, ScrolledWindow, Separator, SpinButton, Stack,
+    TextView, Window,
 };
 use serde_json::{json, Value};
 use uuid::Uuid;
@@ -235,6 +236,7 @@ struct Pages {
     rx_route: Entry,
     rx_list: ListBox,
     rx_items: Rc<RefCell<Vec<Value>>>,
+    preview_window: Rc<RefCell<Option<Window>>>,
 }
 
 fn set_status(pages: &Pages, text: &str) {
@@ -464,11 +466,154 @@ fn fill_patient_detail(pages: &Rc<Pages>, state: &Shared, patient_id: &str) {
                 Err(error) => set_status(&pages_clone, &format!("⚠ {error}")),
             }
         });
-        let row = row_with(
-            format!("{caption} · {kind} · {bytes} bytes"),
-            Some((String::new(), button)),
-        );
-        pages.attach_list.append(&row);
+        let row_box = GtkBox::new(Orientation::Horizontal, 8);
+        let text_label = label(&format!("{caption} · {kind} · {bytes} bytes"));
+        text_label.set_hexpand(true);
+        row_box.append(&text_label);
+        if kind == "photo" {
+            let viewer_pages = pages.clone();
+            let viewer_state = state.clone();
+            let viewer_attachment = attachment.clone();
+            let view_button = Button::with_label("View");
+            view_button.connect_clicked(move |_| {
+                open_photo_viewer(&viewer_pages, &viewer_state, &viewer_attachment);
+            });
+            row_box.append(&view_button);
+        }
+        row_box.append(&button);
+        pages.attach_list.append(&row_box);
+    }
+}
+
+/// Opens a photo attachment in a small viewer window (decoded from the
+/// core's data URL to a temp file GtkPicture can display).
+fn open_photo_viewer(pages: &Rc<Pages>, state: &Shared, attachment: &Value) {
+    use base64::Engine as _;
+    let attachment_id = attachment
+        .get("id")
+        .and_then(Value::as_str)
+        .unwrap_or("photo")
+        .to_string();
+    let key = attachment
+        .get("storageKey")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    let data_url = {
+        let borrowed = state.borrow();
+        key.as_deref()
+            .and_then(|key| borrowed.engine.load_photo(key).ok())
+            .or_else(|| borrowed.engine.load_photo(&attachment_id).ok())
+    };
+    let Some(data_url) = data_url else {
+        set_status(pages, "⚠ Photo bytes are missing.");
+        return;
+    };
+    let Some(encoded) = data_url.split(',').nth(1) else {
+        set_status(pages, "⚠ Photo bytes are unreadable.");
+        return;
+    };
+    let bytes = match base64::engine::general_purpose::STANDARD.decode(encoded) {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            set_status(pages, &format!("⚠ {error}"));
+            return;
+        }
+    };
+    let mime = attachment
+        .get("mime")
+        .and_then(Value::as_str)
+        .unwrap_or("image/jpeg");
+    let extension = match mime {
+        "image/png" => "png",
+        "image/gif" => "gif",
+        "image/webp" => "webp",
+        _ => "jpg",
+    };
+    let path = std::env::temp_dir().join(format!("vetcare-preview-{attachment_id}.{extension}"));
+    if std::fs::write(&path, &bytes).is_err() {
+        set_status(pages, "⚠ Could not stage the photo preview.");
+        return;
+    }
+    let window = Window::builder()
+        .title(
+            attachment
+                .get("caption")
+                .and_then(Value::as_str)
+                .unwrap_or("Photo"),
+        )
+        .default_width(640)
+        .default_height(520)
+        .modal(false)
+        .build();
+    let content = GtkBox::new(Orientation::Vertical, 8);
+    content.set_margin_top(12);
+    content.set_margin_bottom(12);
+    content.set_margin_start(12);
+    content.set_margin_end(12);
+    let picture = Picture::for_filename(&path);
+    picture.set_can_shrink(true);
+    picture.set_size_request(600, 440);
+    content.append(&picture);
+    content.append(&label(
+        attachment
+            .get("caption")
+            .and_then(Value::as_str)
+            .unwrap_or(""),
+    ));
+    window.set_child(Some(&content));
+    *pages.preview_window.borrow_mut() = Some(window.clone());
+    window.present();
+}
+
+/// Rebuilds the daily-snapshots list (Settings) with restore buttons.
+fn fill_snapshots(list: &ListBox, pages: &Rc<Pages>, state: &Shared) {
+    clear_list(list);
+    let snapshots = state
+        .borrow()
+        .engine
+        .snapshots()
+        .ok()
+        .and_then(|value| value.as_array().cloned())
+        .unwrap_or_default();
+    for snapshot in snapshots {
+        let path = snapshot
+            .get("path")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let created = snapshot
+            .get("manifest")
+            .and_then(|manifest| manifest.get("createdAt"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let file = snapshot
+            .get("file")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let shared = state.clone();
+        let pages_clone = pages.clone();
+        let list_clone = list.clone();
+        let path_clone = path.clone();
+        let button = Button::with_label("Restore");
+        button.connect_clicked(move |_| {
+            let result = shared
+                .borrow()
+                .engine
+                .backup_restore(std::path::Path::new(&path_clone));
+            match result {
+                Ok(_) => {
+                    reload(&shared);
+                    refresh(&pages_clone, &shared);
+                    fill_snapshots(&list_clone, &pages_clone, &shared);
+                    set_status(&pages_clone, "Snapshot restored.");
+                }
+                Err(error) => set_status(&pages_clone, &format!("⚠ {error}")),
+            }
+        });
+        let row = row_with(format!("{file} · {created}"), Some((String::new(), button)));
+        list.append(&row);
     }
 }
 
@@ -868,6 +1013,7 @@ fn build_ui(app: &Application, state: Shared) {
     let rx_route = entry("Route");
     let rx_list = ListBox::new();
     let rx_items: Rc<RefCell<Vec<Value>>> = Rc::new(RefCell::new(Vec::new()));
+    let preview_window: Rc<RefCell<Option<Window>>> = Rc::new(RefCell::new(None));
 
     let pages = Rc::new(Pages {
         patients_list: patients_list.clone(),
@@ -913,6 +1059,7 @@ fn build_ui(app: &Application, state: Shared) {
         rx_route: rx_route.clone(),
         rx_list: rx_list.clone(),
         rx_items: rx_items.clone(),
+        preview_window: preview_window.clone(),
     });
 
     let nav = |text: &str, page: &str, sidebar: &GtkBox, stack: Stack| {
@@ -1808,54 +1955,42 @@ fn build_ui(app: &Application, state: Shared) {
         );
         prod_button.connect_clicked(move |_| {
             let (prod_name, prod_sku, prod_unit, prod_buy, prod_sell) = &fields;
-            let buy = baht_to_minor(&entry_text(prod_buy));
-            let sell = baht_to_minor(&entry_text(prod_sell));
-            let mut state = shared.borrow_mut();
-            let (buy, sell) = match (buy, sell) {
-                (Ok(buy), Ok(sell)) => (buy, sell),
-                (Err(e), _) | (_, Err(e)) => {
-                    drop(state);
-                    fail(&pages, &e);
+            let buy = match baht_to_minor(&entry_text(prod_buy)) {
+                Ok(value) => value,
+                Err(error) => {
+                    set_status(&pages, &format!("⚠ {error}"));
                     return;
                 }
             };
-            let product_id = new_id();
-            if let Some(products) = state
-                .pharmacy
-                .get_mut("products")
-                .and_then(Value::as_array_mut)
-            {
-                products.push(json!({
-                    "id": product_id,
+            let sell = match baht_to_minor(&entry_text(prod_sell)) {
+                Ok(value) => value,
+                Err(error) => {
+                    set_status(&pages, &format!("⚠ {error}"));
+                    return;
+                }
+            };
+            let action = json!({
+                "type": "product.create",
+                "product": {
                     "name": entry_text(prod_name).trim(),
                     "sku": entry_text(prod_sku).trim(),
-                    "category": "general_retail",
-                    "type": "retail",
-                    "regulatory": "unclassified",
                     "unit": entry_text(prod_unit).trim(),
                     "purchasePriceMinor": buy,
                     "sellingPriceMinor": sell,
-                    "trackBatches": true,
-                    "trackExpiry": true,
-                    "minimumStock": 0,
-                    "version": 1,
-                }));
-            }
-            audit(
-                &mut state.pharmacy,
-                "product.create",
-                "Product",
-                &product_id,
-                "Added product",
-            );
-            let result = state.engine.save_pharmacy_document(&state.pharmacy);
-            drop(state);
-            match result {
-                Ok(()) => {
+                },
+            });
+            let mut guard = shared.borrow_mut();
+            match guard.engine.apply_pharmacy_action(&action) {
+                Ok(applied) => {
+                    guard.pharmacy = applied["document"].clone();
+                    drop(guard);
                     refresh(&pages, &shared);
                     set_status(&pages, "Product added.");
                 }
-                Err(error) => fail(&pages, &error),
+                Err(error) => {
+                    drop(guard);
+                    set_status(&pages, &format!("⚠ {error}"));
+                }
             }
         });
     }
@@ -1885,135 +2020,59 @@ fn build_ui(app: &Application, state: Shared) {
         );
         ph_receive.connect_clicked(move |_| {
             let (ph_product, ph_supplier, ph_batch, ph_expiry, ph_qty, ph_cost) = &fields;
-            let mut state = shared.borrow_mut();
-            let index = ph_product.selected() as usize;
-            let product = records(&state.pharmacy, "products").get(index).cloned();
-            let Some(product) = product else {
-                drop(state);
-                fail(&pages, "Add a product first.");
-                return;
-            };
             let quantity: f64 = match entry_text(ph_qty).trim().parse() {
                 Ok(value) if value > 0.0 => value,
                 _ => {
-                    drop(state);
-                    fail(&pages, "Quantity must be a positive number.");
+                    set_status(&pages, "⚠ Quantity must be a positive number.");
                     return;
                 }
             };
             let unit_cost = match baht_to_minor(&entry_text(ph_cost)) {
                 Ok(value) => value,
                 Err(error) => {
-                    drop(state);
-                    fail(&pages, &error);
+                    set_status(&pages, &format!("⚠ {error}"));
                     return;
                 }
             };
-            let supplier_name = entry_text(ph_supplier);
-            let supplier_id = if supplier_name.trim().is_empty() {
-                String::new()
-            } else {
-                match state
-                    .pharmacy
-                    .get_mut("suppliers")
-                    .and_then(Value::as_array_mut)
-                    .map(|suppliers| {
-                        suppliers
-                            .iter()
-                            .find(|s| {
-                                s.get("name").and_then(Value::as_str) == Some(supplier_name.trim())
-                            })
-                            .and_then(|s| s.get("id").and_then(Value::as_str).map(str::to_string))
-                    }) {
-                    Some(Some(id)) => id,
-                    _ => {
-                        let id = new_id();
-                        if let Some(suppliers) = state
-                            .pharmacy
-                            .get_mut("suppliers")
-                            .and_then(Value::as_array_mut)
-                        {
-                            suppliers.push(
-                                json!({ "id": id, "name": supplier_name.trim(), "version": 1 }),
-                            );
-                        }
-                        id
-                    }
-                }
+            let product_id = {
+                let borrowed = shared.borrow();
+                records(&borrowed.pharmacy, "products")
+                    .get(ph_product.selected() as usize)
+                    .and_then(|p| p.get("id"))
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
             };
-            let purchase_id = new_id();
-            let batch_id = new_id();
-            let expiry = entry_text(ph_expiry);
-            let mut batch = json!({
-                "id": batch_id,
-                "productId": product["id"],
+            let Some(product_id) = product_id else {
+                set_status(&pages, "⚠ Add a product first.");
+                return;
+            };
+            let mut line = json!({
+                "productId": product_id,
                 "batchNumber": entry_text(ph_batch).trim(),
-                "receivedAt": now_iso(),
+                "quantity": quantity,
                 "unitCostMinor": unit_cost,
-                "purchaseId": purchase_id,
-                "version": 1,
             });
+            let expiry = entry_text(ph_expiry);
             if !expiry.trim().is_empty() {
-                batch["expiryDate"] = json!(expiry.trim());
+                line["expiryDate"] = json!(expiry.trim());
             }
-            if let Some(batches) = state
-                .pharmacy
-                .get_mut("batches")
-                .and_then(Value::as_array_mut)
-            {
-                batches.push(batch);
-            }
-            if let Some(purchases) = state
-                .pharmacy
-                .get_mut("purchases")
-                .and_then(Value::as_array_mut)
-            {
-                purchases.push(json!({
-                    "id": purchase_id,
-                    "supplierId": supplier_id,
-                    "invoiceNumber": "",
-                    "receivedAt": now_iso(),
-                    "lines": [{
-                        "productId": product["id"],
-                        "batchId": batch_id,
-                        "quantity": quantity,
-                        "unitCostMinor": unit_cost,
-                    }],
-                    "version": 1,
-                }));
-            }
-            if let Some(movements) = state
-                .pharmacy
-                .get_mut("stockMovements")
-                .and_then(Value::as_array_mut)
-            {
-                movements.push(json!({
-                    "id": new_id(),
-                    "productId": product["id"],
-                    "batchId": batch_id,
-                    "type": "purchase_received",
-                    "quantityDelta": quantity,
-                    "occurredAt": now_iso(),
-                    "sourceType": "purchase",
-                    "sourceId": purchase_id,
-                    "version": 1,
-                }));
-            }
-            audit(
-                &mut state.pharmacy,
-                "purchase.receive",
-                "Purchase",
-                &purchase_id,
-                "Received stock",
-            );
-            let result = state.engine.save_pharmacy_document(&state.pharmacy);
-            drop(state);
-            match result {
-                Ok(()) => {
+            let action = json!({
+                "type": "purchase.receive",
+                "supplierName": entry_text(ph_supplier).trim(),
+                "lines": [line],
+            });
+            let mut guard = shared.borrow_mut();
+            match guard.engine.apply_pharmacy_action(&action) {
+                Ok(applied) => {
+                    guard.pharmacy = applied["document"].clone();
+                    drop(guard);
                     refresh(&pages, &shared);
                     set_status(&pages, "Stock received (FEFO batch created).");
                 }
-                Err(error) => fail(&pages, &error),
+                Err(error) => {
+                    drop(guard);
+                    set_status(&pages, &format!("⚠ {error}"));
+                }
             }
         });
     }
@@ -2031,74 +2090,43 @@ fn build_ui(app: &Application, state: Shared) {
         let fields = (sell_product.clone(), sell_kind.clone(), sell_qty.clone());
         sell_button.connect_clicked(move |_| {
             let (sell_product, sell_kind, sell_qty) = &fields;
-            let mut state = shared.borrow_mut();
-            let index = sell_product.selected() as usize;
-            let product = records(&state.pharmacy, "products").get(index).cloned();
-            let Some(product) = product else {
-                drop(state);
-                fail(&pages, "Add a product first.");
-                return;
-            };
             let quantity: f64 = match entry_text(sell_qty).trim().parse() {
                 Ok(value) if value > 0.0 => value,
                 _ => {
-                    drop(state);
-                    fail(&pages, "Quantity must be a positive number.");
+                    set_status(&pages, "⚠ Quantity must be a positive number.");
                     return;
                 }
             };
-            let allocations = match vetcare_domain::allocate_fefo(
-                &state.pharmacy,
-                product["id"].as_str().unwrap_or(""),
-                quantity,
-            ) {
-                Ok(allocations) => allocations,
-                Err(error) => {
-                    drop(state);
-                    fail(&pages, &error);
-                    return;
-                }
+            let product_id = {
+                let borrowed = shared.borrow();
+                records(&borrowed.pharmacy, "products")
+                    .get(sell_product.selected() as usize)
+                    .and_then(|p| p.get("id"))
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
             };
-            let (movement_type, source_type) = if sell_kind.selected() == 0 {
-                ("retail_sale", "sale")
-            } else {
-                ("clinical_dispensing", "dispensing")
+            let Some(product_id) = product_id else {
+                set_status(&pages, "⚠ Add a product first.");
+                return;
             };
-            let source_id = new_id();
-            if let Some(movements) = state
-                .pharmacy
-                .get_mut("stockMovements")
-                .and_then(Value::as_array_mut)
-            {
-                for allocation in &allocations {
-                    movements.push(json!({
-                        "id": new_id(),
-                        "productId": product["id"],
-                        "batchId": allocation["batchId"],
-                        "type": movement_type,
-                        "quantityDelta": -allocation["quantity"].as_f64().unwrap_or(0.0),
-                        "occurredAt": now_iso(),
-                        "sourceType": source_type,
-                        "sourceId": source_id,
-                        "version": 1,
-                    }));
-                }
-            }
-            audit(
-                &mut state.pharmacy,
-                "stock.dispense",
-                "Product",
-                product["id"].as_str().unwrap_or(""),
-                "Sold/dispensed stock",
-            );
-            let result = state.engine.save_pharmacy_document(&state.pharmacy);
-            drop(state);
-            match result {
-                Ok(()) => {
+            let action = json!({
+                "type": "sale.dispense",
+                "productId": product_id,
+                "quantity": quantity,
+                "kind": if sell_kind.selected() == 0 { "sale" } else { "dispensing" },
+            });
+            let mut guard = shared.borrow_mut();
+            match guard.engine.apply_pharmacy_action(&action) {
+                Ok(applied) => {
+                    guard.pharmacy = applied["document"].clone();
+                    drop(guard);
                     refresh(&pages, &shared);
                     set_status(&pages, "Stock moved (FEFO batches consumed).");
                 }
-                Err(error) => fail(&pages, &error),
+                Err(error) => {
+                    drop(guard);
+                    set_status(&pages, &format!("⚠ {error}"));
+                }
             }
         });
     }
@@ -2132,57 +2160,24 @@ fn build_ui(app: &Application, state: Shared) {
                     return;
                 }
             };
+            let action = json!({
+                "type": "stock.adjust",
+                "batchId": batch_id,
+                "delta": delta,
+                "reason": entry_text(&adj_reason).trim(),
+            });
             let mut guard = shared.borrow_mut();
-            let product_id = records(&guard.pharmacy, "batches")
-                .iter()
-                .find(|b| b.get("id").and_then(Value::as_str) == Some(batch_id.as_str()))
-                .and_then(|b| b.get("productId"))
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_string();
-            let current = vetcare_domain::batch_quantity(&guard.pharmacy, &batch_id);
-            if current + delta < 0.0 {
-                drop(guard);
-                set_status(
-                    &pages_clone,
-                    "⚠ Adjustment would drive this batch below zero.",
-                );
-                return;
-            }
-            let movement_id = new_id();
-            if let Some(movements) = guard
-                .pharmacy
-                .get_mut("stockMovements")
-                .and_then(Value::as_array_mut)
-            {
-                movements.push(json!({
-                    "id": movement_id,
-                    "productId": product_id,
-                    "batchId": batch_id,
-                    "type": "stock_count",
-                    "quantityDelta": delta,
-                    "occurredAt": now_iso(),
-                    "sourceType": "adjustment",
-                    "sourceId": movement_id,
-                    "reason": entry_text(&adj_reason).trim(),
-                    "version": 1,
-                }));
-            }
-            audit(
-                &mut guard.pharmacy,
-                "stock.adjust",
-                "Batch",
-                &batch_id,
-                "Adjusted stock",
-            );
-            let result = guard.engine.save_pharmacy_document(&guard.pharmacy);
-            drop(guard);
-            match result {
-                Ok(()) => {
+            match guard.engine.apply_pharmacy_action(&action) {
+                Ok(applied) => {
+                    guard.pharmacy = applied["document"].clone();
+                    drop(guard);
                     refresh(&pages_clone, &shared);
                     set_status(&pages_clone, "Stock adjusted.");
                 }
-                Err(error) => set_status(&pages_clone, &format!("⚠ {error}")),
+                Err(error) => {
+                    drop(guard);
+                    set_status(&pages_clone, &format!("⚠ {error}"));
+                }
             }
         });
     }
@@ -2656,6 +2651,24 @@ fn build_ui(app: &Application, state: Shared) {
             }
         });
     }
+    settings_page.append(&Separator::new(Orientation::Horizontal));
+    settings_page.append(&label("Daily snapshots (last 7 kept beside the database):"));
+    let snapshots_list = ListBox::new();
+    let snapshots_scroll = ScrolledWindow::new();
+    snapshots_scroll.set_size_request(-1, 120);
+    snapshots_scroll.set_child(Some(&snapshots_list));
+    settings_page.append(&snapshots_scroll);
+    let snapshots_refresh = Button::with_label("Refresh snapshots");
+    {
+        let shared = state.clone();
+        let pages_clone = pages.clone();
+        let snapshots_list = snapshots_list.clone();
+        snapshots_refresh.connect_clicked(move |_| {
+            fill_snapshots(&snapshots_list, &pages_clone, &shared);
+        });
+    }
+    settings_page.append(&snapshots_refresh);
+    fill_snapshots(&snapshots_list, &pages, &state);
     stack.add_titled(&settings_page, Some("settings"), "Settings");
 
     // Initial page: onboarding until the clinic is named.
