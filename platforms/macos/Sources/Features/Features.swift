@@ -149,14 +149,20 @@ struct PatientsView: View {
     }
 
     private func startVisitForSelected(_ patient: [String: Any]) {
-        let visitId = UUID().uuidString
-        var visits = records(store.clinic, "visits")
-        visits.append(blankVisit(id: visitId, patientId: stringField(patient, "id"), openedAt: nowISO()))
-        setRecords(&store.clinic, "visits", visits)
-        addAudit(&store.clinic, action: "visit.start", entityType: "Visit", entityId: visitId, summary: "Started visit")
-        store.pendingVisitId = visitId
-        store.selectedTab = "visits"
-        store.saveClinic()
+        let action: [String: Any] = ["type": "visit.start", "patientId": stringField(patient, "id")]
+        switch store.engine.applyClinicAction(action) {
+        case .success(let value):
+            if let document = value["document"] as? [String: Any] {
+                store.clinic = document
+                store.reload()
+            }
+            let visitId = (value["result"] as? [String: Any])?["visitId"] as? String
+            store.pendingVisitId = visitId
+            store.selectedTab = "visits"
+            store.status = "Visit started — fill the encounter under Visits."
+        case .failure(let error):
+            store.status = "⚠ \(error.localizedDescription)"
+        }
     }
 
     private func register() {
@@ -164,39 +170,35 @@ struct PatientsView: View {
             store.status = "⚠ Patient name and owner phone are required."
             return
         }
-        var owners = records(store.clinic, "owners")
-        var ownerId = owners.first { stringField($0, "phone") == ownerPhone.trimmingCharacters(in: .whitespaces) }
-            .map { stringField($0, "id") }
-        if ownerId == nil {
-            let id = UUID().uuidString
-            owners.append(["id": id, "name": ownerName, "phone": ownerPhone, "version": 1])
-            setRecords(&store.clinic, "owners", owners)
-            addAudit(&store.clinic, action: "owner.create", entityType: "Owner", entityId: id, summary: "Owner \(ownerName)")
-            ownerId = id
-        }
         let year = Calendar.current.component(.year, from: Date())
-        let mrn = store.engine.nextMrn(document: store.clinic, year: year)
-        let patientId = UUID().uuidString
-        var patients = records(store.clinic, "patients")
-        patients.append([
-            "id": patientId,
-            "ownerId": ownerId ?? "",
-            "mrn": mrn,
-            "name": name,
-            "species": speciesOptions[speciesIndex],
-            "breed": breed,
-            "sex": sexOptions[sexIndex],
-            "birthDate": birthDate,
-            "allergies": [String](),
-            "medicalAlerts": [String](),
-            "version": 1,
-        ])
-        setRecords(&store.clinic, "patients", patients)
-        addAudit(&store.clinic, action: "patient.create", entityType: "Patient", entityId: patientId, summary: "Registered patient \(mrn)")
-        store.saveClinic()
-        store.status = "Registered with MRN \(mrn)."
+        let action: [String: Any] = [
+            "type": "patient.register",
+            "ownerName": ownerName,
+            "ownerPhone": ownerPhone,
+            "patient": [
+                "name": name,
+                "species": speciesOptions[speciesIndex],
+                "breed": breed,
+                "sex": sexOptions[sexIndex],
+                "birthDate": birthDate,
+                "weightKg": "",
+            ],
+            "year": year,
+        ]
+        switch store.engine.applyClinicAction(action) {
+        case .success(let value):
+            if let document = value["document"] as? [String: Any] {
+                store.clinic = document
+                store.reload()
+            }
+            let mrn = (value["result"] as? [String: Any])?["mrn"] as? String ?? ""
+            store.status = "Registered with MRN \(mrn)."
+        case .failure(let error):
+            store.status = "⚠ \(error.localizedDescription)"
+        }
     }
 }
+
 
 struct AppointmentsView: View {
     @ObservedObject var store: VetCareStore
@@ -206,6 +208,7 @@ struct AppointmentsView: View {
     @State private var vetName = ""
     @State private var reason = ""
     @State private var clashWarning = ""
+    @State private var clashAcked = false
     @State private var walkPatient = ""
     @State private var walkReason = ""
 
@@ -258,31 +261,27 @@ struct AppointmentsView: View {
     }
 
     private func transition(_ appointment: [String: Any], to: String) {
-        let from = stringField(appointment, "status")
-        guard store.engine.canTransition(from: from, to: to) else {
-            store.status = "⚠ cannot move an appointment from \(from) to \(to)"
-            return
+        let action: [String: Any] = [
+            "type": "appointment.transition",
+            "appointmentId": stringField(appointment, "id"),
+            "to": to,
+        ]
+        switch store.engine.applyClinicAction(action) {
+        case .success(let value):
+            if let document = value["document"] as? [String: Any] {
+                store.clinic = document
+                store.reload()
+            }
+            if let visitId = (value["result"] as? [String: Any])?["visitId"] as? String {
+                store.pendingVisitId = visitId
+                store.selectedTab = "visits"
+                store.status = "Visit started — fill the encounter under Visits."
+            } else {
+                store.status = "Appointment → \(to)."
+            }
+        case .failure(let error):
+            store.status = "⚠ \(error.localizedDescription)"
         }
-        var appointments = records(store.clinic, "appointments")
-        guard let index = appointments.firstIndex(where: { stringField($0, "id") == stringField(appointment, "id") }) else { return }
-        var updated = appointments[index]
-        updated["status"] = to
-        updated["version"] = ((updated["version"] as? Int) ?? 1) + 1
-        appointments[index] = updated
-        setRecords(&store.clinic, "appointments", appointments)
-        if to == "in_consult" {
-            let visitId = UUID().uuidString
-            var visit = blankVisit(id: visitId, patientId: stringField(appointment, "patientId"), openedAt: nowISO())
-            visit["appointmentId"] = stringField(appointment, "id")
-            var visits = records(store.clinic, "visits")
-            visits.append(visit)
-            setRecords(&store.clinic, "visits", visits)
-            store.pendingVisitId = visitId
-            store.selectedTab = "visits"
-        }
-        addAudit(&store.clinic, action: "appointment.status", entityType: "Appointment", entityId: stringField(appointment, "id"), summary: "Appointment → \(to)")
-        store.saveClinic()
-        store.status = to == "in_consult" ? "Visit started — fill the encounter under Visits." : "Appointment → \(to)."
     }
 
     private func walkIn() {
@@ -290,16 +289,21 @@ struct AppointmentsView: View {
             store.status = "⚠ No patient matches that MRN or name."
             return
         }
-        let appointmentId = UUID().uuidString
-        var appointments = records(store.clinic, "appointments")
-        appointments.append([
-            "id": appointmentId, "patientId": stringField(patient, "id"), "startsAt": nowISO(),
-            "durationMin": 0, "reason": walkReason, "vetName": "", "status": "checked_in", "version": 1,
-        ])
-        setRecords(&store.clinic, "appointments", appointments)
-        addAudit(&store.clinic, action: "appointment.walk_in", entityType: "Appointment", entityId: appointmentId, summary: "Walk-in checked in")
-        store.saveClinic()
-        store.status = "Walk-in checked in (waiting queue)."
+        let action: [String: Any] = [
+            "type": "appointment.walkIn",
+            "patientId": stringField(patient, "id"),
+            "reason": walkReason,
+        ]
+        switch store.engine.applyClinicAction(action) {
+        case .success(let value):
+            if let document = value["document"] as? [String: Any] {
+                store.clinic = document
+                store.reload()
+            }
+            store.status = "Walk-in checked in (waiting queue)."
+        case .failure(let error):
+            store.status = "⚠ \(error.localizedDescription)"
+        }
     }
 
     private func book() {
@@ -314,32 +318,35 @@ struct AppointmentsView: View {
             store.status = "⚠ \(error.localizedDescription)"
             return
         }
-        let duration = Int(durationText) ?? 30
-        switch store.engine.hasClash(document: store.clinic, vetName: vetName, startsAt: startsAt, durationMin: duration) {
-        case .success(let clash):
-            clashWarning = clash ? "⚠ This veterinarian already has an appointment then (clash warning)." : ""
-        case .failure(let error):
-            store.status = "⚠ \(error.localizedDescription)"
-            return
-        }
-        let appointmentId = UUID().uuidString
-        var appointments = records(store.clinic, "appointments")
-        appointments.append([
-            "id": appointmentId,
+        let action: [String: Any] = [
+            "type": "appointment.book",
             "patientId": stringField(patient, "id"),
             "startsAt": startsAt,
-            "durationMin": duration,
+            "durationMin": Int(durationText) ?? 30,
             "reason": reason,
             "vetName": vetName,
-            "status": "booked",
-            "version": 1,
-        ])
-        setRecords(&store.clinic, "appointments", appointments)
-        addAudit(&store.clinic, action: "appointment.book", entityType: "Appointment", entityId: appointmentId, summary: "Booked appointment")
-        store.saveClinic()
-        store.status = "Appointment booked."
+            "allowClash": clashAcked,
+        ]
+        switch store.engine.applyClinicAction(action) {
+        case .success(let value):
+            if let document = value["document"] as? [String: Any] {
+                store.clinic = document
+                store.reload()
+            }
+            clashAcked = false
+            clashWarning = ""
+            store.status = "Appointment booked."
+        case .failure(let error):
+            if error.localizedDescription.contains("appointment_clash") {
+                clashAcked = true
+                clashWarning = "⚠ \(error.localizedDescription) — tap Book again to book anyway."
+            } else {
+                store.status = "⚠ \(error.localizedDescription)"
+            }
+        }
     }
 }
+
 
 struct VisitsView: View {
     @ObservedObject var store: VetCareStore
@@ -463,39 +470,22 @@ struct VisitsView: View {
             store.status = "⚠ No patient matches that MRN or name."
             return
         }
-        let visitId = UUID().uuidString
-        var visits = records(store.clinic, "visits")
-        visits.append(blankVisit(id: visitId, patientId: stringField(patient, "id"), openedAt: nowISO()))
-        setRecords(&store.clinic, "visits", visits)
-        addAudit(&store.clinic, action: "visit.start", entityType: "Visit", entityId: visitId, summary: "Started visit")
-        currentVisitId = visitId
-        cc = ""; hx = ""; peNotes = ""; assessmentNotes = ""; plan = ""
-        store.saveClinic()
-        store.status = "Visit started — fill the encounter below and Save."
-    }
-
-    private func addDiagnosis() {
-        guard !diagText.isEmpty else { return }
-        diagnoses.append([
-            "id": UUID().uuidString, "text": diagText,
-            "status": diagConfirmed ? "confirmed" : "provisional",
-        ])
-        diagText = ""
-    }
-
-    private func addTreatment() {
-        guard !txText.isEmpty else { return }
-        treatments.append(["id": UUID().uuidString, "description": txText])
-        txText = ""
-    }
-
-    private func addPrescription() {
-        guard !rxMed.isEmpty else { return }
-        prescriptions.append([
-            "id": UUID().uuidString, "medication": rxMed, "dose": rxDose,
-            "route": rxRoute, "frequency": "", "duration": "",
-        ])
-        rxMed = ""; rxDose = ""; rxRoute = ""
+        let action: [String: Any] = ["type": "visit.start", "patientId": stringField(patient, "id")]
+        switch store.engine.applyClinicAction(action) {
+        case .success(let value):
+            if let document = value["document"] as? [String: Any] {
+                store.clinic = document
+                store.reload()
+            }
+            let visitId = (value["result"] as? [String: Any])?["visitId"] as? String ?? ""
+            if let visit = records(store.clinic, "visits").first(where: { stringField($0, "id") == visitId }) {
+                open(visit)
+            }
+            if !visitId.isEmpty { store.pendingVisitId = visitId }
+            store.status = "Visit started — fill the encounter below and Save."
+        case .failure(let error):
+            store.status = "⚠ \(error.localizedDescription)"
+        }
     }
 
     private func saveEncounter() {
@@ -554,7 +544,14 @@ struct PharmacyView: View {
     private func stockOf(_ productId: String) -> Double {
         records(store.pharmacy, "batches")
             .filter { stringField($0, "productId") == productId }
-            .reduce(0) { $0 + store.engine.batchQuantity(pharmacy: store.pharmacy, batchId: stringField($1, "id")) }
+            .reduce(0) { partial, batch in
+                // Display only: a failed quantity call shows 0 here; the
+                // adjust/dispense paths surface the error instead.
+                switch store.engine.batchQuantity(pharmacy: store.pharmacy, batchId: stringField(batch, "id")) {
+                case .success(let quantity): return partial + quantity
+                case .failure: return partial
+                }
+            }
     }
 
     var body: some View {
@@ -603,7 +600,7 @@ struct PharmacyView: View {
                         ForEach(batches.indices, id: \.self) { index in
                             let batch = batches[index]
                             let productName = products.first { stringField($0, "id") == stringField(batch, "productId") }.map { stringField($0, "name") } ?? ""
-                            Text("\(productName) · batch \(stringField(batch, "batchNumber")) · \(store.engine.batchQuantity(pharmacy: store.pharmacy, batchId: stringField(batch, "id")))").tag(index)
+                            Text("\(productName) · batch \(stringField(batch, "batchNumber"))").tag(index)
                         }
                     }
                     TextField("Quantity delta (e.g. -2 or 5)", text: $adjDelta)
@@ -718,7 +715,14 @@ struct PharmacyView: View {
             store.status = "⚠ Delta must be a number."
             return
         }
-        if store.engine.batchQuantity(pharmacy: store.pharmacy, batchId: batchId) + delta < 0 {
+        let current: Double
+        switch store.engine.batchQuantity(pharmacy: store.pharmacy, batchId: batchId) {
+        case .success(let quantity): current = quantity
+        case .failure(let error):
+            store.status = "⚠ \(error.localizedDescription)"
+            return
+        }
+        if current + delta < 0 {
             store.status = "⚠ Adjustment would drive this batch below zero."
             return
         }
@@ -879,64 +883,91 @@ struct SettingsView: View {
     }
 
     private func registerDeviceSync() {
-        switch store.engine.syncRegisterDevice(config: syncConfig()) {
-        case .success:
-            store.status = "Device registered."
-        case .failure(let error):
-            store.status = "⚠ \(error.localizedDescription)"
+        let config = syncConfig()
+        Task.detached {
+            let result = store.engine.syncRegisterDevice(config: config)
+            await MainActor.run {
+                switch result {
+                case .success: store.status = "Device registered."
+                case .failure(let error): store.status = "⚠ \(error.localizedDescription)"
+                }
+            }
         }
     }
 
     private func pushSync() {
-        switch store.engine.syncPush(config: syncConfig(), baseVersion: syncBaseVersion, requestId: UUID().uuidString, document: store.clinic) {
-        case .success(let value):
-            if let version = value["version"] as? NSNumber {
-                syncBaseVersion = version.intValue
-                persistSync()
+        let config = syncConfig()
+        let baseVersion = syncBaseVersion
+        let document = store.clinic
+        let requestId = UUID().uuidString
+        Task.detached {
+            let result = store.engine.syncPush(config: config, baseVersion: baseVersion, requestId: requestId, document: document)
+            await MainActor.run {
+                switch result {
+                case .success(let value):
+                    if let version = value["version"] as? NSNumber {
+                        syncBaseVersion = version.intValue
+                        persistSync()
+                    }
+                    store.status = "Pushed to the sync server."
+                case .failure(let error):
+                    store.status = "⚠ \(error.localizedDescription)"
+                }
             }
-            store.status = "Pushed to the sync server."
-        case .failure(let error):
-            store.status = "⚠ \(error.localizedDescription)"
         }
     }
 
     private func pullSync() {
-        switch store.engine.syncPull(config: syncConfig(), since: 0) {
-        case .success(let value):
-            guard let document = value["document"] as? [String: Any] else {
-                store.status = "⚠ The server reply carries no document."
-                return
+        let config = syncConfig()
+        Task.detached {
+            let result = store.engine.syncPull(config: config, since: 0)
+            await MainActor.run {
+                switch result {
+                case .success(let value):
+                    guard let document = value["document"] as? [String: Any] else {
+                        store.status = "⚠ The server reply carries no document."
+                        return
+                    }
+                    if let version = value["version"] as? NSNumber {
+                        syncBaseVersion = version.intValue
+                        persistSync()
+                    }
+                    store.clinic = document
+                    store.saveClinic()
+                    store.status = "Server copy applied."
+                case .failure(let error):
+                    store.status = "⚠ \(error.localizedDescription)"
+                }
             }
-            if let version = value["version"] as? NSNumber {
-                syncBaseVersion = version.intValue
-                persistSync()
-            }
-            store.clinic = document
-            store.saveClinic()
-            store.status = "Server copy applied."
-        case .failure(let error):
-            store.status = "⚠ \(error.localizedDescription)"
         }
     }
 
     private func importCsvFile(at url: URL) {
-        let accessing = url.startAccessingSecurityScopedResource()
-        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else {
-            store.status = "⚠ could not read the selected file"
-            return
-        }
-        switch store.engine.importCsv(document: store.clinic, text: text, source: url.lastPathComponent) {
-        case .success(let (document, report)):
-            store.clinic = document
-            store.saveClinic()
-            let added = (report["patientsAdded"] as? NSNumber)?.intValue ?? 0
-            let skipped = (report["patientsSkipped"] as? NSNumber)?.intValue ?? 0
-            let visits = (report["visitsAdded"] as? NSNumber)?.intValue ?? 0
-            let owners = (report["ownersAdded"] as? NSNumber)?.intValue ?? 0
-            store.status = "Imported \(added) patients (\(skipped) skipped), \(visits) visits; \(owners) owners added."
-        case .failure(let error):
-            store.status = "⚠ \(error.localizedDescription)"
+        let document = store.clinic
+        let source = url.lastPathComponent
+        Task.detached {
+            let accessing = url.startAccessingSecurityScopedResource()
+            let text = try? String(contentsOf: url, encoding: .utf8)
+            if accessing { url.stopAccessingSecurityScopedResource() }
+            guard let text else {
+                await MainActor.run { store.status = "⚠ could not read the selected file" }
+                return
+            }
+            let result = store.engine.importCsv(document: document, text: text, source: source)
+            await MainActor.run {
+                switch result {
+                case .success(let (newDocument, report)):
+                    store.clinic = newDocument
+                    store.saveClinic()
+                    let added = (report["patientsAdded"] as? NSNumber)?.intValue ?? 0
+                    let skipped = (report["patientsSkipped"] as? NSNumber)?.intValue ?? 0
+                    let visits = (report["visitsAdded"] as? NSNumber)?.intValue ?? 0
+                    let owners = (report["ownersAdded"] as? NSNumber)?.intValue ?? 0
+                    store.status = "Imported \(added) patients (\(skipped) skipped), \(visits) visits; \(owners) owners added."
+                case .failure(let error):
+                    store.status = "⚠ \(error.localizedDescription)"
+                }
+            }
         }
     }
 

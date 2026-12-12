@@ -58,9 +58,18 @@ guard) and grow an `AppEngine` handle per platform phase: open store →
 dispatch action (clinic/pharmacy reducer) → read snapshot. The engine
 owns the store connection, reducers, backup/snapshot, and sync client,
 so each native UI is views + platform services (camera, file pickers,
-share sheets) over one Rust API. The TypeScript reducers in
-`apps/clinic` move into `vetcare-domain` during Phases 1–2; until then
-the legacy app is their only consumer and the fixture guards are shared.
+share sheets) over one Rust API.
+
+**Review follow-up (implemented Dec 12):** patient registration,
+appointment booking/lifecycle/walk-in, and visit-start are
+`vetcare_domain::actions` applied by `Engine::apply_clinic_action`
+(load → apply → save → return new state) behind the FFI
+`applyClinicAction` method used by every native shell; pharmacy
+mutations still run UI-side over the engine's storage/guards. The FFI
+boundary enforces the version handshake at engine open, returns stable
+error `code`s beside messages, and `catch_unwind`-guards every call.
+Load failures are distinct from empty stores. The web app still runs
+its TypeScript reducer until that port lands in `vetcare-domain`.
 
 ## Phases
 

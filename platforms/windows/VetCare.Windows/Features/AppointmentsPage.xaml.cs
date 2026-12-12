@@ -9,6 +9,7 @@ namespace VetCare.Windows.Features;
 public sealed partial class AppointmentsPage : Page
 {
     private Store _store = null!;
+    private bool _clashAcked;
     private readonly List<JsonObject> _appointments = [];
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -40,60 +41,55 @@ public sealed partial class AppointmentsPage : Page
             return;
         }
         var to = (string)((Button)sender).Tag;
-        var appointment = _appointments[index];
-        var from = Store.Str(appointment, "status");
-        if (!_store.Engine.CanTransition(from, to))
+        var action = new JsonObject
         {
-            _store.SetStatus($"⚠ cannot move an appointment from {from} to {to}");
-            return;
+            ["type"] = "appointment.transition",
+            ["appointmentId"] = Store.Str(_appointments[index], "id"),
+            ["to"] = to,
+        };
+        try
+        {
+            var result = _store.ApplyClinicAction(action);
+            if (result["visitId"]?.GetValue<string>() is { } visitId && visitId.Length > 0)
+            {
+                _store.SetStatus("Visit started — fill the encounter under Visits.");
+                _store.RequestVisit(visitId);
+            }
+            else
+            {
+                _store.SetStatus($"Appointment → {to}.");
+            }
         }
-        appointment["status"] = to;
-        appointment["version"] = (appointment["version"]?.GetValue<int>() ?? 1) + 1;
-        if (to == "in_consult")
+        catch (Exception error)
         {
-            var visitId = Store.NewId();
-            var visit = Store.BlankVisit(visitId, Store.Str(appointment, "patientId"), Store.NowIso());
-            visit["appointmentId"] = Store.Str(appointment, "id");
-            Store.Records(_store.Clinic, "visits").Add(visit);
-            Store.SetRecords(_store.Clinic, "visits", Store.Records(_store.Clinic, "visits"));
-            _store.PendingVisitId = visitId;
-        }
-        Store.AddAudit(_store.Clinic, "appointment.status", "Appointment", Store.Str(appointment, "id"), $"Appointment → {to}");
-        _store.SaveClinic();
-        _store.SetStatus(to == "in_consult" ? "Visit started — fill the encounter under Visits." : $"Appointment → {to}.");
-        if (to == "in_consult")
-        {
-            _store.RequestVisit(_store.PendingVisitId ?? "");
+            _store.SetStatus($"⚠ {error.Message}");
         }
         RefreshList();
     }
 
     private void WalkIn_Click(object sender, RoutedEventArgs e)
     {
-        var doc = _store.Clinic;
-        var patient = Store.FindPatient(doc, WalkPatient.Text);
+        var patient = Store.FindPatient(_store.Clinic, WalkPatient.Text);
         if (patient is null)
         {
             _store.SetStatus("⚠ No patient matches that MRN or name.");
             return;
         }
-        var appointmentId = Store.NewId();
-        var appointments = Store.Records(doc, "appointments");
-        appointments.Add(new JsonObject
+        var action = new JsonObject
         {
-            ["id"] = appointmentId,
+            ["type"] = "appointment.walkIn",
             ["patientId"] = Store.Str(patient, "id"),
-            ["startsAt"] = Store.NowIso(),
-            ["durationMin"] = 0,
             ["reason"] = WalkReason.Text.Trim(),
-            ["vetName"] = "",
-            ["status"] = "checked_in",
-            ["version"] = 1,
-        });
-        Store.SetRecords(doc, "appointments", appointments);
-        Store.AddAudit(doc, "appointment.walk_in", "Appointment", appointmentId, "Walk-in checked in");
-        _store.SaveClinic();
-        _store.SetStatus("Walk-in checked in (waiting queue).");
+        };
+        try
+        {
+            _store.ApplyClinicAction(action);
+            _store.SetStatus("Walk-in checked in (waiting queue).");
+        }
+        catch (Exception error)
+        {
+            _store.SetStatus($"⚠ {error.Message}");
+        }
         RefreshList();
     }
 
@@ -112,34 +108,35 @@ public sealed partial class AppointmentsPage : Page
             return;
         }
         var duration = int.TryParse(DurationText.Text.Trim(), out var parsed) ? parsed : 30;
-        try
+        var action = new JsonObject
         {
-            ClashWarning.Text = _store.Engine.HasClash(doc, VetName.Text.Trim(), startsAt, duration)
-                ? "⚠ This veterinarian already has an appointment then (clash warning)."
-                : "";
-        }
-        catch (Exception error)
-        {
-            _store.SetStatus($"⚠ {error.Message}");
-            return;
-        }
-        var appointmentId = Store.NewId();
-        var appointments = Store.Records(doc, "appointments");
-        appointments.Add(new JsonObject
-        {
-            ["id"] = appointmentId,
+            ["type"] = "appointment.book",
             ["patientId"] = Store.Str(patient, "id"),
             ["startsAt"] = startsAt,
             ["durationMin"] = duration,
             ["reason"] = Reason.Text.Trim(),
             ["vetName"] = VetName.Text.Trim(),
-            ["status"] = "booked",
-            ["version"] = 1,
-        });
-        Store.SetRecords(doc, "appointments", appointments);
-        Store.AddAudit(doc, "appointment.book", "Appointment", appointmentId, "Booked appointment");
-        _store.SaveClinic();
-        _store.SetStatus("Appointment booked.");
+            ["allowClash"] = _clashAcked,
+        };
+        try
+        {
+            _store.ApplyClinicAction(action);
+            _clashAcked = false;
+            ClashWarning.Text = "";
+            _store.SetStatus("Appointment booked.");
+        }
+        catch (Exception error)
+        {
+            if (error.Message.Contains("appointment_clash"))
+            {
+                _clashAcked = true;
+                ClashWarning.Text = $"⚠ {error.Message} — tap Book again to book anyway.";
+            }
+            else
+            {
+                _store.SetStatus($"⚠ {error.Message}");
+            }
+        }
         RefreshList();
     }
 }

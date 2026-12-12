@@ -157,11 +157,12 @@ public sealed partial class SettingsPage : Page
         _store.SetStatus("Sync settings saved on this device.");
     }
 
-    private void SyncRegister_Click(object sender, RoutedEventArgs e)
+    private async void SyncRegister_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            _store.Engine.SyncCall("syncRegisterDevice", new JsonObject { ["config"] = SyncConfig() });
+            _ = await Task.Run(() => _store.Engine.SyncCall(
+                "syncRegisterDevice", new JsonObject { ["config"] = SyncConfig() }));
             _store.SetStatus("Device registered.");
         }
         catch (Exception error)
@@ -170,17 +171,18 @@ public sealed partial class SettingsPage : Page
         }
     }
 
-    private void SyncPush_Click(object sender, RoutedEventArgs e)
+    private async void SyncPush_Click(object sender, RoutedEventArgs e)
     {
+        var payload = new JsonObject
+        {
+            ["config"] = SyncConfig(),
+            ["baseVersion"] = _syncBaseVersion,
+            ["requestId"] = Store.NewId(),
+            ["document"] = _store.Clinic.DeepClone(),
+        };
         try
         {
-            var value = _store.Engine.SyncCall("syncPush", new JsonObject
-            {
-                ["config"] = SyncConfig(),
-                ["baseVersion"] = _syncBaseVersion,
-                ["requestId"] = Store.NewId(),
-                ["document"] = _store.Clinic.DeepClone(),
-            });
+            var value = await Task.Run(() => _store.Engine.SyncCall("syncPush", payload));
             _syncBaseVersion = value["version"]?.GetValue<long>() ?? _syncBaseVersion;
             PersistSync();
             _store.SetStatus("Pushed to the sync server.");
@@ -191,15 +193,16 @@ public sealed partial class SettingsPage : Page
         }
     }
 
-    private void SyncPull_Click(object sender, RoutedEventArgs e)
+    private async void SyncPull_Click(object sender, RoutedEventArgs e)
     {
+        var payload = new JsonObject
+        {
+            ["config"] = SyncConfig(),
+            ["since"] = 0,
+        };
         try
         {
-            var value = _store.Engine.SyncCall("syncPull", new JsonObject
-            {
-                ["config"] = SyncConfig(),
-                ["since"] = 0,
-            });
+            var value = await Task.Run(() => _store.Engine.SyncCall("syncPull", payload));
             var document = value["document"]?.AsObject();
             if (document is null)
             {
@@ -218,13 +221,18 @@ public sealed partial class SettingsPage : Page
         }
     }
 
-    private void Import_Click(object sender, RoutedEventArgs e)
+    private async void Import_Click(object sender, RoutedEventArgs e)
     {
+        var path = ImportPath.Text.Trim();
         try
         {
-            var text = File.ReadAllText(ImportPath.Text.Trim());
-            var source = Path.GetFileName(ImportPath.Text.Trim());
-            var value = _store.Engine.ImportCsv(_store.Clinic, text, string.IsNullOrWhiteSpace(source) ? "a spreadsheet" : source);
+            var value = await Task.Run(() =>
+            {
+                var text = File.ReadAllText(path);
+                var source = Path.GetFileName(path);
+                return _store.Engine.ImportCsv(
+                    _store.Clinic, text, string.IsNullOrWhiteSpace(source) ? "a spreadsheet" : source);
+            });
             var document = value["document"]?.AsObject();
             if (document is null)
             {

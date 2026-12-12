@@ -5,6 +5,10 @@
 //! Tauri. The store is one JSON document in SQLite (ADR-0012); attachment
 //! bytes live beside it in `photos/`.
 
+/// Store crate version — shells compare this (via their bridge's version
+/// handshake) before calling, so a mismatched binary fails loudly.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 pub mod backup;
 pub mod clinic;
 pub mod db;

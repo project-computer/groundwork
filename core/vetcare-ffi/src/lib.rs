@@ -13,7 +13,8 @@
 //! `validatePharmacy`, `nextMrn`, `newClinicDocument`,
 //! `newPharmacyDocument`, `canTransition`, `hasClash`, `batchQuantity`,
 //! `allocateFefo`, `syncPush`, `syncPull`, `syncRegisterDevice`,
-//! `syncListDevices`, `syncRevokeDevice`.
+//! `syncListDevices`, `syncRevokeDevice`, `applyClinicAction` (core-applied
+//! patient/appointment intents — see `vetcare_domain::actions`).
 //!
 //! Ownership: every `*mut c_char` returned here is yours — release it
 //! with [`vetcare_free_string`]. Inputs are borrowed C strings and must
@@ -41,7 +42,38 @@ fn ok<T: Serialize>(value: T) -> Value {
 }
 
 fn err(message: impl Into<String>) -> Value {
-    json!({ "ok": false, "error": message.into() })
+    let message = message.into();
+    json!({ "ok": false, "error": message, "code": code_for(&message) })
+}
+
+/// Stable machine-readable codes alongside the human message, so shells
+/// branch on `code` instead of parsing text. Prefix conventions from the
+/// domain/storage layers (`"<code>: …"`) are recognized first.
+fn code_for(message: &str) -> &'static str {
+    let prefix = message.split(':').next().unwrap_or("");
+    match prefix {
+        "appointment_clash" => return "appointment_clash",
+        "invalid_transition" => return "invalid_transition",
+        "invalid_request" => return "invalid_request",
+        "not_found" => return "not_found",
+        "no_clinic_document" => return "no_clinic_document",
+        "unknown_action" => return "unknown_action",
+        "unknown method" => return "unknown_method",
+        _ => {}
+    }
+    if message.contains("version_conflict") {
+        "version_conflict"
+    } else if message.contains("device_revoked") {
+        "device_revoked"
+    } else if message.contains("insufficient stock") {
+        "insufficient_stock"
+    } else if message.contains("is required") || message.contains("must be an array") {
+        "invalid_document"
+    } else if message.contains("sync") {
+        "sync_failed"
+    } else {
+        "internal_error"
+    }
 }
 
 fn from_result<T: Serialize>(result: Result<T, String>) -> Value {
@@ -81,6 +113,17 @@ fn sync_config(payload: &Value) -> Result<SyncConfig, String> {
 /// `vetcare-storage` + `vetcare-domain` — host-testable without a JVM or
 /// an FFI runtime, which is how the test suite exercises it.
 pub fn dispatch(engine: &Engine, method: &str, payload: &Value) -> Value {
+    // Panic guard at the boundary: a panic inside the core must surface
+    // as an error reply, never abort the host app.
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        dispatch_inner(engine, method, payload)
+    })) {
+        Ok(value) => value,
+        Err(_) => err("internal_error: core panicked while handling the call"),
+    }
+}
+
+fn dispatch_inner(engine: &Engine, method: &str, payload: &Value) -> Value {
     match method {
         "loadClinic" => from_result(
             engine
@@ -273,6 +316,12 @@ pub fn dispatch(engine: &Engine, method: &str, payload: &Value) -> Value {
                 source,
             )
         })()),
+        "applyClinicAction" => from_result(engine.apply_clinic_action(
+            match doc_field(payload, "action") {
+                Ok(action) => action,
+                Err(error) => return err(error),
+            },
+        )),
         "syncPush" => from_result((|| {
             let config = sync_config(payload)?;
             let base_version = payload
@@ -352,9 +401,9 @@ pub extern "C" fn vetcare_engine_open(data_dir: *const c_char) -> *mut Engine {
         Ok(dir) => dir,
         Err(_) => return std::ptr::null_mut(),
     };
-    match Engine::open(&PathBuf::from(dir)) {
-        Ok(engine) => Box::into_raw(Box::new(engine)),
-        Err(_) => std::ptr::null_mut(),
+    match std::panic::catch_unwind(|| Engine::open(&PathBuf::from(dir))) {
+        Ok(Ok(engine)) => Box::into_raw(Box::new(engine)),
+        _ => std::ptr::null_mut(),
     }
 }
 
@@ -606,6 +655,48 @@ mod tests {
             &json!({ "document": document, "productId": "p1", "quantity": 99.0 }),
         );
         assert_eq!(short["ok"], false, "{short}");
+    }
+
+    #[test]
+    fn dispatch_applies_clinic_actions_and_codes_errors() {
+        let engine = Engine::open_in_memory().unwrap();
+        let document =
+            vetcare_domain::new_clinic_document("clinic-01", "Baan Sathorn", "Asia/Bangkok");
+        assert!(
+            dispatch(&engine, "saveClinic", &json!({ "document": document }))["ok"]
+                .as_bool()
+                .unwrap()
+        );
+        let registered = dispatch(
+            &engine,
+            "applyClinicAction",
+            &json!({ "action": {
+                "type": "patient.register",
+                "ownerName": "Kanya",
+                "ownerPhone": "081",
+                "patient": { "name": "Mocha", "species": "Dog", "breed": "", "sex": "Male", "birthDate": "" },
+                "year": 2026,
+            } }),
+        );
+        assert_eq!(registered["ok"], true, "{registered}");
+        assert_eq!(registered["value"]["result"]["mrn"], "PT-2026-0001");
+        let loaded = dispatch(&engine, "loadClinic", &json!({}));
+        assert_eq!(
+            loaded["value"]["document"]["patients"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+
+        let unknown = dispatch(&engine, "nope", &json!({}));
+        assert_eq!(unknown["code"], "unknown_method", "{unknown}");
+        let clash = dispatch(
+            &engine,
+            "applyClinicAction",
+            &json!({ "action": { "type": "appointment.book", "patientId": "missing", "startsAt": "2026-12-08T10:00:00Z", "vetName": "Dr. Pim" } }),
+        );
+        assert_eq!(clash["code"], "not_found", "{clash}");
     }
 
     #[test]

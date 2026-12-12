@@ -147,26 +147,35 @@ public sealed partial class VisitsPage : Page
 
     private void Start_Click(object sender, RoutedEventArgs e)
     {
-        var doc = _store.Clinic;
-        var patient = Store.FindPatient(doc, PatientQuery.Text);
+        var patient = Store.FindPatient(_store.Clinic, PatientQuery.Text);
         if (patient is null)
         {
             _store.SetStatus("⚠ No patient matches that MRN or name.");
             return;
         }
-        var visitId = Store.NewId();
-        var visits = Store.Records(doc, "visits");
-        visits.Add(Store.BlankVisit(visitId, Store.Str(patient, "id"), Store.NowIso()));
-        Store.SetRecords(doc, "visits", visits);
-        Store.AddAudit(doc, "visit.start", "Visit", visitId, "Started visit");
-        _currentVisitId = visitId;
-        Cc.Text = ""; Hx.Text = "";
-        PeWeight.Text = ""; PeTemp.Text = ""; PeHeartRate.Text = ""; PeRespRate.Text = "";
-        PeNotes.Text = ""; AssessmentNotes.Text = ""; PlanText.Text = "";
-        _diagnoses.Clear(); _treatments.Clear(); _prescriptions.Clear();
-        RefreshPendingLists();
-        _store.SaveClinic();
-        _store.SetStatus("Visit started — fill the encounter below and Save.");
+        var action = new JsonObject
+        {
+            ["type"] = "visit.start",
+            ["patientId"] = Store.Str(patient, "id"),
+        };
+        try
+        {
+            var result = _store.ApplyClinicAction(action);
+            var visitId = result["visitId"]?.GetValue<string>() ?? "";
+            foreach (var node in Store.Records(_store.Clinic, "visits"))
+            {
+                var visit = node!.AsObject();
+                if (Store.Str(visit, "id") == visitId)
+                {
+                    OpenVisit(visit);
+                }
+            }
+            _store.SetStatus("Visit started — fill the encounter below and Save.");
+        }
+        catch (Exception error)
+        {
+            _store.SetStatus($"⚠ {error.Message}");
+        }
         RefreshList();
     }
 

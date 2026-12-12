@@ -2200,6 +2200,7 @@ dependencies = [
  "tempfile",
  "ureq",
  "uuid",
+ "vetcare-domain",
  "zip",
 ]
 

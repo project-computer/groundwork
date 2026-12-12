@@ -76,3 +76,17 @@ Legend: ✓ present · ◐ present in simpler form · ✗ absent in natives
    Android form labels.
 5. Snapshot list/restore UI in natives (core already keeps them).
 6. Visit review/print summary; VetCare-file merge import on natives.
+
+## Core-action parity (Dec 12 review follow-up)
+
+- Patient registration, appointment book/transition/walk-in, and
+  visit-start are applied by the Rust core (`applyClinicAction`) on
+  Linux/Android/iOS/macOS/Windows — shells send intents and adopt the
+  returned document. Pharmacy mutations remain shell-side over the
+  engine's validated storage.
+- Load failure ≠ empty store on every platform; failed MRN/quantity
+  calls surface errors (no fabricated `PT-…-0001`); stable error codes
+  ride beside messages; the version handshake is enforced at engine
+  open; the FFI boundary panic-guards calls; sync runs off the UI
+  thread (GTK worker + main-loop poll, Android IO dispatcher, Swift
+  detached tasks, WinUI `Task.Run`).

@@ -14,6 +14,10 @@ final class VetCareStore: ObservableObject {
     /// the Visits tab opens it (see RootView pending-visit handling).
     @Published var pendingVisitId: String?
     @Published var selectedTab: String = "patients"
+    /// True when the initial load FAILED (distinct from "no clinic yet"):
+    /// creating a clinic is refused so a failed load can never overwrite
+    /// the stored document.
+    @Published var loadFailed: Bool = false
 
     init(engine: VetCareEngine, dataDirectory: URL) {
         self.engine = engine
@@ -26,8 +30,23 @@ final class VetCareStore: ObservableObject {
     }
 
     func reload() {
-        if let loaded = engine.loadClinic() { clinic = loaded }
-        if let loaded = engine.loadPharmacy() { pharmacy = loaded }
+        switch engine.loadClinic() {
+        case .success(let loaded):
+            if let loaded { clinic = loaded }
+            loadFailed = false
+        case .failure(let error):
+            loadFailed = true
+            status = "⚠ Could not load the clinic records (\(error.localizedDescription)). Your data is untouched — restart the app to retry."
+        }
+        switch engine.loadPharmacy() {
+        case .success(let loaded):
+            if let loaded { pharmacy = loaded }
+        case .failure(let error):
+            loadFailed = true
+            if status.isEmpty {
+                status = "⚠ Could not load the pharmacy records (\(error.localizedDescription))."
+            }
+        }
     }
 
     func saveClinic() {
@@ -51,13 +70,29 @@ final class VetCareStore: ObservableObject {
     }
 
     func createClinic(name: String, timezone: String, pharmacyName: String) {
+        guard !loadFailed else {
+            status = "⚠ Records failed to load — restart the app instead of overwriting them."
+            return
+        }
         let tz = timezone.isEmpty ? "Asia/Bangkok" : timezone
-        clinic = engine.newClinicDocument(id: UUID().uuidString, name: name, timezone: tz)
-        pharmacy = engine.newPharmacyDocument(
+        switch engine.newClinicDocument(id: UUID().uuidString, name: name, timezone: tz) {
+        case .failure(let error):
+            status = "⚠ \(error.localizedDescription)"
+            return
+        case .success(let document):
+            clinic = document
+        }
+        switch engine.newPharmacyDocument(
             id: UUID().uuidString,
             name: pharmacyName.isEmpty ? "\(name) Pharmacy" : pharmacyName,
             timezone: tz
-        )
+        ) {
+        case .failure(let error):
+            status = "⚠ \(error.localizedDescription)"
+            return
+        case .success(let document):
+            pharmacy = document
+        }
         saveClinic()
         savePharmacy()
     }

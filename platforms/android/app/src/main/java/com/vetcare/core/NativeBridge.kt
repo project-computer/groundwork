@@ -27,17 +27,42 @@ object NativeBridge {
 
 /** An opened on-device store (SQLite document + photos/ in [Context.filesDir]). */
 class Engine(context: Context) : AutoCloseable {
-    private val handle: Long =
+    // Keep in step with core/vetcare-ffi VERSION (the version handshake).
+    private val expectedVersion = "0.3.0"
+
+    private val handle: Long = run {
+        require(NativeBridge.nativeVersion() == expectedVersion) {
+            "core version mismatch: expected $expectedVersion, got ${NativeBridge.nativeVersion()}"
+        }
         NativeBridge.nativeOpen(context.filesDir.absolutePath)
             .also { require(it != 0L) { "failed to open the VetCare store" } }
+    }
 
-    fun call(method: String, payload: JSONObject = JSONObject()): JSONObject =
-        JSONObject(NativeBridge.nativeCall(handle, method, payload.toString()))
+    @Volatile
+    private var closed = false
 
-    fun loadClinic(): JSONObject? {
+    fun call(method: String, payload: JSONObject = JSONObject()): JSONObject {
+        check(!closed) { "engine is closed" }
+        return JSONObject(NativeBridge.nativeCall(handle, method, payload.toString()))
+    }
+
+    /** Applies a clinic action in the core (see vetcare-domain actions):
+     * callers send intent; the core applies, saves, and returns
+     * `{document, result}`. */
+    fun applyClinicAction(action: JSONObject): Result<JSONObject> {
+        val reply = call("applyClinicAction", JSONObject().put("action", action))
+        return if (reply.optBoolean("ok")) Result.success(reply.optJSONObject("value") ?: JSONObject())
+        else Result.failure(IllegalStateException(reply.optString("error", "action failed")))
+    }
+
+    /** Success(null) = no clinic created yet; failure = the load failed
+     * (distinct states — never conflated into a fake first run). */
+    fun loadClinic(): Result<JSONObject?> {
         val reply = call("loadClinic")
-        if (!reply.optBoolean("ok")) return null
-        return reply.optJSONObject("value")?.optJSONObject("document")
+        if (!reply.optBoolean("ok")) {
+            return Result.failure(IllegalStateException(reply.optString("error", "load failed")))
+        }
+        return Result.success(reply.optJSONObject("value")?.optJSONObject("document"))
     }
 
     fun saveClinic(document: JSONObject): Result<Unit> {
@@ -46,10 +71,12 @@ class Engine(context: Context) : AutoCloseable {
         else Result.failure(IllegalStateException(reply.optString("error", "save failed")))
     }
 
-    fun loadPharmacy(): JSONObject? {
+    fun loadPharmacy(): Result<JSONObject?> {
         val reply = call("loadPharmacy")
-        if (!reply.optBoolean("ok")) return null
-        return reply.optJSONObject("value")?.optJSONObject("document")
+        if (!reply.optBoolean("ok")) {
+            return Result.failure(IllegalStateException(reply.optString("error", "load failed")))
+        }
+        return Result.success(reply.optJSONObject("value")?.optJSONObject("document"))
     }
 
     fun savePharmacy(document: JSONObject): Result<Unit> {
@@ -105,12 +132,13 @@ class Engine(context: Context) : AutoCloseable {
         return reply.optBoolean("ok") && reply.optBoolean("value")
     }
 
-    fun batchQuantity(pharmacy: JSONObject, batchId: String): Double {
+    fun batchQuantity(pharmacy: JSONObject, batchId: String): Result<Double> {
         val reply = call(
             "batchQuantity",
             JSONObject().put("document", pharmacy).put("batchId", batchId),
         )
-        return if (reply.optBoolean("ok")) reply.optDouble("value", 0.0) else 0.0
+        return if (reply.optBoolean("ok")) Result.success(reply.optDouble("value", 0.0))
+        else Result.failure(IllegalStateException(reply.optString("error", "batch quantity failed")))
     }
 
     /** FEFO allocations (`[{batchId, quantity}]`) or failure (insufficient stock). */
@@ -147,6 +175,7 @@ class Engine(context: Context) : AutoCloseable {
     }
 
     override fun close() {
+        closed = true
         NativeBridge.nativeClose(handle)
     }
 }

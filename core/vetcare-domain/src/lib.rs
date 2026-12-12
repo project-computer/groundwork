@@ -14,7 +14,12 @@ use std::sync::OnceLock;
 
 use serde_json::{json, Value};
 
+pub mod actions;
 pub mod import;
+
+/// Domain crate version — matched against `vetcare_storage::VERSION` by
+/// shells at startup (the FFI handshake serves the same value as text).
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const CLINIC_FIXTURE_DOCUMENT: &str = include_str!("../../../fixtures/clinic-document.json");
 const PHARMACY_FIXTURE_DOCUMENT: &str = include_str!("../../../fixtures/pharmacy-document.json");

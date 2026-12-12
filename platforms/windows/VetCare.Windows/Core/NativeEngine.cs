@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace VetCare.Windows.Core;
@@ -9,6 +10,9 @@ namespace VetCare.Windows.Core;
 /// wrapper: one generic `call(method, payloadJson)`.
 internal static partial class NativeMethods
 {
+    [DllImport("vetcare_ffi.dll", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern IntPtr vetcare_version();
+
     [DllImport("vetcare_ffi.dll", CallingConvention = CallingConvention.Cdecl)]
     internal static extern IntPtr vetcare_engine_open(string dataDir);
 
@@ -29,8 +33,17 @@ public sealed class Engine : IDisposable
 {
     private IntPtr _handle;
 
+    // Keep in step with core/vetcare-ffi VERSION (the version handshake).
+    private const string ExpectedVersion = "0.3.0";
+
     public Engine(string dataDirectory)
     {
+        var coreVersion = Marshal.PtrToStringUTF8(NativeMethods.vetcare_version()) ?? "";
+        if (coreVersion != ExpectedVersion)
+        {
+            throw new InvalidOperationException(
+                $"core version mismatch: expected {ExpectedVersion}, got {coreVersion} — update the app");
+        }
         Directory.CreateDirectory(dataDirectory);
         _handle = NativeMethods.vetcare_engine_open(dataDirectory);
         if (_handle == IntPtr.Zero)
@@ -41,6 +54,7 @@ public sealed class Engine : IDisposable
 
     public JsonObject Call(string method, JsonObject? payload = null)
     {
+        ObjectDisposedException.ThrowIf(_handle == IntPtr.Zero, this);
         var payloadJson = payload?.ToJsonString() ?? "{}";
         var replyPtr = NativeMethods.vetcare_engine_call(_handle, method, payloadJson);
         if (replyPtr == IntPtr.Zero)
@@ -64,8 +78,22 @@ public sealed class Engine : IDisposable
     private static string ErrorOf(JsonObject reply) =>
         reply["error"]?.GetValue<string>() ?? "core call failed";
 
-    public JsonObject? LoadClinic() =>
-        ValueOf(Call("loadClinic"))?.AsObject()?["document"]?.AsObject();
+    /// Null only when no clinic has been created yet; a failed load throws.
+    public JsonObject? LoadClinic()
+    {
+        var reply = Call("loadClinic");
+        if (reply["ok"]?.GetValue<bool>() != true)
+        {
+            throw new InvalidOperationException(ErrorOf(reply));
+        }
+        var value = reply["value"]?.AsObject();
+        if (value is null || value["document"] is null
+            || value["document"]!.GetValueKind() == JsonValueKind.Null)
+        {
+            return null;
+        }
+        return value["document"]?.AsObject();
+    }
 
     public void SaveClinic(JsonObject document)
     {
@@ -76,8 +104,21 @@ public sealed class Engine : IDisposable
         }
     }
 
-    public JsonObject? LoadPharmacy() =>
-        ValueOf(Call("loadPharmacy"))?.AsObject()?["document"]?.AsObject();
+    public JsonObject? LoadPharmacy()
+    {
+        var reply = Call("loadPharmacy");
+        if (reply["ok"]?.GetValue<bool>() != true)
+        {
+            throw new InvalidOperationException(ErrorOf(reply));
+        }
+        var value = reply["value"]?.AsObject();
+        if (value is null || value["document"] is null
+            || value["document"]!.GetValueKind() == JsonValueKind.Null)
+        {
+            return null;
+        }
+        return value["document"]?.AsObject();
+    }
 
     public void SavePharmacy(JsonObject document)
     {
@@ -88,23 +129,45 @@ public sealed class Engine : IDisposable
         }
     }
 
-    public JsonObject NewClinicDocument(string id, string name, string timezone) =>
-        ValueOf(Call("newClinicDocument", new JsonObject
+    public JsonObject NewClinicDocument(string id, string name, string timezone)
+    {
+        var reply = Call("newClinicDocument", new JsonObject
         {
             ["id"] = id, ["name"] = name, ["timezone"] = timezone,
-        }))?.AsObject() ?? new JsonObject();
+        });
+        if (reply["ok"]?.GetValue<bool>() != true)
+        {
+            throw new InvalidOperationException(ErrorOf(reply));
+        }
+        return reply["value"]?.AsObject() ?? new JsonObject();
+    }
 
-    public JsonObject NewPharmacyDocument(string id, string name, string timezone) =>
-        ValueOf(Call("newPharmacyDocument", new JsonObject
+    public JsonObject NewPharmacyDocument(string id, string name, string timezone)
+    {
+        var reply = Call("newPharmacyDocument", new JsonObject
         {
             ["id"] = id, ["name"] = name, ["timezone"] = timezone,
-        }))?.AsObject() ?? new JsonObject();
+        });
+        if (reply["ok"]?.GetValue<bool>() != true)
+        {
+            throw new InvalidOperationException(ErrorOf(reply));
+        }
+        return reply["value"]?.AsObject() ?? new JsonObject();
+    }
 
-    public string NextMrn(JsonObject document, int year) =>
-        ValueOf(Call("nextMrn", new JsonObject
+    public string NextMrn(JsonObject document, int year)
+    {
+        var reply = Call("nextMrn", new JsonObject
         {
             ["document"] = document.DeepClone(), ["year"] = year,
-        }))?.GetValue<string>() ?? $"PT-{year}-0001";
+        });
+        if (reply["ok"]?.GetValue<bool>() != true)
+        {
+            throw new InvalidOperationException(ErrorOf(reply));
+        }
+        return reply["value"]?.GetValue<string>()
+            ?? throw new InvalidOperationException("core returned no MRN");
+    }
 
     public bool HasClash(JsonObject document, string vetName, string startsAt, int durationMin, string? excludeId = null)
     {
@@ -124,11 +187,30 @@ public sealed class Engine : IDisposable
         return reply["value"]?.GetValue<bool>() ?? false;
     }
 
-    public double BatchQuantity(JsonObject pharmacy, string batchId) =>
-        ValueOf(Call("batchQuantity", new JsonObject
+    public double BatchQuantity(JsonObject pharmacy, string batchId)
+    {
+        var reply = Call("batchQuantity", new JsonObject
         {
             ["document"] = pharmacy.DeepClone(), ["batchId"] = batchId,
-        }))?.GetValue<double>() ?? 0.0;
+        });
+        if (reply["ok"]?.GetValue<bool>() != true)
+        {
+            throw new InvalidOperationException(ErrorOf(reply));
+        }
+        return reply["value"]?.GetValue<double>() ?? 0.0;
+    }
+
+    /// Applies a clinic action in the core and returns `{document, result}`
+    /// (the core has already saved; callers adopt the returned document).
+    public JsonObject ApplyClinicAction(JsonObject action)
+    {
+        var reply = Call("applyClinicAction", new JsonObject { ["action"] = action });
+        if (reply["ok"]?.GetValue<bool>() != true)
+        {
+            throw new InvalidOperationException(ErrorOf(reply));
+        }
+        return reply["value"]?.AsObject() ?? new JsonObject();
+    }
 
     public JsonArray AllocateFefo(JsonObject pharmacy, string productId, double quantity)
     {

@@ -22,6 +22,10 @@ public sealed class Store
 
     public event Action<string>? VisitRequested;
 
+    /// True when a load FAILED (distinct from "no clinic yet"): creating
+    /// a clinic is refused so a failed load can never overwrite data.
+    public bool LoadFailed { get; private set; }
+
     /// Records the pending visit and asks MainWindow to navigate to it.
     /// (Events may only be invoked from their declaring type.)
     public void RequestVisit(string visitId)
@@ -44,9 +48,31 @@ public sealed class Store
 
     public void Reload()
     {
-        Clinic = Engine.LoadClinic() ?? Clinic;
-        Pharmacy = Engine.LoadPharmacy() ?? Pharmacy;
+        try
+        {
+            Clinic = Engine.LoadClinic() ?? Clinic;
+            Pharmacy = Engine.LoadPharmacy() ?? Pharmacy;
+            LoadFailed = false;
+        }
+        catch (Exception error)
+        {
+            LoadFailed = true;
+            Status = $"⚠ Could not load the clinic records ({error.Message}). Your data is untouched — restart the app to retry.";
+        }
         Changed?.Invoke();
+    }
+
+    /// Sends an intent to the core; on success adopts the returned
+    /// document (already saved by the engine) and returns the result node.
+    public JsonObject ApplyClinicAction(JsonObject action)
+    {
+        var value = Engine.ApplyClinicAction(action);
+        if (value["document"]?.AsObject() is { } document)
+        {
+            Clinic = document;
+        }
+        Changed?.Invoke();
+        return value["result"]?.AsObject() ?? new JsonObject();
     }
 
     public void SetStatus(string message)
@@ -85,12 +111,25 @@ public sealed class Store
 
     public void CreateClinic(string name, string timezone, string pharmacyName)
     {
+        if (LoadFailed)
+        {
+            SetStatus("⚠ Records failed to load — restart the app instead of overwriting them.");
+            return;
+        }
         var tz = string.IsNullOrWhiteSpace(timezone) ? "Asia/Bangkok" : timezone.Trim();
-        Clinic = Engine.NewClinicDocument(NewId(), name.Trim(), tz);
-        Pharmacy = Engine.NewPharmacyDocument(
-            NewId(),
-            string.IsNullOrWhiteSpace(pharmacyName) ? $"{name.Trim()} Pharmacy" : pharmacyName.Trim(),
-            tz);
+        try
+        {
+            Clinic = Engine.NewClinicDocument(NewId(), name.Trim(), tz);
+            Pharmacy = Engine.NewPharmacyDocument(
+                NewId(),
+                string.IsNullOrWhiteSpace(pharmacyName) ? $"{name.Trim()} Pharmacy" : pharmacyName.Trim(),
+                tz);
+        }
+        catch (Exception error)
+        {
+            SetStatus($"⚠ {error.Message}");
+            return;
+        }
         SaveClinic();
         SavePharmacy();
     }

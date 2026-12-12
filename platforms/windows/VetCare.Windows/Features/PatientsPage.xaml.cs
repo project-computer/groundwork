@@ -63,52 +63,30 @@ public sealed partial class PatientsPage : Page
             _store.SetStatus("⚠ Patient name and owner phone are required.");
             return;
         }
-        var doc = _store.Clinic;
-        var owners = Store.Records(doc, "owners");
-        string? ownerId = null;
-        foreach (var node in owners)
+        var action = new JsonObject
         {
-            var owner = node!.AsObject();
-            if (Store.Str(owner, "phone") == OwnerPhone.Text.Trim())
+            ["type"] = "patient.register",
+            ["ownerName"] = OwnerName.Text.Trim(),
+            ["ownerPhone"] = OwnerPhone.Text.Trim(),
+            ["year"] = DateTime.Now.Year,
+            ["patient"] = new JsonObject
             {
-                ownerId = Store.Str(owner, "id");
-            }
-        }
-        if (ownerId is null)
+                ["name"] = PatientName.Text.Trim(),
+                ["species"] = SpeciesOptions[Math.Max(0, Species.SelectedIndex)],
+                ["breed"] = Breed.Text.Trim(),
+                ["sex"] = SexOptions[Math.Max(0, Sex.SelectedIndex)],
+                ["birthDate"] = BirthDate.Text.Trim(),
+            },
+        };
+        try
         {
-            ownerId = Store.NewId();
-            owners.Add(new JsonObject
-            {
-                ["id"] = ownerId,
-                ["name"] = OwnerName.Text.Trim(),
-                ["phone"] = OwnerPhone.Text.Trim(),
-                ["version"] = 1,
-            });
-            Store.SetRecords(doc, "owners", owners);
-            Store.AddAudit(doc, "owner.create", "Owner", ownerId, $"Owner {OwnerName.Text.Trim()}");
+            var result = _store.ApplyClinicAction(action);
+            _store.SetStatus($"Registered with MRN {result["mrn"]?.GetValue<string>() ?? ""}.");
         }
-        var year = DateTime.Now.Year;
-        var mrn = _store.Engine.NextMrn(doc, year);
-        var patientId = Store.NewId();
-        var patients = Store.Records(doc, "patients");
-        patients.Add(new JsonObject
+        catch (Exception error)
         {
-            ["id"] = patientId,
-            ["ownerId"] = ownerId,
-            ["mrn"] = mrn,
-            ["name"] = PatientName.Text.Trim(),
-            ["species"] = SpeciesOptions[Math.Max(0, Species.SelectedIndex)],
-            ["breed"] = Breed.Text.Trim(),
-            ["sex"] = SexOptions[Math.Max(0, Sex.SelectedIndex)],
-            ["birthDate"] = BirthDate.Text.Trim(),
-            ["allergies"] = new JsonArray(),
-            ["medicalAlerts"] = new JsonArray(),
-            ["version"] = 1,
-        });
-        Store.SetRecords(doc, "patients", patients);
-        Store.AddAudit(doc, "patient.create", "Patient", patientId, $"Registered patient {mrn}");
-        _store.SaveClinic();
-        _store.SetStatus($"Registered with MRN {mrn}.");
+            _store.SetStatus($"⚠ {error.Message}");
+        }
         RefreshList();
     }
 
@@ -283,15 +261,21 @@ public sealed partial class PatientsPage : Page
             _store.SetStatus("⚠ Select a patient profile first.");
             return;
         }
-        var doc = _store.Clinic;
-        var visitId = Store.NewId();
-        var visits = Store.Records(doc, "visits");
-        visits.Add(Store.BlankVisit(visitId, Store.Str(patient, "id"), Store.NowIso()));
-        Store.SetRecords(doc, "visits", visits);
-        Store.AddAudit(doc, "visit.start", "Visit", visitId, "Started visit");
-        _store.PendingVisitId = visitId;
-        _store.SaveClinic();
-        _store.SetStatus("Visit started — fill the encounter under Visits.");
-        _store.RequestVisit(visitId);
+        var action = new JsonObject
+        {
+            ["type"] = "visit.start",
+            ["patientId"] = Store.Str(patient, "id"),
+        };
+        try
+        {
+            var result = _store.ApplyClinicAction(action);
+            var visitId = result["visitId"]?.GetValue<string>() ?? "";
+            _store.SetStatus("Visit started — fill the encounter under Visits.");
+            _store.RequestVisit(visitId);
+        }
+        catch (Exception error)
+        {
+            _store.SetStatus($"⚠ {error.Message}");
+        }
     }
 }

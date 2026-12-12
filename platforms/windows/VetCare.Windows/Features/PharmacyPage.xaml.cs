@@ -35,7 +35,16 @@ public sealed partial class PharmacyPage : Page
             var batch = node!.AsObject();
             if (Store.Str(batch, "productId") == productId)
             {
-                total += _store.Engine.BatchQuantity(_store.Pharmacy, Store.Str(batch, "id"));
+                double qty;
+                try
+                {
+                    qty = _store.Engine.BatchQuantity(_store.Pharmacy, Store.Str(batch, "id"));
+                }
+                catch
+                {
+                    qty = 0; // display only; adjust/dispense surface errors
+                }
+                total += qty;
             }
         }
         return total;
@@ -292,7 +301,17 @@ public sealed partial class PharmacyPage : Page
                 productId = Store.Str(batch, "productId");
             }
         }
-        if (_store.Engine.BatchQuantity(doc, batchId) + delta < 0)
+        double current;
+        try
+        {
+            current = _store.Engine.BatchQuantity(doc, batchId);
+        }
+        catch (Exception error)
+        {
+            _store.SetStatus($"⚠ {error.Message}");
+            return;
+        }
+        if (current + delta < 0)
         {
             _store.SetStatus("⚠ Adjustment would drive this batch below zero.");
             return;

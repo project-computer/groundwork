@@ -23,7 +23,14 @@ public enum VetCareError: Error, LocalizedError {
 public final class VetCareEngine {
     private var handle: UnsafeMutableRawPointer?
 
+    // Keep in step with core/vetcare-ffi VERSION (the version handshake).
+    private static let expectedVersion = "0.3.0"
+
     public init(dataDirectory: URL) throws {
+        let coreVersion = String(cString: vetcare_version())
+        guard coreVersion == Self.expectedVersion else {
+            throw VetCareError.message("core version mismatch: expected \(Self.expectedVersion), got \(coreVersion) — update the app")
+        }
         try FileManager.default.createDirectory(at: dataDirectory, withIntermediateDirectories: true)
         handle = vetcare_engine_open(dataDirectory.path)
         if handle == nil { throw VetCareError.engineOpenFailed }
@@ -52,49 +59,54 @@ public final class VetCareEngine {
         return .failure(.callFailed(reply["error"] as? String ?? "core call failed"))
     }
 
-    public func loadClinic() -> [String: Any]? {
-        guard case .success(let value) = value(call("loadClinic")),
-              let dict = value as? [String: Any],
-              let document = dict["document"] as? [String: Any]
-        else { return nil }
-        return document
+    /// Success(nil) means no clinic has been created yet; failure means
+    /// the load itself failed — callers must not conflate the two.
+    public func loadClinic() -> Result<[String: Any]?, VetCareError> {
+        switch value(call("loadClinic")) {
+        case .failure(let error):
+            return .failure(error)
+        case .success(let raw):
+            guard let dict = raw as? [String: Any] else { return .success(nil) }
+            if dict["document"] is NSNull { return .success(nil) }
+            return .success(dict["document"] as? [String: Any])
+        }
     }
 
     public func saveClinic(_ document: [String: Any]) -> Result<Void, VetCareError> {
         value(call("saveClinic", payload: ["document": document])).map { _ in () }
     }
 
-    public func loadPharmacy() -> [String: Any]? {
-        guard case .success(let value) = value(call("loadPharmacy")),
-              let dict = value as? [String: Any],
-              let document = dict["document"] as? [String: Any]
-        else { return nil }
-        return document
+    public func loadPharmacy() -> Result<[String: Any]?, VetCareError> {
+        switch value(call("loadPharmacy")) {
+        case .failure(let error):
+            return .failure(error)
+        case .success(let raw):
+            guard let dict = raw as? [String: Any] else { return .success(nil) }
+            if dict["document"] is NSNull { return .success(nil) }
+            return .success(dict["document"] as? [String: Any])
+        }
     }
 
     public func savePharmacy(_ document: [String: Any]) -> Result<Void, VetCareError> {
         value(call("savePharmacy", payload: ["document": document])).map { _ in () }
     }
 
-    public func newClinicDocument(id: String, name: String, timezone: String) -> [String: Any] {
-        guard case .success(let value) = value(call("newClinicDocument", payload: ["id": id, "name": name, "timezone": timezone])),
-              let document = value as? [String: Any]
-        else { return [:] }
-        return document
+    public func newClinicDocument(id: String, name: String, timezone: String) -> Result<[String: Any], VetCareError> {
+        value(call("newClinicDocument", payload: ["id": id, "name": name, "timezone": timezone]))
+            .map { ($0 as? [String: Any]) ?? [:] }
     }
 
-    public func newPharmacyDocument(id: String, name: String, timezone: String) -> [String: Any] {
-        guard case .success(let value) = value(call("newPharmacyDocument", payload: ["id": id, "name": name, "timezone": timezone])),
-              let document = value as? [String: Any]
-        else { return [:] }
-        return document
+    public func newPharmacyDocument(id: String, name: String, timezone: String) -> Result<[String: Any], VetCareError> {
+        value(call("newPharmacyDocument", payload: ["id": id, "name": name, "timezone": timezone]))
+            .map { ($0 as? [String: Any]) ?? [:] }
     }
 
-    public func nextMrn(document: [String: Any], year: Int) -> String {
-        guard case .success(let value) = value(call("nextMrn", payload: ["document": document, "year": year])),
-              let mrn = value as? String
-        else { return "PT-\(year)-0001" }
-        return mrn
+    public func nextMrn(document: [String: Any], year: Int) -> Result<String, VetCareError> {
+        value(call("nextMrn", payload: ["document": document, "year": year]))
+            .flatMap { raw in
+                guard let mrn = raw as? String else { return .failure(.message("core returned no MRN")) }
+                return .success(mrn)
+            }
     }
 
     public func hasClash(document: [String: Any], vetName: String, startsAt: String, durationMin: Int, excludeId: String? = nil) -> Result<Bool, VetCareError> {
@@ -103,11 +115,19 @@ public final class VetCareEngine {
         return value(call("hasClash", payload: payload)).map { ($0 as? Bool) ?? false }
     }
 
-    public func batchQuantity(pharmacy: [String: Any], batchId: String) -> Double {
-        guard case .success(let value) = value(call("batchQuantity", payload: ["document": pharmacy, "batchId": batchId])),
-              let quantity = value as? Double
-        else { return 0 }
-        return quantity
+    public func batchQuantity(pharmacy: [String: Any], batchId: String) -> Result<Double, VetCareError> {
+        value(call("batchQuantity", payload: ["document": pharmacy, "batchId": batchId]))
+            .flatMap { raw in
+                guard let quantity = raw as? Double else { return .failure(.message("core returned no quantity")) }
+                return .success(quantity)
+            }
+    }
+
+    /// Applies a clinic action in the core: intent in, saved document +
+    /// result out (`{document, result}` from `vetcare_domain::actions`).
+    public func applyClinicAction(_ action: [String: Any]) -> Result<[String: Any], VetCareError> {
+        value(call("applyClinicAction", payload: ["action": action]))
+            .map { ($0 as? [String: Any]) ?? [:] }
     }
 
     public func allocateFefo(pharmacy: [String: Any], productId: String, quantity: Double) -> Result<[[String: Any]], VetCareError> {

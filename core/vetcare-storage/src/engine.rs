@@ -67,6 +67,24 @@ impl Engine {
         clinic::state_save(&self.database, document)
     }
 
+    /// Applies one clinic action (see `vetcare_domain::actions`): loads
+    /// the stored document, applies the rule in the core, saves, and
+    /// returns `{document, result}` — the reviewed target shape where
+    /// apps send intents and the core owns the transition.
+    pub fn apply_clinic_action(&self, action: &Value) -> Result<Value, String> {
+        let document = self.load_clinic_document()?.ok_or_else(|| {
+            "no_clinic_document: no clinic has been created on this device yet".to_string()
+        })?;
+        let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+        let applied = vetcare_domain::actions::apply_clinic_action(&document, action, &now)?;
+        let new_document = applied
+            .get("document")
+            .cloned()
+            .ok_or_else(|| "internal_error: action produced no document".to_string())?;
+        clinic::state_save(&self.database, &new_document)?;
+        Ok(applied)
+    }
+
     pub fn load_pharmacy_document(&self) -> Result<Option<Value>, String> {
         let document = pharmacy::state_load(&self.database)?;
         Ok(if document.is_null() {
