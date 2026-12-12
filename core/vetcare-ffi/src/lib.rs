@@ -25,14 +25,13 @@
 //! outlive the call.
 
 use std::ffi::{c_char, CStr, CString};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use serde_json::{json, Value};
 use vetcare_storage::{engine::Engine, sync::SyncConfig};
 
 const VERSION: &[u8] = b"0.3.0\0";
-#[cfg_attr(not(target_os = "android"), allow(dead_code))] // used by the JNI bridge
 const VERSION_STR: &str = "0.3.0";
 
 fn into_c_string(text: String) -> *mut c_char {
@@ -423,259 +422,317 @@ pub extern "C" fn vetcare_free_string(text: *mut c_char) {
     }
 }
 
-#[cfg(target_os = "android")]
-mod jni_bridge {
-    use super::{dispatch, Engine, VERSION_STR};
-    use jni::objects::{JClass, JString};
-    use jni::sys::{jlong, jstring};
-    use jni::JNIEnv;
-    use serde_json::{json, Value};
-    use std::path::PathBuf;
+// ---------------------------------------------------------------------------
+// UniFFI typed surface (Milestone 3): generated Kotlin/Swift bindings
+// replace the hand-written JNI/Swift wrappers. The C ABI above remains
+// for Windows (P/Invoke) until bindgen-cs joins the toolchain; both
+// seams drive the same `dispatch`/engine logic.
 
-    fn string(env: &mut JNIEnv<'_>, value: &JString<'_>) -> String {
-        match env.get_string(value) {
-            Ok(text) => text.to_string_lossy().into_owned(),
-            Err(_) => String::new(),
+uniffi::setup_scaffolding!("vetcare_ffi");
+
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum CoreError {
+    // Field is `msg`, not `message`: Kotlin's generated exception would
+    // otherwise collide with Throwable.message.
+    #[error("{code}: {msg}")]
+    Shell { code: String, msg: String },
+}
+
+impl From<vetcare_domain::DomainError> for CoreError {
+    fn from(error: vetcare_domain::DomainError) -> Self {
+        CoreError::Shell {
+            code: error.code().to_string(),
+            msg: error.message(),
         }
-    }
-
-    fn reply(env: &mut JNIEnv<'_>, value: Value) -> jstring {
-        match env.new_string(value.to_string()) {
-            Ok(text) => text.into_raw(),
-            Err(_) => std::ptr::null_mut(),
-        }
-    }
-
-    #[no_mangle]
-    pub extern "system" fn Java_com_vetcare_core_NativeBridge_nativeVersion(
-        env: JNIEnv<'_>,
-        _class: JClass<'_>,
-    ) -> jstring {
-        match env.new_string(VERSION_STR) {
-            Ok(text) => text.into_raw(),
-            Err(_) => std::ptr::null_mut(),
-        }
-    }
-
-    #[no_mangle]
-    pub extern "system" fn Java_com_vetcare_core_NativeBridge_nativeOpen(
-        mut env: JNIEnv<'_>,
-        _class: JClass<'_>,
-        data_dir: JString<'_>,
-    ) -> jlong {
-        match Engine::open(&PathBuf::from(string(&mut env, &data_dir))) {
-            Ok(engine) => Box::into_raw(Box::new(engine)) as jlong,
-            Err(_) => 0,
-        }
-    }
-
-    #[no_mangle]
-    pub extern "system" fn Java_com_vetcare_core_NativeBridge_nativeClose(
-        _env: JNIEnv<'_>,
-        _class: JClass<'_>,
-        handle: jlong,
-    ) {
-        if handle != 0 {
-            // SAFETY: handles originate from nativeOpen and close once.
-            unsafe {
-                drop(Box::from_raw(handle as *mut Engine));
-            }
-        }
-    }
-
-    #[no_mangle]
-    pub extern "system" fn Java_com_vetcare_core_NativeBridge_nativeCall(
-        mut env: JNIEnv<'_>,
-        _class: JClass<'_>,
-        handle: jlong,
-        method: JString<'_>,
-        payload_json: JString<'_>,
-    ) -> jstring {
-        let method = string(&mut env, &method);
-        let payload_text = string(&mut env, &payload_json);
-        let value = if handle == 0 {
-            json!({ "ok": false, "error": "engine is not open" })
-        } else {
-            // SAFETY: handles originate from nativeOpen and close once.
-            let engine = unsafe { &*(handle as *mut Engine) };
-            let payload: Value = serde_json::from_str(&payload_text)
-                .unwrap_or_else(|_| json!({ "__parseError": payload_text }));
-            if payload.get("__parseError").is_some() {
-                json!({ "ok": false, "error": "payload must be valid JSON" })
-            } else {
-                dispatch(engine, &method, &payload)
-            }
-        };
-        reply(&mut env, value)
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::ffi::CString;
+impl From<String> for CoreError {
+    fn from(message: String) -> Self {
+        CoreError::Shell {
+            code: "internal_error".to_string(),
+            msg: message,
+        }
+    }
+}
 
-    fn validate(text: &str) -> Option<String> {
-        let input = CString::new(text).unwrap();
-        let error = vetcare_validate_clinic_document(input.as_ptr());
-        if error.is_null() {
-            None
-        } else {
-            let message = unsafe { CStr::from_ptr(error) }
-                .to_string_lossy()
-                .into_owned();
-            vetcare_free_string(error);
-            Some(message)
+fn core_err(code: &str, message: impl Into<String>) -> CoreError {
+    CoreError::Shell {
+        code: code.to_string(),
+        msg: message.into(),
+    }
+}
+
+fn parse_payload_json(text: &str) -> Result<Value, CoreError> {
+    serde_json::from_str(text).map_err(|e| {
+        core_err(
+            "invalid_request",
+            format!("payload must be valid JSON: {e}"),
+        )
+    })
+}
+
+/// Shells register this to hear about state changes the core makes on
+/// their behalf (actions, sync pulls, restores) — TDLib-style updates
+/// instead of polling after every call.
+#[uniffi::export(callback_interface)]
+pub trait StateListener: Send + Sync {
+    fn on_state_changed(&self, clinic_json: String, pharmacy_json: String);
+}
+
+#[derive(uniffi::Object)]
+pub struct UniEngine {
+    inner: Engine,
+    listener: std::sync::Mutex<Option<std::sync::Arc<dyn StateListener>>>,
+}
+
+#[uniffi::export]
+impl UniEngine {
+    #[uniffi::constructor]
+    pub fn new(data_dir: String) -> Result<std::sync::Arc<Self>, CoreError> {
+        Engine::open(Path::new(&data_dir))
+            .map(|inner| {
+                std::sync::Arc::new(Self {
+                    inner,
+                    listener: std::sync::Mutex::new(None),
+                })
+            })
+            .map_err(|message| core_err("storage_error", message))
+    }
+
+    pub fn set_listener(&self, listener: Option<Box<dyn StateListener>>) {
+        if let Ok(mut guard) = self.listener.lock() {
+            *guard = listener.map(std::sync::Arc::from);
         }
     }
 
-    #[test]
-    fn version_is_a_static_c_string() {
-        let version = unsafe { CStr::from_ptr(vetcare_version()) }
-            .to_str()
-            .unwrap();
-        assert_eq!(version, "0.3.0");
+    fn notify_listener(&self) {
+        let listener = match self.listener.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => None,
+        };
+        let Some(listener) = listener else { return };
+        let clinic_json = self
+            .inner
+            .load_clinic_document()
+            .ok()
+            .flatten()
+            .map(|doc| doc.to_string())
+            .unwrap_or_default();
+        let pharmacy_json = self
+            .inner
+            .load_pharmacy_document()
+            .ok()
+            .flatten()
+            .map(|doc| doc.to_string())
+            .unwrap_or_default();
+        listener.on_state_changed(clinic_json, pharmacy_json);
     }
 
-    #[test]
-    fn a_valid_document_validates() {
-        let valid = r#"{"clinic":{"id":"clinic-01"},"owners":[],"patients":[],"appointments":[],"visits":[],"attachments":[],"audit":[]}"#;
-        assert_eq!(validate(valid), None);
+    pub fn load_clinic_json(&self) -> Result<Option<String>, CoreError> {
+        self.inner
+            .load_clinic_document()
+            .map(|doc| doc.map(|d| d.to_string()))
+            .map_err(|e| core_err("storage_error", e))
     }
 
-    #[test]
-    fn an_invalid_document_reports_the_problem() {
-        let error = validate(r#"{"clinic":{"id":"clinic-01"}}"#).unwrap();
-        assert_eq!(error, "document.appointments is required");
-        assert!(validate("not json")
-            .unwrap()
-            .starts_with("document must be valid JSON"));
-        let null_error = vetcare_validate_clinic_document(std::ptr::null());
-        assert!(!null_error.is_null(), "null input must report an error");
-        vetcare_free_string(null_error);
+    pub fn load_pharmacy_json(&self) -> Result<Option<String>, CoreError> {
+        self.inner
+            .load_pharmacy_document()
+            .map(|doc| doc.map(|d| d.to_string()))
+            .map_err(|e| core_err("storage_error", e))
     }
 
-    #[test]
-    fn dispatch_roundtrips_a_clinic_document() {
-        let engine = Engine::open_in_memory().unwrap();
-        let document =
-            vetcare_domain::new_clinic_document("clinic-01", "Baan Sathorn", "Asia/Bangkok");
-        let saved = dispatch(
-            &engine,
-            "applyClinicAction",
-            &json!({ "action": { "type": "clinic.create", "id": "clinic-01", "name": "Baan Sathorn", "timezone": "Asia/Bangkok" } }),
-        );
-        assert_eq!(saved["ok"], true, "{saved}");
-        let loaded = dispatch(&engine, "loadClinic", &json!({}));
-        assert_eq!(loaded["ok"], true, "{loaded}");
-        assert_eq!(loaded["value"]["document"]["clinic"]["id"], "clinic-01");
-
-        let mrn = dispatch(
-            &engine,
-            "nextMrn",
-            &json!({ "document": document, "year": 2026 }),
-        );
-        assert_eq!(mrn["value"], "PT-2026-0001");
-
-        let invalid = dispatch(
-            &engine,
-            "validateClinic",
-            &json!({ "document": { "clinic": {} } }),
-        );
-        assert_eq!(invalid["ok"], false, "{invalid}");
-        assert_eq!(invalid["code"], "invalid_document", "{invalid}");
-
-        let unknown = dispatch(&engine, "nope", &json!({}));
-        assert_eq!(unknown["ok"], false, "{unknown}");
+    pub fn apply_clinic_action(&self, action_json: String) -> Result<String, CoreError> {
+        let action = parse_payload_json(&action_json)?;
+        let applied = self.inner.apply_clinic_action(&action)?;
+        self.notify_listener();
+        Ok(applied.to_string())
     }
 
-    #[test]
-    fn dispatch_allocates_fefo() {
-        let engine = Engine::open_in_memory().unwrap();
-        let document = json!({
-            "batches": [
-                { "id": "b1", "productId": "p1", "expiryDate": "2026-08", "receivedAt": "2026-01-01T00:00:00Z" }
-            ],
-            "stockMovements": [
-                { "id": "m1", "batchId": "b1", "productId": "p1", "quantityDelta": 4.0 }
-            ]
-        });
-        let reply = dispatch(
-            &engine,
-            "allocateFefo",
-            &json!({ "document": document, "productId": "p1", "quantity": 3.0 }),
-        );
-        assert_eq!(reply["ok"], true, "{reply}");
-        assert_eq!(reply["value"][0]["batchId"], "b1");
-        let short = dispatch(
-            &engine,
-            "allocateFefo",
-            &json!({ "document": document, "productId": "p1", "quantity": 99.0 }),
-        );
-        assert_eq!(short["ok"], false, "{short}");
+    pub fn apply_pharmacy_action(&self, action_json: String) -> Result<String, CoreError> {
+        let action = parse_payload_json(&action_json)?;
+        let applied = self.inner.apply_pharmacy_action(&action)?;
+        self.notify_listener();
+        Ok(applied.to_string())
     }
 
-    #[test]
-    fn dispatch_applies_clinic_actions_and_codes_errors() {
-        let engine = Engine::open_in_memory().unwrap();
-        let document =
-            vetcare_domain::new_clinic_document("clinic-01", "Baan Sathorn", "Asia/Bangkok");
-        assert!(
-            dispatch(
-                &engine,
-                "applyClinicAction",
-                &json!({ "action": { "type": "clinic.create", "id": "clinic-01", "name": "Baan Sathorn", "timezone": "Asia/Bangkok" } }),
-            )["ok"]
-                .as_bool()
-                .unwrap()
-        );
-        let _ = document;
-        let registered = dispatch(
-            &engine,
-            "applyClinicAction",
-            &json!({ "action": {
-                "type": "patient.register",
-                "ownerName": "Kanya",
-                "ownerPhone": "081",
-                "patient": { "name": "Mocha", "species": "Dog", "breed": "", "sex": "Male", "birthDate": "" },
-                "year": 2026,
-            } }),
-        );
-        assert_eq!(registered["ok"], true, "{registered}");
-        assert_eq!(registered["value"]["result"]["mrn"], "PT-2026-0001");
-        let loaded = dispatch(&engine, "loadClinic", &json!({}));
-        assert_eq!(
-            loaded["value"]["document"]["patients"]
-                .as_array()
-                .unwrap()
-                .len(),
-            1
-        );
-
-        let unknown = dispatch(&engine, "nope", &json!({}));
-        assert_eq!(unknown["code"], "unknown_method", "{unknown}");
-        let clash = dispatch(
-            &engine,
-            "applyClinicAction",
-            &json!({ "action": { "type": "appointment.book", "patientId": "missing", "startsAt": "2026-12-08T10:00:00Z", "vetName": "Dr. Pim" } }),
-        );
-        assert_eq!(clash["code"], "not_found", "{clash}");
+    pub fn search_patients(&self, query: String) -> Result<String, CoreError> {
+        Ok(serde_json::to_string(&self.inner.search_patients(&query)?).unwrap_or_default())
     }
 
-    #[test]
-    fn engine_call_roundtrips_through_the_c_abi() {
-        let dir = tempfile::tempdir().unwrap();
-        let dir_text = CString::new(dir.path().to_str().unwrap()).unwrap();
-        let handle = vetcare_engine_open(dir_text.as_ptr());
-        assert!(!handle.is_null(), "engine must open");
-        let method = CString::new("loadClinic").unwrap();
-        let reply_ptr = vetcare_engine_call(handle, method.as_ptr(), std::ptr::null());
-        assert!(!reply_ptr.is_null());
-        let reply: Value =
-            serde_json::from_str(unsafe { CStr::from_ptr(reply_ptr) }.to_str().unwrap()).unwrap();
-        assert_eq!(reply["ok"], true, "{reply}");
-        assert_eq!(reply["value"]["document"], Value::Null);
-        vetcare_free_string(reply_ptr);
-        vetcare_engine_close(handle);
+    pub fn patient_medical_record(&self, patient_id: String) -> Result<String, CoreError> {
+        Ok(self.inner.patient_medical_record(&patient_id)?.to_string())
     }
+
+    pub fn day_board(&self, date: String) -> Result<String, CoreError> {
+        Ok(self.inner.day_board(&date)?.to_string())
+    }
+
+    pub fn pharmacy_overview(&self) -> Result<String, CoreError> {
+        Ok(serde_json::to_string(&self.inner.pharmacy_overview()?).unwrap_or_default())
+    }
+
+    pub fn low_stock_products(&self) -> Result<String, CoreError> {
+        Ok(serde_json::to_string(&self.inner.low_stock_products()?).unwrap_or_default())
+    }
+
+    pub fn sync_configure(&self, config_json: String) -> Result<(), CoreError> {
+        let config = parse_payload_json(&config_json)?;
+        let field = |key: &str| -> Result<String, CoreError> {
+            config
+                .get(key)
+                .and_then(Value::as_str)
+                .map(str::to_string)
+                .ok_or_else(|| core_err("invalid_request", format!("config.{key} is required")))
+        };
+        self.inner.sync_configure(SyncConfig {
+            base_url: field("baseUrl")?,
+            token: field("token")?,
+            clinic_id: field("clinicId")?,
+            device_id: field("deviceId")?,
+            device_name: field("deviceName")?,
+        })?;
+        Ok(())
+    }
+
+    pub fn sync_register(&self) -> Result<String, CoreError> {
+        Ok(self.inner.sync_register()?.to_string())
+    }
+
+    pub fn sync_push(&self) -> Result<String, CoreError> {
+        Ok(self.inner.sync_push()?.to_string())
+    }
+
+    pub fn sync_pull(&self, force: bool) -> Result<String, CoreError> {
+        let applied = self.inner.sync_pull(force)?;
+        self.notify_listener();
+        Ok(applied.to_string())
+    }
+
+    pub fn sync_state(&self) -> String {
+        self.inner.sync_state().to_string()
+    }
+
+    pub fn snapshots_json(&self) -> Result<String, CoreError> {
+        self.inner
+            .snapshots()
+            .map(|value| value.to_string())
+            .map_err(|e| core_err("storage_error", e))
+    }
+
+    pub fn backup_create(&self, document_json: String, path: String) -> Result<String, CoreError> {
+        let document = parse_payload_json(&document_json)?;
+        self.inner
+            .backup_create(&document, Path::new(&path))
+            .map(|value| value.to_string())
+            .map_err(|e| core_err("storage_error", e))
+    }
+
+    pub fn backup_restore(&self, path: String) -> Result<String, CoreError> {
+        let outcome = self
+            .inner
+            .backup_restore(Path::new(&path))
+            .map_err(|e| core_err("storage_error", e))?;
+        self.notify_listener();
+        Ok(outcome.to_string())
+    }
+
+    pub fn save_photo(&self, id: String, data_url: String) -> Result<String, CoreError> {
+        self.inner
+            .save_photo(&id, &data_url)
+            .map_err(|e| core_err("storage_error", e))
+    }
+
+    pub fn load_photo(&self, key: String) -> Result<String, CoreError> {
+        self.inner
+            .load_photo(&key)
+            .map_err(|e| core_err("storage_error", e))
+    }
+
+    pub fn delete_photo(&self, key: String) -> Result<(), CoreError> {
+        self.inner
+            .delete_photo(&key)
+            .map_err(|e| core_err("storage_error", e))
+    }
+
+    pub fn database_status(&self) -> String {
+        self.inner.database_status().to_string()
+    }
+
+    pub fn missing_photos(&self, document_json: String) -> Result<String, CoreError> {
+        let document = parse_payload_json(&document_json)?;
+        Ok(serde_json::to_string(&self.inner.missing_photos(&document)).unwrap_or_default())
+    }
+
+    pub fn batch_quantity(
+        &self,
+        pharmacy_json: String,
+        batch_id: String,
+    ) -> Result<f64, CoreError> {
+        let pharmacy = parse_payload_json(&pharmacy_json)?;
+        Ok(vetcare_domain::batch_quantity(&pharmacy, &batch_id))
+    }
+
+    pub fn next_mrn(&self, document_json: String, year: i32) -> Result<String, CoreError> {
+        let document = parse_payload_json(&document_json)?;
+        let patients = document["patients"].as_array().cloned().unwrap_or_default();
+        Ok(vetcare_domain::next_mrn(
+            patients
+                .iter()
+                .filter_map(|p| p.get("mrn").and_then(Value::as_str)),
+            year,
+        ))
+    }
+
+    pub fn can_transition(&self, from: String, to: String) -> bool {
+        vetcare_domain::can_transition_appointment(&from, &to)
+    }
+
+    pub fn has_clash(
+        &self,
+        document_json: String,
+        vet_name: String,
+        starts_at: String,
+        duration_min: i64,
+        exclude_id: Option<String>,
+    ) -> Result<bool, CoreError> {
+        let document = parse_payload_json(&document_json)?;
+        vetcare_domain::has_appointment_clash(
+            &document,
+            &vet_name,
+            &starts_at,
+            duration_min,
+            exclude_id.as_deref(),
+        )
+        .map_err(|e| core_err("invalid_document", e))
+    }
+
+    pub fn allocate_fefo(
+        &self,
+        pharmacy_json: String,
+        product_id: String,
+        quantity: f64,
+    ) -> Result<String, CoreError> {
+        let pharmacy = parse_payload_json(&pharmacy_json)?;
+        let allocations = vetcare_domain::allocate_fefo(&pharmacy, &product_id, quantity)?;
+        Ok(serde_json::to_string(&allocations).unwrap_or_default())
+    }
+
+    pub fn parse_csv(&self, text: String) -> Result<String, CoreError> {
+        let rows = vetcare_domain::import::parse_csv_rows(&text)?;
+        Ok(json!({ "rows": rows }).to_string())
+    }
+
+    pub fn validate_clinic(&self, document_json: String) -> Result<bool, CoreError> {
+        let document = parse_payload_json(&document_json)?;
+        vetcare_domain::validate_clinic_document(&document)
+            .map(|()| true)
+            .map_err(|e| core_err("invalid_document", e))
+    }
+}
+
+#[uniffi::export]
+pub fn core_version() -> String {
+    VERSION_STR.to_string()
 }

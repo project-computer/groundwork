@@ -192,6 +192,14 @@ fun VetCareApp() {
     }
     var screen by remember { mutableStateOf(Screen.Patients) }
     var pendingVisitId by remember { mutableStateOf<String?>(null) }
+
+    // Background core updates (sync pulls/restores by the engine) reload state.
+    androidx.compose.runtime.LaunchedEffect(engine) {
+        engine.onExternalChange = {
+            clinic = engine.loadClinic().getOrNull()
+            pharmacy = engine.loadPharmacy().getOrNull()
+        }
+    }
     var status by remember {
         mutableStateOf(
             if (loadFailed) {
@@ -392,12 +400,8 @@ private fun PatientsScreen(
             }
             val dataUrl = "data:$mime;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
             val attachmentId = newId()
-            val key = engine.call(
-                "savePhoto",
-                JSONObject().put("id", attachmentId).put("dataUrl", dataUrl),
-            )
-            if (!key.optBoolean("ok")) {
-                onStatus("⚠ ${key.optString("error", "attach failed")}")
+            val savedKey = engine.savePhoto(attachmentId, dataUrl).getOrElse {
+                onStatus("⚠ ${it.message}")
                 return@rememberLauncherForActivityResult
             }
             val record = JSONObject()
@@ -408,7 +412,7 @@ private fun PatientsScreen(
                 .put("mime", mime)
                 .put("bytes", bytes.size)
                 .put("storage", "local-file")
-                .put("storageKey", key.optString("value"))
+                .put("storageKey", savedKey)
                 .put("createdAt", nowIso())
             val addAction = JSONObject()
                 .put("type", "attachment.add")
@@ -480,10 +484,9 @@ private fun PatientsScreen(
                             TextButton(onClick = {
                                 val key = attachment.optString("storageKey").ifEmpty { attachment.optString("id") }
                                 viewerScope.launch {
-                                    val reply = withContext(Dispatchers.IO) {
-                                        engine.call("loadPhoto", JSONObject().put("key", key))
+                                    val dataUrl = withContext(Dispatchers.IO) {
+                                        engine.loadPhoto(key).getOrElse { "" }
                                     }
-                                    val dataUrl = reply.optString("value")
                                     val encoded = dataUrl.substringAfter(",", "")
                                     if (encoded.isNotEmpty()) {
                                         val bytes = withContext(Dispatchers.IO) {
@@ -498,9 +501,9 @@ private fun PatientsScreen(
                         TextButton(onClick = {
                             val key = attachment.optString("storageKey")
                             if (key.isNotEmpty()) {
-                                engine.call("deletePhoto", JSONObject().put("key", key))
+                                engine.deletePhoto(key)
                             }
-                            engine.call("deletePhoto", JSONObject().put("key", attachment.optString("id")))
+                            engine.deletePhoto(attachment.optString("id"))
                             val removeAction = JSONObject()
                                 .put("type", "attachment.remove")
                                 .put("attachmentId", attachment.optString("id"))
@@ -1222,8 +1225,9 @@ private fun SettingsScreen(
 
     fun loadSnapshots() {
         scope.launch {
-            val reply = withContext(Dispatchers.IO) { engine.call("snapshots") }
-            val array = reply.optJSONArray("value") ?: org.json.JSONArray()
+            val array = withContext(Dispatchers.IO) {
+                engine.snapshots().getOrElse { org.json.JSONArray() }
+            }
             val items = mutableListOf<JSONObject>()
             for (i in 0 until array.length()) items.add(array.getJSONObject(i))
             snapshots = items
@@ -1246,21 +1250,19 @@ private fun SettingsScreen(
                 val reply = withContext(Dispatchers.IO) {
                     val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
                         ?: throw IllegalStateException("could not read the selected file")
-                    val parseReply = engine.call("parseCsv", JSONObject().put("text", text))
-                    if (!parseReply.optBoolean("ok")) {
-                        throw IllegalStateException(parseReply.optString("error", "could not parse the CSV"))
+                    val rows = engine.parseCsv(text).getOrElse {
+                        throw IllegalStateException(it.message)
                     }
-                    val rows = parseReply.optJSONObject("value")?.optJSONArray("rows") ?: JSONArray()
                     val action = JSONObject()
                         .put("type", "import.apply")
                         .put("rows", rows)
                         .put("source", "a spreadsheet")
                         .put("year", Calendar.getInstance().get(Calendar.YEAR))
-                    engine.call("applyClinicAction", JSONObject().put("action", action))
+                    engine.applyClinicAction(action).getOrElse { throw IllegalStateException(it.message) }
                 }
-                val imported = reply.optJSONObject("value")?.optJSONObject("document")
+                val imported = reply.optJSONObject("document")
                 if (reply.optBoolean("ok") && imported != null) {
-                    val report = reply.optJSONObject("value")?.optJSONObject("result") ?: JSONObject()
+                    val report = reply.optJSONObject("result") ?: JSONObject()
                     onAdoptClinic(imported)
                     onStatus(
                         "Imported ${report.optInt("patientsAdded")} patients " +
@@ -1277,8 +1279,7 @@ private fun SettingsScreen(
     }
     val dbStatus = remember(engine) { engine.databaseStatus() }
     val missing = remember(engine, clinic) {
-        val reply = engine.call("missingPhotos", JSONObject().put("document", clinic))
-        reply.optJSONArray("value")?.length() ?: 0
+        engine.missingPhotos(clinic).getOrElse { org.json.JSONArray() }.length()
     }
 
     Column(
@@ -1373,15 +1374,14 @@ private fun SettingsScreen(
                 TextButton(onClick = {
                     val path = snapshot.optString("path")
                     scope.launch {
-                        val reply = withContext(Dispatchers.IO) {
-                            engine.call("backupRestore", JSONObject().put("path", path))
-                        }
-                        if (reply.optBoolean("ok")) {
-                            onRestored("Snapshot restored.")
-                            loadSnapshots()
-                        } else {
-                            onStatus("⚠ ${reply.optString("error", "restore failed")}")
-                        }
+                        val result = withContext(Dispatchers.IO) { engine.backupRestore(path) }
+                        result.fold(
+                            onSuccess = {
+                                onRestored("Snapshot restored.")
+                                loadSnapshots()
+                            },
+                            onFailure = { onStatus("⚠ ${it.message}") },
+                        )
                     }
                 }) { Text("Restore") }
             }

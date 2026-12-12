@@ -48,6 +48,331 @@ fn push_audit(
     document["audit"] = json!(events);
 }
 
+// ---------------------------------------------------------------------------
+// Typed action schema (Milestone 3): the single contract every shell
+// sends. `apply_*_action` parses the incoming JSON into these enums
+// first (unknown/mistyped fields fail here with `invalid_request`),
+// then runs the legacy Value logic on the re-serialized action. The
+// codegen mirrors these shapes for shell DTOs.
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "type", deny_unknown_fields)]
+pub enum ClinicAction {
+    #[serde(rename = "clinic.create")]
+    ClinicCreate {
+        id: String,
+        name: String,
+        #[serde(default)]
+        timezone: Option<String>,
+    },
+    #[serde(rename = "clinic.update")]
+    ClinicUpdate { patch: Value },
+    #[serde(rename = "patient.register")]
+    PatientRegister {
+        #[serde(rename = "ownerName", default)]
+        owner_name: String,
+        #[serde(rename = "ownerPhone", default)]
+        owner_phone: String,
+        #[serde(rename = "ownerEmail", default)]
+        owner_email: Option<String>,
+        #[serde(rename = "ownerAddress", default)]
+        owner_address: Option<String>,
+        patient: PatientInput,
+        #[serde(default)]
+        year: Option<i32>,
+    },
+    #[serde(rename = "patient.update")]
+    PatientUpdate {
+        #[serde(rename = "patientId")]
+        patient_id: String,
+        patch: Value,
+    },
+    #[serde(rename = "appointment.book")]
+    AppointmentBook {
+        #[serde(rename = "patientId")]
+        patient_id: String,
+        #[serde(rename = "startsAt")]
+        starts_at: String,
+        #[serde(rename = "durationMin", default)]
+        duration_min: Option<i64>,
+        #[serde(default)]
+        reason: Option<String>,
+        #[serde(rename = "vetName", default)]
+        vet_name: Option<String>,
+        #[serde(rename = "allowClash", default)]
+        allow_clash: Option<bool>,
+    },
+    #[serde(rename = "appointment.transition")]
+    AppointmentTransition {
+        #[serde(rename = "appointmentId")]
+        appointment_id: String,
+        to: String,
+    },
+    #[serde(rename = "appointment.walkIn")]
+    AppointmentWalkIn {
+        #[serde(rename = "patientId")]
+        patient_id: String,
+        #[serde(default)]
+        reason: Option<String>,
+    },
+    #[serde(rename = "visit.start")]
+    VisitStart {
+        #[serde(rename = "patientId")]
+        patient_id: String,
+        #[serde(rename = "appointmentId", default)]
+        appointment_id: Option<String>,
+    },
+    #[serde(rename = "visit.update")]
+    VisitUpdate {
+        #[serde(rename = "visitId")]
+        visit_id: String,
+        patch: Value,
+    },
+    #[serde(rename = "attachment.add")]
+    AttachmentAdd { attachment: Value },
+    #[serde(rename = "attachment.remove")]
+    AttachmentRemove {
+        #[serde(rename = "attachmentId")]
+        attachment_id: String,
+    },
+    #[serde(rename = "import.apply")]
+    ImportApply {
+        rows: Vec<Value>,
+        #[serde(default)]
+        source: Option<String>,
+        #[serde(default)]
+        year: Option<i32>,
+    },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PatientInput {
+    pub name: String,
+    #[serde(default)]
+    pub species: Option<String>,
+    #[serde(default)]
+    pub breed: Option<String>,
+    #[serde(default)]
+    pub sex: Option<String>,
+    #[serde(rename = "birthDate", default)]
+    pub birth_date: Option<String>,
+    #[serde(rename = "weightKg", default)]
+    pub weight_kg: Option<String>,
+    #[serde(default)]
+    pub microchip: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "type", deny_unknown_fields)]
+pub enum PharmacyAction {
+    #[serde(rename = "pharmacy.create")]
+    PharmacyCreate {
+        id: String,
+        name: String,
+        #[serde(default)]
+        timezone: Option<String>,
+    },
+    #[serde(rename = "pharmacy.update")]
+    PharmacyUpdate { patch: Value },
+    #[serde(rename = "product.create")]
+    ProductCreate { product: ProductInput },
+    #[serde(rename = "product.update")]
+    ProductUpdate {
+        #[serde(rename = "productId")]
+        product_id: String,
+        patch: Value,
+    },
+    #[serde(rename = "purchase.receive")]
+    PurchaseReceive {
+        #[serde(rename = "supplierName", default)]
+        supplier_name: Option<String>,
+        #[serde(rename = "supplierId", default)]
+        supplier_id: Option<String>,
+        #[serde(rename = "invoiceNumber", default)]
+        invoice_number: Option<String>,
+        lines: Vec<PurchaseLineInput>,
+    },
+    #[serde(rename = "stock.adjust")]
+    StockAdjust {
+        #[serde(rename = "batchId")]
+        batch_id: String,
+        delta: f64,
+        #[serde(default)]
+        reason: Option<String>,
+    },
+    #[serde(rename = "sale.dispense")]
+    SaleDispense {
+        #[serde(rename = "productId")]
+        product_id: String,
+        quantity: f64,
+        #[serde(default)]
+        kind: Option<String>,
+    },
+    #[serde(rename = "sale.create")]
+    SaleCreate {
+        #[serde(default)]
+        kind: Option<String>,
+        #[serde(rename = "customerId", default)]
+        customer_id: Option<String>,
+        #[serde(rename = "customerName", default)]
+        customer_name: Option<String>,
+        #[serde(rename = "prescriptionId", default)]
+        prescription_id: Option<String>,
+        lines: Vec<SaleLineInput>,
+        #[serde(rename = "discountMinor", default)]
+        discount_minor: Option<i64>,
+        #[serde(default)]
+        payment: Option<PaymentInput>,
+    },
+    #[serde(rename = "sale.pay")]
+    SalePay {
+        #[serde(rename = "saleId")]
+        sale_id: String,
+        payment: PaymentInput,
+    },
+    #[serde(rename = "sale.refund")]
+    SaleRefund {
+        #[serde(rename = "saleId")]
+        sale_id: String,
+        #[serde(rename = "amountMinor")]
+        amount_minor: i64,
+        reason: String,
+        #[serde(default)]
+        restock: Option<bool>,
+    },
+    #[serde(rename = "supplier.upsert")]
+    SupplierUpsert { supplier: SupplierInput },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProductInput {
+    pub name: String,
+    #[serde(default)]
+    pub sku: Option<String>,
+    #[serde(default)]
+    pub unit: Option<String>,
+    #[serde(rename = "purchasePriceMinor", default)]
+    pub purchase_price_minor: Option<i64>,
+    #[serde(rename = "sellingPriceMinor", default)]
+    pub selling_price_minor: Option<i64>,
+    #[serde(default)]
+    pub category: Option<String>,
+    #[serde(rename = "type", default)]
+    pub product_type: Option<String>,
+    #[serde(default)]
+    pub regulatory: Option<String>,
+    #[serde(rename = "minimumStock", default)]
+    pub minimum_stock: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PurchaseLineInput {
+    #[serde(rename = "productId")]
+    pub product_id: String,
+    #[serde(rename = "batchNumber", default)]
+    pub batch_number: Option<String>,
+    #[serde(rename = "expiryDate", default)]
+    pub expiry_date: Option<String>,
+    pub quantity: f64,
+    #[serde(rename = "unitCostMinor", default)]
+    pub unit_cost_minor: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SaleLineInput {
+    #[serde(rename = "productId", default)]
+    pub product_id: Option<String>,
+    #[serde(rename = "batchId", default)]
+    pub batch_id: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+    pub quantity: f64,
+    #[serde(rename = "unitPriceMinor", default)]
+    pub unit_price_minor: Option<i64>,
+    #[serde(rename = "sourceType", default)]
+    pub source_type: Option<String>,
+    #[serde(rename = "sourceId", default)]
+    pub source_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PaymentInput {
+    pub method: String,
+    #[serde(rename = "amountMinor")]
+    pub amount_minor: i64,
+    #[serde(default)]
+    pub reference: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SupplierInput {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub name: String,
+    #[serde(default)]
+    pub phone: Option<String>,
+    #[serde(default)]
+    pub email: Option<String>,
+    #[serde(default)]
+    pub address: Option<String>,
+}
+
+const CLINIC_ACTION_TYPES: &[&str] = &[
+    "clinic.create",
+    "clinic.update",
+    "patient.register",
+    "patient.update",
+    "appointment.book",
+    "appointment.transition",
+    "appointment.walkIn",
+    "visit.start",
+    "visit.update",
+    "attachment.add",
+    "attachment.remove",
+    "import.apply",
+];
+
+const PHARMACY_ACTION_TYPES: &[&str] = &[
+    "pharmacy.create",
+    "pharmacy.update",
+    "product.create",
+    "product.update",
+    "purchase.receive",
+    "stock.adjust",
+    "sale.dispense",
+    "sale.create",
+    "sale.pay",
+    "sale.refund",
+    "supplier.upsert",
+];
+
+/// Parses + validates a clinic action payload against the typed schema.
+pub fn parse_clinic_action(action: &Value) -> DomainResult<ClinicAction> {
+    let action_type = str_field(action, "type");
+    if !CLINIC_ACTION_TYPES.contains(&action_type) {
+        return Err(DomainError::UnknownAction(action_type.to_string()));
+    }
+    serde_json::from_value::<ClinicAction>(action.clone())
+        .map_err(|error| DomainError::InvalidRequest(format!("invalid action payload: {error}")))
+}
+
+/// Parses + validates a pharmacy action payload against the typed schema.
+pub fn parse_pharmacy_action(action: &Value) -> DomainResult<PharmacyAction> {
+    let action_type = str_field(action, "type");
+    if !PHARMACY_ACTION_TYPES.contains(&action_type) {
+        return Err(DomainError::UnknownAction(action_type.to_string()));
+    }
+    serde_json::from_value::<PharmacyAction>(action.clone())
+        .map_err(|error| DomainError::InvalidRequest(format!("invalid action payload: {error}")))
+}
+
 fn year_of(action: &Value, now: &str) -> i32 {
     action
         .get("year")
@@ -63,6 +388,12 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Domai
     if str_field(action, "type") != "clinic.create" {
         crate::validate_clinic_document(document).map_err(DomainError::InvalidDocument)?;
     }
+    // Typed boundary: deserialize into the schema enum (unknown/mistyped
+    // fields fail here), then run the Value logic on the canonical form.
+    let parsed = parse_clinic_action(action)?;
+    let action_owned =
+        serde_json::to_value(&parsed).map_err(|e| DomainError::Storage(e.to_string()))?;
+    let action = &action_owned;
     let mut doc = document.clone();
     let action_type = str_field(action, "type");
     let result: Value = match action_type {
@@ -718,6 +1049,10 @@ pub fn apply_pharmacy_action(document: &Value, action: &Value, now: &str) -> Dom
     if str_field(action, "type") != "pharmacy.create" {
         crate::validate_pharmacy_document(document).map_err(DomainError::InvalidDocument)?;
     }
+    let parsed = parse_pharmacy_action(action)?;
+    let action_owned =
+        serde_json::to_value(&parsed).map_err(|e| DomainError::Storage(e.to_string()))?;
+    let action = &action_owned;
     let mut doc = document.clone();
     let action_type = str_field(action, "type");
     let result: Value = match action_type {

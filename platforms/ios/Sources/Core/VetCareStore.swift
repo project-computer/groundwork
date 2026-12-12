@@ -22,6 +22,9 @@ final class VetCareStore: ObservableObject {
     init(engine: VetCareEngine, dataDirectory: URL) {
         self.engine = engine
         self.dataDirectory = dataDirectory
+        engine.onExternalChange = { [weak self] in
+            Task { @MainActor in self?.reload() }
+        }
         reload()
     }
 

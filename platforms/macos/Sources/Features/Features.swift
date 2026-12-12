@@ -139,8 +139,8 @@ struct PatientsView: View {
 
     private func deleteAttachment(_ attachment: [String: Any]) {
         let key = stringField(attachment, "storageKey")
-        if !key.isEmpty { store.engine.call("deletePhoto", payload: ["key": key]) }
-        store.engine.call("deletePhoto", payload: ["key": stringField(attachment, "id")])
+        if !key.isEmpty { _ = store.engine.deletePhoto(key: key) }
+        _ = store.engine.deletePhoto(key: stringField(attachment, "id"))
         let action: [String: Any] = [
             "type": "attachment.remove",
             "attachmentId": stringField(attachment, "id"),
@@ -174,15 +174,17 @@ struct PatientsView: View {
         } }()
         let attachmentId = UUID().uuidString
         let dataUrl = "data:\(mime);base64,\(data.base64EncodedString())"
-        let reply = store.engine.call("savePhoto", payload: ["id": attachmentId, "dataUrl": dataUrl])
-        guard reply["ok"] as? Bool == true else {
-            store.status = "⚠ \(reply["error"] as? String ?? "attach failed")"
+        let savedKey: String
+        switch store.engine.savePhoto(id: attachmentId, dataUrl: dataUrl) {
+        case .success(let key): savedKey = key
+        case .failure(let error):
+            store.status = "⚠ \(error.localizedDescription)"
             return
         }
         let record: [String: Any] = [
             "id": attachmentId, "patientId": stringField(patient, "id"), "kind": kind,
             "caption": url.lastPathComponent, "mime": mime, "bytes": data.count,
-            "storage": "local-file", "storageKey": reply["value"] as? String ?? "",
+            "storage": "local-file", "storageKey": savedKey,
             "contentHash": "",
             "createdAt": nowISO(),
         ]
