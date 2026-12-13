@@ -8,7 +8,7 @@
   <Identity
     Name="com.vetclinic.desktop"
     Publisher="CN=VetCare"
-    Version="0.6.3.0"
+    Version="0.6.4.0"
     ProcessorArchitecture="x64" />
 
   <Properties>

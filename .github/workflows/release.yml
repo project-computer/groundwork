@@ -274,13 +274,13 @@ jobs:
           set -euo pipefail
           tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           version="$(grep -o 'versionName = "[^"]*"' platforms/android/app/build.gradle.kts | head -1 | cut -d'"' -f2)"
-          version="${version:-0.6.3}"
+          version="${version:-0.6.4}"
           name="VetCare_${version}_arm64.apk"
           out="$RUNNER_TEMP/android-signed"
           mkdir -p "$out"
           apk="$(find platforms/android/app/build/outputs/apk/release -name '*.apk' | sort | head -1)"
           test -n "$apk" || { echo 'no APK produced by the Gradle build'; exit 1; }
-          # Lean phone APK (v0.6.3 shipped a 294 MB unsigned fat APK that
+          # Lean phone APK (v0.6.4 shipped a 294 MB unsigned fat APK that
           # phones refuse to install): arm64-only, native libs stripped
           # (the debug .so alone was ~140 MB per ABI), resources.arsc and
           # libs stored uncompressed, page-aligned, then signed.

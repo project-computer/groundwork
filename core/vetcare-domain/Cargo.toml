@@ -1,6 +1,6 @@
 [package]
 name = "vetcare-domain"
-version = "0.6.3"
+version = "0.6.4"
 description = "VetCare shared domain core: document guards and pure rules (ADR-0034)"
 edition.workspace = true
 license = "MIT"

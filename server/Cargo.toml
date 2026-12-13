@@ -1,6 +1,6 @@
 [package]
 name = "vetcare-sync"
-version = "0.6.3"
+version = "0.6.4"
 description = "VetCare sync server: authoritative shared documents for clinic devices"
 edition.workspace = true
 

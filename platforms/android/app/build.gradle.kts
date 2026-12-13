@@ -12,8 +12,8 @@ android {
         applicationId = "com.vetclinic.desktop"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.6.3"
+        versionCode = 9
+        versionName = "0.6.4"
         ndk {
             // The Rust core (core/vetcare-ffi) built for these ABIs by
             // `make android` (cargo + NDK clang) lands in jniLibs/.

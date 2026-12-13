@@ -1,6 +1,6 @@
 [package]
 name = "vetcare-codegen"
-version = "0.6.3"
+version = "0.6.4"
 description = "Generates native locale/token files from shared/ sources (Milestone 2)"
 edition.workspace = true
 license = "MIT"
