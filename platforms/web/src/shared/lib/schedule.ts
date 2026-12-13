@@ -55,7 +55,29 @@ export const isPastSlot = (slot: AppointmentSlot, now: number = Date.now()): boo
 /** Appointment timestamps share the clinic-offset convention used by seeds and bookings. */
 export const CLINIC_TZ_SUFFIX = '+07:00'
 
-export const apptDay = (iso: string): string => iso.slice(0, 10)
+const CLINIC_OFFSET_MS = 7 * 60 * 60 * 1000
+
+/**
+ * The current instant formatted with the clinic offset (+07:00), the
+ * convention every booking uses. Walk-ins stamp with this instead of a
+ * UTC `now()` so a 01:30 ICT walk-in lands on today's board rather than
+ * yesterday's (BUG-13).
+ */
+export const clinicNowIso = (at: Date = new Date()): string =>
+  `${new Date(at.getTime() + CLINIC_OFFSET_MS).toISOString().slice(0, 19)}${CLINIC_TZ_SUFFIX}`
+
+/**
+ * The clinic calendar day (YYYY-MM-DD, +07:00) an appointment timestamp
+ * falls on. Offset-carrying instants are converted; naive strings keep
+ * the historic slice behaviour (they are already clinic-local text).
+ */
+export const apptDay = (iso: string): string => {
+  const trimmed = iso.trim()
+  if (!/(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed)) return trimmed.slice(0, 10)
+  const instant = Date.parse(trimmed)
+  if (Number.isNaN(instant)) return trimmed.slice(0, 10)
+  return new Date(instant + CLINIC_OFFSET_MS).toISOString().slice(0, 10)
+}
 
 /** The seven day-keys (YYYY-MM-DD) of the Monday-start week containing `iso`. */
 export const weekDays = (iso: string): string[] => {
@@ -99,8 +121,16 @@ export const snapMinutes = (minutes: number, step: number = SNAP_MIN): number =>
 
 /** Minutes from midnight of an appointment timestamp (clinic-offset ISO). */
 export const minutesIntoDay = (iso: string): number => {
-  const hour = Number(iso.slice(11, 13))
-  const minute = Number(iso.slice(14, 16))
+  const trimmed = iso.trim()
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed)) {
+    const instant = Date.parse(trimmed)
+    if (!Number.isNaN(instant)) {
+      const clinic = new Date(instant + CLINIC_OFFSET_MS)
+      return clampMinutes(clinic.getUTCHours() * 60 + clinic.getUTCMinutes())
+    }
+  }
+  const hour = Number(trimmed.slice(11, 13))
+  const minute = Number(trimmed.slice(14, 16))
   if (!Number.isFinite(hour) || !Number.isFinite(minute)) return 0
   return clampMinutes(hour * 60 + minute)
 }

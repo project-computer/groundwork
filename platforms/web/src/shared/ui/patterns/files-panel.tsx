@@ -6,7 +6,7 @@ import { LoaderIcon } from '@solar-icons/react/linear/loader'
 import { TrashBinTrashIcon } from '@solar-icons/react/linear/trash-bin-trash'
 import { Modal } from '@/shared/ui/patterns/modal'
 import { EmptyState, Field, Pill } from '@/shared/ui/patterns/fields'
-import { useClinic } from '@/app/store/store'
+import { reducer, useClinic } from '@/app/store/store'
 import { formatBytes, formatDate } from '@/shared/lib/format'
 import { deletePhoto, downscaleImage, loadPhotoUrl, PhotoError, putPhoto } from '@/shared/api/photos'
 import type { Attachment, Patient, Visit } from '@/shared/domain/types'
@@ -213,7 +213,7 @@ interface AttachDialogProps {
 
 /** Preview → caption → destination → store bytes → commit the row. */
 const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: AttachDialogProps) => {
-  const { dispatch } = useClinic()
+  const { data, dispatch, session } = useClinic()
   const { t } = useLingui()
   const [caption, setCaption] = useState(pending.file.name.replace(/\.[^.]+$/, ''))
   const [visitId, setVisitId] = useState(defaultVisitId ?? '')
@@ -240,23 +240,33 @@ const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: Att
         const blob = isPhoto ? await downscaleImage(pending.file) : pending.file
         const id = crypto.randomUUID()
         const stored = await putPhoto(id, blob)
-        dispatch({
-          type: 'attachmentAdd',
-          attachment: {
-            id,
-            patientId: patient.id,
-            visitId: visitId || undefined,
-            kind: pending.kind,
-            caption: caption.trim(),
-            mime: stored.mime,
-            bytes: stored.bytes,
-            storage: stored.storage,
-            storageKey: stored.storageKey,
-            contentHash: stored.contentHash,
-            createdAt: new Date().toISOString(),
-          },
-        })
-        onClose()
+        const attachment: Attachment = {
+          id,
+          patientId: patient.id,
+          visitId: visitId || undefined,
+          kind: pending.kind,
+          caption: caption.trim(),
+          mime: stored.mime,
+          bytes: stored.bytes,
+          storage: stored.storage,
+          storageKey: stored.storageKey,
+          contentHash: stored.contentHash,
+          createdAt: new Date().toISOString(),
+        }
+        // Learn the verdict from the same reducer, synchronously: accepted
+        // closes the dialog; refused (duplicate content, gone patient)
+        // deletes the just-stored bytes again and explains why here, so no
+        // orphan blob is left behind (BUG-16).
+        const simulated = reducer({ data, session }, { type: 'attachmentAdd', attachment })
+        dispatch({ type: 'attachmentAdd', attachment })
+        const rejection = simulated.session.lastRejection
+        if (rejection && rejection !== session.lastRejection) {
+          void deletePhoto(attachment)
+          setError(rejection.message)
+          setBusy(false)
+        } else {
+          onClose()
+        }
       } catch (storeError) {
         setBusy(false)
         setError(storeError instanceof PhotoError ? storeError.message : t`Could not store the file — try again.`)

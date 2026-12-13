@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use chrono::Utc;
 use gtk4::prelude::*;
-use gtk4::{Box as GtkBox, Button, DropDown, Orientation, ScrolledWindow, Separator};
+use gtk4::{Box as GtkBox, Button, DropDown, Orientation, ScrolledWindow};
 use serde_json::json;
 
 use crate::core::*;
@@ -29,22 +29,19 @@ pub fn build_patients_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
     patients_scroll.set_vexpand(true);
     patients_scroll.set_child(Some(&pages.patients_list));
     patients_page.append(&patients_scroll);
-    patients_page.append(&Separator::new(Orientation::Horizontal));
-    patients_page.append(&label(
-        "Patient profile (Overview · Visit history · Files):",
-    ));
-    patients_page.append(&pages.detail_label);
+    let card = section_card(&patients_page, "Patient profile");
+    card.append(&pages.detail_label);
     let attach_scroll = ScrolledWindow::new();
     attach_scroll.set_size_request(-1, 110);
     attach_scroll.set_child(Some(&pages.attach_list));
-    patients_page.append(&attach_scroll);
-    patients_page.append(&pages.attach_path);
+    card.append(&attach_scroll);
+    card.append(&pages.attach_path);
     let detail_row = GtkBox::new(Orientation::Horizontal, 8);
     let attach_button = Button::with_label("Attach file from path");
-    let detail_visit_button = Button::with_label("Start visit for this patient");
+    let detail_visit_button = primary_button("Start visit for this patient");
     detail_row.append(&attach_button);
     detail_row.append(&detail_visit_button);
-    patients_page.append(&detail_row);
+    card.append(&detail_row);
     {
         let shared = state.clone();
         let pages_clone = pages.clone();
@@ -162,11 +159,8 @@ pub fn build_patients_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
     }
     detail_row.append(&attach_button);
     detail_row.append(&detail_visit_button);
-    patients_page.append(&detail_row);
-    patients_page.append(&Separator::new(Orientation::Horizontal));
-    patients_page.append(&label(
-        "Register a patient (owner is found or created by phone):",
-    ));
+    card.append(&detail_row);
+    let card = section_card(&patients_page, "Register a patient");
     let p_name = entry("Patient name");
     let p_species = DropDown::from_strings(&["Dog", "Cat", "Rabbit", "Bird", "Other"]);
     let p_breed = entry("Breed");
@@ -181,15 +175,15 @@ pub fn build_patients_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
     let p_weight = entry("Weight kg (optional)");
     let p_owner = entry("Owner name");
     let p_phone = entry("Owner phone");
-    patients_page.append(&p_name);
-    patients_page.append(&p_breed);
-    patients_page.append(&p_birth);
-    patients_page.append(&p_weight);
-    patients_page.append(&p_owner);
-    patients_page.append(&p_phone);
-    patients_page.append(&p_species);
-    patients_page.append(&p_sex);
-    let p_button = Button::with_label("Register patient");
+    card.append(&p_name);
+    card.append(&p_breed);
+    card.append(&p_birth);
+    card.append(&p_weight);
+    card.append(&p_owner);
+    card.append(&p_phone);
+    card.append(&p_species);
+    card.append(&p_sex);
+    let p_button = primary_button("Register patient");
     {
         let shared = state.clone();
         let pages = pages.clone();
@@ -205,8 +199,14 @@ pub fn build_patients_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
         );
         p_button.connect_clicked(move |_| {
             let (p_name, p_species, p_breed, p_sex, p_birth, p_weight, p_owner, p_phone) = &fields;
-            if entry_text(p_name).trim().is_empty() || entry_text(p_phone).trim().is_empty() {
-                set_status(&pages, "⚠ Patient name and owner phone are required.");
+            if entry_text(p_name).trim().is_empty()
+                || entry_text(p_owner).trim().is_empty()
+                || entry_text(p_phone).trim().is_empty()
+            {
+                set_status(
+                    &pages,
+                    "⚠ Patient name, owner name and owner phone are required.",
+                );
                 return;
             }
             let sex = [
@@ -248,6 +248,6 @@ pub fn build_patients_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
             }
         });
     }
-    patients_page.append(&p_button);
+    card.append(&p_button);
     patients_page
 }

@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use gtk4::prelude::*;
-use gtk4::{Box as GtkBox, Button, Orientation};
+use gtk4::{Box as GtkBox, Orientation};
 use serde_json::json;
 
 use crate::core::*;
@@ -14,18 +14,18 @@ pub fn build_onboarding_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
     onboarding.set_margin_bottom(24);
     onboarding.set_margin_start(24);
     onboarding.set_margin_end(24);
-    onboarding.append(&heading("Welcome to VetCare"));
-    onboarding.append(&label(
+    let card = section_card(&onboarding, "Welcome to VetCare");
+    card.append(&label(
         "Name your clinic to create the local store. Everything stays on this device.",
     ));
     let ob_clinic = entry("Clinic name (e.g. Baan Sathorn Animal Clinic)");
     let ob_timezone = entry("Timezone (e.g. Asia/Bangkok)");
     ob_timezone.set_text("Asia/Bangkok");
-    onboarding.append(&ob_clinic);
-    onboarding.append(&ob_timezone);
+    card.append(&ob_clinic);
+    card.append(&ob_timezone);
     let ob_pharmacy = entry("Pharmacy name (optional)");
-    onboarding.append(&ob_pharmacy);
-    let ob_button = Button::with_label("Create clinic");
+    card.append(&ob_pharmacy);
+    let ob_button = primary_button("Create clinic");
     {
         let shared = state.clone();
         let pages = pages.clone();
@@ -88,6 +88,6 @@ pub fn build_onboarding_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
             pages.stack.set_visible_child_name("patients");
         });
     }
-    onboarding.append(&ob_button);
+    card.append(&ob_button);
     onboarding
 }

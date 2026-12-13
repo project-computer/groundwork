@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -98,15 +99,25 @@ fun Field(
     singleLine: Boolean = true,
     minLines: Int = 1,
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        modifier = modifier.fillMaxWidth(),
-        singleLine = singleLine,
-        minLines = minLines,
-        maxLines = if (singleLine) 1 else 5,
-    )
+    // Web Field pattern: small medium label above a 6dp input (the web
+    // app's Label + Input), not a Material floating label.
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = singleLine,
+            minLines = minLines,
+            maxLines = if (singleLine) 1 else 5,
+            shape = MaterialTheme.shapes.small,
+        )
+    }
 }
 
 @Composable
@@ -119,7 +130,17 @@ fun Selector(
     var expanded by remember { mutableStateOf(false) }
     Column {
         Text(label, style = MaterialTheme.typography.labelMedium)
-        PrimaryButton(onClick = { expanded = true }) {
+        // Web Select look: white surface, hairline border, on-surface text
+        // (not the solid-green primary button).
+        Button(
+            onClick = { expanded = true },
+            shape = MaterialTheme.shapes.small,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        ) {
             Text(options.getOrElse(selectedIndex) { options.firstOrNull() ?: "—" })
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -199,11 +220,13 @@ fun SectionCard(title: String, content: @Composable androidx.compose.foundation.
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-            )
+            if (title.isNotEmpty()) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                )
+            }
             content()
         }
     }

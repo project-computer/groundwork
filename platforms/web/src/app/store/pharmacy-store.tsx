@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { initialPharmacyDocument, loadPharmacyState, parsePharmacyState, savePharmacyState } from '@/shared/api/pharmacy-persistence'
 import { loadSyncConfig, loadSyncMeta, pharmacySyncKeys, saveSyncConfig, saveSyncMeta, type SyncConfig, type SyncMeta } from '@/shared/api/sync'
 import { parseClinicState } from '@/shared/api/persistence'
@@ -662,6 +662,18 @@ export const pharmacyReducer = (store: PharmacyStore, action: PharmacyAction): P
       const product = data.products.find((row) => row.id === line.productId)
       if (!product) return reject(store, 'product.not_found', 'One of the products no longer exists.')
       if (!Number.isFinite(line.quantity) || line.quantity <= 0) return reject(store, 'dispensing.invalid_quantity', `Enter a quantity above zero for ${product.name}.`)
+      if (line.prescriptionLineId) {
+        const prescribedLine = prescription.lines.find((row) => row.id === line.prescriptionLineId)
+        if (!prescribedLine) return reject(store, 'prescription.line_not_found', 'One of the prescription items no longer exists.')
+        const prescribed = Number.parseFloat(prescribedLine.quantity ?? '')
+        if (Number.isFinite(prescribed) && prescribed > 0) {
+          const already = data.dispensings.reduce((total, dispensing) => total + dispensing.lines.filter((row) => row.prescriptionLineId === line.prescriptionLineId).reduce((sum, row) => sum + row.quantity, 0), 0)
+            + dispensingLines.filter((row) => row.prescriptionLineId === line.prescriptionLineId).reduce((sum, row) => sum + row.quantity, 0)
+          if (already + line.quantity > prescribed) {
+            return reject(store, 'prescription.over_dispense', `Only ${Math.max(0, prescribed - already)} ${product.unit} remain to dispense for ${product.name} on this prescription.`)
+          }
+        }
+      }
       const allocation = allocateFromLedger(data.batches, ledger, product.id, line.quantity, today)
       if (allocation.shortfall > 0) return reject(store, 'stock.insufficient', `Only ${allocation.available} ${product.unit} of ${product.name} are available.`)
       for (const part of allocation.allocations) {
@@ -730,14 +742,20 @@ export const pharmacyReducer = (store: PharmacyStore, action: PharmacyAction): P
       return reject(store, 'sync.invalid_url', 'Enter the sync server address starting with http:// or https://.')
     }
     // Connecting always uploads the local document; editing an existing
-    // connection (a renamed device, a new token) changes no record.
+    // connection (a renamed device, a new token) changes no record. Pointing
+    // at a different server/clinic forgets the old server's acknowledgement
+    // (BUG-12, pharmacy parity with the clinic store).
+    const clinicId = action.clinicId?.trim() || undefined
+    const connectionChanged = !session.syncConfig || session.syncConfig.url !== url || session.syncConfig.clinicId !== clinicId
     return {
       ...store,
       session: {
         ...session,
-        syncConfig: { url, token: action.token?.trim() || undefined, deviceName: action.deviceName.trim() || 'This device', clinicId: action.clinicId?.trim() || undefined },
+        syncConfig: { url, token: action.token?.trim() || undefined, deviceName: action.deviceName.trim() || 'This device', clinicId },
         syncStatus: 'pending',
-        syncDirty: session.syncConfig ? session.syncDirty : true,
+        syncDirty: connectionChanged ? true : session.syncDirty,
+        serverVersion: connectionChanged ? undefined : session.serverVersion,
+        syncedAt: connectionChanged ? undefined : session.syncedAt,
         syncConflict: undefined,
         syncError: undefined,
         lastRejection: undefined,
@@ -824,6 +842,9 @@ const PharmacyContext = createContext<PharmacyContextValue>({
 
 const SAVE_DEBOUNCE_MS = 400
 
+/** Synchronous page-hide journal key (BUG-18, pharmacy parity with the clinic store). */
+const PHARMACY_DRAFT_STAGING_KEY = 'vetcare-pharmacy-draft-staging'
+
 /** How often an idle, visible device asks whether another device changed the document. */
 const SYNC_POLL_MS = 60_000
 
@@ -837,6 +858,14 @@ export const PharmacyProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     latest.current = store
   })
+  // Eagerly tracked dispatch (BUG-18, clinic parity): `latest` is current
+  // the instant an action lands, without writing refs during render.
+  const trackedDispatch = useCallback((action: PharmacyAction) => {
+    latest.current = pharmacyReducer(latest.current, action)
+    dispatch(action)
+  }, [])
+  const lastSaved = useRef<PharmacyState | null>(null)
+  const syncIdentity = useRef<string | null>(null)
   // Device-local sync bookkeeping, kept out of the pharmacy document.
   const syncMeta = useRef<SyncMeta | null>(null)
   const syncRunning = useRef(false)
@@ -847,7 +876,19 @@ export const PharmacyProvider = ({ children }: { children: ReactNode }) => {
       if (!alive) return
       const meta = loadSyncMeta(pharmacySyncKeys)
       syncMeta.current = meta
-      dispatch({ type: 'hydrate', data: state ?? initialPharmacyDocument(), syncConfig: loadSyncConfig(pharmacySyncKeys), unsynced: meta.dirty, deviceId: meta.deviceId })
+      // Replay a page-hide journal whose debounced save never landed (BUG-18).
+      let staged: PharmacyState | null = null
+      try {
+        const raw = window.localStorage.getItem(PHARMACY_DRAFT_STAGING_KEY)
+        if (raw) {
+          window.localStorage.removeItem(PHARMACY_DRAFT_STAGING_KEY)
+          staged = parsePharmacyState(JSON.parse(raw) as unknown)
+        }
+      } catch {
+        staged = null
+      }
+      lastSaved.current = state
+      dispatch({ type: 'hydrate', data: staged ?? state ?? initialPharmacyDocument(), syncConfig: loadSyncConfig(pharmacySyncKeys), unsynced: meta.dirty || staged !== null, deviceId: meta.deviceId })
       setHydrated(true)
     })
     return () => {
@@ -860,6 +901,20 @@ export const PharmacyProvider = ({ children }: { children: ReactNode }) => {
     if (!hydrated) return
     saveSyncConfig(session.syncConfig ?? null, pharmacySyncKeys)
   }, [session.syncConfig, hydrated])
+
+  // Re-pointing at a different server/clinic forgets the old server's
+  // acknowledgement (BUG-12, pharmacy parity).
+  useEffect(() => {
+    if (!hydrated) return
+    const config = store.session.syncConfig
+    if (!config) return
+    const identity = `${config.url}\n${config.clinicId ?? ''}`
+    if (syncIdentity.current !== null && identity !== syncIdentity.current && syncMeta.current) {
+      syncMeta.current = { ...syncMeta.current, serverVersion: 0, dirty: true }
+      saveSyncMeta(syncMeta.current, pharmacySyncKeys)
+    }
+    syncIdentity.current = identity
+  }, [store.session.syncConfig, hydrated])
 
   useEffect(() => {
     if (!hydrated) return
@@ -879,6 +934,7 @@ export const PharmacyProvider = ({ children }: { children: ReactNode }) => {
           dispatch({ type: 'session', patch: { saveStatus: 'failed', saveError: error } })
           return
         }
+        lastSaved.current = store.data
         dispatch({ type: 'session', patch: { saveStatus: 'saved', savedAt: now(), saveError: undefined } })
         // Local first: only once the record is on disk is it offered to the server.
         if (latest.current.session.syncConfig && (latest.current.session.syncDirty || syncMeta.current?.dirty)) dispatch({ type: 'syncRequest' })
@@ -935,13 +991,28 @@ export const PharmacyProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const flush = () => {
-      if (latest.current.session.saveStatus === 'saving') savePharmacyState(latest.current.data, () => {})
+      const data = latest.current.data
+      if (data === lastSaved.current) return
+      // Synchronous journal first (BUG-18): async saves may not run during unload.
+      try {
+        window.localStorage.setItem(PHARMACY_DRAFT_STAGING_KEY, JSON.stringify(data))
+      } catch {
+        // Quota/full: fall through to the best-effort async save below.
+      }
+      savePharmacyState(data, () => {})
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush()
     }
     window.addEventListener('pagehide', flush)
-    return () => window.removeEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
   }, [])
 
-  const value = useMemo(() => ({ ...store, hydrated, dispatch }), [store, hydrated])
+  const value = useMemo(() => ({ ...store, hydrated, dispatch: trackedDispatch }), [store, hydrated, trackedDispatch])
   return <PharmacyContext.Provider value={value}>{children}</PharmacyContext.Provider>
 }
 

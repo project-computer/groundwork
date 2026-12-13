@@ -21,6 +21,15 @@ import type { Visit } from '@/shared/domain/types'
  *   - Maropitant citrate | 1 mg/kg | SC | SID | 3 days | 3 ml | with food
  *   Plan: …
  *   Follow-up: 2026-12-07
+ *
+ * Round-trip safety (BUG-05): a multi-line value indents every continuation
+ * line with one space, so a continuation that itself starts with a header
+ * word (e.g. a "CC:" line inside the complaint) can never be mistaken for a
+ * section header; parsing strips exactly one leading space back off.
+ * Vitals are free text: the whole segment after the label is the value
+ * (only the unit the serializer itself appended is removed again). And a
+ * literal "|" or "\" in an RX field is escaped ("\|", "\\") so it cannot
+ * shift the following fields.
  */
 
 const HEADERS = [
@@ -44,6 +53,13 @@ const splitSections = (text: string): Map<Header, string[]> => {
   const sections = new Map<Header, string[]>()
   let current: Header | null = null
   for (const line of text.split('\n')) {
+    // An indented line is a continuation of the current section's value,
+    // never a header — this is what the serializer emits for every line
+    // after the first, so a value line starting "CC:" stays data.
+    if (current && line.startsWith(' ')) {
+      sections.get(current)?.push(line)
+      continue
+    }
     const match = HEADER_RE.exec(line)
     if (match) {
       current = match[1] as Header
@@ -55,16 +71,76 @@ const splitSections = (text: string): Map<Header, string[]> => {
   return sections
 }
 
-const body = (sections: Map<Header, string[]>, header: Header): string => (sections.get(header) ?? []).join('\n').trim()
+/** Strips the one-space continuation indent the serializer added. */
+const deindented = (lines: string[]): string =>
+  lines.map((line, index) => (index > 0 && line.startsWith(' ') ? line.slice(1) : line)).join('\n').trim()
 
-const listLines = (sections: Map<Header, string[]>, header: Header): string[] =>
-  (sections.get(header) ?? [])
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => line.replace(/^-\s*/, ''))
-    .filter(Boolean)
+const body = (sections: Map<Header, string[]>, header: Header): string => deindented(sections.get(header) ?? [])
 
-const numberIn = (line: string, label: string): string => new RegExp(`${label}\\s+([\\d.]+)`).exec(line)?.[1] ?? ''
+const listLines = (sections: Map<Header, string[]>, header: Header): string[] => {
+  const items: string[] = []
+  for (const raw of sections.get(header) ?? []) {
+    if (raw.startsWith(' ')) {
+      // Continuation of the previous entry (an indented line of a
+      // multi-line item), with exactly one indent space removed.
+      const continuation = raw.slice(1)
+      if (items.length > 0) {
+        items[items.length - 1] += `\n${continuation}`
+      } else if (continuation.trim()) {
+        items.push(continuation.trim().replace(/^-\s*/, ''))
+      }
+      continue
+    }
+    const line = raw.trim()
+    if (!line) continue
+    const content = line.replace(/^-\s*/, '')
+    if (content) items.push(content)
+  }
+  return items.filter(Boolean)
+}
+
+/**
+ * One vitals segment's free-text value: everything after the label, to the
+ * end of the segment. Values such as "12.4 (approx)", "-1.5", "92 bpm" or
+ * "24/min" survive verbatim; only the unit the serializer appended itself
+ * (" kg" / " °C") is removed again, so text serialized by older versions
+ * ("Wt 12.4 kg") still parses to the same plain number.
+ */
+const vitalsValue = (segments: string[], label: string, unit?: string): string => {
+  for (const segment of segments) {
+    const trimmed = segment.trim()
+    const match = new RegExp(`^${label}\\s+(.+)$`).exec(trimmed)
+    if (match) {
+      const value = match[1].trim()
+      return unit && value.endsWith(` ${unit}`) ? value.slice(0, -(unit.length + 1)).trimEnd() : value
+    }
+    if (trimmed === label) return ''
+  }
+  return ''
+}
+
+/** Escapes a field for the pipe-separated RX line. */
+const escapeField = (value: string): string => value.replace(/\\/g, '\\\\').replace(/\|/g, '\\|')
+
+/** Splits an RX line on unescaped pipes, unescaping each field. */
+const splitEscapedFields = (line: string): string[] => {
+  const parts: string[] = []
+  let part = ''
+  for (let index = 0; index < line.length; index++) {
+    const char = line[index]
+    if (char === '\\' && index + 1 < line.length) {
+      part += line[index + 1]
+      index++
+    } else if (char === '|') {
+      parts.push(part)
+      part = ''
+    } else {
+      part += char
+    }
+  }
+  parts.push(part)
+  return parts.map((field) => field.trim())
+}
 
 const vitalsLine = (pe: Visit['pe']): string =>
   [
@@ -76,22 +152,45 @@ const vitalsLine = (pe: Visit['pe']): string =>
     .filter(Boolean)
     .join(' | ')
 
+/** First line rides on the header line; later lines are indented one space. */
+const scalarBlock = (header: string, value: string): string[] => {
+  const [first = '', ...rest] = value.split('\n')
+  return [`${header}: ${first}`, ...rest.map((line) => ` ${line}`)]
+}
+
+/** Each entry keeps its own lines: "- first", then indented continuations. */
+const listBlock = (header: string, items: string[]): string[] => [
+  `${header}:`,
+  ...items.flatMap((item) => {
+    const [first = '', ...rest] = item.split('\n')
+    return [`- ${first}`, ...rest.map((line) => ` ${line}`)]
+  }),
+]
+
 export const serializeEncounterText = (visit: Visit): string =>
   [
-    `CC: ${visit.cc}`,
-    `Hx: ${visit.hx}`,
+    ...scalarBlock('CC', visit.cc),
+    ...scalarBlock('Hx', visit.hx),
     `PE vitals: ${vitalsLine(visit.pe)}`,
-    `PE findings: ${visit.pe.notes}`,
-    `Assessment: ${visit.assessment.notes}`,
-    'Diagnoses:',
-    ...visit.assessment.diagnoses.map((diagnosis) => `- ${diagnosis.description} (${diagnosis.status})`),
-    'TX:',
-    ...visit.tx.items.map((item) => `- ${item.description}`),
-    'RX:',
-    ...visit.rx.items.map((row) =>
-      `- ${[row.medication, row.dose, row.route, row.frequency, row.duration, row.quantity, row.instructions].join(' | ')}`,
+    ...scalarBlock('PE findings', visit.pe.notes),
+    ...scalarBlock('Assessment', visit.assessment.notes),
+    ...listBlock(
+      'Diagnoses',
+      visit.assessment.diagnoses.map((diagnosis) => `${diagnosis.description} (${diagnosis.status})`),
     ),
-    `Plan: ${visit.plan.text}`,
+    ...listBlock(
+      'TX',
+      visit.tx.items.map((item) => item.description),
+    ),
+    ...listBlock(
+      'RX',
+      visit.rx.items.map((row) =>
+        [row.medication, row.dose, row.route, row.frequency, row.duration, row.quantity, row.instructions]
+          .map((field) => escapeField(field ?? ''))
+          .join(' | '),
+      ),
+    ),
+    ...scalarBlock('Plan', visit.plan.text),
     `Follow-up: ${visit.plan.followUpDate ?? ''}`,
   ].join('\n')
 
@@ -103,15 +202,15 @@ export const applyEncounterText = (visit: Visit, text: string): Partial<Visit> =
   if (sections.has('Hx')) patch.hx = body(sections, 'Hx')
 
   if (sections.has('PE vitals') || sections.has('PE findings')) {
-    const vitals = body(sections, 'PE vitals')
+    const segments = body(sections, 'PE vitals').split(/[|\n]/)
     patch.pe = {
       ...visit.pe,
       ...(sections.has('PE vitals')
         ? {
-            weightKg: numberIn(vitals, 'Wt'),
-            tempC: numberIn(vitals, 'T'),
-            heartRate: numberIn(vitals, 'HR'),
-            respRate: numberIn(vitals, 'RR'),
+            weightKg: vitalsValue(segments, 'Wt', 'kg'),
+            tempC: vitalsValue(segments, 'T', '°C'),
+            heartRate: vitalsValue(segments, 'HR'),
+            respRate: vitalsValue(segments, 'RR'),
           }
         : {}),
       ...(sections.has('PE findings') ? { notes: body(sections, 'PE findings') } : {}),
@@ -140,9 +239,8 @@ export const applyEncounterText = (visit: Visit, text: string): Partial<Visit> =
   if (sections.has('RX')) {
     patch.rx = {
       items: listLines(sections, 'RX').map((line) => {
-        const [medication = '', dose = '', route = '', frequency = '', duration = '', quantity = '', instructions = ''] = line
-          .split('|')
-          .map((part) => part.trim())
+        const [medication = '', dose = '', route = '', frequency = '', duration = '', quantity = '', instructions = ''] =
+          splitEscapedFields(line)
         return { id: crypto.randomUUID(), medication, dose, route, frequency, duration, quantity, instructions }
       }),
     }

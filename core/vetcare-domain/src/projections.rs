@@ -107,8 +107,16 @@ pub fn patient_medical_record(document: &Value, patient_id: &str) -> DomainResul
 
 /// The day board for `date` (`YYYY-MM-DD`): that day's appointments
 /// (soonest first, with patient names) plus the waiting queue
-/// (checked-in appointments of the day and walk-ins).
+/// (checked-in appointments of the day and walk-ins). Bucketing uses
+/// the clinic-local date of each appointment instant (parsed, then
+/// converted at the clinic's fixed offset), never a string prefix —
+/// so a 01:30 ICT walk-in stored in UTC still lands on today.
 pub fn day_board(document: &Value, date: &str) -> Value {
+    let timezone = document
+        .get("clinic")
+        .and_then(|clinic| clinic.get("timezone"))
+        .and_then(Value::as_str)
+        .unwrap_or("");
     let patient_name = |patient_id: &str| {
         records(document, "patients")
             .iter()
@@ -116,16 +124,33 @@ pub fn day_board(document: &Value, date: &str) -> Value {
             .map(|patient| field(patient, "name").to_string())
             .unwrap_or_default()
     };
+    let on_day = |appointment: &Value| {
+        let starts_at = field(appointment, "startsAt");
+        match crate::clinic_local_date(starts_at, timezone) {
+            // Unparseable legacy values fall back to their date prefix.
+            Some(local) => local == date,
+            None => starts_at.get(..10).unwrap_or(starts_at) == date,
+        }
+    };
     let mut todays: Vec<Value> = records(document, "appointments")
         .iter()
-        .filter(|appointment| field(appointment, "startsAt").starts_with(date))
+        .filter(|appointment| on_day(appointment))
         .map(|appointment| {
             let mut projection = appointment.clone();
             projection["patientName"] = json!(patient_name(field(appointment, "patientId")));
             projection
         })
         .collect();
-    todays.sort_by(|a, b| field(a, "startsAt").cmp(field(b, "startsAt")));
+    todays.sort_by(|a, b| {
+        let instant = |value: &Value| {
+            crate::parse_appointment_instant(field(value, "startsAt"))
+                .map(|parsed| parsed.timestamp_millis())
+                .unwrap_or(0)
+        };
+        instant(a)
+            .cmp(&instant(b))
+            .then_with(|| field(a, "startsAt").cmp(field(b, "startsAt")))
+    });
     let waiting: Vec<Value> = todays
         .iter()
         .filter(|appointment| {
@@ -143,32 +168,44 @@ pub fn day_board(document: &Value, date: &str) -> Value {
 }
 
 /// Pharmacy overview: every product enriched with its derived stock
-/// total (Σ batch quantities) and low-stock flag.
-pub fn pharmacy_overview(document: &Value) -> Vec<Value> {
+/// and low-stock flag. `stock` is the *available* (non-expired) total
+/// for `today` (`YYYY-MM` or `YYYY-MM-DD`) — expired batches stay on
+/// hand (`onHandStock`) but never count towards availability or the
+/// low-stock decision (TS `productAvailable` parity).
+pub fn pharmacy_overview(document: &Value, today: &str) -> Vec<Value> {
     records(document, "products")
         .iter()
         .map(|product| {
             let product_id = field(product, "id");
-            let stock: f64 = records(document, "batches")
+            let mut stock: f64 = 0.0;
+            let mut on_hand: f64 = 0.0;
+            for batch in records(document, "batches")
                 .iter()
                 .filter(|batch| field(batch, "productId") == product_id)
-                .map(|batch| crate::batch_quantity(document, field(batch, "id")))
-                .sum();
+            {
+                let quantity = crate::batch_quantity(document, field(batch, "id"));
+                on_hand += quantity;
+                if !crate::is_expired(field(batch, "expiryDate"), today) {
+                    stock += quantity;
+                }
+            }
             let minimum = product
                 .get("minimumStock")
                 .and_then(Value::as_i64)
                 .unwrap_or(0);
             let mut projection = product.clone();
             projection["stock"] = json!(stock);
+            projection["availableStock"] = json!(stock);
+            projection["onHandStock"] = json!(on_hand);
             projection["lowStock"] = json!(stock <= minimum as f64);
             projection
         })
         .collect()
 }
 
-/// Products at or below their minimum stock level.
-pub fn low_stock_products(document: &Value) -> Vec<Value> {
-    pharmacy_overview(document)
+/// Products at or below their minimum *available* stock level.
+pub fn low_stock_products(document: &Value, today: &str) -> Vec<Value> {
+    pharmacy_overview(document, today)
         .into_iter()
         .filter(|product| product["lowStock"].as_bool().unwrap_or(false))
         .collect()
@@ -236,9 +273,55 @@ mod tests {
         doc["stockMovements"] = json!([
             { "id": "m-1", "batchId": "b-1", "productId": "prod-1", "quantityDelta": 3.0 },
         ]);
-        let overview = pharmacy_overview(&doc);
+        let overview = pharmacy_overview(&doc, "2026-12-12");
         assert_eq!(overview[0]["stock"], 3.0);
         assert_eq!(overview[0]["lowStock"], true);
-        assert_eq!(low_stock_products(&doc).len(), 1);
+        assert_eq!(low_stock_products(&doc, "2026-12-12").len(), 1);
+    }
+
+    #[test]
+    fn day_board_buckets_a_utc_walkin_on_its_local_day() {
+        let mut doc = seeded();
+        // 01:30 ICT on Dec 13, stored in UTC — the BUG-13 walk-in shape.
+        doc["appointments"] = json!([{
+            "id": "a-walk", "patientId": "p-1", "startsAt": "2026-12-12T18:30:00.000Z",
+            "durationMin": 0, "reason": "Walk-in", "vetName": "", "status": "checked_in", "version": 1,
+        }]);
+        let board = day_board(&doc, "2026-12-13");
+        assert_eq!(board["appointments"].as_array().unwrap().len(), 1);
+        assert_eq!(board["waitingQueue"].as_array().unwrap().len(), 1);
+        assert_eq!(
+            day_board(&doc, "2026-12-12")["appointments"]
+                .as_array()
+                .unwrap()
+                .len(),
+            0
+        );
+    }
+
+    #[test]
+    fn pharmacy_overview_excludes_expired_stock_from_availability() {
+        let mut doc = crate::new_pharmacy_document("ph-1", "Pharmacy", "Asia/Bangkok");
+        doc["products"] = json!([{
+            "id": "prod-1", "name": "Amoxicillin", "sku": "AMX", "unit": "tablet",
+            "minimumStock": 5, "version": 1,
+        }]);
+        doc["batches"] = json!([
+            { "id": "b-expired", "productId": "prod-1", "batchNumber": "E1", "expiryDate": "2026-01" },
+            { "id": "b-fresh", "productId": "prod-1", "batchNumber": "F1", "expiryDate": "2027-06" },
+        ]);
+        doc["stockMovements"] = json!([
+            { "id": "m-1", "batchId": "b-expired", "productId": "prod-1", "quantityDelta": 20.0 },
+            { "id": "m-2", "batchId": "b-fresh", "productId": "prod-1", "quantityDelta": 2.0 },
+        ]);
+        let overview = pharmacy_overview(&doc, "2026-12-12");
+        assert_eq!(overview[0]["stock"], 2.0, "available excludes expired");
+        assert_eq!(overview[0]["availableStock"], 2.0);
+        assert_eq!(overview[0]["onHandStock"], 22.0, "expired stays on hand");
+        assert_eq!(
+            overview[0]["lowStock"], true,
+            "2 <= minimum despite 22 on hand"
+        );
+        assert_eq!(low_stock_products(&doc, "2026-12-12").len(), 1);
     }
 }

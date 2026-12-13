@@ -135,6 +135,62 @@ it("clicking an appointment opens its details and the lifecycle actions run", as
   await expect.element(details.getByRole("button", { name: "Start visit" })).toBeVisible()
 })
 
+const openDetails = async (apptId: string) => {
+  const block = document.querySelector<HTMLElement>(`[data-appt-id="${apptId}"]`)!
+  const x = block.getBoundingClientRect().left + 10
+  firePointer(block, "pointerdown", x, block.getBoundingClientRect().top + 5)
+  await tick()
+  firePointer(block, "pointerup", x, block.getBoundingClientRect().top + 5)
+  await tick()
+  return page.getByRole("dialog", { name: "Appointment details" })
+}
+
+it("a checked-in appointment offers reschedule, no-show and cancel (BUG-15)", async () => {
+  await page.viewport(1280, 900)
+  await renderAppointments([
+    { id: "a-1", patientId: "p-1", startsAt: slot("10:00"), durationMin: 30, reason: "Check-up", vetName: "Dr. Pim", status: "checked_in", version: 1 },
+  ])
+
+  const details = await openDetails("a-1")
+  await expect.element(details).toBeVisible()
+  await expect.element(details.getByRole("button", { name: "Start visit" })).toBeVisible()
+  await expect.element(details.getByRole("button", { name: /Reschedule/ })).toBeVisible()
+  await expect.element(details.getByRole("button", { name: /No-show/ })).toBeVisible()
+  await expect.element(details.getByRole("button", { name: "Cancel", exact: true })).toBeVisible()
+})
+
+it("an in-consult appointment offers cancel but not reschedule or no-show (BUG-15)", async () => {
+  await page.viewport(1280, 900)
+  await renderAppointments([
+    { id: "a-1", patientId: "p-1", startsAt: slot("10:00"), durationMin: 30, reason: "Check-up", vetName: "Dr. Pim", status: "in_consult", version: 1 },
+  ])
+
+  const details = await openDetails("a-1")
+  await expect.element(details).toBeVisible()
+  await expect.element(details.getByRole("button", { name: "Cancel", exact: true })).toBeVisible()
+  expect(details.element().textContent).not.toContain("Reschedule")
+  expect(details.element().textContent).not.toContain("No-show")
+})
+
+it("the waiting queue offers the same exits for a checked-in patient (BUG-15)", async () => {
+  await page.viewport(1280, 900)
+  await renderAppointments([
+    { id: "a-1", patientId: "p-1", startsAt: slot("10:00"), durationMin: 30, reason: "Check-up", vetName: "", status: "checked_in", version: 1 },
+  ])
+
+  const queue = document.querySelector(".appointment-list")
+  expect(queue?.textContent).toContain("Moo Daeng")
+  await page.getByRole("button", { name: "Reschedule" }).click()
+  // The reschedule dialog opens for this appointment.
+  await expect.element(page.getByRole("dialog", { name: /Reschedule/ })).toBeVisible()
+  await page.getByRole("button", { name: "Close dialog" }).click()
+  await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull()
+
+  await page.getByRole("button", { name: "Cancel", exact: true }).click()
+  await page.getByTestId("waiting-confirm-end").click()
+  await expect.poll(async () => (await savedAppointments())[0]?.status).toBe("cancelled")
+})
+
 it("the month view lists day chips and collapses the overflow into a popover", async () => {
   await page.viewport(1280, 900)
   await renderAppointments([

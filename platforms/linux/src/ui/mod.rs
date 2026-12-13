@@ -21,11 +21,31 @@ pub(crate) fn label(text: &str) -> Label {
     label
 }
 
+/// Web-style card section (Panel): surface box, hairline border, radius,
+/// semibold title — appended to `page` and returned for filling. Mirrors
+/// the Android `SectionCard` / Swift `SectionCard` / Windows card Borders.
+pub(crate) fn section_card(page: &GtkBox, title: &str) -> GtkBox {
+    let card = GtkBox::new(Orientation::Vertical, 10);
+    card.add_css_class("card");
+    let heading_label = label(title);
+    heading_label.add_css_class("section-title");
+    card.append(&heading_label);
+    page.append(&card);
+    card
+}
+
 pub(crate) fn heading(text: &str) -> Label {
     let text = tr(text);
     let label = label(text);
     label.set_markup(&format!("<big><b>{text}</b></big>"));
     label
+}
+
+/// Primary action button: token-green suggested-action style (web Button).
+pub(crate) fn primary_button(text: &str) -> Button {
+    let button = Button::with_label(text);
+    button.add_css_class("suggested-action");
+    button
 }
 
 pub(crate) fn entry(placeholder: &str) -> Entry {

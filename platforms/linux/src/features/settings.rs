@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use chrono::Utc;
 use gtk4::prelude::*;
-use gtk4::{Box as GtkBox, Button, Entry, ListBox, Orientation, ScrolledWindow, Separator};
+use gtk4::{Box as GtkBox, Button, Entry, ListBox, Orientation, ScrolledWindow};
 use serde_json::{Value, json};
 
 use crate::core::*;
@@ -17,17 +17,17 @@ pub fn build_settings_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
     settings_page.set_margin_start(16);
     settings_page.set_margin_end(16);
     settings_page.append(&heading("Settings"));
-    settings_page.append(&label("Clinic profile:"));
+    let card = section_card(&settings_page, "Clinic profile");
     for field in [
         &pages.clinic_name,
         &pages.clinic_address,
         &pages.clinic_phone,
         &pages.clinic_email,
     ] {
-        settings_page.append(field);
+        card.append(field);
     }
-    settings_page.append(&pages.pharmacy_name);
-    let settings_save = Button::with_label("Save settings");
+    card.append(&pages.pharmacy_name);
+    let settings_save = primary_button("Save settings");
     {
         let shared = state.clone();
         let pages = pages.clone();
@@ -72,18 +72,15 @@ pub fn build_settings_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
             }
         });
     }
-    settings_page.append(&settings_save);
-    settings_page.append(&Separator::new(Orientation::Horizontal));
-    settings_page.append(&label(
-        "Data — backup is one ZIP with the document and every photo beside the database:",
-    ));
+    card.append(&settings_save);
+    let card = section_card(&settings_page, "Backup");
     let backup_path = entry("Backup file path");
     {
         let state = state.borrow();
         let default_path = state.engine.data_dir().join("vetcare-backup.zip");
         backup_path.set_text(&default_path.to_string_lossy());
     }
-    settings_page.append(&backup_path);
+    card.append(&backup_path);
     let backup_create = Button::with_label("Create backup at path");
     let backup_restore = Button::with_label("Restore backup from path");
     let export_json = Button::with_label("Export clinic records as JSON to path");
@@ -154,10 +151,10 @@ pub fn build_settings_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
             }
         });
     }
-    settings_page.append(&backup_create);
-    settings_page.append(&backup_restore);
-    settings_page.append(&export_json);
-    settings_page.append(&data_status);
+    card.append(&backup_create);
+    card.append(&backup_restore);
+    card.append(&export_json);
+    card.append(&data_status);
     {
         let state = state.borrow();
         let status = state.engine.database_status();
@@ -175,10 +172,7 @@ pub fn build_settings_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
         ));
     }
     // --- sync panel (whole-document sync, ADR-0032) ---------------------------
-    settings_page.append(&Separator::new(Orientation::Horizontal));
-    settings_page.append(&label(
-        "Synchronization — share one clinic document between devices (server/):",
-    ));
+    let card = section_card(&settings_page, "Synchronization");
     let sync_file = {
         let data_dir = state.borrow().engine.data_dir();
         data_dir.join("sync-state.json")
@@ -244,10 +238,10 @@ pub fn build_settings_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
         &sync_device,
         &sync_device_name,
     ] {
-        settings_page.append(field);
+        card.append(field);
     }
     let sync_status = label("");
-    settings_page.append(&sync_status);
+    card.append(&sync_status);
     let sync_config_of =
         |url: &Entry, token: &Entry, clinic: &Entry, device: &Entry, name: &Entry| {
             vetcare_storage::sync::SyncConfig {
@@ -262,10 +256,10 @@ pub fn build_settings_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
     let sync_register_button = Button::with_label("Register this device (admin token)");
     let sync_push_button = Button::with_label("Push now");
     let sync_pull_button = Button::with_label("Pull & apply server copy");
-    settings_page.append(&sync_save_button);
-    settings_page.append(&sync_register_button);
-    settings_page.append(&sync_push_button);
-    settings_page.append(&sync_pull_button);
+    card.append(&sync_save_button);
+    card.append(&sync_register_button);
+    card.append(&sync_push_button);
+    card.append(&sync_pull_button);
     {
         let shared = state.clone();
         let fields = (
@@ -372,14 +366,13 @@ pub fn build_settings_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
         });
     }
     // --- import panel (CSV spreadsheet → owners/patients/visits) ---
-    settings_page.append(&Separator::new(Orientation::Horizontal));
-    settings_page.append(&label("Import — CSV with ownerName, ownerPhone, patientName (+ species, sex, visitAt, visitNote):"));
+    let card = section_card(&settings_page, "Import CSV");
     let import_path = entry("CSV file path");
-    settings_page.append(&import_path);
-    let import_button = Button::with_label("Import CSV");
+    card.append(&import_path);
+    let import_button = primary_button("Import CSV");
     let import_status = label("");
-    settings_page.append(&import_button);
-    settings_page.append(&import_status);
+    card.append(&import_button);
+    card.append(&import_status);
     {
         let shared = state.clone();
         let pages_clone = pages.clone();
@@ -439,13 +432,12 @@ pub fn build_settings_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
             }
         });
     }
-    settings_page.append(&Separator::new(Orientation::Horizontal));
-    settings_page.append(&label("Daily snapshots (last 7 kept beside the database):"));
+    let card = section_card(&settings_page, "Daily snapshots");
     let snapshots_list = ListBox::new();
     let snapshots_scroll = ScrolledWindow::new();
     snapshots_scroll.set_size_request(-1, 120);
     snapshots_scroll.set_child(Some(&snapshots_list));
-    settings_page.append(&snapshots_scroll);
+    card.append(&snapshots_scroll);
     let snapshots_refresh = Button::with_label("Refresh snapshots");
     {
         let shared = state.clone();
@@ -455,7 +447,7 @@ pub fn build_settings_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
             fill_snapshots(&snapshots_list, &pages_clone, &shared);
         });
     }
-    settings_page.append(&snapshots_refresh);
+    card.append(&snapshots_refresh);
     fill_snapshots(&snapshots_list, pages, state);
     settings_page
 }

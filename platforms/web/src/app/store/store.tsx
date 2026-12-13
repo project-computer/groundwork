@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { initialDocument, loadState, parseClinicState, saveState } from '@/shared/api/persistence'
 import {
   createBackup,
@@ -17,6 +17,7 @@ import {
 } from '@/shared/api/backup'
 import { listDevices, loadSyncConfig, loadSyncMeta, registerDevice, revokeDevice, saveSyncConfig, saveSyncMeta, type SyncConfig, type SyncDevice, type SyncMeta } from '@/shared/api/sync'
 import { formatMrn } from '@/shared/lib/format'
+import { clinicNowIso } from '@/shared/lib/schedule'
 import type { Appointment, AppointmentStatus, Attachment, AuditEvent, ClinicState, Owner, Patient, Visit } from '@/shared/domain/types'
 import { newVisit } from '@/shared/domain/types'
 import { CLINIC_STATE_COLLECTIONS } from '@/shared/domain/types'
@@ -242,7 +243,8 @@ export const reducer = (store: Store, action: Action): Store => {
     }
     return {
       data: { ...action.data, audit: [event, ...action.data.audit] },
-      session: { ...session, view: 'patients', patientId: undefined, visitId: undefined, profileTab: undefined, saveStatus: 'idle', lastRejection: undefined },
+      // A restore replaces the document wholesale, so whatever the server acknowledged for the old lineage no longer describes this copy: it must be pushed (BUG-01), never reported up-to-date.
+      session: { ...session, view: 'patients', patientId: undefined, visitId: undefined, profileTab: undefined, saveStatus: 'idle', lastRejection: undefined, syncDirty: true },
     }
   }
   if (action.type === 'importRows') {
@@ -253,7 +255,7 @@ export const reducer = (store: Store, action: Action): Store => {
     const patients = [...data.patients]
     const visits = [...data.visits]
     let sequence = maxMrnSequence(patients)
-    const report: ImportReport = { ownersAdded: 0, patientsAdded: 0, patientsSkipped: 0, visitsAdded: 0, recordsKept: 0, skipped: [] }
+    const report: ImportReport = { ownersAdded: 0, patientsAdded: 0, patientsSkipped: 0, visitsAdded: 0, visitsSkipped: 0, recordsKept: 0, skipped: [] }
     for (const row of action.rows) {
       const ownerName = row.ownerName.trim()
       const phone = row.ownerPhone.trim()
@@ -302,6 +304,10 @@ export const reducer = (store: Store, action: Action): Store => {
         const openedAt = normalizeDate(row.visitAt)
         if (!openedAt) {
           report.skipped.push({ line: row.line, reason: 'visit.date_invalid' })
+        } else if (visits.some((visit) => visit.patientId === patientId && visit.openedAt.slice(0, 10) === openedAt.slice(0, 10) && visit.cc.trim() === note)) {
+          // Re-importing the same file adds nothing (BUG-06): an identical
+          // visit (same patient, day and note) already exists.
+          report.visitsSkipped += 1
         } else {
           const visit = newVisit(uid(), patientId, openedAt)
           visit.cc = note
@@ -351,6 +357,7 @@ export const reducer = (store: Store, action: Action): Store => {
       patientsAdded: merged.patients.length - data.patients.length,
       patientsSkipped: 0,
       visitsAdded: merged.visits.length - data.visits.length,
+      visitsSkipped: 0,
       recordsKept: kept,
       skipped: [],
     }
@@ -379,6 +386,15 @@ export const reducer = (store: Store, action: Action): Store => {
     })
   }
   if (action.type === 'patientCreate') {
+    if (!action.patient.name?.trim()) {
+      return reject(store, 'patient.name_required', 'Give the patient a name.')
+    }
+    if (action.patient.id && data.patients.some((patient) => patient.id === action.patient.id)) {
+      return reject(store, 'patient.duplicate_id', 'A patient with that id already exists.')
+    }
+    if (action.patient.mrn && data.patients.some((patient) => patient.mrn === action.patient.mrn)) {
+      return reject(store, 'patient.duplicate_mrn', 'A patient with that MRN already exists.')
+    }
     if (!data.owners.some((owner) => owner.id === action.ownerId)) {
       return reject(store, 'owner.not_found', 'That owner no longer exists — register the owner again.')
     }
@@ -401,6 +417,9 @@ export const reducer = (store: Store, action: Action): Store => {
   if (action.type === 'patientUpdate') {
     const target = data.patients.find((patient) => patient.id === action.id)
     if (!target) return reject(store, 'patient.not_found', 'That patient no longer exists.')
+    if (action.patch.name !== undefined && !action.patch.name.trim()) {
+      return reject(store, 'patient.name_required', 'Give the patient a name.')
+    }
     const patients = data.patients.map((patient) => (patient.id === action.id ? { ...patient, ...action.patch, version: patient.version + 1 } : patient))
     return commit(store, { ...data, patients }, {
       action: 'patient.update',
@@ -441,6 +460,17 @@ export const reducer = (store: Store, action: Action): Store => {
   if (action.type === 'setAppointmentStatus') {
     const target = data.appointments.find((appointment) => appointment.id === action.id)
     if (!target) return reject(store, 'appointment.not_found', 'That appointment no longer exists.')
+    const transitions: Record<AppointmentStatus, AppointmentStatus[]> = {
+      booked: ['checked_in', 'cancelled', 'no_show'],
+      checked_in: ['in_consult', 'cancelled', 'no_show'],
+      in_consult: ['completed', 'cancelled'],
+      completed: [],
+      cancelled: [],
+      no_show: [],
+    }
+    if (!transitions[target.status].includes(action.status)) {
+      return reject(store, 'appointment.invalid_transition', `A ${target.status.replace('_', ' ')} appointment cannot become ${action.status.replace('_', ' ')}.`)
+    }
     const appointments = patchAppointment(data, action.id, { status: action.status })
     return commit(store, appointments, {
       action: 'appointment.status',
@@ -456,7 +486,8 @@ export const reducer = (store: Store, action: Action): Store => {
     const appointment: Appointment = {
       id: uid(),
       patientId: action.patientId,
-      startsAt: now(),
+      // Clinic-offset stamp, not UTC: the waiting board buckets by clinic day (BUG-13).
+      startsAt: clinicNowIso(),
       durationMin: 30,
       reason: action.reason || 'Walk-in',
       vetName: '',
@@ -564,14 +595,21 @@ export const reducer = (store: Store, action: Action): Store => {
     // made no edit yet: the server may be empty, or hold another device's copy
     // (which arrives as a conflict rather than a silent overwrite). Editing an
     // existing connection — a renamed device, a new token — changes nothing
-    // in the document, so it does not mark the document dirty.
+    // in the document, so it does not mark the document dirty. But pointing
+    // at a DIFFERENT server (or clinic) invalidates what the old server
+    // acknowledged: forget its version and push afresh (BUG-12) — otherwise
+    // this device reports "up to date" against an empty new server.
+    const clinicId = action.clinicId?.trim() || undefined
+    const connectionChanged = !session.syncConfig || session.syncConfig.url !== url || session.syncConfig.clinicId !== clinicId
     return {
       ...store,
       session: {
         ...session,
-        syncConfig: { url, token: action.token?.trim() || undefined, deviceName: action.deviceName.trim() || 'This device', clinicId: action.clinicId?.trim() || undefined },
+        syncConfig: { url, token: action.token?.trim() || undefined, deviceName: action.deviceName.trim() || 'This device', clinicId },
         syncStatus: 'pending',
-        syncDirty: session.syncConfig ? session.syncDirty : true,
+        syncDirty: connectionChanged ? true : session.syncDirty,
+        serverVersion: connectionChanged ? undefined : session.serverVersion,
+        syncedAt: connectionChanged ? undefined : session.syncedAt,
         syncConflict: undefined,
         syncError: undefined,
         lastRejection: undefined,
@@ -662,6 +700,14 @@ const ClinicContext = createContext<ClinicContextValue>({
 /** Debounce window for persisting after the last change (ms). */
 const SAVE_DEBOUNCE_MS = 400
 
+/**
+ * Synchronous page-hide journal (BUG-18): the pending document is written
+ * to localStorage on `pagehide` (atomic, unlike starting an async
+ * IndexedDB put during unload) and replayed into the store on boot when
+ * the debounced save never landed. Cleared when a save completes.
+ */
+const DRAFT_STAGING_KEY = 'vetcare-clinic-draft-staging'
+
 /** How often an idle, visible device asks whether another device changed the document. */
 const SYNC_POLL_MS = 60_000
 
@@ -676,6 +722,19 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     latest.current = store
   })
+  // Eagerly tracked dispatch: the next state is computed synchronously so
+  // `latest` is current the instant an action lands — a burst typed and
+  // immediately closed is already visible to the page-hide flush (BUG-18),
+  // without writing refs during render.
+  const trackedDispatch = useCallback((action: Action) => {
+    latest.current = reducer(latest.current, action)
+    dispatch(action)
+  }, [])
+  // The last document known to be durably saved; the flush journals only
+  // when the live document differs from it.
+  const lastSaved = useRef<ClinicState | null>(null)
+  // Last sync connection identity seen this session, for BUG-12 meta resets.
+  const syncIdentity = useRef<string | null>(null)
   // Device-local sync bookkeeping: this computer's id, the server version it
   // last matched and the change still awaiting the server. It describes the
   // computer, never the clinic, so it stays out of the document.
@@ -692,8 +751,20 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
       if (!alive) return
       const meta = loadSyncMeta()
       syncMeta.current = meta
+      // Replay a page-hide journal whose debounced save never landed (BUG-18).
+      let staged: ClinicState | null = null
+      try {
+        const raw = window.localStorage.getItem(DRAFT_STAGING_KEY)
+        if (raw) {
+          window.localStorage.removeItem(DRAFT_STAGING_KEY)
+          staged = parseClinicState(JSON.parse(raw) as unknown)
+        }
+      } catch {
+        staged = null
+      }
+      lastSaved.current = state
       // A change that never reached the server before the app closed is still pending.
-      dispatch({ type: 'hydrate', data: state ?? initialDocument(), syncConfig: loadSyncConfig(), unsynced: meta.dirty, deviceId: meta.deviceId })
+      dispatch({ type: 'hydrate', data: staged ?? state ?? initialDocument(), syncConfig: loadSyncConfig(), unsynced: meta.dirty || staged !== null, deviceId: meta.deviceId })
       setHydrated(true)
     })
     return () => {
@@ -705,6 +776,21 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!hydrated) return
     saveSyncConfig(store.session.syncConfig ?? null)
+  }, [store.session.syncConfig, hydrated])
+
+  // Re-pointing the connection at a different server/clinic invalidates the
+  // persisted bookkeeping for the old one (BUG-12, meta side): forget its
+  // version and mark dirty so the local document is pushed to the new server.
+  useEffect(() => {
+    if (!hydrated) return
+    const config = store.session.syncConfig
+    if (!config) return
+    const identity = `${config.url}\n${config.clinicId ?? ''}`
+    if (syncIdentity.current !== null && identity !== syncIdentity.current && syncMeta.current) {
+      syncMeta.current = { ...syncMeta.current, serverVersion: 0, dirty: true }
+      saveSyncMeta(syncMeta.current)
+    }
+    syncIdentity.current = identity
   }, [store.session.syncConfig, hydrated])
 
   // Persist every committed document change (debounced). The session is
@@ -727,6 +813,7 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
           dispatch({ type: 'session', patch: { saveStatus: 'failed', saveError: error } })
           return
         }
+        lastSaved.current = store.data
         dispatch({ type: 'session', patch: { saveStatus: 'saved', savedAt: now(), saveError: undefined } })
         // Local first: only once the record is safely on disk is it offered to
         // the server. Sync being off, or nothing being unacknowledged, is a no-op.
@@ -792,9 +879,16 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
   // instead of waiting out the debounce window.
   useEffect(() => {
     const flush = () => {
-      if (latest.current.session.saveStatus === 'saving') {
-        saveState(latest.current.data, () => {})
+      const data = latest.current.data
+      if (data === lastSaved.current) return
+      // Journal synchronously first: an async IndexedDB put started during
+      // unload may never run, and saveStatus itself lags a render (BUG-18).
+      try {
+        window.localStorage.setItem(DRAFT_STAGING_KEY, JSON.stringify(data))
+      } catch {
+        // Quota/full: fall through to the best-effort async save below.
       }
+      saveState(data, () => {})
     }
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') flush()
@@ -807,7 +901,7 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [])
 
-  const value = useMemo(() => ({ ...store, hydrated, dispatch }), [store, hydrated])
+  const value = useMemo(() => ({ ...store, hydrated, dispatch: trackedDispatch }), [store, hydrated, trackedDispatch])
   return <ClinicContext.Provider value={value}>{children}</ClinicContext.Provider>
 }
 

@@ -8,10 +8,11 @@ import { TrashBin2Icon } from '@solar-icons/react/linear/trash-bin-2'
 import { DatePicker } from '@/shared/ui/patterns/date-picker'
 import { Field } from '@/shared/ui/patterns/fields'
 import { Modal } from '@/shared/ui/patterns/modal'
-import { useClinic } from '@/app/store/store'
+import { reducer, useClinic } from '@/app/store/store'
 import { formatDate, formatTime, initials, speciesLabel } from '@/shared/lib/format'
 import { applyEncounterText, serializeEncounterText } from '@/shared/lib/encounter-text'
 import { readEncounterLayout, saveEncounterLayout, type EncounterLayout } from '@/shared/lib/encounter-layout'
+import { deletePhoto } from '@/shared/api/photos'
 import type { Diagnosis, Patient, Visit } from '@/shared/domain/types'
 import { FilesPanel } from '@/shared/ui/patterns/files-panel'
 import { ReviewDialog } from './review-dialog'
@@ -58,7 +59,7 @@ interface SectionDef {
 }
 
 export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: EncounterProps) => {
-  const { data, dispatch } = useClinic()
+  const { data, dispatch, session } = useClinic()
   const { t } = useLingui()
   const [reviewing, setReviewing] = useState(false)
   const [discarding, setDiscarding] = useState(false)
@@ -298,8 +299,20 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
             </Button>
             <Button variant="destructive" type="button"
               onClick={() => {
+                // Only a successful discard may delete the attachments'
+                // bytes — what the dialog promises ("removed from this
+                // computer", BUG-16). The verdict comes from running the
+                // same reducer the dispatch runs.
+                const attachments = data.attachments.filter((attachment) => attachment.visitId === visit.id)
+                const simulated = reducer({ data, session }, { type: 'visitDiscard', visitId: visit.id })
                 dispatch({ type: 'visitDiscard', visitId: visit.id })
-                onCloseVisit()
+                const rejection = simulated.session.lastRejection
+                if (rejection && rejection !== session.lastRejection) {
+                  setDiscarding(false)
+                } else {
+                  void Promise.all(attachments.map((attachment) => deletePhoto(attachment)))
+                  onCloseVisit()
+                }
               }}
             >
               <TrashBin2Icon size={15} aria-hidden /> <Trans>Discard visit</Trans>

@@ -45,6 +45,13 @@ describe('restore', () => {
     expect(next.data.audit[1].id).toBe('old-event')
   })
 
+  it('marks the restored document dirty so it is pushed, never reported up-to-date (BUG-01)', () => {
+    const store = baseStore()
+    store.session = { ...store.session, syncStatus: 'synced', serverVersion: 2, syncDirty: false }
+    const next = reducer(store, { type: 'restore', data: restoredDocument() })
+    expect(next.session.syncDirty).toBe(true)
+  })
+
   it('leaves no open view pointing at an id the backup may not have', () => {
     const store = baseStore()
     store.session = { ...store.session, view: 'visits', visitId: 'gone', patientId: 'gone', profileTab: 'history' }

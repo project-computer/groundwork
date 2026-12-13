@@ -81,6 +81,7 @@ fun PharmacyScreen(
     var receiveIndex by remember { mutableStateOf(0) }
     var sellIndex by remember { mutableStateOf(0) }
     var supplierName by remember { mutableStateOf("") }
+    var invoiceNumber by remember { mutableStateOf("") }
     var batchNumber by remember { mutableStateOf("") }
     var expiry by remember { mutableStateOf("") }
     var receiveQty by remember { mutableStateOf("") }
@@ -177,14 +178,27 @@ fun PharmacyScreen(
             Selector(productNames, receiveIndex, { receiveIndex = it }, "Product")
         }
         Field(supplierName, { supplierName = it }, "Supplier name")
+        Field(invoiceNumber, { invoiceNumber = it }, "Invoice number")
         Field(batchNumber, { batchNumber = it }, "Batch / lot number")
-        Field(expiry, { expiry = it }, "Expiry (YYYY-MM, optional)")
+        Field(expiry, { expiry = it }, "Expiry (YYYY-MM)")
         Field(receiveQty, { receiveQty = it }, "Quantity")
         Field(unitCostText, { unitCostText = it }, "Unit cost (THB)")
         PrimaryButton(onClick = {
             val product = products.optJSONObject(receiveIndex)
             if (product == null) {
                 onStatus("⚠ Add a product first.")
+                return@PrimaryButton
+            }
+            if (invoiceNumber.isBlank()) {
+                onStatus("⚠ Invoice number is required.")
+                return@PrimaryButton
+            }
+            if (product.optBoolean("trackBatches", true) && batchNumber.isBlank()) {
+                onStatus("⚠ Batch / lot number is required.")
+                return@PrimaryButton
+            }
+            if (product.optBoolean("trackExpiry", true) && expiry.isBlank()) {
+                onStatus("⚠ Expiry (YYYY-MM) is required.")
                 return@PrimaryButton
             }
             val quantity = receiveQty.trim().toDoubleOrNull()?.takeIf { it > 0.0 }
@@ -205,6 +219,7 @@ fun PharmacyScreen(
             val action = JSONObject()
                 .put("type", "purchase.receive")
                 .put("supplierName", supplierName.trim())
+                .put("invoiceNumber", invoiceNumber.trim())
                 .put("lines", org.json.JSONArray().put(line))
             engine.applyPharmacyAction(action).fold(
                 onSuccess = { value ->

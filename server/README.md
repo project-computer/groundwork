@@ -10,7 +10,13 @@ travels together and no two devices can silently merge stock quantities.
   - `baseVersion` is the last server version the device saw (`0` for first upload).
   - Stale `baseVersion` → `409 version_conflict` with the current version; the
     client must pull and resolve, never auto-merge.
-  - Retrying the same `requestId` is idempotent.
+  - Retrying the same `requestId` is idempotent only when it is the same
+    device resending the same document: the server scopes the idempotency
+    key to `(deviceId, requestId, payload hash)` of the last accepted push.
+    Reusing a `requestId` from another device, or for a different document,
+    is refused with `409 request_id_conflict` — never silently treated as
+    stored. Resend the original push to retry it, or mint a new
+    `requestId` for a new document.
   - A revoked device gets `403 device_revoked`.
 - `GET /v1/sync/pull?clinicId=…&since=…` → `{ clinicId, version, document, updatedAt }`
   (`document` is null when nothing changed). Without `clinicId` the server
@@ -23,7 +29,9 @@ travels together and no two devices can silently merge stock quantities.
 - `GET /health`.
 
 Every push keeps the previous document in `revisions`, so the server can always
-trace who changed what and when.
+trace who changed what and when. Retention is bounded: `SYNC_REVISION_KEEP`
+sets how many revisions are kept per clinic (see below), pruned on each
+accepted push.
 
 ## Run
 
@@ -37,6 +45,14 @@ The push body is capped (the clinic document is the whole sync unit and grows
 monotonically, so the cap must grow with it): `SYNC_MAX_BODY_BYTES` sets it,
 defaulting to 64 MiB — far above axum's 2 MiB request default, which an
 established clinic's audit log and stock ledger would eventually cross.
+
+Revision retention: `SYNC_REVISION_KEEP` sets how many revisions are kept
+per clinic, defaulting to `50`. On each accepted push the server deletes
+every revision older than the newest N for that clinic (the current
+version is the newest, so it is always kept). `0` disables pruning and
+keeps every revision forever — expect storage to grow by roughly one full
+document per push in that mode. Pruning is not retroactive beyond pushes:
+lowering the value takes effect on the next accepted push for each clinic.
 
 PostgreSQL is the shared deployment store:
 

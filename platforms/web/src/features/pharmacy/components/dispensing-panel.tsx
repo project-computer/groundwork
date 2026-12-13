@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { ClipboardListIcon } from '@solar-icons/react/linear/clipboard-list'
@@ -13,6 +13,7 @@ import { EmptyState, Panel } from '@/shared/ui/patterns/fields'
 import { Select } from '@/shared/ui/select'
 import { PrescriptionDialog } from './prescription-dialog'
 import { SaleDetailDialog } from './sale-dialogs'
+import { usePharmacySubmit } from './use-pharmacy-submit'
 
 interface LineDraft {
   productId: string
@@ -49,6 +50,20 @@ export const DispensingPanel = () => {
   const [drafts, setDrafts] = useState<Record<string, LineDraft>>({})
   const [detail, setDetail] = useState<Sale | null>(null)
   const [recording, setRecording] = useState(false)
+  // Which prescription's drafts an accepted dispense clears; a refused one
+  // (insufficient stock, over-dispense) keeps them and shows why (BUG-04).
+  const clearingRef = useRef<string[]>([])
+  const { submit, error: rejection } = usePharmacySubmit(() => {
+    const clearing = clearingRef.current
+    clearingRef.current = []
+    if (clearing.length > 0) {
+      setDrafts((current) => {
+        const next = { ...current }
+        for (const lineId of clearing) delete next[lineId]
+        return next
+      })
+    }
+  })
   const productName = new Map(data.products.map((product) => [product.id, product.name]))
 
   const dispensedFor = (prescriptionLineId: string) =>
@@ -78,12 +93,8 @@ export const DispensingPanel = () => {
       return [{ productId: draft.productId, quantity, prescriptionLineId: line.id }]
     })
     if (lines.length === 0) return
-    dispatch({ type: 'dispensePrescription', prescriptionId: prescription.id, lines, bill })
-    setDrafts((current) => {
-      const next = { ...current }
-      for (const line of prescription.lines) delete next[line.id]
-      return next
-    })
+    clearingRef.current = prescription.lines.map((line) => line.id)
+    submit({ type: 'dispensePrescription', prescriptionId: prescription.id, lines, bill })
   }
 
   const history = [...data.dispensings].toSorted((a, b) => b.dispensedAt.localeCompare(a.dispensedAt))
@@ -103,6 +114,12 @@ export const DispensingPanel = () => {
       {data.products.length === 0 && (
         <p className="form-hint">
           <Trans>Add products to the catalog before dispensing.</Trans>
+        </p>
+      )}
+
+      {rejection && (
+        <p className="form-hint is-bad" role="alert">
+          {rejection}
         </p>
       )}
 
@@ -152,9 +169,19 @@ export const DispensingPanel = () => {
                         aria-label={t`Quantity supplied for ${line.medication}`}
                         type="number"
                         min="0"
+                        // Never offer more than the prescription still owes
+                        // (BUG-07 presentation clamp; the reducer refuses
+                        // over-dispensing regardless).
+                        max={prescribed !== null ? outstanding : undefined}
                         step="any"
                         value={draft.quantity}
-                        onChange={(event) => setDrafts((current) => ({ ...current, [line.id]: { ...draft, quantity: event.target.value } }))}
+                        onChange={(event) => {
+                          const raw = event.target.value
+                          const typed = Number(raw)
+                          const quantity =
+                            prescribed !== null && Number.isFinite(typed) && typed > outstanding ? String(outstanding) : raw
+                          setDrafts((current) => ({ ...current, [line.id]: { ...draft, quantity } }))
+                        }}
                       />
                     </div>
                   </li>

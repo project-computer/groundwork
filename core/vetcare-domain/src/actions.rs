@@ -18,10 +18,37 @@
 
 use serde_json::{Value, json};
 
-use crate::{DomainError, DomainResult};
+use crate::{DomainError, DomainResult, domain_error};
 
 fn str_field<'a>(value: &'a Value, key: &str) -> &'a str {
     value.get(key).and_then(Value::as_str).unwrap_or("")
+}
+
+/// A rejection with a stable TS-parity dotted code (see `DomainError::Rejected`).
+fn rejected(code: &'static str, message: impl Into<String>) -> DomainError {
+    domain_error(code, message)
+}
+
+/// The `YYYY-MM` month of an action's `now` timestamp, for expiry checks.
+fn today_month(now: &str) -> &str {
+    now.get(..7).unwrap_or(now)
+}
+
+/// The expiry-check month in the document's own timezone: `now` arrives
+/// as a UTC instant, so near a month boundary the pharmacy-local month
+/// can already have rolled over (TS `todayKey()` is local too).
+fn doc_today_month(document: &Value, root_key: &str, now: &str) -> String {
+    let timezone = document[root_key]["timezone"].as_str().unwrap_or("");
+    crate::clinic_local_date(now, timezone)
+        .and_then(|date| date.get(..7).map(str::to_string))
+        .unwrap_or_else(|| today_month(now).to_string())
+}
+
+/// A product tracking flag: explicitly stored booleans win, anything else
+/// (missing/null/non-bool on older documents) defaults to tracking on,
+/// matching the TS product shape where both flags are always present.
+fn product_flag(product: &Value, key: &str) -> bool {
+    product.get(key).and_then(Value::as_bool).unwrap_or(true)
 }
 
 fn push_audit(
@@ -115,6 +142,11 @@ pub enum ClinicAction {
         patient_id: String,
         #[serde(default)]
         reason: Option<String>,
+        /// Optional clinic-local start timestamp. When omitted the core
+        /// stamps the walk-in from `now` in the clinic's timezone offset
+        /// (the TS `CLINIC_TZ_SUFFIX` convention), never bare UTC.
+        #[serde(rename = "startsAt", default)]
+        starts_at: Option<String>,
     },
     #[serde(rename = "visit.start")]
     VisitStart {
@@ -266,6 +298,10 @@ pub struct ProductInput {
     pub regulatory: Option<String>,
     #[serde(rename = "minimumStock", default)]
     pub minimum_stock: Option<i64>,
+    #[serde(rename = "trackBatches", default)]
+    pub track_batches: Option<bool>,
+    #[serde(rename = "trackExpiry", default)]
+    pub track_expiry: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -421,6 +457,13 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Domai
             {
                 Some(existing) => existing["id"].as_str().unwrap_or_default().to_string(),
                 None => {
+                    // A brand-new owner must be named; an existing owner
+                    // matched by phone may legitimately send no name.
+                    if owner_name.is_empty() {
+                        return Err(DomainError::InvalidRequest(
+                            "ownerName is required when registering a new owner".to_string(),
+                        ));
+                    }
                     let id = uuid::Uuid::new_v4().to_string();
                     let mut created = json!({
                         "id": id,
@@ -448,14 +491,20 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Domai
                 year,
             );
             let patient_id = uuid::Uuid::new_v4().to_string();
+            // Empty/omitted species and sex normalise to the import
+            // defaults instead of persisting blank enum values.
+            let species = str_field(patient_in, "species").trim();
+            let species = if species.is_empty() { "Other" } else { species };
+            let sex = str_field(patient_in, "sex").trim();
+            let sex = if sex.is_empty() { "Unknown" } else { sex };
             let mut patient = json!({
                 "id": patient_id,
                 "ownerId": owner_id,
                 "mrn": mrn,
                 "name": name,
-                "species": str_field(patient_in, "species"),
+                "species": species,
                 "breed": str_field(patient_in, "breed"),
-                "sex": str_field(patient_in, "sex"),
+                "sex": sex,
                 "birthDate": str_field(patient_in, "birthDate"),
                 "allergies": [],
                 "medicalAlerts": [],
@@ -495,11 +544,23 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Domai
                     id: patient_id.to_string(),
                 });
             }
-            let starts_at = str_field(action, "startsAt");
+            let starts_at = str_field(action, "startsAt").trim();
+            // Time + duration are validated regardless of `allowClash`:
+            // overriding a clash warning must never book garbage slots.
+            if crate::parse_appointment_instant(starts_at).is_err() {
+                return Err(DomainError::InvalidRequest(format!(
+                    "startsAt must be a valid date-time, got {starts_at:?}"
+                )));
+            }
             let duration = action
                 .get("durationMin")
                 .and_then(Value::as_i64)
                 .unwrap_or(30);
+            if duration <= 0 {
+                return Err(DomainError::InvalidRequest(
+                    "durationMin must be above zero".to_string(),
+                ));
+            }
             let vet_name = str_field(action, "vetName");
             let allow_clash = action
                 .get("allowClash")
@@ -603,12 +664,28 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Domai
                     id: patient_id.to_string(),
                 });
             }
+            // Stamp the walk-in in clinic-local time (TS booking
+            // convention, `CLINIC_TZ_SUFFIX`): `now` arrives as a UTC
+            // instant, so re-express it at the clinic's fixed offset
+            // (see `clinic_offset_seconds`; no tz database is bundled).
+            // A caller-supplied `startsAt` wins when it parses.
+            let timezone = doc["clinic"]["timezone"].as_str().unwrap_or("");
+            let given_start = str_field(action, "startsAt").trim();
+            let starts_at = if given_start.is_empty() {
+                crate::to_clinic_local_timestamp(now, timezone)
+            } else if crate::parse_appointment_instant(given_start).is_ok() {
+                given_start.to_string()
+            } else {
+                return Err(DomainError::InvalidRequest(format!(
+                    "startsAt must be a valid date-time, got {given_start:?}"
+                )));
+            };
             let appointment_id = uuid::Uuid::new_v4().to_string();
             let mut appointments = doc["appointments"].as_array().cloned().unwrap_or_default();
             appointments.push(json!({
                 "id": appointment_id,
                 "patientId": patient_id,
-                "startsAt": now,
+                "startsAt": starts_at,
                 "durationMin": 0,
                 "reason": str_field(action, "reason"),
                 "vetName": "",
@@ -938,6 +1015,11 @@ fn prepare_sale_lines(
     let mut lines: Vec<Value> = Vec::new();
     let mut movements: Vec<Value> = Vec::new();
     let mut subtotal: i64 = 0;
+    // Working ledger (TS `ledgerWith` parity): every allocation is applied
+    // to this cloned document, so later lines for the same product see
+    // the stock earlier lines already consumed instead of overselling.
+    let mut working = doc.clone();
+    let today = doc_today_month(doc, "pharmacy", now);
     for line_in in lines_in {
         let quantity = line_in
             .get("quantity")
@@ -1013,12 +1095,12 @@ fn prepare_sale_lines(
             line
         };
         if allocate && !product_id.is_empty() {
-            let allocations = crate::allocate_fefo(doc, product_id, quantity)?;
+            let allocations = crate::allocate_fefo(&working, product_id, quantity, &today)?;
             for allocation in &allocations {
                 let taken = allocation["quantity"].as_f64().unwrap_or(0.0);
                 let batch_id = allocation["batchId"].as_str().unwrap_or("").to_string();
                 lines.push(base_line(Some(batch_id.clone()), taken));
-                movements.push(json!({
+                let movement = json!({
                     "id": uuid::Uuid::new_v4().to_string(),
                     "productId": product_id,
                     "batchId": batch_id,
@@ -1028,7 +1110,13 @@ fn prepare_sale_lines(
                     "sourceType": "sale",
                     "sourceId": sale_id,
                     "version": 1,
-                }));
+                });
+                // Thread this movement through the working ledger before
+                // the next line allocates.
+                if let Some(working_movements) = working["stockMovements"].as_array_mut() {
+                    working_movements.push(movement.clone());
+                }
+                movements.push(movement);
             }
         } else {
             lines.push(base_line(None, quantity));
@@ -1063,44 +1151,113 @@ pub fn apply_pharmacy_action(document: &Value, action: &Value, now: &str) -> Dom
             let product_in = action
                 .get("product")
                 .ok_or_else(|| DomainError::InvalidRequest("product is required".to_string()))?;
-            if str_field(product_in, "name").trim().is_empty() {
-                return Err(DomainError::InvalidRequest(
-                    "product.name is required".to_string(),
+            let name = str_field(product_in, "name").trim();
+            if name.is_empty() {
+                return Err(rejected(
+                    "product.name_required",
+                    "product.name is required",
+                ));
+            }
+            let sku = str_field(product_in, "sku").trim();
+            if sku.is_empty() {
+                return Err(rejected("product.sku_required", "product.sku is required"));
+            }
+            let unit = str_field(product_in, "unit").trim();
+            if unit.is_empty() {
+                return Err(rejected(
+                    "product.unit_required",
+                    "product.unit is required",
+                ));
+            }
+            let purchase_price = product_in
+                .get("purchasePriceMinor")
+                .and_then(Value::as_i64)
+                .unwrap_or(0);
+            let selling_price = product_in
+                .get("sellingPriceMinor")
+                .and_then(Value::as_i64)
+                .unwrap_or(0);
+            let minimum_stock = product_in
+                .get("minimumStock")
+                .and_then(Value::as_i64)
+                .unwrap_or(0);
+            if purchase_price < 0 || selling_price < 0 || minimum_stock < 0 {
+                return Err(rejected(
+                    "product.invalid_price",
+                    "prices and minimum stock cannot be negative",
+                ));
+            }
+            let products_existing = doc["products"].as_array().cloned().unwrap_or_default();
+            if products_existing.iter().any(|existing| {
+                let existing_sku = str_field(existing, "sku").trim();
+                !existing_sku.is_empty() && existing_sku.to_lowercase() == sku.to_lowercase()
+            }) {
+                return Err(rejected(
+                    "product.duplicate_sku",
+                    format!("SKU {sku} is already used by another product"),
                 ));
             }
             let product_id = uuid::Uuid::new_v4().to_string();
-            let category = str_field(product_in, "category");
+            // Valid TS enums (`pharmacy-document.ts`): shells that send
+            // neither field must still store label-able values.
+            let category = str_field(product_in, "category").trim();
             let category = if category.is_empty() {
-                "general_retail"
+                "medicine"
+            } else if ![
+                "medicine",
+                "veterinary_food",
+                "pet_food",
+                "accessory",
+                "medical_supply",
+            ]
+            .contains(&category)
+            {
+                return Err(rejected(
+                    "product.invalid_category",
+                    format!("unknown product category {category}"),
+                ));
             } else {
                 category
             };
-            let product_type = str_field(product_in, "type");
+            let product_type = str_field(product_in, "type").trim();
             let product_type = if product_type.is_empty() {
-                "retail"
+                "medicine"
+            } else if !["medicine", "food", "accessory", "supply"].contains(&product_type) {
+                return Err(rejected(
+                    "product.invalid_type",
+                    format!("unknown product type {product_type}"),
+                ));
             } else {
                 product_type
             };
-            let regulatory = str_field(product_in, "regulatory");
+            let regulatory = str_field(product_in, "regulatory").trim();
             let regulatory = if regulatory.is_empty() {
                 "unclassified"
             } else {
                 regulatory
             };
-            let mut products = doc["products"].as_array().cloned().unwrap_or_default();
+            let track_batches = product_in
+                .get("trackBatches")
+                .and_then(Value::as_bool)
+                .unwrap_or(true);
+            let track_expiry = product_in
+                .get("trackExpiry")
+                .and_then(Value::as_bool)
+                .unwrap_or(true);
+            let mut products = products_existing;
             products.push(json!({
                 "id": product_id,
-                "name": str_field(product_in, "name").trim(),
-                "sku": str_field(product_in, "sku").trim(),
+                "name": name,
+                "sku": sku,
                 "category": category,
                 "type": product_type,
                 "regulatory": regulatory,
-                "unit": str_field(product_in, "unit").trim(),
-                "purchasePriceMinor": product_in.get("purchasePriceMinor").and_then(Value::as_i64).unwrap_or(0),
-                "sellingPriceMinor": product_in.get("sellingPriceMinor").and_then(Value::as_i64).unwrap_or(0),
-                "trackBatches": true,
-                "trackExpiry": true,
-                "minimumStock": product_in.get("minimumStock").and_then(Value::as_i64).unwrap_or(0),
+                "unit": unit,
+                "purchasePriceMinor": purchase_price,
+                "sellingPriceMinor": selling_price,
+                "trackBatches": track_batches,
+                "trackExpiry": track_expiry,
+                "minimumStock": minimum_stock,
                 "version": 1,
             }));
             doc["products"] = json!(products);
@@ -1120,43 +1277,22 @@ pub fn apply_pharmacy_action(document: &Value, action: &Value, now: &str) -> Dom
                 .and_then(Value::as_array)
                 .ok_or_else(|| DomainError::InvalidRequest("lines is required".to_string()))?;
             if lines.is_empty() {
-                return Err(DomainError::InvalidRequest(
-                    "purchase needs at least one line".to_string(),
+                return Err(rejected(
+                    "purchase.empty",
+                    "purchase needs at least one line",
                 ));
             }
-            // Validate products/quantities before mutating anything.
-            for line in lines {
-                let product_id = str_field(line, "productId");
-                let exists = doc["products"]
-                    .as_array()
-                    .map(|products| {
-                        products
-                            .iter()
-                            .any(|p| p.get("id").and_then(Value::as_str) == Some(product_id))
-                    })
-                    .unwrap_or(false);
-                if !exists {
-                    return Err(DomainError::NotFound {
-                        entity: "product".to_string(),
-                        id: product_id.to_string(),
-                    });
-                }
-                let quantity = line.get("quantity").and_then(Value::as_f64).unwrap_or(0.0);
-                if quantity <= 0.0 {
-                    return Err(DomainError::InvalidRequest(
-                        "line quantity must be positive".to_string(),
-                    ));
-                }
-            }
+            // Supplier: by (case-insensitive) name, found or created; or
+            // by id, which must already exist (TS `purchaseReceive`).
             let supplier_name = str_field(action, "supplierName").trim();
-            let supplier_id = if supplier_name.is_empty() {
-                str_field(action, "supplierId").to_string()
-            } else {
+            let supplier_id_input = str_field(action, "supplierId").trim();
+            let supplier_id = if !supplier_name.is_empty() {
                 let mut suppliers = doc["suppliers"].as_array().cloned().unwrap_or_default();
-                match suppliers
-                    .iter()
-                    .find(|s| s.get("name").and_then(Value::as_str) == Some(supplier_name))
-                {
+                match suppliers.iter().find(|s| {
+                    s.get("name").and_then(Value::as_str).is_some_and(|name| {
+                        name.trim().to_lowercase() == supplier_name.to_lowercase()
+                    })
+                }) {
                     Some(existing) => existing["id"].as_str().unwrap_or_default().to_string(),
                     None => {
                         let id = uuid::Uuid::new_v4().to_string();
@@ -1165,7 +1301,111 @@ pub fn apply_pharmacy_action(document: &Value, action: &Value, now: &str) -> Dom
                         id
                     }
                 }
+            } else if !supplier_id_input.is_empty() {
+                let exists = doc["suppliers"].as_array().is_some_and(|suppliers| {
+                    suppliers
+                        .iter()
+                        .any(|s| s.get("id").and_then(Value::as_str) == Some(supplier_id_input))
+                });
+                if !exists {
+                    return Err(rejected(
+                        "supplier.not_found",
+                        "choose a supplier before receiving stock",
+                    ));
+                }
+                supplier_id_input.to_string()
+            } else {
+                return Err(rejected(
+                    "supplier.not_found",
+                    "choose a supplier before receiving stock",
+                ));
             };
+            let invoice_number = str_field(action, "invoiceNumber").trim();
+            if invoice_number.is_empty() {
+                return Err(rejected(
+                    "purchase.invoice_required",
+                    "enter the supplier invoice number",
+                ));
+            }
+            if doc["purchases"].as_array().is_some_and(|purchases| {
+                purchases.iter().any(|purchase| {
+                    purchase.get("supplierId").and_then(Value::as_str) == Some(supplier_id.as_str())
+                        && purchase
+                            .get("invoiceNumber")
+                            .and_then(Value::as_str)
+                            .is_some_and(|existing| {
+                                existing.trim().to_lowercase() == invoice_number.to_lowercase()
+                            })
+                })
+            }) {
+                return Err(rejected(
+                    "purchase.duplicate_invoice",
+                    "this supplier invoice was already received",
+                ));
+            }
+            // Validate products/quantities/expiries before mutating stock.
+            let today = doc_today_month(&doc, "pharmacy", now);
+            for line in lines {
+                let product_id = str_field(line, "productId");
+                let product = doc["products"].as_array().and_then(|products| {
+                    products
+                        .iter()
+                        .find(|p| p.get("id").and_then(Value::as_str) == Some(product_id))
+                });
+                let Some(product) = product else {
+                    return Err(DomainError::NotFound {
+                        entity: "product".to_string(),
+                        id: product_id.to_string(),
+                    });
+                };
+                let product_name = str_field(product, "name");
+                let quantity = line.get("quantity").and_then(Value::as_f64).unwrap_or(0.0);
+                if !quantity.is_finite() || quantity <= 0.0 {
+                    return Err(rejected(
+                        "purchase.invalid_quantity",
+                        format!("line quantity must be positive for {product_name}"),
+                    ));
+                }
+                let unit_cost = line
+                    .get("unitCostMinor")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(0);
+                if unit_cost < 0 {
+                    return Err(rejected(
+                        "purchase.invalid_cost",
+                        format!("unit cost cannot be negative for {product_name}"),
+                    ));
+                }
+                if product_flag(product, "trackBatches")
+                    && str_field(line, "batchNumber").trim().is_empty()
+                {
+                    return Err(rejected(
+                        "batch.number_required",
+                        format!("enter the batch number for {product_name}"),
+                    ));
+                }
+                let expiry = str_field(line, "expiryDate").trim();
+                if product_flag(product, "trackExpiry") && expiry.is_empty() {
+                    return Err(rejected(
+                        "batch.expiry_required",
+                        format!("enter the expiry month for {product_name}"),
+                    ));
+                }
+                if !expiry.is_empty() {
+                    if !crate::is_valid_expiry_month(expiry) {
+                        return Err(rejected(
+                            "batch.expiry_invalid",
+                            format!("use a YYYY-MM expiry for {product_name}"),
+                        ));
+                    }
+                    if crate::is_expired(expiry, &today) {
+                        return Err(rejected(
+                            "batch.expired",
+                            format!("{product_name} expires before today and cannot be received"),
+                        ));
+                    }
+                }
+            }
             let purchase_id = uuid::Uuid::new_v4().to_string();
             let mut batches = doc["batches"].as_array().cloned().unwrap_or_default();
             let mut movements = doc["stockMovements"]
@@ -1174,27 +1414,108 @@ pub fn apply_pharmacy_action(document: &Value, action: &Value, now: &str) -> Dom
                 .unwrap_or_default();
             let mut purchase_lines: Vec<Value> = Vec::new();
             let mut batch_ids: Vec<Value> = Vec::new();
+            let mut total_minor: i64 = 0;
             for line in lines {
-                let batch_id = uuid::Uuid::new_v4().to_string();
                 let product_id = str_field(line, "productId");
+                let product = doc["products"]
+                    .as_array()
+                    .and_then(|products| {
+                        products
+                            .iter()
+                            .find(|p| p.get("id").and_then(Value::as_str) == Some(product_id))
+                    })
+                    .expect("purchase lines were validated above")
+                    .clone();
                 let quantity = line.get("quantity").and_then(Value::as_f64).unwrap_or(0.0);
                 let unit_cost = line
                     .get("unitCostMinor")
                     .and_then(Value::as_i64)
                     .unwrap_or(0);
-                let mut batch = json!({
-                    "id": batch_id,
-                    "productId": product_id,
-                    "batchNumber": str_field(line, "batchNumber").trim(),
-                    "receivedAt": now,
-                    "unitCostMinor": unit_cost,
-                    "purchaseId": purchase_id,
-                    "version": 1,
+                let batch_number = if product_flag(&product, "trackBatches") {
+                    str_field(line, "batchNumber").trim().to_string()
+                } else {
+                    "N/A".to_string()
+                };
+                let expiry = if product_flag(&product, "trackExpiry") {
+                    str_field(line, "expiryDate").trim().to_string()
+                } else {
+                    String::new()
+                };
+                // Same lot (case-insensitive) merges into the existing
+                // batch with a weighted cost; a different expiry for the
+                // same lot is a conflict (TS parity).
+                let existing_index = batches.iter().position(|batch| {
+                    batch.get("productId").and_then(Value::as_str) == Some(product_id)
+                        && batch
+                            .get("batchNumber")
+                            .and_then(Value::as_str)
+                            .is_some_and(|number| {
+                                number.trim().to_lowercase() == batch_number.to_lowercase()
+                            })
                 });
-                if !str_field(line, "expiryDate").is_empty() {
-                    batch["expiryDate"] = json!(str_field(line, "expiryDate").trim());
-                }
-                batches.push(batch);
+                let batch_id = if let Some(index) = existing_index {
+                    let existing_expiry = batches[index]
+                        .get("expiryDate")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .trim()
+                        .to_string();
+                    if existing_expiry != expiry {
+                        return Err(rejected(
+                            "batch.expiry_conflict",
+                            format!("batch {batch_number} already exists with a different expiry"),
+                        ));
+                    }
+                    let existing_id = batches[index]["id"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_string();
+                    let remaining: f64 = movements
+                        .iter()
+                        .filter(|movement| {
+                            movement.get("batchId").and_then(Value::as_str)
+                                == Some(existing_id.as_str())
+                        })
+                        .filter_map(|movement| {
+                            movement.get("quantityDelta").and_then(Value::as_f64)
+                        })
+                        .sum();
+                    let existing_cost = batches[index]
+                        .get("unitCostMinor")
+                        .and_then(Value::as_i64)
+                        .unwrap_or(0);
+                    let denominator = remaining.max(0.0) + quantity;
+                    let weighted = if denominator > 0.0 {
+                        (remaining.max(0.0) * existing_cost as f64 + quantity * unit_cost as f64)
+                            / denominator
+                    } else {
+                        unit_cost as f64
+                    }
+                    .round() as i64;
+                    batches[index]["unitCostMinor"] = json!(weighted);
+                    let version = batches[index]
+                        .get("version")
+                        .and_then(Value::as_i64)
+                        .unwrap_or(1);
+                    batches[index]["version"] = json!(version + 1);
+                    existing_id
+                } else {
+                    let id = uuid::Uuid::new_v4().to_string();
+                    let mut batch = json!({
+                        "id": id,
+                        "productId": product_id,
+                        "batchNumber": batch_number,
+                        "receivedAt": now,
+                        "unitCostMinor": unit_cost,
+                        "purchaseId": purchase_id,
+                        "version": 1,
+                    });
+                    if product_flag(&product, "trackExpiry") && !expiry.is_empty() {
+                        batch["expiryDate"] = json!(expiry);
+                    }
+                    batches.push(batch);
+                    id
+                };
                 movements.push(json!({
                     "id": uuid::Uuid::new_v4().to_string(),
                     "productId": product_id,
@@ -1207,12 +1528,14 @@ pub fn apply_pharmacy_action(document: &Value, action: &Value, now: &str) -> Dom
                     "version": 1,
                 }));
                 purchase_lines.push(json!({
+                    "id": uuid::Uuid::new_v4().to_string(),
                     "productId": product_id,
                     "batchId": batch_id,
                     "quantity": quantity,
                     "unitCostMinor": unit_cost,
                 }));
                 batch_ids.push(json!(batch_id));
+                total_minor += (quantity * unit_cost as f64).round() as i64;
             }
             doc["batches"] = json!(batches);
             doc["stockMovements"] = json!(movements);
@@ -1220,8 +1543,9 @@ pub fn apply_pharmacy_action(document: &Value, action: &Value, now: &str) -> Dom
             purchases.push(json!({
                 "id": purchase_id,
                 "supplierId": supplier_id,
-                "invoiceNumber": str_field(action, "invoiceNumber"),
+                "invoiceNumber": invoice_number,
                 "receivedAt": now,
+                "totalMinor": total_minor,
                 "lines": purchase_lines,
                 "version": 1,
             }));
@@ -1317,7 +1641,12 @@ pub fn apply_pharmacy_action(document: &Value, action: &Value, now: &str) -> Dom
                 "dispensing" => ("clinical_dispensing", "dispensing"),
                 _ => ("retail_sale", "sale"),
             };
-            let allocations = crate::allocate_fefo(&doc, product_id, quantity)?;
+            let allocations = crate::allocate_fefo(
+                &doc,
+                product_id,
+                quantity,
+                &doc_today_month(&doc, "pharmacy", now),
+            )?;
             let source_id = uuid::Uuid::new_v4().to_string();
             let mut movements = doc["stockMovements"]
                 .as_array()
@@ -1845,6 +2174,56 @@ mod tests {
     }
 
     #[test]
+    fn patient_register_requires_a_name_for_a_new_owner_and_defaults_species_sex() {
+        // New phone + empty owner name: refused.
+        let error = apply_clinic_action(
+            &seeded(),
+            &json!({
+                "type": "patient.register", "ownerPhone": "089",
+                "patient": { "name": "Newbie" },
+            }),
+            NOW,
+        )
+        .unwrap_err();
+        assert_eq!(error.code(), "invalid_request", "{error}");
+        // Existing owner by phone + empty name: fine, owner reused.
+        let out = apply_clinic_action(
+            &seeded(),
+            &json!({
+                "type": "patient.register", "ownerPhone": "081",
+                "patient": { "name": "Newbie" },
+            }),
+            NOW,
+        )
+        .unwrap();
+        assert_eq!(out["result"]["ownerId"], "o-1");
+        let patient = out["document"]["patients"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap();
+        assert_eq!(patient["species"], "Other");
+        assert_eq!(patient["sex"], "Unknown");
+        // Explicit values are preserved (trimmed).
+        let out = apply_clinic_action(
+            &seeded(),
+            &json!({
+                "type": "patient.register", "ownerName": "Nok", "ownerPhone": "090",
+                "patient": { "name": "Tu", "species": " Bird ", "sex": " Female " },
+            }),
+            NOW,
+        )
+        .unwrap();
+        let patient = out["document"]["patients"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap();
+        assert_eq!(patient["species"], "Bird");
+        assert_eq!(patient["sex"], "Female");
+    }
+
+    #[test]
     fn booking_rejects_clash_unless_allowed() {
         let clash = json!({
             "type": "appointment.book", "patientId": "p-1",
@@ -1864,6 +2243,101 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(missing.code(), "not_found", "{missing}");
+    }
+
+    #[test]
+    fn booking_validates_time_and_duration_and_ignores_empty_vet_clashes() {
+        // Garbage startsAt is refused even with allowClash.
+        let garbage = apply_clinic_action(
+            &seeded(),
+            &json!({
+                "type": "appointment.book", "patientId": "p-1",
+                "startsAt": "not-a-date", "durationMin": 30,
+                "reason": "x", "vetName": "Dr. Pim", "allowClash": true,
+            }),
+            NOW,
+        )
+        .unwrap_err();
+        assert_eq!(garbage.code(), "invalid_request", "{garbage}");
+        // Zero/negative durations are refused even with allowClash.
+        for duration in [0, -30] {
+            let error = apply_clinic_action(
+                &seeded(),
+                &json!({
+                    "type": "appointment.book", "patientId": "p-1",
+                    "startsAt": "2026-12-09T10:00:00+07:00", "durationMin": duration,
+                    "reason": "x", "vetName": "Dr. Pim", "allowClash": true,
+                }),
+                NOW,
+            )
+            .unwrap_err();
+            assert_eq!(error.code(), "invalid_request", "{error}");
+        }
+        // Empty vetName never clashes, even over an empty-vet booking.
+        let mut doc = seeded();
+        doc["appointments"] = json!([{
+            "id": "a-free", "patientId": "p-1", "startsAt": "2026-12-08T10:00:00+07:00",
+            "durationMin": 30, "reason": "x", "vetName": "", "status": "booked", "version": 1,
+        }, {
+            "id": "a-broken", "patientId": "p-1", "startsAt": "not-a-date",
+            "durationMin": 30, "reason": "x", "vetName": "Dr. Pim", "status": "booked", "version": 1,
+        }]);
+        let out = apply_clinic_action(
+            &doc,
+            &json!({
+                "type": "appointment.book", "patientId": "p-1",
+                "startsAt": "2026-12-08T10:15:00+07:00", "durationMin": 30,
+                "reason": "x", "vetName": "",
+            }),
+            NOW,
+        )
+        .unwrap();
+        assert_eq!(out["document"]["appointments"].as_array().unwrap().len(), 3);
+        // The broken stored appointment does not poison Dr. Pim bookings.
+        let out = apply_clinic_action(
+            &doc,
+            &json!({
+                "type": "appointment.book", "patientId": "p-1",
+                "startsAt": "2026-12-08T10:15:00+07:00", "durationMin": 30,
+                "reason": "x", "vetName": "Dr. Pim",
+            }),
+            NOW,
+        )
+        .unwrap();
+        assert_eq!(out["document"]["appointments"].as_array().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn walkin_is_stamped_in_clinic_local_time() {
+        // 18:30Z is 01:30 the next day in Bangkok (+07:00).
+        let walkin = apply_clinic_action(
+            &seeded(),
+            &json!({ "type": "appointment.walkIn", "patientId": "p-1", "reason": "Fever" }),
+            "2026-12-12T18:30:00.000Z",
+        )
+        .unwrap();
+        let last = walkin["document"]["appointments"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap();
+        assert_eq!(last["startsAt"], "2026-12-13T01:30:00.000+07:00");
+        // An explicit startsAt is honoured verbatim.
+        let explicit = apply_clinic_action(
+            &seeded(),
+            &json!({
+                "type": "appointment.walkIn", "patientId": "p-1", "reason": "Fever",
+                "startsAt": "2026-12-13T02:00:00+07:00",
+            }),
+            "2026-12-12T18:30:00.000Z",
+        )
+        .unwrap();
+        let last = explicit["document"]["appointments"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap();
+        assert_eq!(last["startsAt"], "2026-12-13T02:00:00+07:00");
     }
 
     #[test]
@@ -1934,7 +2408,11 @@ mod tests {
         .unwrap();
         let product_id = created["result"]["productId"].as_str().unwrap().to_string();
         let doc = created["document"].clone();
-        assert_eq!(doc["products"][0]["category"], "general_retail");
+        // Defaults are valid TS enums, not the old general_retail/retail.
+        assert_eq!(doc["products"][0]["category"], "medicine");
+        assert_eq!(doc["products"][0]["type"], "medicine");
+        assert_eq!(doc["products"][0]["trackBatches"], true);
+        assert_eq!(doc["products"][0]["trackExpiry"], true);
 
         // Receive two batches (FEFO order: earlier expiry consumed first).
         let received = apply_pharmacy_action(
@@ -1942,9 +2420,10 @@ mod tests {
             &json!({
                 "type": "purchase.receive",
                 "supplierName": "VetSupply",
+                "invoiceNumber": "INV-1",
                 "lines": [
                     { "productId": product_id, "batchNumber": "L2", "expiryDate": "2027-06", "quantity": 10.0, "unitCostMinor": 500 },
-                    { "productId": product_id, "batchNumber": "L1", "expiryDate": "2026-08", "quantity": 5.0, "unitCostMinor": 500 },
+                    { "productId": product_id, "batchNumber": "L1", "expiryDate": "2027-01", "quantity": 5.0, "unitCostMinor": 500 },
                 ],
             }),
             PHARMACY_NOW,
@@ -1952,6 +2431,8 @@ mod tests {
         .unwrap();
         let doc = received["document"].clone();
         assert_eq!(doc["batches"].as_array().unwrap().len(), 2);
+        assert_eq!(doc["purchases"][0]["totalMinor"], 7500);
+        assert!(doc["purchases"][0]["lines"][0]["id"].is_string());
         assert_eq!(doc["suppliers"].as_array().unwrap().len(), 1);
         let early_batch = doc["batches"]
             .as_array()
@@ -2009,5 +2490,249 @@ mod tests {
             crate::batch_quantity(&adjusted["document"], &early_batch),
             3.0
         );
+    }
+
+    fn pharmacy_with_product() -> (Value, String) {
+        let created = apply_pharmacy_action(
+            &seeded_pharmacy(),
+            &json!({
+                "type": "product.create",
+                "product": {
+                    "name": "Amoxicillin", "sku": "AMX-250", "unit": "tablet",
+                    "purchasePriceMinor": 500, "sellingPriceMinor": 900,
+                },
+            }),
+            PHARMACY_NOW,
+        )
+        .unwrap();
+        let product_id = created["result"]["productId"].as_str().unwrap().to_string();
+        (created["document"].clone(), product_id)
+    }
+
+    fn receive(doc: &Value, action: Value) -> DomainResult<Value> {
+        apply_pharmacy_action(doc, &action, PHARMACY_NOW)
+    }
+
+    #[test]
+    fn product_create_validation_matrix() {
+        let (doc, _product_id) = pharmacy_with_product();
+        let create = |product: Value| {
+            apply_pharmacy_action(
+                &doc,
+                &json!({ "type": "product.create", "product": product }),
+                PHARMACY_NOW,
+            )
+        };
+        // Duplicate SKU, different case.
+        let error = create(json!({
+            "name": "Other", "sku": "amx-250", "unit": "tablet",
+            "purchasePriceMinor": 1, "sellingPriceMinor": 2,
+        }))
+        .unwrap_err();
+        assert_eq!(error.code(), "product.duplicate_sku", "{error}");
+        // Empty SKU / name / unit.
+        for (product, code) in [
+            (
+                json!({ "name": "X", "sku": "", "unit": "tablet", "purchasePriceMinor": 1, "sellingPriceMinor": 2 }),
+                "product.sku_required",
+            ),
+            (
+                json!({ "name": "  ", "sku": "X-1", "unit": "tablet", "purchasePriceMinor": 1, "sellingPriceMinor": 2 }),
+                "product.name_required",
+            ),
+            (
+                json!({ "name": "X", "sku": "X-1", "unit": "", "purchasePriceMinor": 1, "sellingPriceMinor": 2 }),
+                "product.unit_required",
+            ),
+        ] {
+            let error = create(product).unwrap_err();
+            assert_eq!(error.code(), code, "{error}");
+        }
+        // Negative prices / minimum stock.
+        for product in [
+            json!({ "name": "X", "sku": "X-1", "unit": "tablet", "purchasePriceMinor": -5, "sellingPriceMinor": 2 }),
+            json!({ "name": "X", "sku": "X-1", "unit": "tablet", "purchasePriceMinor": 1, "sellingPriceMinor": -1 }),
+            json!({ "name": "X", "sku": "X-1", "unit": "tablet", "purchasePriceMinor": 1, "sellingPriceMinor": 2, "minimumStock": -3 }),
+        ] {
+            let error = create(product).unwrap_err();
+            assert_eq!(error.code(), "product.invalid_price", "{error}");
+        }
+        // trackBatches/trackExpiry are honoured when sent.
+        let out = create(json!({
+            "name": "Bandage", "sku": "BND-1", "unit": "box",
+            "purchasePriceMinor": 100, "sellingPriceMinor": 200,
+            "trackBatches": false, "trackExpiry": false,
+        }))
+        .unwrap();
+        let stored = &out["document"]["products"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap();
+        assert_eq!(stored["trackBatches"], false);
+        assert_eq!(stored["trackExpiry"], false);
+        assert_eq!(stored["category"], "medicine");
+        assert_eq!(stored["type"], "medicine");
+    }
+
+    #[test]
+    fn purchase_receive_validation_matrix() {
+        let (doc, product_id) = pharmacy_with_product();
+        let line = |batch: &str, expiry: &str, quantity: f64, cost: i64| {
+            json!({
+                "productId": product_id, "batchNumber": batch, "expiryDate": expiry,
+                "quantity": quantity, "unitCostMinor": cost,
+            })
+        };
+        let received = receive(
+            &doc,
+            json!({
+                "type": "purchase.receive", "supplierName": "VetSupply",
+                "invoiceNumber": "INV-1",
+                "lines": [line("L1", "2027-06", 10.0, 500)],
+            }),
+        )
+        .unwrap();
+        let doc = received["document"].clone();
+        assert_eq!(doc["purchases"][0]["totalMinor"], 5000);
+        assert!(doc["purchases"][0]["lines"][0]["id"].is_string());
+        let attempt = |action: Value| receive(&doc, action);
+        let cases: Vec<(Value, &str)> = vec![
+            // (a) duplicate invoice per supplier, case-insensitive.
+            (
+                json!({ "type": "purchase.receive", "supplierName": "VetSupply", "invoiceNumber": "inv-1",
+                        "lines": [line("L9", "2027-06", 1.0, 500)] }),
+                "purchase.duplicate_invoice",
+            ),
+            // (b) already-expired expiry month.
+            (
+                json!({ "type": "purchase.receive", "supplierName": "VetSupply", "invoiceNumber": "INV-2",
+                        "lines": [line("L2", "2020-01", 1.0, 500)] }),
+                "batch.expired",
+            ),
+            // (c) same lot, different expiry.
+            (
+                json!({ "type": "purchase.receive", "supplierName": "VetSupply", "invoiceNumber": "INV-3",
+                        "lines": [line("L1", "2028-01", 1.0, 500)] }),
+                "batch.expiry_conflict",
+            ),
+            // (d) garbage expiry format.
+            (
+                json!({ "type": "purchase.receive", "supplierName": "VetSupply", "invoiceNumber": "INV-4",
+                        "lines": [line("L3", "banana", 1.0, 500)] }),
+                "batch.expiry_invalid",
+            ),
+            // (e) no supplier at all.
+            (
+                json!({ "type": "purchase.receive", "invoiceNumber": "INV-5",
+                        "lines": [line("L4", "2027-06", 1.0, 500)] }),
+                "supplier.not_found",
+            ),
+            // Unknown supplier id.
+            (
+                json!({ "type": "purchase.receive", "supplierId": "ghost", "invoiceNumber": "INV-6",
+                        "lines": [line("L4", "2027-06", 1.0, 500)] }),
+                "supplier.not_found",
+            ),
+            // Empty invoice number.
+            (
+                json!({ "type": "purchase.receive", "supplierName": "VetSupply", "invoiceNumber": "  ",
+                        "lines": [line("L4", "2027-06", 1.0, 500)] }),
+                "purchase.invoice_required",
+            ),
+            // Tracked product: expiry required.
+            (
+                json!({ "type": "purchase.receive", "supplierName": "VetSupply", "invoiceNumber": "INV-7",
+                        "lines": [{ "productId": product_id, "batchNumber": "L5", "quantity": 1.0, "unitCostMinor": 500 }] }),
+                "batch.expiry_required",
+            ),
+            // Tracked product: batch number required.
+            (
+                json!({ "type": "purchase.receive", "supplierName": "VetSupply", "invoiceNumber": "INV-8",
+                        "lines": [{ "productId": product_id, "expiryDate": "2027-06", "quantity": 1.0, "unitCostMinor": 500 }] }),
+                "batch.number_required",
+            ),
+        ];
+        for (action, code) in cases {
+            let error = attempt(action).unwrap_err();
+            assert_eq!(error.code(), code, "{error}");
+        }
+        // The same invoice from a *different* supplier is fine.
+        let other = attempt(json!({
+            "type": "purchase.receive", "supplierName": "OtherSupply", "invoiceNumber": "INV-1",
+            "lines": [line("L9", "2027-06", 1.0, 500)],
+        }))
+        .unwrap();
+        assert_eq!(other["document"]["purchases"].as_array().unwrap().len(), 2);
+        // Same lot + same expiry merges into one batch, weighted cost:
+        // (10×500 + 10×700) / 20 = 600.
+        let merged = attempt(json!({
+            "type": "purchase.receive", "supplierName": "VetSupply", "invoiceNumber": "INV-9",
+            "lines": [line("l1", "2027-06", 10.0, 700)],
+        }))
+        .unwrap();
+        let merged_doc = &merged["document"];
+        let lots: Vec<&Value> = merged_doc["batches"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|batch| batch["batchNumber"] == "L1")
+            .collect();
+        assert_eq!(lots.len(), 1, "same lot must merge, not duplicate");
+        assert_eq!(lots[0]["unitCostMinor"], 600);
+        assert_eq!(
+            crate::batch_quantity(merged_doc, lots[0]["id"].as_str().unwrap()),
+            20.0
+        );
+        assert_eq!(
+            merged_doc["purchases"].as_array().unwrap().last().unwrap()["totalMinor"],
+            7000
+        );
+    }
+
+    #[test]
+    fn sale_create_double_line_oversell_is_refused() {
+        let (doc, product_id) = pharmacy_with_product();
+        let received = receive(
+            &doc,
+            json!({
+                "type": "purchase.receive", "supplierName": "VetSupply", "invoiceNumber": "INV-1",
+                "lines": [{ "productId": product_id, "batchNumber": "L1", "expiryDate": "2027-06", "quantity": 15.0, "unitCostMinor": 500 }],
+            }),
+        )
+        .unwrap();
+        let doc = received["document"].clone();
+        // Two lines × 10 against 15 in stock: cumulative guard refuses.
+        let error = apply_pharmacy_action(
+            &doc,
+            &json!({
+                "type": "sale.create",
+                "lines": [
+                    { "productId": product_id, "quantity": 10.0, "unitPriceMinor": 900 },
+                    { "productId": product_id, "quantity": 10.0, "unitPriceMinor": 900 },
+                ],
+                "payment": { "method": "cash", "amountMinor": 18000 },
+            }),
+            PHARMACY_NOW,
+        )
+        .unwrap_err();
+        assert_eq!(error.code(), "insufficient_stock", "{error}");
+        // Nothing was written: the source doc still holds its one movement
+        // and no sale, and a single 10-unit line still succeeds.
+        assert_eq!(doc["sales"].as_array().unwrap().len(), 0);
+        assert_eq!(doc["stockMovements"].as_array().unwrap().len(), 1);
+        let ok = apply_pharmacy_action(
+            &doc,
+            &json!({
+                "type": "sale.create",
+                "lines": [{ "productId": product_id, "quantity": 10.0, "unitPriceMinor": 900 }],
+                "payment": { "method": "cash", "amountMinor": 9000 },
+            }),
+            PHARMACY_NOW,
+        )
+        .unwrap();
+        assert_eq!(ok["document"]["sales"].as_array().unwrap().len(), 1);
+        let batch_id = doc["batches"][0]["id"].as_str().unwrap();
+        assert_eq!(crate::batch_quantity(&ok["document"], batch_id), 5.0);
     }
 }

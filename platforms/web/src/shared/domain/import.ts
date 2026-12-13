@@ -39,6 +39,8 @@ export interface ImportReport {
   /** Rows whose patient already existed locally. */
   patientsSkipped: number
   visitsAdded: number
+  /** Visit rows skipped because the same visit (day + note) already existed. */
+  visitsSkipped: number
   /** Records in an imported VetCare file that were kept as they were locally. */
   recordsKept: number
   skipped: ImportSkipped[]

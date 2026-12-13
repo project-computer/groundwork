@@ -25,9 +25,15 @@ pub mod projections;
 pub enum DomainError {
     InvalidRequest(String),
     InvalidDocument(String),
-    NotFound { entity: String, id: String },
+    NotFound {
+        entity: String,
+        id: String,
+    },
     AppointmentClash(String),
-    InvalidTransition { from: String, to: String },
+    InvalidTransition {
+        from: String,
+        to: String,
+    },
     InsufficientStock(String),
     UnknownAction(String),
     NoClinicDocument,
@@ -35,6 +41,21 @@ pub enum DomainError {
     SyncFailed(String),
     SyncConflict(String),
     Storage(String),
+    /// A TS-parity rejection carrying its own stable dotted code
+    /// (e.g. `purchase.duplicate_invoice`, `batch.expiry_conflict`) so
+    /// shells branch on `code()` exactly as web callers see the TS codes.
+    Rejected {
+        code: &'static str,
+        message: String,
+    },
+}
+
+/// Builds a [`DomainError::Rejected`] with a stable dotted code.
+pub fn domain_error(code: &'static str, message: impl Into<String>) -> DomainError {
+    DomainError::Rejected {
+        code,
+        message: message.into(),
+    }
 }
 
 impl DomainError {
@@ -52,6 +73,7 @@ impl DomainError {
             DomainError::SyncFailed(_) => "sync_failed",
             DomainError::SyncConflict(_) => "sync_conflict",
             DomainError::Storage(_) => "storage_error",
+            DomainError::Rejected { code, .. } => code,
         }
     }
 
@@ -72,6 +94,7 @@ impl DomainError {
             DomainError::NoClinicDocument => {
                 "no clinic has been created on this device yet".to_string()
             }
+            DomainError::Rejected { message, .. } => message.clone(),
             DomainError::NoPharmacyDocument => {
                 "no pharmacy has been created on this device yet".to_string()
             }
@@ -289,6 +312,146 @@ pub fn can_transition_appointment(from: &str, to: &str) -> bool {
     )
 }
 
+/// Parses an appointment timestamp into a UTC instant. RFC 3339 is the
+/// canonical form; naive `YYYY-MM-DDTHH:MM[:SS]` and date-only values are
+/// also accepted (read as UTC) so older stored rows never poison checks.
+pub(crate) fn parse_appointment_instant(
+    value: &str,
+) -> Result<chrono::DateTime<chrono::Utc>, String> {
+    use chrono::{DateTime, NaiveDate, NaiveDateTime, TimeZone, Utc};
+    let text = value.trim();
+    if let Ok(parsed) = DateTime::parse_from_rfc3339(text) {
+        return Ok(parsed.with_timezone(&Utc));
+    }
+    for format in [
+        "%Y-%m-%dT%H:%M:%S%.f",
+        "%Y-%m-%dT%H:%M",
+        "%Y-%m-%d %H:%M:%S%.f",
+        "%Y-%m-%d %H:%M",
+    ] {
+        if let Ok(parsed) = NaiveDateTime::parse_from_str(text, format) {
+            return Ok(Utc.from_utc_datetime(&parsed));
+        }
+    }
+    if let Ok(date) = NaiveDate::parse_from_str(text, "%Y-%m-%d")
+        && let Some(midnight) = date.and_hms_opt(0, 0, 0)
+    {
+        return Ok(Utc.from_utc_datetime(&midnight));
+    }
+    Err(format!("invalid appointment time {value}"))
+}
+
+/// Fixed UTC offset (seconds) for a clinic timezone name. `chrono-tz` is
+/// deliberately not a dependency of this crate, so conversions use the
+/// fixed offsets of the (no-DST) zones the product targets plus any
+/// explicit `+HH:MM` offset string; unknown zones return `None` and
+/// callers fall back to the timestamp's own offset. This mirrors the TS
+/// `CLINIC_TZ_SUFFIX = '+07:00'` convention for Asia/Bangkok.
+pub fn clinic_offset_seconds(timezone: &str) -> Option<i32> {
+    let zone = timezone.trim();
+    let fixed = match zone {
+        "UTC" | "GMT" | "Etc/UTC" | "Etc/GMT" => Some(0),
+        "Asia/Bangkok" | "Asia/Jakarta" | "Asia/Ho_Chi_Minh" | "Asia/Phnom_Penh"
+        | "Asia/Vientiane" | "Asia/Pontianak" => Some(7 * 3600),
+        "Asia/Singapore" | "Asia/Kuala_Lumpur" | "Asia/Manila" | "Asia/Shanghai"
+        | "Asia/Taipei" | "Asia/Hong_Kong" | "Asia/Makassar" | "Asia/Kuching" => Some(8 * 3600),
+        "Asia/Kolkata" | "Asia/Calcutta" | "Asia/Colombo" => Some(5 * 3600 + 1800),
+        "Asia/Kathmandu" | "Asia/Katmandu" => Some(5 * 3600 + 2700),
+        "Asia/Dhaka" => Some(6 * 3600),
+        "Asia/Yangon" => Some(6 * 3600 + 1800),
+        "Asia/Tokyo" | "Asia/Seoul" | "Asia/Jayapura" => Some(9 * 3600),
+        "Asia/Dubai" => Some(4 * 3600),
+        "Asia/Riyadh" | "Asia/Qatar" => Some(3 * 3600),
+        "Asia/Tehran" => Some(3 * 3600 + 1800),
+        _ => None,
+    };
+    if fixed.is_some() {
+        return fixed;
+    }
+    // An explicit offset stored as the timezone, e.g. "+07:00".
+    let bytes = zone.as_bytes();
+    if bytes.len() >= 3 && (bytes[0] == b'+' || bytes[0] == b'-') {
+        let sign = if bytes[0] == b'-' { -1 } else { 1 };
+        let digits: String = zone[1..].chars().filter(|c| c.is_ascii_digit()).collect();
+        if digits.len() >= 3 {
+            let hours: i32 = digits.get(..2).and_then(|h| h.parse().ok()).unwrap_or(0);
+            let minutes: i32 = digits.get(2..4).and_then(|m| m.parse().ok()).unwrap_or(0);
+            return Some(sign * (hours * 3600 + minutes * 60));
+        }
+    }
+    None
+}
+
+/// The clinic-local `YYYY-MM-DD` date of an instant timestamp. Parses the
+/// instant first (never a bare string prefix, so a UTC timestamp late in
+/// the UTC day still lands on the correct clinic-local day).
+pub fn clinic_local_date(value: &str, timezone: &str) -> Option<String> {
+    use chrono::{DateTime, FixedOffset};
+    let instant = parse_appointment_instant(value).ok()?;
+    let offset_seconds = clinic_offset_seconds(timezone).unwrap_or_else(|| {
+        DateTime::parse_from_rfc3339(value.trim())
+            .map(|parsed| parsed.offset().local_minus_utc())
+            .unwrap_or(0)
+    });
+    let offset = FixedOffset::east_opt(offset_seconds)?;
+    Some(
+        instant
+            .with_timezone(&offset)
+            .format("%Y-%m-%d")
+            .to_string(),
+    )
+}
+
+/// Re-expresses an instant (`now` from the engine, usually UTC RFC 3339)
+/// as a clinic-local timestamp with an offset suffix — the format TS
+/// bookings use (`CLINIC_TZ_SUFFIX`). Unparseable input is returned as-is.
+pub(crate) fn to_clinic_local_timestamp(now: &str, timezone: &str) -> String {
+    use chrono::{DateTime, FixedOffset};
+    let Ok(instant) = parse_appointment_instant(now) else {
+        return now.to_string();
+    };
+    let offset_seconds = clinic_offset_seconds(timezone).unwrap_or_else(|| {
+        DateTime::parse_from_rfc3339(now.trim())
+            .map(|parsed| parsed.offset().local_minus_utc())
+            .unwrap_or(0)
+    });
+    let Some(offset) = FixedOffset::east_opt(offset_seconds) else {
+        return now.to_string();
+    };
+    instant
+        .with_timezone(&offset)
+        .format("%Y-%m-%dT%H:%M:%S%.3f%:z")
+        .to_string()
+}
+
+/// The `YYYY-MM` month prefix of a date/expiry string (safe on short or
+/// non-ASCII input).
+pub(crate) fn month_prefix(value: &str) -> &str {
+    value.get(..7).unwrap_or(value)
+}
+
+/// Whether an expiry month has passed relative to `today`
+/// (`YYYY-MM` or `YYYY-MM-DD`). Mirrors TS `isExpired`: a batch expires
+/// after the last day of its expiry month, so the current month is live.
+pub fn is_expired(expiry_date: &str, today: &str) -> bool {
+    !expiry_date.trim().is_empty()
+        && !today.trim().is_empty()
+        && month_prefix(expiry_date.trim()) < month_prefix(today.trim())
+}
+
+/// Whether `value` is a strict `YYYY-MM` expiry month (month 01–12).
+pub fn is_valid_expiry_month(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    bytes.len() == 7
+        && bytes[4] == b'-'
+        && bytes[..4].iter().all(|b| b.is_ascii_digit())
+        && bytes[5..].iter().all(|b| b.is_ascii_digit())
+        && value
+            .get(5..7)
+            .and_then(|month| month.parse::<u32>().ok())
+            .is_some_and(|month| (1..=12).contains(&month))
+}
+
 /// True when the slot overlaps another appointment for the same
 /// veterinarian that is still live (booked / checked_in / in_consult) —
 /// the warning the appointment form surfaces (ADR-0013). `exclude_id`
@@ -300,13 +463,13 @@ pub fn has_appointment_clash(
     duration_min: i64,
     exclude_id: Option<&str>,
 ) -> Result<bool, String> {
-    use chrono::{DateTime, Duration, Utc};
-    let parse = |value: &str| -> Result<DateTime<Utc>, String> {
-        DateTime::parse_from_rfc3339(value)
-            .map(|parsed| parsed.with_timezone(&Utc))
-            .map_err(|e| format!("invalid appointment time {value}: {e}"))
-    };
-    let start = parse(starts_at)?;
+    use chrono::Duration;
+    // An empty veterinarian name never conflicts (documented rule; TS
+    // `findAppointmentConflict` parity) — unassigned is the common case.
+    if vet_name.trim().is_empty() {
+        return Ok(false);
+    }
+    let start = parse_appointment_instant(starts_at)?;
     let end = start + Duration::minutes(duration_min);
     let appointments = document
         .get("appointments")
@@ -331,7 +494,11 @@ pub fn has_appointment_clash(
             .get("durationMin")
             .and_then(Value::as_i64)
             .unwrap_or(0);
-        let other_start = parse(other_start_text)?;
+        // A stored unparseable appointment is skipped, never allowed to
+        // fail the whole booking.
+        let Ok(other_start) = parse_appointment_instant(other_start_text) else {
+            continue;
+        };
         let other_end = other_start + Duration::minutes(other_duration);
         if start < other_end && other_start < end {
             return Ok(true);
@@ -360,12 +527,17 @@ pub fn batch_quantity(document: &Value, batch_id: &str) -> f64 {
 
 /// FEFO allocation (ADR-0031): the batches dispensing/selling `quantity`
 /// of a product draws from, earliest expiry first (no-expiry batches
-/// last), each `{batchId, quantity}`. Errors when stock is insufficient —
-/// the caller records the rejection, never dispenses silently short.
+/// last), each `{batchId, quantity}`. Expired batches (expiry month
+/// before `today`'s month; `today` is `YYYY-MM` or `YYYY-MM-DD`) are
+/// never allocated — expired stock stays on hand but is not available
+/// (TS `allocateFromLedger` parity). Errors when non-expired stock is
+/// insufficient — the caller records the rejection, never dispenses
+/// silently short.
 pub fn allocate_fefo(
     document: &Value,
     product_id: &str,
     quantity: f64,
+    today: &str,
 ) -> DomainResult<Vec<Value>> {
     if quantity <= 0.0 {
         return Ok(Vec::new());
@@ -386,6 +558,15 @@ pub fn allocate_fefo(
     let mut candidates: Vec<(String, String, String, &Value, f64)> = batches
         .iter()
         .filter(|batch| batch.get("productId").and_then(Value::as_str) == Some(product_id))
+        .filter(|batch| {
+            !is_expired(
+                batch
+                    .get("expiryDate")
+                    .and_then(Value::as_str)
+                    .unwrap_or(""),
+                today,
+            )
+        })
         .filter_map(|batch| {
             let id = batch.get("id").and_then(Value::as_str)?;
             let remaining = batch_quantity(document, id);
@@ -584,13 +765,79 @@ mod tests {
             ]
         });
         assert_eq!(batch_quantity(&document, "b-early"), 3.0);
-        let allocations = allocate_fefo(&document, "prod-1", 5.0).unwrap();
+        let allocations = allocate_fefo(&document, "prod-1", 5.0, "2026-07-15").unwrap();
         assert_eq!(allocations.len(), 2);
         assert_eq!(allocations[0]["batchId"], "b-early");
         assert_eq!(allocations[0]["quantity"], 3.0);
         assert_eq!(allocations[1]["batchId"], "b-late");
         assert_eq!(allocations[1]["quantity"], 2.0);
-        let error = allocate_fefo(&document, "prod-1", 99.0).unwrap_err();
+        let error = allocate_fefo(&document, "prod-1", 99.0, "2026-07-15").unwrap_err();
         assert_eq!(error.code(), "insufficient_stock", "{error}");
+    }
+
+    #[test]
+    fn fefo_skips_expired_batches() {
+        let document = json!({
+            "batches": [
+                { "id": "b-fresh", "productId": "prod-1", "batchNumber": "F1",
+                  "expiryDate": "2027-06", "receivedAt": "2026-01-01T00:00:00Z" },
+                { "id": "b-expired", "productId": "prod-1", "batchNumber": "E1",
+                  "expiryDate": "2026-01", "receivedAt": "2025-01-01T00:00:00Z" }
+            ],
+            "stockMovements": [
+                { "id": "m1", "batchId": "b-fresh", "productId": "prod-1", "quantityDelta": 10.0 },
+                { "id": "m2", "batchId": "b-expired", "productId": "prod-1", "quantityDelta": 15.0 }
+            ]
+        });
+        let allocations = allocate_fefo(&document, "prod-1", 3.0, "2026-12-12").unwrap();
+        assert_eq!(allocations.len(), 1);
+        assert_eq!(allocations[0]["batchId"], "b-fresh");
+        assert_eq!(allocations[0]["quantity"], 3.0);
+        // 20 units exist on paper, but only 10 are fresh.
+        let error = allocate_fefo(&document, "prod-1", 20.0, "2026-12").unwrap_err();
+        assert_eq!(error.code(), "insufficient_stock", "{error}");
+        // The current expiry month itself is still live.
+        assert!(!is_expired("2026-12", "2026-12-31"));
+        assert!(is_expired("2026-11", "2026-12-01"));
+    }
+
+    #[test]
+    fn empty_vet_never_clashes_and_garbage_stored_slots_are_skipped() {
+        let document = json!({
+            "clinic": { "id": "clinic-01", "timezone": "Asia/Bangkok" },
+            "owners": [], "patients": [], "visits": [], "attachments": [], "audit": [],
+            "appointments": [
+                { "id": "a-1", "patientId": "p-1", "startsAt": "2026-12-08T10:00:00+07:00",
+                  "durationMin": 30, "reason": "x", "vetName": "", "status": "booked", "version": 1 },
+                { "id": "a-2", "patientId": "p-1", "startsAt": "not-a-date",
+                  "durationMin": 30, "reason": "x", "vetName": "Dr. Pim", "status": "booked", "version": 1 }
+            ]
+        });
+        assert!(
+            !has_appointment_clash(&document, "", "2026-12-08T10:15:00+07:00", 30, None).unwrap(),
+            "empty vetName never conflicts"
+        );
+        assert!(
+            !has_appointment_clash(&document, "  ", "2026-12-08T10:15:00+07:00", 30, None).unwrap()
+        );
+        assert!(
+            !has_appointment_clash(&document, "Dr. Pim", "2026-12-08T10:15:00+07:00", 30, None)
+                .unwrap(),
+            "unparseable stored appointments are skipped, not propagated"
+        );
+    }
+
+    #[test]
+    fn clinic_local_date_converts_the_instant() {
+        // 18:30Z on Dec 12 is 01:30 on Dec 13 in Bangkok.
+        assert_eq!(
+            clinic_local_date("2026-12-12T18:30:00.000Z", "Asia/Bangkok").as_deref(),
+            Some("2026-12-13")
+        );
+        assert_eq!(
+            clinic_local_date("2026-12-08T10:00:00+07:00", "Asia/Bangkok").as_deref(),
+            Some("2026-12-08")
+        );
+        assert_eq!(clinic_local_date("not-a-date", "Asia/Bangkok"), None);
     }
 }

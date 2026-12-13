@@ -194,8 +194,8 @@ public struct PatientsView: View {
     }
 
     private func register() {
-        guard !name.isEmpty, !ownerPhone.isEmpty else {
-            store.status = "⚠ Patient name and owner phone are required."
+        guard !name.isEmpty, !ownerName.trimmingCharacters(in: .whitespaces).isEmpty, !ownerPhone.isEmpty else {
+            store.status = "⚠ Patient name, owner name and owner phone are required."
             return
         }
         let year = Calendar.current.component(.year, from: Date())

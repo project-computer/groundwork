@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use gtk4::prelude::*;
-use gtk4::{Box as GtkBox, Button, Orientation, ScrolledWindow, Separator};
+use gtk4::{Box as GtkBox, Button, Orientation, ScrolledWindow};
 use serde_json::{Value, json};
 
 use crate::core::*;
@@ -20,7 +20,7 @@ pub fn build_visits_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
     v_scroll.set_child(Some(&pages.visits_list));
     visits_page.append(&v_scroll);
     let v_patient = entry("Patient MRN or name");
-    let v_start = Button::with_label("Start visit for patient");
+    let v_start = primary_button("Start visit for patient");
     {
         let shared = state.clone();
         let pages_clone = pages.clone();
@@ -68,31 +68,34 @@ pub fn build_visits_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
             }
         });
     }
-    visits_page.append(&v_patient);
-    visits_page.append(&v_start);
-    visits_page.append(&Separator::new(Orientation::Horizontal));
-    visits_page.append(&label("Encounter — CC · Hx · PE · Assessment · TX · RX · Plan (stays editable; corrections in place):"));
-    visits_page.append(&label("CC — chief complaint"));
-    visits_page.append(&pages.v_cc);
-    visits_page.append(&label("Hx — history"));
-    visits_page.append(&pages.v_hx);
+    let card = section_card(&visits_page, "Start visit");
+    card.append(&v_patient);
+    card.append(&v_start);
+    let card = section_card(
+        &visits_page,
+        "Encounter — CC · Hx · PE · Assessment · TX · RX · Plan",
+    );
+    card.append(&label("CC — chief complaint"));
+    card.append(&pages.v_cc);
+    card.append(&label("Hx — history"));
+    card.append(&pages.v_hx);
     let pe_row = GtkBox::new(Orientation::Horizontal, 6);
     pe_row.append(&pages.pe_weight);
     pe_row.append(&pages.pe_temp);
     pe_row.append(&pages.pe_hr);
     pe_row.append(&pages.pe_rr);
-    visits_page.append(&pe_row);
-    visits_page.append(&label("PE — examination notes"));
-    visits_page.append(&pages.v_pe_notes);
-    visits_page.append(&label("Assessment notes"));
-    visits_page.append(&pages.v_assessment);
+    card.append(&pe_row);
+    card.append(&label("PE — examination notes"));
+    card.append(&pages.v_pe_notes);
+    card.append(&label("Assessment notes"));
+    card.append(&pages.v_assessment);
     let diag_row = GtkBox::new(Orientation::Horizontal, 6);
     diag_row.append(&pages.diag_input);
     diag_row.append(&pages.diag_status);
     let diag_add = Button::with_label("Add diagnosis");
     diag_row.append(&diag_add);
-    visits_page.append(&diag_row);
-    visits_page.append(&pages.diag_list);
+    card.append(&diag_row);
+    card.append(&pages.diag_list);
     {
         let pages_clone = pages.clone();
         diag_add.connect_clicked(move |_| {
@@ -124,8 +127,8 @@ pub fn build_visits_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
     tx_row.append(&pages.tx_input);
     let tx_add = Button::with_label("Add treatment (TX)");
     tx_row.append(&tx_add);
-    visits_page.append(&tx_row);
-    visits_page.append(&pages.tx_list);
+    card.append(&tx_row);
+    card.append(&pages.tx_list);
     {
         let pages_clone = pages.clone();
         tx_add.connect_clicked(move |_| {
@@ -158,8 +161,8 @@ pub fn build_visits_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
     rx_row.append(&pages.rx_route);
     let rx_add = Button::with_label("Add prescription (RX)");
     rx_row.append(&rx_add);
-    visits_page.append(&rx_row);
-    visits_page.append(&pages.rx_list);
+    card.append(&rx_row);
+    card.append(&pages.rx_list);
     {
         let pages_clone = pages.clone();
         rx_add.connect_clicked(move |_| {
@@ -194,9 +197,9 @@ pub fn build_visits_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
             rebuild_text_list(&pages_clone.rx_list, &items);
         });
     }
-    visits_page.append(&label("Plan"));
-    visits_page.append(&pages.v_plan);
-    let v_save = Button::with_label("Save encounter");
+    card.append(&label("Plan"));
+    card.append(&pages.v_plan);
+    let v_save = primary_button("Save encounter");
     {
         let shared = state.clone();
         let pages_clone = pages.clone();
@@ -246,6 +249,6 @@ pub fn build_visits_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
             }
         });
     }
-    visits_page.append(&v_save);
+    card.append(&v_save);
     visits_page
 }

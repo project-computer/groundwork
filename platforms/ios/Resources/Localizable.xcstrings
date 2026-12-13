@@ -2785,6 +2785,22 @@
         }
       }
     },
+    "Currency": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Currency"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สกุลเงิน"
+          }
+        }
+      }
+    },
     "Current balance": {
       "localizations": {
         "en": {
@@ -3789,6 +3805,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ส่งออก"
+          }
+        }
+      }
+    },
+    "Export a backup first — restoring replaces the current data. On desktop the replaced data is kept as a rollback backup; in the browser no rollback is kept.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export a backup first — restoring replaces the current data. On desktop the replaced data is kept as a rollback backup; in the browser no rollback is kept."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ส่งออกข้อมูลสำรองก่อน — การคืนค่าจะแทนที่ข้อมูลปัจจุบัน บนเดสก์ท็อปข้อมูลที่ถูกแทนที่จะเก็บไว้สำรอง ส่วนในเบราว์เซอร์จะไม่มีการสำรองย้อนกลับ"
           }
         }
       }
@@ -7249,6 +7281,38 @@
         }
       }
     },
+    "Pharmacy details": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pharmacy details"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลร้านยา"
+          }
+        }
+      }
+    },
+    "Pharmacy name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pharmacy name"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ชื่อร้านยา"
+          }
+        }
+      }
+    },
     "Pharmacy sections": {
       "localizations": {
         "en": {
@@ -9297,6 +9361,22 @@
         }
       }
     },
+    "Save pharmacy details": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save pharmacy details"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บันทึกข้อมูลร้านยา"
+          }
+        }
+      }
+    },
     "Saved {0}": {
       "localizations": {
         "en": {
@@ -10593,22 +10673,6 @@
         }
       }
     },
-    "The data being replaced is kept as a rollback backup first, so a restore is always reversible.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The data being replaced is kept as a rollback backup first, so a restore is always reversible."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ข้อมูลที่จะถูกแทนที่จะถูกเก็บเป็นข้อมูลสำรองก่อน จึงย้อนกลับได้เสมอ"
-          }
-        }
-      }
-    },
     "The device could not be revoked. Try again.": {
       "localizations": {
         "en": {
@@ -10701,6 +10765,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "The money is refunded whether or not the stock comes back. The original sale is never deleted."
+          }
+        }
+      }
+    },
+    "The name and contact printed on receipts, and the currency amounts are shown in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name and contact printed on receipts, and the currency amounts are shown in."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ชื่อและข้อมูลติดต่อที่พิมพ์บนใบเสร็จ รวมถึงสกุลเงินที่ใช้แสดงจำนวนเงิน"
           }
         }
       }

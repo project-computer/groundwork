@@ -172,13 +172,17 @@ fn golden_workflow_end_to_end() {
         &engine_a,
         json!({
             "type": "purchase.receive", "supplierName": "VetSupply",
+            "invoiceNumber": "INV-1",
             "lines": [
                 { "productId": product_id, "batchNumber": "L2", "expiryDate": "2027-06", "quantity": 10.0, "unitCostMinor": 500 },
-                { "productId": product_id, "batchNumber": "L1", "expiryDate": "2026-08", "quantity": 5.0, "unitCostMinor": 500 },
+                { "productId": product_id, "batchNumber": "L1", "expiryDate": "2027-01", "quantity": 5.0, "unitCostMinor": 500 },
             ],
         }),
     )
     .unwrap();
+    // Purchases carry the totals/line ids the web UI renders.
+    assert_eq!(received["document"]["purchases"][0]["totalMinor"], 7500);
+    assert!(received["document"]["purchases"][0]["lines"][0]["id"].is_string());
     assert_eq!(received["result"]["batchIds"].as_array().unwrap().len(), 2);
     let early_batch_id = {
         let doc = engine_a.load_pharmacy_document().unwrap().unwrap();
@@ -298,6 +302,65 @@ fn golden_workflow_end_to_end() {
         !names.contains(&"LocalPet"),
         "forced pull discards the diverged local edit: {names:?}"
     );
+}
+
+#[test]
+fn concurrent_registrations_all_land() {
+    // BUG-02 regression: 8 threads share one engine and register distinct
+    // patients at once. The serialized load→apply→save cycle must keep
+    // all 8, with distinct MRNs — never last-save-wins.
+    use std::collections::HashSet;
+    use std::sync::{Arc, Barrier};
+
+    let dir = tempfile::tempdir().unwrap();
+    let engine = Arc::new(Engine::open(dir.path()).unwrap());
+    clinic_action(
+        &engine,
+        json!({
+            "type": "clinic.create", "id": "clinic-01",
+            "name": "Baan Sathorn Animal Clinic", "timezone": "Asia/Bangkok",
+        }),
+    )
+    .unwrap();
+
+    let barrier = Arc::new(Barrier::new(8));
+    let mut handles = Vec::new();
+    for index in 0..8 {
+        let engine = Arc::clone(&engine);
+        let barrier = Arc::clone(&barrier);
+        handles.push(std::thread::spawn(move || {
+            barrier.wait();
+            clinic_action(
+                &engine,
+                json!({
+                    "type": "patient.register",
+                    "ownerName": format!("Owner {index}"),
+                    "ownerPhone": format!("080000000{index}"),
+                    "patient": {
+                        "name": format!("Pet {index}"), "species": "Dog",
+                        "breed": "", "sex": "Male", "birthDate": "",
+                    },
+                    "year": 2026,
+                }),
+            )
+        }));
+    }
+    let mut mrns = HashSet::new();
+    for handle in handles {
+        let registered = handle.join().unwrap().unwrap();
+        let mrn = registered["result"]["mrn"].as_str().unwrap().to_string();
+        assert!(mrns.insert(mrn.clone()), "duplicate MRN {mrn}");
+    }
+    assert_eq!(mrns.len(), 8);
+    let document = engine.load_clinic_document().unwrap().unwrap();
+    assert_eq!(document["patients"].as_array().unwrap().len(), 8);
+    let stored: HashSet<&str> = document["patients"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|patient| patient["mrn"].as_str())
+        .collect();
+    assert_eq!(stored.len(), 8);
 }
 
 fn spawn_sync_server(db_dir: &std::path::Path) -> String {

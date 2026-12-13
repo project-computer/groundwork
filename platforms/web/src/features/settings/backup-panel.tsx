@@ -194,7 +194,7 @@ const BackupPanelBody = () => {
               </p>
             )}
             <p className="form-hint">
-              <Trans>The data being replaced is kept as a rollback backup first, so a restore is always reversible.</Trans>
+              <Trans>Export a backup first — restoring replaces the current data. On desktop the replaced data is kept as a rollback backup; in the browser no rollback is kept.</Trans>
             </p>
             <div className="data-actions">
               <Button type="button" variant="destructive" disabled={busy} data-testid="backup-restore-confirm" onClick={() => void confirm()}>

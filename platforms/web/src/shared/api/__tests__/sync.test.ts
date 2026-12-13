@@ -72,6 +72,13 @@ describe('pushDocument', () => {
     respond(403, { error: 'device_revoked', message: 'revoked' })
     expect(await pushDocument(config, meta, 'req-1', document)).toEqual({ ok: false, reason: 'revoked' })
 
+    // A 403 that is not a revocation (e.g. device_mismatch) is correctable, not terminal (BUG-21).
+    respond(403, { error: 'device_mismatch', message: 'device does not belong to this clinic' })
+    expect(await pushDocument(config, meta, 'req-1', document)).toEqual({ ok: false, reason: 'invalid', message: 'device does not belong to this clinic' })
+
+    respond(401, { error: 'unauthorized', message: 'bad token' })
+    expect(await pushDocument(config, meta, 'req-1', document)).toMatchObject({ ok: false, reason: 'invalid' })
+
     respond(400, { error: 'invalid_document', message: 'document.audit must be an array' })
     expect(await pushDocument(config, meta, 'req-1', document)).toEqual({ ok: false, reason: 'invalid', message: 'document.audit must be an array' })
 
@@ -114,8 +121,10 @@ describe('pullDocument', () => {
   })
 
   it('treats a refused device and an unreachable server alike but distinctly', async () => {
+    // 401 (bad/rotated token) is invalid, not revoked (BUG-21): only an
+    // explicit device_revoked refusal is terminal.
     respond(401, { error: 'unauthorized' })
-    expect(await pullDocument(config, 'c-1', 0)).toEqual({ ok: false, reason: 'revoked' })
+    expect(await pullDocument(config, 'c-1', 0)).toMatchObject({ ok: false, reason: 'invalid' })
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     expect(await pullDocument(config, 'c-1', 0)).toEqual({ ok: false, reason: 'network' })
   })
@@ -231,5 +240,20 @@ describe('device bookkeeping', () => {
     expect(loadSyncConfig(pharmacySyncKeys)).toEqual(config)
     expect(loadSyncMeta().serverVersion).toBe(0)
     expect(loadSyncMeta(pharmacySyncKeys).serverVersion).toBe(4)
+  })
+})
+
+describe('pullDocument auth failures (BUG-21)', () => {
+  it('maps 401 to invalid (bad token), never revoked', async () => {
+    respond(401, { error: 'unauthorized', message: 'bad token' })
+    const result = await pullDocument(config, document.clinic.id, 0)
+    expect(result).toMatchObject({ ok: false, reason: 'invalid' })
+  })
+
+  it('maps explicit device_revoked 403 to revoked, other 403 to invalid', async () => {
+    respond(403, { error: 'device_revoked', message: 'revoked' })
+    expect(await pullDocument(config, document.clinic.id, 0)).toEqual({ ok: false, reason: 'revoked' })
+    respond(403, { error: 'device_mismatch', message: 'nope' })
+    expect(await pullDocument(config, document.clinic.id, 0)).toEqual({ ok: false, reason: 'invalid', message: 'nope' })
   })
 })

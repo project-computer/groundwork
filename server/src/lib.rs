@@ -244,6 +244,14 @@ async fn push(
                 "message": format!("The server is at version {version}; pull before pushing again."),
             })),
         )),
+        PushOutcome::RequestIdConflict { version } => Err((
+            StatusCode::CONFLICT,
+            Json(json!({
+                "error": store::REQUEST_ID_CONFLICT,
+                "version": version,
+                "message": "This requestId was already accepted for a different push (a different device or document); resend the original push to retry it, or use a new requestId for a new document.",
+            })),
+        )),
         PushOutcome::DeviceRevoked => Err(api_error(
             StatusCode::FORBIDDEN,
             store::DEVICE_REVOKED,

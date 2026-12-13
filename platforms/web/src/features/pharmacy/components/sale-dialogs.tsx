@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Printer2Icon } from '@solar-icons/react/linear/printer-2'
 import { usePharmacy } from '@/app/store/pharmacy-store'
+import { useClinic } from '@/app/store/store'
 import { saleOutstandingMinor, salePaidMinor, salePaymentStatus, saleRefundedMinor, saleSubtotalMinor } from '@/shared/domain/billing'
 import { PAYMENT_METHODS, type PaymentMethod, type Sale } from '@/shared/domain/pharmacy-document'
 import { formatDate, formatMoney, formatTime, paymentMethodLabel, saleStatusLabel } from '@/shared/lib/format'
@@ -12,6 +13,7 @@ import { Modal } from '@/shared/ui/patterns/modal'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { Switch } from '@/shared/ui/switch'
+import { usePharmacySubmit } from './use-pharmacy-submit'
 
 /**
  * One sale, from every entry point: the receipt, taking payment on an open
@@ -42,19 +44,20 @@ interface SettleDialogProps {
 
 /** Takes the payment for an open bill. The amount is the recorded total. */
 const SettleDialog = ({ sale, onClose }: SettleDialogProps) => {
-  const { data, dispatch } = usePharmacy()
+  const { data } = usePharmacy()
   const { t } = useLingui()
   const enabledMethods = data.pharmacy.paymentMethods ?? PAYMENT_METHODS
   const [method, setMethod] = useState<PaymentMethod>(enabledMethods[0] ?? 'cash')
   const [reference, setReference] = useState('')
+  // The dialog closes only when the reducer accepted the payment (BUG-04).
+  const { submit, error } = usePharmacySubmit(onClose)
 
   return (
     <Modal title={<Trans>Take payment</Trans>} subtitle={`${sale.number} · ${formatMoney(sale.totalMinor, data.pharmacy.currency)}`} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          dispatch({ type: 'saleSettle', saleId: sale.id, payment: { method, reference } })
-          onClose()
+          submit({ type: 'saleSettle', saleId: sale.id, payment: { method, reference } })
         }}
       >
         <div className="form-grid">
@@ -68,6 +71,11 @@ const SettleDialog = ({ sale, onClose }: SettleDialogProps) => {
         <p className="form-hint">
           <Trans>The payment is recorded once the amount is received. A QR code on screen is not proof of payment.</Trans>
         </p>
+        {error && (
+          <p className="form-hint is-bad" role="alert">
+            {error}
+          </p>
+        )}
         <div className="panel-footer">
           <Button variant="outline" type="button" onClick={onClose}>
             <Trans>Cancel</Trans>
@@ -83,7 +91,7 @@ const SettleDialog = ({ sale, onClose }: SettleDialogProps) => {
 
 /** Refunds money; returning the stock is a separate, explicit choice. */
 const RefundDialog = ({ sale, onClose }: { sale: Sale; onClose: () => void }) => {
-  const { data, dispatch } = usePharmacy()
+  const { data } = usePharmacy()
   const { t } = useLingui()
   const remaining = sale.totalMinor - saleRefundedMinor(data.refunds, sale.id)
   const already = saleRefundedMinor(data.refunds, sale.id)
@@ -92,14 +100,16 @@ const RefundDialog = ({ sale, onClose }: { sale: Sale; onClose: () => void }) =>
   const [restock, setRestock] = useState(false)
   const amountMinor = Math.round(Number(amount || '0') * 100)
   const canRestock = amountMinor === remaining && already === 0
+  // An empty reason is refused by the reducer: the dialog stays open with
+  // the typed amount intact and says why (BUG-04).
+  const { submit, error } = usePharmacySubmit(onClose)
 
   return (
     <Modal title={<Trans>Refund</Trans>} subtitle={`${sale.number} · ${formatMoney(remaining, data.pharmacy.currency)} ${t`remaining`}`} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          dispatch({ type: 'saleRefund', saleId: sale.id, amountMinor, reason, restock: restock && canRestock })
-          onClose()
+          submit({ type: 'saleRefund', saleId: sale.id, amountMinor, reason, restock: restock && canRestock })
         }}
       >
         <div className="form-grid">
@@ -124,6 +134,11 @@ const RefundDialog = ({ sale, onClose }: { sale: Sale; onClose: () => void }) =>
         <p className="form-hint">
           <Trans>The money is refunded whether or not the stock comes back. The original sale is never deleted.</Trans>
         </p>
+        {error && (
+          <p className="form-hint is-bad" role="alert">
+            {error}
+          </p>
+        )}
         <div className="panel-footer">
           <Button variant="outline" type="button" onClick={onClose}>
             <Trans>Cancel</Trans>
@@ -140,16 +155,15 @@ const RefundDialog = ({ sale, onClose }: { sale: Sale; onClose: () => void }) =>
 /** Voids an unpaid bill; a paid sale is corrected with a refund. */
 const CancelDialog = ({ sale, onClose }: { sale: Sale; onClose: () => void }) => {
   const { t } = useLingui()
-  const { dispatch } = usePharmacy()
   const [reason, setReason] = useState('')
+  const { submit, error } = usePharmacySubmit(onClose)
 
   return (
     <Modal title={<Trans>Cancel bill</Trans>} subtitle={sale.number} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          dispatch({ type: 'saleCancel', saleId: sale.id, reason })
-          onClose()
+          submit({ type: 'saleCancel', saleId: sale.id, reason })
         }}
       >
         <Field label={t`Reason`} htmlFor="cancel-reason">
@@ -158,6 +172,11 @@ const CancelDialog = ({ sale, onClose }: { sale: Sale; onClose: () => void }) =>
         <p className="form-hint">
           <Trans>The bill stays in the records as voided. Nothing is deleted.</Trans>
         </p>
+        {error && (
+          <p className="form-hint is-bad" role="alert">
+            {error}
+          </p>
+        )}
         <div className="panel-footer">
           <Button variant="outline" type="button" onClick={onClose}>
             <Trans>Keep the bill</Trans>
@@ -179,7 +198,11 @@ interface SaleDetailDialogProps {
 /** The receipt and every action allowed on a sale, in one place. */
 export const SaleDetailDialog = ({ sale, onClose }: SaleDetailDialogProps) => {
   const { data } = usePharmacy()
+  const { data: clinicData } = useClinic()
   const { t } = useLingui()
+  // A web-created pharmacy may never have been given a name (BUG-22): the
+  // receipt header falls back to the clinic's name, then to a plain label.
+  const pharmacyName = data.pharmacy.name.trim() || clinicData.clinic.name || t`Pharmacy`
   const [settling, setSettling] = useState(false)
   const [refunding, setRefunding] = useState(false)
   const [cancelling, setCancelling] = useState(false)
@@ -191,7 +214,7 @@ export const SaleDetailDialog = ({ sale, onClose }: SaleDetailDialogProps) => {
     <Modal title={<Trans>Sale {sale.number}</Trans>} subtitle={`${formatDate(sale.createdAt)} · ${formatTime(sale.createdAt)}`} onClose={onClose} wide>
       <div className="receipt-print">
         <header className="receipt-head">
-          <strong>{data.pharmacy.name}</strong>
+          <strong>{pharmacyName}</strong>
           {data.pharmacy.address && <span>{data.pharmacy.address}</span>}
           {data.pharmacy.phone && <span>{data.pharmacy.phone}</span>}
         </header>

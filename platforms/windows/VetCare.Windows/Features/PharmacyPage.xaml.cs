@@ -133,6 +133,23 @@ public sealed partial class PharmacyPage : Page
             return;
         }
         var product = products[ReceiveProduct.SelectedIndex];
+        if (string.IsNullOrWhiteSpace(InvoiceNumber.Text))
+        {
+            _store.SetStatus("⚠ Invoice number is required.");
+            return;
+        }
+        var trackBatches = !(product["trackBatches"] is JsonValue tbv && tbv.TryGetValue<bool>(out var tb) && !tb);
+        var trackExpiry = !(product["trackExpiry"] is JsonValue tev && tev.TryGetValue<bool>(out var te) && !te);
+        if (trackBatches && string.IsNullOrWhiteSpace(BatchNumber.Text))
+        {
+            _store.SetStatus("⚠ Batch / lot number is required.");
+            return;
+        }
+        if (trackExpiry && string.IsNullOrWhiteSpace(Expiry.Text))
+        {
+            _store.SetStatus("⚠ Expiry (YYYY-MM) is required.");
+            return;
+        }
         if (!double.TryParse(ReceiveQty.Text.Trim(), out var quantity) || quantity <= 0)
         {
             _store.SetStatus("⚠ Quantity must be a positive number.");
@@ -158,6 +175,7 @@ public sealed partial class PharmacyPage : Page
         {
             ["type"] = "purchase.receive",
             ["supplierName"] = SupplierName.Text.Trim(),
+            ["invoiceNumber"] = InvoiceNumber.Text.Trim(),
             ["lines"] = new JsonArray(line),
         };
         try

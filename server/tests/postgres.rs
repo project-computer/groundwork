@@ -87,6 +87,27 @@ async fn push(
     request_id: &str,
     bearer: Option<&str>,
 ) -> Response<Body> {
+    push_document(
+        router,
+        clinic,
+        device,
+        base_version,
+        request_id,
+        bearer,
+        document(clinic),
+    )
+    .await
+}
+
+async fn push_document(
+    router: &Router,
+    clinic: &str,
+    device: &str,
+    base_version: i64,
+    request_id: &str,
+    bearer: Option<&str>,
+    doc: Value,
+) -> Response<Body> {
     request(
         router,
         "POST",
@@ -97,11 +118,19 @@ async fn push(
             "deviceName": "Front desk",
             "baseVersion": base_version,
             "requestId": request_id,
-            "document": document(clinic),
+            "document": doc,
         })),
         bearer,
     )
     .await
+}
+
+/// The fixture document renamed, so pushes carry observably different
+/// payloads while staying valid clinic documents.
+fn named_document(clinic: &str, name: &str) -> Value {
+    let mut doc = document(clinic);
+    doc["clinic"]["name"] = json!(name);
+    doc
 }
 
 #[tokio::test]
@@ -212,4 +241,114 @@ async fn a_device_token_is_scoped_and_revocation_stops_it() {
     let refused = push(&client, &clinic, "d-1", 1, "r-3", Some(&token)).await;
     assert_eq!(refused.status(), StatusCode::FORBIDDEN);
     assert_eq!(json_body(refused).await["error"], "device_revoked");
+}
+
+#[tokio::test]
+async fn a_request_id_reused_for_a_different_push_is_refused() {
+    // BUG-11 on PostgreSQL: another device (or the same device with a
+    // different document) reusing an accepted requestId is refused, while
+    // an identical retry stays a duplicate.
+    let Some(client) = client().await else {
+        return;
+    };
+    let clinic = clinic_id();
+
+    let accepted = push_document(
+        &client,
+        &clinic,
+        "dev-1",
+        0,
+        "R1",
+        None,
+        named_document(&clinic, "Alpha Clinic"),
+    )
+    .await;
+    assert_eq!(accepted.status(), StatusCode::OK);
+
+    let retry = push_document(
+        &client,
+        &clinic,
+        "dev-1",
+        0,
+        "R1",
+        None,
+        named_document(&clinic, "Alpha Clinic"),
+    )
+    .await;
+    assert_eq!(retry.status(), StatusCode::OK);
+    assert_eq!(json_body(retry).await["duplicate"], true);
+
+    let refused = push_document(
+        &client,
+        &clinic,
+        "dev-2",
+        1,
+        "R1",
+        None,
+        named_document(&clinic, "Beta Clinic"),
+    )
+    .await;
+    assert_eq!(refused.status(), StatusCode::CONFLICT);
+    assert_eq!(json_body(refused).await["error"], "request_id_conflict");
+
+    let pulled = json_body(
+        request(
+            &client,
+            "GET",
+            &format!("/v1/sync/pull?clinicId={clinic}&since=0"),
+            None,
+            None,
+        )
+        .await,
+    )
+    .await;
+    assert_eq!(pulled["version"], 1);
+    assert_eq!(pulled["document"]["clinic"]["name"], "Alpha Clinic");
+}
+
+#[tokio::test]
+async fn revisions_are_pruned_to_the_configured_keep() {
+    // BUG-20 on PostgreSQL: keep = 3, eight pushes leave 3 revisions and
+    // the latest document still pulls whole.
+    let Some(url) = database_url() else {
+        return;
+    };
+    let store = Store::open_postgres_with_revision_keep(&url, 3)
+        .await
+        .expect("postgres store");
+    let client = app(store.clone(), None, DEFAULT_MAX_BODY_BYTES);
+    let clinic = clinic_id();
+
+    for version in 0..8_i64 {
+        let response = push_document(
+            &client,
+            &clinic,
+            "d-1",
+            version,
+            &format!("r-{}", version + 1),
+            None,
+            named_document(&clinic, &format!("Clinic v{}", version + 1)),
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::OK, "push {version}");
+    }
+
+    assert_eq!(
+        store.revision_count(&clinic).await.expect("revision count"),
+        3
+    );
+
+    let pulled = json_body(
+        request(
+            &client,
+            "GET",
+            &format!("/v1/sync/pull?clinicId={clinic}&since=0"),
+            None,
+            None,
+        )
+        .await,
+    )
+    .await;
+    assert_eq!(pulled["version"], 8);
+    assert_eq!(pulled["document"]["clinic"]["name"], "Clinic v8");
 }

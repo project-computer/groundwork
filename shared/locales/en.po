@@ -284,6 +284,7 @@ msgid "Add walk-in"
 msgstr "Add walk-in"
 
 #: src/features/onboarding/index.tsx
+#: src/features/pharmacy/components/pharmacy-identity-panel.tsx
 #: src/features/pharmacy/components/supplier-dialog.tsx
 #: src/features/settings/index.tsx
 msgid "Address"
@@ -572,6 +573,7 @@ msgstr "Calendar mode"
 
 #: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/booking-dialog.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 #: src/features/patients/register-dialog.tsx
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 #: src/features/pharmacy/components/prescription-dialog.tsx
@@ -587,6 +589,7 @@ msgid "Cancel"
 msgstr "Cancel"
 
 #: src/features/appointments/components/appointment-details.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Cancel appointment"
 msgstr "Cancel appointment"
 
@@ -595,6 +598,7 @@ msgid "Cancel bill"
 msgstr "Cancel bill"
 
 #: src/features/appointments/components/appointment-details.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Cancel this appointment?"
 msgstr "Cancel this appointment?"
 
@@ -651,6 +655,7 @@ msgstr "Change"
 msgid "Change theme (current: {0}, switches to {1})"
 msgstr "Change theme (current: {0}, switches to {1})"
 
+#: src/features/pharmacy/components/pharmacy-status-banner.tsx
 #: src/shared/ui/patterns/save-error-banner.tsx
 msgid "Changes are not being saved to this computer"
 msgstr "Changes are not being saved to this computer"
@@ -672,6 +677,7 @@ msgstr "Check"
 msgid "Check again"
 msgstr "Check again"
 
+#: src/features/pharmacy/components/pharmacy-status-banner.tsx
 #: src/shared/ui/patterns/save-error-banner.tsx
 msgid "check free disk space before continuing. Your latest changes are still in this window."
 msgstr "check free disk space before continuing. Your latest changes are still in this window."
@@ -813,6 +819,7 @@ msgid "Clinical notes"
 msgstr "Clinical notes"
 
 #: src/app/layouts/rejection-banner.tsx
+#: src/features/pharmacy/components/pharmacy-status-banner.tsx
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/purchasing-panel.tsx
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
@@ -941,6 +948,10 @@ msgstr "Create bill"
 msgid "CSV from a spreadsheet, or a VetCare export (.json)."
 msgstr "CSV from a spreadsheet, or a VetCare export (.json)."
 
+#: src/features/pharmacy/components/pharmacy-identity-panel.tsx
+msgid "Currency"
+msgstr "Currency"
+
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 msgid "Current balance"
 msgstr "Current balance"
@@ -1039,6 +1050,7 @@ msgstr "Discard visit"
 msgid "Discount"
 msgstr "Discount"
 
+#: src/features/pharmacy/components/pharmacy-status-banner.tsx
 #: src/shared/ui/patterns/save-error-banner.tsx
 msgid "Dismiss saving warning"
 msgstr "Dismiss saving warning"
@@ -1319,6 +1331,10 @@ msgstr "Expiry watch"
 msgid "Export"
 msgstr "Export"
 
+#: src/features/settings/backup-panel.tsx
+msgid "Export a backup first — restoring replaces the current data. On desktop the replaced data is kept as a rollback backup; in the browser no rollback is kept."
+msgstr "Export a backup first — restoring replaces the current data. On desktop the replaced data is kept as a rollback backup; in the browser no rollback is kept."
+
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Export records"
 msgstr "Export records"
@@ -1526,6 +1542,7 @@ msgid "Keep a lot number for every receipt."
 msgstr "Keep a lot number for every receipt."
 
 #: src/features/appointments/components/appointment-details.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Keep appointment"
 msgstr "Keep appointment"
 
@@ -1693,10 +1710,12 @@ msgid "margin"
 msgstr "margin"
 
 #: src/features/appointments/components/appointment-details.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Mark as no-show?"
 msgstr "Mark as no-show?"
 
 #: src/features/appointments/components/appointment-details.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Mark no-show"
 msgstr "Mark no-show"
 
@@ -2025,6 +2044,7 @@ msgid "no weight"
 msgstr "no weight"
 
 #: src/features/appointments/components/appointment-details.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "No-show"
 msgstr "No-show"
 
@@ -2292,9 +2312,18 @@ msgid "Pet food"
 msgstr "Pet food"
 
 #: src/app/layouts/index.tsx
+#: src/features/pharmacy/components/sale-dialogs.tsx
 #: src/features/pharmacy/index.tsx
 msgid "Pharmacy"
 msgstr "Pharmacy"
+
+#: src/features/pharmacy/components/pharmacy-identity-panel.tsx
+msgid "Pharmacy details"
+msgstr "Pharmacy details"
+
+#: src/features/pharmacy/components/pharmacy-identity-panel.tsx
+msgid "Pharmacy name"
+msgstr "Pharmacy name"
 
 #: src/features/pharmacy/index.tsx
 msgid "Pharmacy sections"
@@ -2305,6 +2334,7 @@ msgid "Pharmacy setup"
 msgstr "Pharmacy setup"
 
 #: src/features/onboarding/index.tsx
+#: src/features/pharmacy/components/pharmacy-identity-panel.tsx
 #: src/features/pharmacy/components/supplier-dialog.tsx
 #: src/features/pharmacy/components/suppliers-panel.tsx
 #: src/features/settings/index.tsx
@@ -2762,6 +2792,7 @@ msgstr "Reports"
 
 #: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/upcoming-list.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Reschedule"
 msgstr "Reschedule"
 
@@ -2922,6 +2953,10 @@ msgstr "Save new time"
 #: src/features/pharmacy/components/payment-methods-panel.tsx
 msgid "Save payment methods"
 msgstr "Save payment methods"
+
+#: src/features/pharmacy/components/pharmacy-identity-panel.tsx
+msgid "Save pharmacy details"
+msgstr "Save pharmacy details"
 
 #. placeholder {0}: formatTime(session.savedAt)
 #: src/app/layouts/save-status.tsx
@@ -3312,10 +3347,6 @@ msgstr "The clinic name cannot be empty."
 msgid "The counted quantity cannot be negative."
 msgstr "The counted quantity cannot be negative."
 
-#: src/features/settings/backup-panel.tsx
-msgid "The data being replaced is kept as a rollback backup first, so a restore is always reversible."
-msgstr "The data being replaced is kept as a rollback backup first, so a restore is always reversible."
-
 #: src/features/settings/sync-panel.tsx
 msgid "The device could not be revoked. Try again."
 msgstr "The device could not be revoked. Try again."
@@ -3339,6 +3370,10 @@ msgstr "The license this pharmacy operates under, its premises and its responsib
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "The money is refunded whether or not the stock comes back. The original sale is never deleted."
 msgstr "The money is refunded whether or not the stock comes back. The original sale is never deleted."
+
+#: src/features/pharmacy/components/pharmacy-identity-panel.tsx
+msgid "The name and contact printed on receipts, and the currency amounts are shown in."
+msgstr "The name and contact printed on receipts, and the currency amounts are shown in."
 
 #: src/app/layouts/sync-conflict-banner.tsx
 msgid "The other device's copy could not be fetched. Try again to download it before deciding."

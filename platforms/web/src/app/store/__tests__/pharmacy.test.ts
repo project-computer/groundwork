@@ -186,6 +186,47 @@ describe('stockAdjust', () => {
   })
 })
 
+const withPrescription = () => {
+    const store = withStock()
+    const productId = store.data.products[0].id
+    const prescribed = reducer(store, {
+      type: 'prescriptionCreate',
+      prescription: {
+        patientName: 'Moo Daeng',
+        lines: [{ medication: 'Amoxicillin 50 mg', dose: '1 tab', route: 'oral', frequency: 'BID', duration: '5 days', quantity: '10' }],
+      },
+    })
+  return { store: prescribed, productId, lineId: prescribed.data.prescriptions[0].lines[0].id, prescriptionId: prescribed.data.prescriptions[0].id }
+}
+
+describe('dispensePrescription quantity limits (BUG-07)', () => {
+  it('refuses to dispense more than prescribed and leaves stock untouched', () => {
+    const { store, productId, lineId, prescriptionId } = withPrescription()
+    const next = reducer(store, { type: 'dispensePrescription', prescriptionId, bill: false, lines: [{ productId, quantity: 99, prescriptionLineId: lineId }] })
+    expect(next.session.lastRejection).toMatchObject({ code: 'prescription.over_dispense' })
+    expect(next.data.dispensings).toHaveLength(0)
+    expect(next.data.stockMovements.filter((m) => m.type === 'clinical_dispensing')).toHaveLength(0)
+  })
+
+  it('refuses an unknown prescription line', () => {
+    const { store, productId, prescriptionId } = withPrescription()
+    const next = reducer(store, { type: 'dispensePrescription', prescriptionId, bill: false, lines: [{ productId, quantity: 1, prescriptionLineId: 'nope' }] })
+    expect(next.session.lastRejection).toMatchObject({ code: 'prescription.line_not_found' })
+    expect(next.data.dispensings).toHaveLength(0)
+  })
+
+  it('counts earlier dispensings against the prescribed quantity', () => {
+    const { store, productId, lineId, prescriptionId } = withPrescription()
+    const first = reducer(store, { type: 'dispensePrescription', prescriptionId, bill: false, lines: [{ productId, quantity: 6, prescriptionLineId: lineId }] })
+    expect(first.session.lastRejection).toBeUndefined()
+    const tooMuch = reducer(first, { type: 'dispensePrescription', prescriptionId, bill: false, lines: [{ productId, quantity: 5, prescriptionLineId: lineId }] })
+    expect(tooMuch.session.lastRejection).toMatchObject({ code: 'prescription.over_dispense' })
+    const exact = reducer(first, { type: 'dispensePrescription', prescriptionId, bill: false, lines: [{ productId, quantity: 4, prescriptionLineId: lineId }] })
+    expect(exact.session.lastRejection).toBeUndefined()
+    expect(exact.data.dispensings).toHaveLength(2)
+  })
+})
+
 describe('expiry selectors', () => {
   it('keeps expired stock on hand but out of available stock', () => {
     const store = withStock()

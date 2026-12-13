@@ -137,6 +137,7 @@ fun VetCareApp() {
             ) {
                 Text(stringResource(R.string.welcome_title), style = MaterialTheme.typography.headlineMedium)
                 Text(stringResource(R.string.welcome_body))
+                SectionCard("") {
                 Field(name, { name = it }, "Clinic name")
                 Field(timezone, { timezone = it }, "Timezone")
                 Field(pharmacyName, { pharmacyName = it }, "Pharmacy name (optional)")
@@ -173,6 +174,7 @@ fun VetCareApp() {
                     )
                 }) {
                     Text("Create clinic")
+                }
                 }
             }
         }

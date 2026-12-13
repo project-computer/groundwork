@@ -46,6 +46,11 @@ pub struct Engine {
     database: db::Db,
     photo_store: PhotoStore,
     sync_file: PathBuf,
+    /// Serializes whole load→apply→save cycles (clinic + pharmacy
+    /// actions, backup restore, sync pull-save). Without it, concurrent
+    /// callers on a shared `Arc<Engine>` each load the same document and
+    /// the last save silently wins, losing the others' records.
+    action_lock: Mutex<()>,
     sync_lock: Mutex<()>,
     sync_state: Mutex<SyncState>,
 }
@@ -128,6 +133,7 @@ impl Engine {
             database,
             photo_store,
             sync_file,
+            action_lock: Mutex::new(()),
             sync_lock: Mutex::new(()),
             sync_state: Mutex::new(sync_state),
         })
@@ -143,6 +149,7 @@ impl Engine {
             database,
             photo_store,
             sync_file,
+            action_lock: Mutex::new(()),
             sync_lock: Mutex::new(()),
             sync_state: Mutex::new(SyncState::default()),
         })
@@ -165,14 +172,26 @@ impl Engine {
     }
 
     pub fn save_clinic_document(&self, document: &Value) -> Result<(), String> {
+        let _serialized = self
+            .action_lock
+            .lock()
+            .map_err(|_| "action lock poisoned".to_string())?;
         clinic::state_save(&self.database, document)
+    }
+
+    fn lock_actions(&self) -> DomainResult<std::sync::MutexGuard<'_, ()>> {
+        self.action_lock
+            .lock()
+            .map_err(|_| DomainError::Storage("action lock poisoned".to_string()))
     }
 
     /// Applies one clinic action (see `vetcare_domain::actions`): loads
     /// the stored document, applies the rule in the core, saves, and
     /// returns `{document, result}` — the reviewed target shape where
-    /// apps send intents and the core owns the transition.
+    /// apps send intents and the core owns the transition. The whole
+    /// load→apply→save cycle is serialized on `action_lock`.
     pub fn apply_clinic_action(&self, action: &Value) -> DomainResult<Value> {
+        let _serialized = self.lock_actions()?;
         let is_create = action.get("type").and_then(Value::as_str) == Some("clinic.create");
         let document = if is_create {
             json!({})
@@ -195,6 +214,7 @@ impl Engine {
     /// `vetcare_domain::actions::apply_pharmacy_action`): load → apply →
     /// save → return `{document, result}`.
     pub fn apply_pharmacy_action(&self, action: &Value) -> DomainResult<Value> {
+        let _serialized = self.lock_actions()?;
         let is_create = action.get("type").and_then(Value::as_str) == Some("pharmacy.create");
         let document = if is_create {
             json!({})
@@ -223,6 +243,10 @@ impl Engine {
     }
 
     pub fn save_pharmacy_document(&self, document: &Value) -> Result<(), String> {
+        let _serialized = self
+            .action_lock
+            .lock()
+            .map_err(|_| "action lock poisoned".to_string())?;
         pharmacy::state_save(&self.database, document)
     }
 
@@ -258,6 +282,12 @@ impl Engine {
     }
 
     pub fn backup_restore(&self, path: &Path) -> Result<Value, String> {
+        // A restore replaces the whole document: serialize it against
+        // concurrent actions so neither overwrites the other silently.
+        let _serialized = self
+            .action_lock
+            .lock()
+            .map_err(|_| "action lock poisoned".to_string())?;
         let outcome = backup::restore(&self.database, &self.photo_store, path)?;
         serde_json::to_value(outcome).map_err(|e| e.to_string())
     }
@@ -300,7 +330,12 @@ impl Engine {
             .load_pharmacy_document()
             .map_err(DomainError::Storage)?
             .ok_or(DomainError::NoPharmacyDocument)?;
-        Ok(vetcare_domain::projections::pharmacy_overview(&document))
+        // "Today" for expiry: the engine's current date, like the
+        // `now` every pharmacy action is applied with.
+        let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
+        Ok(vetcare_domain::projections::pharmacy_overview(
+            &document, &today,
+        ))
     }
 
     pub fn low_stock_products(&self) -> DomainResult<Vec<Value>> {
@@ -308,7 +343,10 @@ impl Engine {
             .load_pharmacy_document()
             .map_err(DomainError::Storage)?
             .ok_or(DomainError::NoPharmacyDocument)?;
-        Ok(vetcare_domain::projections::low_stock_products(&document))
+        let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
+        Ok(vetcare_domain::projections::low_stock_products(
+            &document, &today,
+        ))
     }
 
     fn persist_sync(&self, state: &SyncState) {
@@ -348,8 +386,10 @@ impl Engine {
     }
 
     /// Configures (or reconfigures) sync for this device. Changing the
-    /// clinic/device resets the base version, hash, pending push, and
-    /// conflict — a new pairing starts from the server's version.
+    /// clinic, device, *or server URL* resets the base version, hash,
+    /// pending push, and conflict — bookkeeping from a different server
+    /// must never be reused against the new one (the local document is
+    /// then dirty against the new server and pushes on the next cycle).
     pub fn sync_configure(&self, config: SyncConfig) -> DomainResult<()> {
         let mut state = self
             .sync_state
@@ -357,7 +397,10 @@ impl Engine {
             .map_err(|_| DomainError::Storage("sync state lock poisoned".to_string()))?;
         let reset = match &state.config {
             Some(existing) => {
-                existing.clinic_id != config.clinic_id || existing.device_id != config.device_id
+                existing.clinic_id != config.clinic_id
+                    || existing.device_id != config.device_id
+                    || existing.base_url.trim_end_matches('/')
+                        != config.base_url.trim_end_matches('/')
             }
             None => false,
         };
@@ -475,6 +518,10 @@ impl Engine {
             .sync_lock
             .lock()
             .map_err(|_| DomainError::Storage("sync lock poisoned".to_string()))?;
+        // Hold the action lock across the local load → hash check → save
+        // so a concurrent action can neither be overwritten by the pull
+        // nor slip past its divergence check.
+        let _actions_serialized = self.lock_actions()?;
         let config = self.sync_config()?;
         let reply = sync::pull_typed(&config, 0).map_err(map_sync_error)?;
         let server_document = reply
@@ -530,5 +577,63 @@ impl Engine {
             "version": server_version,
             "document": server_document,
         }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn config(base_url: &str) -> SyncConfig {
+        SyncConfig {
+            base_url: base_url.to_string(),
+            token: "token".to_string(),
+            clinic_id: "clinic-01".to_string(),
+            device_id: "dev-1".to_string(),
+            device_name: "Front desk".to_string(),
+        }
+    }
+
+    #[test]
+    fn sync_configure_resets_bookkeeping_when_the_server_url_changes() {
+        let engine = Engine::open_in_memory().unwrap();
+        engine
+            .sync_configure(config("http://127.0.0.1:8799"))
+            .unwrap();
+        // Pretend a successful sync against server A (in-crate seam: the
+        // public API only reaches this state via a live server).
+        {
+            let mut state = engine.sync_state.lock().unwrap();
+            state.base_version = 7;
+            state.last_synced_hash = Some("hash-a".to_string());
+            state.pending = Some(PendingPush {
+                request_id: "req-1".to_string(),
+                base_version: 7,
+                document_hash: "hash-a".to_string(),
+            });
+            state.conflict = Some(json!({ "serverVersion": 8 }));
+        }
+        // Same server (trailing slash aside): bookkeeping survives.
+        engine
+            .sync_configure(config("http://127.0.0.1:8799/"))
+            .unwrap();
+        assert_eq!(engine.sync_state()["baseVersion"], 7);
+        // A different server: version/hash/pending/conflict all reset,
+        // and the reset is persisted.
+        engine
+            .sync_configure(config("http://127.0.0.1:8800"))
+            .unwrap();
+        let state = engine.sync_state();
+        assert_eq!(state["baseVersion"], 0, "{state}");
+        assert_eq!(state["hasPending"], false, "{state}");
+        assert_eq!(state["conflict"], Value::Null, "{state}");
+        let persisted = load_sync_state(&engine.sync_file);
+        assert_eq!(persisted.base_version, 0);
+        assert_eq!(persisted.last_synced_hash, None);
+        assert!(persisted.pending.is_none());
+        assert_eq!(
+            persisted.config.expect("config persists").base_url,
+            "http://127.0.0.1:8800"
+        );
     }
 }

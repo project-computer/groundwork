@@ -81,4 +81,61 @@ describe('encounter text', () => {
     const patch = applyEncounterText(seededVisit(), 'PE vitals: Wt 13 kg | T 39.1 °C | HR 88 | RR 20')
     expect(patch.pe).toMatchObject({ weightKg: '13', tempC: '39.1', heartRate: '88', respRate: '20', notes: 'Alert, hydrated' })
   })
+
+  it('keeps free-text vitals verbatim on round-trip (suffixes, signs, units)', () => {
+    const visit = seededVisit()
+    visit.pe = { weightKg: '12.4 (approx)', tempC: '-1.5', heartRate: '92 bpm', respRate: '24/min', notes: 'Alert' }
+    const patch = applyEncounterText(visit, serializeEncounterText(visit))
+    expect(patch.pe).toEqual(visit.pe)
+  })
+
+  it('does not lose the first line of a multi-line CC that contains a "CC:" line', () => {
+    const visit = seededVisit()
+    visit.cc = 'Fever\nCC: not a header trap'
+    const patch = applyEncounterText(visit, serializeEncounterText(visit))
+    expect(patch.cc).toBe('Fever\nCC: not a header trap')
+    expect(patch.hx).toBe(visit.hx)
+  })
+
+  it('keeps a multi-line TX item as one item', () => {
+    const visit = seededVisit()
+    visit.tx.items = [{ id: 't-1', description: 'Wound dressing\nremoved stitches, cleaned' }]
+    const patch = applyEncounterText(visit, serializeEncounterText(visit))
+    expect(patch.tx?.items.map((item) => item.description)).toEqual(['Wound dressing\nremoved stitches, cleaned'])
+  })
+
+  it('keeps a pipe inside an RX medication from shifting the other fields', () => {
+    const visit = seededVisit()
+    visit.rx.items = [
+      {
+        id: 'rx-1',
+        medication: 'Maropitant | 1mg/kg',
+        dose: '1 mg/kg',
+        route: 'SC',
+        frequency: 'SID',
+        duration: '3 days',
+        quantity: '3 ml',
+        instructions: 'Give with food',
+      },
+    ]
+    const patch = applyEncounterText(visit, serializeEncounterText(visit))
+    expect(patch.rx?.items[0]).toMatchObject({
+      medication: 'Maropitant | 1mg/kg',
+      dose: '1 mg/kg',
+      route: 'SC',
+      frequency: 'SID',
+      duration: '3 days',
+      quantity: '3 ml',
+      instructions: 'Give with food',
+    })
+  })
+
+  it('keeps multi-line scalar sections (Hx, Plan) on round-trip', () => {
+    const visit = seededVisit()
+    visit.hx = 'Off food since yesterday\nBites treated at home'
+    visit.plan.text = 'Recheck in 3 days\nCall if vomiting returns'
+    const patch = applyEncounterText(visit, serializeEncounterText(visit))
+    expect(patch.hx).toBe(visit.hx)
+    expect(patch.plan?.text).toBe('Recheck in 3 days\nCall if vomiting returns')
+  })
 })

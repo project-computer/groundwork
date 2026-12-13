@@ -11,6 +11,7 @@ import { DatePicker } from '@/shared/ui/patterns/date-picker'
 import { Field } from '@/shared/ui/patterns/fields'
 import { Modal } from '@/shared/ui/patterns/modal'
 import { Select } from '@/shared/ui/select'
+import { usePharmacySubmit } from './use-pharmacy-submit'
 
 interface ReceiveStockDialogProps {
   onClose: () => void
@@ -40,13 +41,16 @@ const emptyLine = (product?: Product): LineDraft => ({
  * movements together, so the screen never writes stock itself.
  */
 export const ReceiveStockDialog = ({ onClose }: ReceiveStockDialogProps) => {
-  const { data, dispatch } = usePharmacy()
+  const { data } = usePharmacy()
   const { t } = useLingui()
   const [supplierId, setSupplierId] = useState(data.suppliers[0]?.id ?? '')
   const [invoiceNumber, setInvoiceNumber] = useState('')
   const [receivedOn, setReceivedOn] = useState(todayKey())
   const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine(data.products[0])])
   const [error, setError] = useState<string | null>(null)
+  // Closes only when the purchase was accepted (no duplicate invoice, no
+  // expired batch…); a refusal keeps every line and shows the reason.
+  const { submit: submitPurchase, error: rejection } = usePharmacySubmit(onClose)
 
   const productById = new Map(data.products.map((product) => [product.id, product]))
   const blocked = data.products.length === 0 || data.suppliers.length === 0
@@ -94,7 +98,8 @@ export const ReceiveStockDialog = ({ onClose }: ReceiveStockDialogProps) => {
         return
       }
     }
-    dispatch({
+    setError(null)
+    submitPurchase({
       type: 'purchaseReceive',
       supplierId,
       invoiceNumber,
@@ -107,7 +112,6 @@ export const ReceiveStockDialog = ({ onClose }: ReceiveStockDialogProps) => {
         unitCostMinor: Math.round(Number(line.unitCost) * 100),
       })),
     })
-    onClose()
   }
 
   return (
@@ -207,9 +211,9 @@ export const ReceiveStockDialog = ({ onClose }: ReceiveStockDialogProps) => {
             </span>
           </div>
 
-          {error && (
+          {(rejection ?? error) && (
             <p className="form-hint is-bad" role="alert">
-              {error}
+              {rejection ?? error}
             </p>
           )}
           <div className="panel-footer">

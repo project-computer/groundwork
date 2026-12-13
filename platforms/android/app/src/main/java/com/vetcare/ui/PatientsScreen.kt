@@ -266,8 +266,8 @@ fun PatientsScreen(
         Field(ownerName, { ownerName = it }, "Owner name")
         Field(ownerPhone, { ownerPhone = it }, "Owner phone")
         PrimaryButton(onClick = {
-            if (name.isBlank() || ownerPhone.isBlank()) {
-                onStatus("⚠ Patient name and owner phone are required.")
+            if (name.isBlank() || ownerName.isBlank() || ownerPhone.isBlank()) {
+                onStatus("⚠ Patient name, owner name and owner phone are required.")
                 return@PrimaryButton
             }
             val year = Calendar.getInstance().get(Calendar.YEAR)

@@ -284,6 +284,7 @@ msgid "Add walk-in"
 msgstr "เพิ่มผู้ป่วย walk-in"
 
 #: src/features/onboarding/index.tsx
+#: src/features/pharmacy/components/pharmacy-identity-panel.tsx
 #: src/features/pharmacy/components/supplier-dialog.tsx
 #: src/features/settings/index.tsx
 msgid "Address"
@@ -572,6 +573,7 @@ msgstr "โหมดปฏิทิน"
 
 #: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/booking-dialog.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 #: src/features/patients/register-dialog.tsx
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 #: src/features/pharmacy/components/prescription-dialog.tsx
@@ -587,6 +589,7 @@ msgid "Cancel"
 msgstr "ยกเลิก"
 
 #: src/features/appointments/components/appointment-details.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Cancel appointment"
 msgstr "ยกเลิกนัด"
 
@@ -595,6 +598,7 @@ msgid "Cancel bill"
 msgstr "ยกเลิกบิล"
 
 #: src/features/appointments/components/appointment-details.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Cancel this appointment?"
 msgstr "ยกเลิกนัดนี้หรือไม่"
 
@@ -651,6 +655,7 @@ msgstr ""
 msgid "Change theme (current: {0}, switches to {1})"
 msgstr "เปลี่ยนธีม (ปัจจุบัน: {0}, สลับเป็น {1})"
 
+#: src/features/pharmacy/components/pharmacy-status-banner.tsx
 #: src/shared/ui/patterns/save-error-banner.tsx
 msgid "Changes are not being saved to this computer"
 msgstr "การเปลี่ยนแปลงยังไม่ถูกบันทึกลงเครื่องนี้"
@@ -672,6 +677,7 @@ msgstr "ตรวจสอบ"
 msgid "Check again"
 msgstr ""
 
+#: src/features/pharmacy/components/pharmacy-status-banner.tsx
 #: src/shared/ui/patterns/save-error-banner.tsx
 msgid "check free disk space before continuing. Your latest changes are still in this window."
 msgstr "ตรวจสอบพื้นที่ว่างในดิสก์ก่อนทำต่อ การเปลี่ยนแปลงล่าสุดของคุณยังอยู่ในหน้าต่างนี้"
@@ -813,6 +819,7 @@ msgid "Clinical notes"
 msgstr "บันทึกทางคลินิก"
 
 #: src/app/layouts/rejection-banner.tsx
+#: src/features/pharmacy/components/pharmacy-status-banner.tsx
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/purchasing-panel.tsx
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
@@ -941,6 +948,10 @@ msgstr "สร้างบิล"
 msgid "CSV from a spreadsheet, or a VetCare export (.json)."
 msgstr "CSV จากสเปรดชีต หรือไฟล์ส่งออกจาก VetCare (.json)"
 
+#: src/features/pharmacy/components/pharmacy-identity-panel.tsx
+msgid "Currency"
+msgstr "สกุลเงิน"
+
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 msgid "Current balance"
 msgstr "ยอดคงเหลือปัจจุบัน"
@@ -1039,6 +1050,7 @@ msgstr "ลบการรักษา"
 msgid "Discount"
 msgstr "ส่วนลด"
 
+#: src/features/pharmacy/components/pharmacy-status-banner.tsx
 #: src/shared/ui/patterns/save-error-banner.tsx
 msgid "Dismiss saving warning"
 msgstr "ปิดคำเตือนการบันทึก"
@@ -1319,6 +1331,10 @@ msgstr "เฝ้าระวังวันหมดอายุ"
 msgid "Export"
 msgstr "ส่งออก"
 
+#: src/features/settings/backup-panel.tsx
+msgid "Export a backup first — restoring replaces the current data. On desktop the replaced data is kept as a rollback backup; in the browser no rollback is kept."
+msgstr "ส่งออกข้อมูลสำรองก่อน — การคืนค่าจะแทนที่ข้อมูลปัจจุบัน บนเดสก์ท็อปข้อมูลที่ถูกแทนที่จะเก็บไว้สำรอง ส่วนในเบราว์เซอร์จะไม่มีการสำรองย้อนกลับ"
+
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Export records"
 msgstr "ส่งออกข้อมูล"
@@ -1526,6 +1542,7 @@ msgid "Keep a lot number for every receipt."
 msgstr ""
 
 #: src/features/appointments/components/appointment-details.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Keep appointment"
 msgstr "เก็บนัดไว้"
 
@@ -1693,10 +1710,12 @@ msgid "margin"
 msgstr ""
 
 #: src/features/appointments/components/appointment-details.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Mark as no-show?"
 msgstr "ทำเครื่องหมายว่าไม่มา?"
 
 #: src/features/appointments/components/appointment-details.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Mark no-show"
 msgstr "ทำเครื่องหมายไม่มาตามนัด"
 
@@ -2025,6 +2044,7 @@ msgid "no weight"
 msgstr "ยังไม่มีน้ำหนัก"
 
 #: src/features/appointments/components/appointment-details.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "No-show"
 msgstr "ไม่มาตามนัด"
 
@@ -2292,9 +2312,18 @@ msgid "Pet food"
 msgstr ""
 
 #: src/app/layouts/index.tsx
+#: src/features/pharmacy/components/sale-dialogs.tsx
 #: src/features/pharmacy/index.tsx
 msgid "Pharmacy"
 msgstr "ร้านขายยา"
+
+#: src/features/pharmacy/components/pharmacy-identity-panel.tsx
+msgid "Pharmacy details"
+msgstr "ข้อมูลร้านยา"
+
+#: src/features/pharmacy/components/pharmacy-identity-panel.tsx
+msgid "Pharmacy name"
+msgstr "ชื่อร้านยา"
 
 #: src/features/pharmacy/index.tsx
 msgid "Pharmacy sections"
@@ -2305,6 +2334,7 @@ msgid "Pharmacy setup"
 msgstr ""
 
 #: src/features/onboarding/index.tsx
+#: src/features/pharmacy/components/pharmacy-identity-panel.tsx
 #: src/features/pharmacy/components/supplier-dialog.tsx
 #: src/features/pharmacy/components/suppliers-panel.tsx
 #: src/features/settings/index.tsx
@@ -2762,6 +2792,7 @@ msgstr "รายงาน"
 
 #: src/features/appointments/components/appointment-details.tsx
 #: src/features/appointments/components/upcoming-list.tsx
+#: src/features/appointments/components/waiting-queue.tsx
 msgid "Reschedule"
 msgstr "เลื่อนนัด"
 
@@ -2922,6 +2953,10 @@ msgstr "บันทึกเวลาใหม่"
 #: src/features/pharmacy/components/payment-methods-panel.tsx
 msgid "Save payment methods"
 msgstr "บันทึกวิธีชำระเงิน"
+
+#: src/features/pharmacy/components/pharmacy-identity-panel.tsx
+msgid "Save pharmacy details"
+msgstr "บันทึกข้อมูลร้านยา"
 
 #. placeholder {0}: formatTime(session.savedAt)
 #: src/app/layouts/save-status.tsx
@@ -3312,10 +3347,6 @@ msgstr "ชื่อคลินิกห้ามว่าง"
 msgid "The counted quantity cannot be negative."
 msgstr ""
 
-#: src/features/settings/backup-panel.tsx
-msgid "The data being replaced is kept as a rollback backup first, so a restore is always reversible."
-msgstr "ข้อมูลที่จะถูกแทนที่จะถูกเก็บเป็นข้อมูลสำรองก่อน จึงย้อนกลับได้เสมอ"
-
 #: src/features/settings/sync-panel.tsx
 msgid "The device could not be revoked. Try again."
 msgstr ""
@@ -3339,6 +3370,10 @@ msgstr ""
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "The money is refunded whether or not the stock comes back. The original sale is never deleted."
 msgstr ""
+
+#: src/features/pharmacy/components/pharmacy-identity-panel.tsx
+msgid "The name and contact printed on receipts, and the currency amounts are shown in."
+msgstr "ชื่อและข้อมูลติดต่อที่พิมพ์บนใบเสร็จ รวมถึงสกุลเงินที่ใช้แสดงจำนวนเงิน"
 
 #: src/app/layouts/sync-conflict-banner.tsx
 msgid "The other device's copy could not be fetched. Try again to download it before deciding."

@@ -248,6 +248,7 @@ pub fn apply_import_rows(
     let mut added_patients = 0;
     let mut skipped_patients = 0;
     let mut added_visits = 0;
+    let mut skipped_visits = 0;
     let mut skipped: Vec<Value> = Vec::new();
 
     for row in rows {
@@ -339,14 +340,30 @@ pub fn apply_import_rows(
         if !note.is_empty() {
             match normalize_date(field(row, "visitAt")) {
                 Some(opened_at) => {
-                    let mut visit = crate::blank_visit(
-                        &uuid::Uuid::new_v4().to_string(),
-                        &patient_id,
-                        &opened_at,
-                    );
-                    visit["cc"] = json!(note);
-                    visits.push(visit);
-                    added_visits += 1;
+                    // Re-importing the identical row adds nothing: a visit
+                    // for the same patient on the same date with the same
+                    // chief complaint already exists (including visits
+                    // added earlier in this same import).
+                    let opened_date = opened_at.get(..10).unwrap_or(&opened_at);
+                    let duplicate = visits.iter().any(|visit| {
+                        visit.get("patientId").and_then(Value::as_str) == Some(patient_id.as_str())
+                            && visit.get("openedAt").and_then(Value::as_str).is_some_and(
+                                |existing| existing.get(..10).unwrap_or(existing) == opened_date,
+                            )
+                            && visit.get("cc").and_then(Value::as_str) == Some(note)
+                    });
+                    if duplicate {
+                        skipped_visits += 1;
+                    } else {
+                        let mut visit = crate::blank_visit(
+                            &uuid::Uuid::new_v4().to_string(),
+                            &patient_id,
+                            &opened_at,
+                        );
+                        visit["cc"] = json!(note);
+                        visits.push(visit);
+                        added_visits += 1;
+                    }
                 }
                 None => {
                     let mut skipped_row = json!({ "reason": "visit.date_invalid" });
@@ -385,6 +402,7 @@ pub fn apply_import_rows(
             "patientsAdded": added_patients,
             "patientsSkipped": skipped_patients,
             "visitsAdded": added_visits,
+            "visitsSkipped": skipped_visits,
             "recordsKept": 0,
             "skipped": skipped,
         },
@@ -480,5 +498,48 @@ mod tests {
         assert_eq!(visit["cc"], "Vaccine booster");
         assert_eq!(visit["openedAt"], "2026-12-01T00:00:00.000Z");
         assert_eq!(new_doc["audit"][0]["action"], "clinic.import");
+    }
+
+    #[test]
+    fn reimporting_the_identical_row_adds_no_visit() {
+        let mut document = crate::new_clinic_document("clinic-01", "Baan Sathorn", "Asia/Bangkok");
+        document["clinic"]["setupComplete"] = json!(true);
+        let row = json!({
+            "line": 2, "ownerName": "Kanya", "ownerPhone": "081",
+            "patientName": "Mocha", "species": "Dog",
+            "visitAt": "05/01/2026", "visitNote": "Check-up",
+        });
+        let first =
+            apply_import_rows(&document, std::slice::from_ref(&row), 2026, "records.csv").unwrap();
+        assert_eq!(first["report"]["visitsAdded"], 1);
+        assert_eq!(first["report"]["visitsSkipped"], 0);
+        assert_eq!(first["document"]["visits"].as_array().unwrap().len(), 1);
+        // The identical row a second time: 0 patients, 0 visits, 1 skipped visit.
+        let second = apply_import_rows(
+            &first["document"],
+            std::slice::from_ref(&row),
+            2026,
+            "records.csv",
+        )
+        .unwrap();
+        assert_eq!(second["report"]["patientsAdded"], 0);
+        assert_eq!(second["report"]["visitsAdded"], 0);
+        assert_eq!(second["report"]["visitsSkipped"], 1);
+        assert_eq!(second["document"]["visits"].as_array().unwrap().len(), 1);
+        // A different note on the same date is a genuinely new visit.
+        let changed = json!({
+            "line": 2, "ownerName": "Kanya", "ownerPhone": "081",
+            "patientName": "Mocha", "species": "Dog",
+            "visitAt": "05/01/2026", "visitNote": "Recheck",
+        });
+        let third = apply_import_rows(
+            &second["document"],
+            std::slice::from_ref(&changed),
+            2026,
+            "records.csv",
+        )
+        .unwrap();
+        assert_eq!(third["report"]["visitsAdded"], 1);
+        assert_eq!(third["document"]["visits"].as_array().unwrap().len(), 2);
     }
 }

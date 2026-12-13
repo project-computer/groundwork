@@ -63,9 +63,9 @@ public sealed partial class PatientsPage : Page
 
     private void Register_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(PatientName.Text) || string.IsNullOrWhiteSpace(OwnerPhone.Text))
+        if (string.IsNullOrWhiteSpace(PatientName.Text) || string.IsNullOrWhiteSpace(OwnerName.Text) || string.IsNullOrWhiteSpace(OwnerPhone.Text))
         {
-            _store.SetStatus("⚠ Patient name and owner phone are required.");
+            _store.SetStatus("⚠ Patient name, owner name and owner phone are required.");
             return;
         }
         var action = new JsonObject

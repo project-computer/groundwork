@@ -66,6 +66,15 @@ describe('importRows', () => {
     expect(second.session.lastImport?.patientsSkipped).toBe(1)
   })
 
+  it('adds nothing when the identical file is imported again (BUG-06)', () => {
+    const first = reducer(baseStore(), { type: 'importRows', rows: [row()] })
+    const second = reducer(first, { type: 'importRows', rows: [row()] })
+    expect(second.data.visits).toHaveLength(1)
+    expect(second.session.lastImport?.visitsAdded).toBe(0)
+    expect(second.session.lastImport?.visitsSkipped).toBe(1)
+    expect(second.session.lastImport?.patientsAdded).toBe(0)
+  })
+
   it('continues the MRN sequence after existing patients', () => {
     const year = new Date().getFullYear()
     const store = baseStore({ patients: [patient('p-1', 'Old', `PT-${year}-0004`)] })

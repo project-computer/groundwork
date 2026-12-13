@@ -12,6 +12,7 @@ public struct PharmacyView: View {
     @State private var receiveIndex = 0
     @State private var sellIndex = 0
     @State private var supplierName = ""
+    @State private var invoiceNumber = ""
     @State private var batchNumber = ""
     @State private var expiry = ""
     @State private var receiveQty = ""
@@ -57,8 +58,9 @@ public struct PharmacyView: View {
                 SectionCard("Receive stock") {
                 productPicker(title: "Product", selection: $receiveIndex)
                 TextField("Supplier name", text: $supplierName)
+                TextField("Invoice number", text: $invoiceNumber)
                 TextField("Batch / lot number", text: $batchNumber)
-                TextField("Expiry (YYYY-MM, optional)", text: $expiry)
+                TextField("Expiry (YYYY-MM)", text: $expiry)
                 TextField("Quantity", text: $receiveQty)
                 TextField("Unit cost (THB)", text: $unitCostText)
                 Button("Receive stock", action: receiveStock).buttonStyle(.borderedProminent)
@@ -139,6 +141,18 @@ public struct PharmacyView: View {
             return
         }
         let product = products[receiveIndex]
+        guard !invoiceNumber.trimmingCharacters(in: .whitespaces).isEmpty else {
+            store.status = "⚠ Invoice number is required."
+            return
+        }
+        if ((product["trackBatches"] as? Bool) ?? true) && batchNumber.trimmingCharacters(in: .whitespaces).isEmpty {
+            store.status = "⚠ Batch / lot number is required."
+            return
+        }
+        if ((product["trackExpiry"] as? Bool) ?? true) && expiry.trimmingCharacters(in: .whitespaces).isEmpty {
+            store.status = "⚠ Expiry (YYYY-MM) is required."
+            return
+        }
         guard let quantity = Double(receiveQty), quantity > 0 else {
             store.status = "⚠ Quantity must be a positive number."
             return
@@ -160,6 +174,7 @@ public struct PharmacyView: View {
         let action: [String: Any] = [
             "type": "purchase.receive",
             "supplierName": supplierName,
+            "invoiceNumber": invoiceNumber.trimmingCharacters(in: .whitespaces),
             "lines": [line],
         ]
         applyPharmacy(action, successMessage: "Stock received (FEFO batch created).")

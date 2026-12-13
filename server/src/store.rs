@@ -16,6 +16,28 @@ pub const DEVICE_REVOKED: &str = "device_revoked";
 /// holds more than one clinic: the server never guesses.
 pub const CLINIC_AMBIGUOUS: &str = "clinic_ambiguous";
 
+/// Stable error code when a `requestId` is reused for a different push
+/// (different device or different document) than the one it was accepted for.
+pub const REQUEST_ID_CONFLICT: &str = "request_id_conflict";
+
+/// How many revisions to keep per clinic when `SYNC_REVISION_KEEP` is unset.
+pub const DEFAULT_REVISION_KEEP: usize = 50;
+
+/// Reads `SYNC_REVISION_KEEP`: how many revisions to retain per clinic.
+/// `0` disables pruning (every revision is kept). An unset or blank value
+/// means [`DEFAULT_REVISION_KEEP`]; a non-numeric value is an operator error
+/// and panics, matching `SYNC_MAX_BODY_BYTES` handling in `main`.
+pub fn revision_keep_from_env() -> usize {
+    match std::env::var("SYNC_REVISION_KEEP") {
+        Ok(raw) if !raw.trim().is_empty() => raw.trim().parse::<usize>().unwrap_or_else(|error| {
+            panic!(
+                "SYNC_REVISION_KEEP must be a non-negative integer (0 keeps all revisions): {error}"
+            )
+        }),
+        _ => DEFAULT_REVISION_KEEP,
+    }
+}
+
 /// A clinic device as the administrator sees it. The token hash is never
 /// exposed: the plaintext token exists only in the response that created it.
 #[derive(Debug, Clone, Serialize)]
@@ -47,9 +69,30 @@ pub struct DeviceRegistration {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum PushOutcome {
-    Accepted { version: i64, duplicate: bool },
-    Conflict { version: i64 },
+    Accepted {
+        version: i64,
+        duplicate: bool,
+    },
+    Conflict {
+        version: i64,
+    },
+    /// The `requestId` was already accepted for a different device or a
+    /// different document; never silently acknowledge it as stored.
+    RequestIdConflict {
+        version: i64,
+    },
     DeviceRevoked,
+}
+
+/// The `clinics` row fields a push decides on: current version plus the
+/// device, `requestId` and payload hash of the last accepted push.
+struct ClinicHead {
+    version: i64,
+    last_request_id: Option<String>,
+    last_device_id: Option<String>,
+    payload_sha256: Option<String>,
+    updated_by: String,
+    content: String,
 }
 
 #[derive(Debug)]
@@ -71,14 +114,24 @@ pub fn new_device_token() -> String {
     format!("vt_{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple())
 }
 
-/// Tokens are stored only as their SHA-256 digest.
-pub fn hash_token(token: &str) -> String {
-    let digest = Sha256::digest(token.as_bytes());
+fn sha256_hex(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
     let mut hex = String::with_capacity(64);
     for byte in digest {
         hex.push_str(&format!("{byte:02x}"));
     }
     hex
+}
+
+/// Tokens are stored only as their SHA-256 digest.
+pub fn hash_token(token: &str) -> String {
+    sha256_hex(token.as_bytes())
+}
+
+/// The SHA-256 of a serialised document payload, stored alongside the last
+/// accepted `requestId` so a retry can be told from a `requestId` reuse.
+fn payload_hash(content: &str) -> String {
+    sha256_hex(content.as_bytes())
 }
 
 /// The storage the HTTP layer talks to. SQLite is the embedded default;
@@ -90,17 +143,52 @@ pub enum Store {
 }
 
 impl Store {
+    /// Opens the SQLite store, reading the revision retention from
+    /// `SYNC_REVISION_KEEP` (see [`revision_keep_from_env`]).
     pub fn open(path: &Path) -> Result<Self, String> {
-        Ok(Self::Sqlite(Arc::new(SqliteStore::open(path)?)))
+        Self::open_with_revision_keep(path, revision_keep_from_env())
     }
 
-    /// Test/embedded store that never touches disk.
+    /// Opens the SQLite store retaining `keep` revisions per clinic
+    /// (`0` keeps every revision).
+    pub fn open_with_revision_keep(path: &Path, keep: usize) -> Result<Self, String> {
+        Ok(Self::Sqlite(Arc::new(
+            SqliteStore::open_with_revision_keep(path, keep)?,
+        )))
+    }
+
+    /// Test/embedded store that never touches disk. Retention comes from
+    /// `SYNC_REVISION_KEEP` (default [`DEFAULT_REVISION_KEEP`]).
     pub fn open_in_memory() -> Result<Self, String> {
-        Ok(Self::Sqlite(Arc::new(SqliteStore::open_in_memory()?)))
+        Self::open_in_memory_with_revision_keep(revision_keep_from_env())
+    }
+
+    /// In-memory store retaining `keep` revisions per clinic (`0` = all).
+    pub fn open_in_memory_with_revision_keep(keep: usize) -> Result<Self, String> {
+        Ok(Self::Sqlite(Arc::new(
+            SqliteStore::open_in_memory_with_revision_keep(keep)?,
+        )))
     }
 
     pub async fn open_postgres(url: &str) -> Result<Self, String> {
-        Ok(Self::Postgres(Arc::new(PostgresStore::connect(url).await?)))
+        Self::open_postgres_with_revision_keep(url, revision_keep_from_env()).await
+    }
+
+    /// Opens the PostgreSQL store retaining `keep` revisions per clinic
+    /// (`0` keeps every revision).
+    pub async fn open_postgres_with_revision_keep(url: &str, keep: usize) -> Result<Self, String> {
+        Ok(Self::Postgres(Arc::new(
+            PostgresStore::connect_with_revision_keep(url, keep).await?,
+        )))
+    }
+
+    /// How many revision rows are currently held for a clinic. Exposed for
+    /// tests and operators verifying that retention is in effect.
+    pub async fn revision_count(&self, clinic_id: &str) -> Result<i64, String> {
+        match self {
+            Self::Sqlite(store) => store.revision_count(clinic_id),
+            Self::Postgres(store) => store.revision_count(clinic_id).await,
+        }
     }
 
     pub async fn push(
@@ -196,22 +284,34 @@ impl Store {
 
 pub struct SqliteStore {
     conn: Mutex<Connection>,
+    /// Revisions retained per clinic; `0` means keep them all.
+    revision_keep: usize,
 }
 
 impl SqliteStore {
     pub fn open(path: &Path) -> Result<Self, String> {
+        Self::open_with_revision_keep(path, revision_keep_from_env())
+    }
+
+    pub fn open_with_revision_keep(path: &Path, keep: usize) -> Result<Self, String> {
         let conn = Connection::open(path).map_err(|error| error.to_string())?;
         let store = Self {
             conn: Mutex::new(conn),
+            revision_keep: keep,
         };
         store.migrate()?;
         Ok(store)
     }
 
     pub fn open_in_memory() -> Result<Self, String> {
+        Self::open_in_memory_with_revision_keep(revision_keep_from_env())
+    }
+
+    pub fn open_in_memory_with_revision_keep(keep: usize) -> Result<Self, String> {
         let conn = Connection::open_in_memory().map_err(|error| error.to_string())?;
         let store = Self {
             conn: Mutex::new(conn),
+            revision_keep: keep,
         };
         store.migrate()?;
         Ok(store)
@@ -219,6 +319,42 @@ impl SqliteStore {
 
     fn lock(&self) -> Result<MutexGuard<'_, Connection>, String> {
         self.conn.lock().map_err(|error| error.to_string())
+    }
+
+    /// Whether `table` already has `column`; `table` is always a literal in
+    /// this module, never caller input.
+    fn has_column(conn: &Connection, table: &str, column: &str) -> Result<bool, String> {
+        let mut statement = conn
+            .prepare(&format!("PRAGMA table_info({table})"))
+            .map_err(|error| error.to_string())?;
+        let columns = statement
+            .query_map([], |row| row.get::<_, String>(1))
+            .map_err(|error| error.to_string())?;
+        Ok(columns
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .map_err(|error| error.to_string())?
+            .iter()
+            .any(|existing| existing == column))
+    }
+
+    /// Deletes every revision of `clinic_id` except the newest
+    /// `self.revision_keep` by version. `0` keeps all revisions; the current
+    /// version is the newest, so it is always retained when pruning runs.
+    fn prune_revisions(conn: &Connection, clinic_id: &str, keep: usize) -> Result<(), String> {
+        if keep == 0 {
+            return Ok(());
+        }
+        conn.execute(
+            "DELETE FROM revisions
+             WHERE clinic_id = ?1
+               AND version NOT IN (
+                   SELECT version FROM revisions
+                   WHERE clinic_id = ?1 ORDER BY version DESC LIMIT ?2
+               )",
+            params![clinic_id, keep as i64],
+        )
+        .map_err(|error| error.to_string())?;
+        Ok(())
     }
 
     fn migrate(&self) -> Result<(), String> {
@@ -232,7 +368,9 @@ impl SqliteStore {
                  content         TEXT NOT NULL,
                  updated_at      TEXT NOT NULL,
                  updated_by      TEXT NOT NULL,
-                 last_request_id TEXT
+                 last_request_id TEXT,
+                 last_device_id  TEXT,
+                 payload_sha256  TEXT
              );
              CREATE TABLE IF NOT EXISTS devices (
                  clinic_id     TEXT NOT NULL,
@@ -255,21 +393,18 @@ impl SqliteStore {
         )
         .map_err(|error| error.to_string())?;
         // Databases created before per-device tokens lack the column.
-        let has_token_hash = {
-            let mut statement = conn
-                .prepare("PRAGMA table_info(devices)")
-                .map_err(|error| error.to_string())?;
-            let columns = statement
-                .query_map([], |row| row.get::<_, String>(1))
-                .map_err(|error| error.to_string())?;
-            columns
-                .collect::<rusqlite::Result<Vec<_>>>()
-                .map_err(|error| error.to_string())?
-                .iter()
-                .any(|column| column == "token_hash")
-        };
-        if !has_token_hash {
+        if !Self::has_column(&conn, "devices", "token_hash")? {
             conn.execute_batch("ALTER TABLE devices ADD COLUMN token_hash TEXT")
+                .map_err(|error| error.to_string())?;
+        }
+        // Databases from before scoped requestId idempotency lack the
+        // device and payload hash of the last accepted push.
+        if !Self::has_column(&conn, "clinics", "last_device_id")? {
+            conn.execute_batch("ALTER TABLE clinics ADD COLUMN last_device_id TEXT")
+                .map_err(|error| error.to_string())?;
+        }
+        if !Self::has_column(&conn, "clinics", "payload_sha256")? {
+            conn.execute_batch("ALTER TABLE clinics ADD COLUMN payload_sha256 TEXT")
                 .map_err(|error| error.to_string())?;
         }
         conn.execute_batch(
@@ -322,21 +457,56 @@ impl SqliteStore {
         }
 
         let content = serde_json::to_string(document).map_err(|error| error.to_string())?;
-        let existing: Option<(i64, Option<String>)> = tx
+        let incoming_hash = payload_hash(&content);
+        let existing: Option<ClinicHead> = tx
             .query_row(
-                "SELECT version, last_request_id FROM clinics WHERE id = ?1",
+                "SELECT version, last_request_id, last_device_id, payload_sha256, updated_by, content
+                 FROM clinics WHERE id = ?1",
                 params![clinic_id],
-                |row| Ok((row.get(0)?, row.get(1)?)),
+                |row| {
+                    Ok(ClinicHead {
+                        version: row.get(0)?,
+                        last_request_id: row.get(1)?,
+                        last_device_id: row.get(2)?,
+                        payload_sha256: row.get(3)?,
+                        updated_by: row.get(4)?,
+                        content: row.get(5)?,
+                    })
+                },
             )
             .optional()
             .map_err(|error| error.to_string())?;
 
         let outcome = match existing {
-            Some((version, last_request_id)) => {
+            Some(ClinicHead {
+                version,
+                last_request_id,
+                last_device_id,
+                payload_sha256: last_payload_sha256,
+                updated_by,
+                content: stored_content,
+            }) => {
                 if last_request_id.as_deref() == Some(request_id) {
-                    PushOutcome::Accepted {
-                        version,
-                        duplicate: true,
+                    // Idempotent only for a retry of the same push: same
+                    // device and same payload. Rows written before these
+                    // columns existed fall back to `updated_by` and the
+                    // hash of the stored content.
+                    let last_device = last_device_id.as_deref().unwrap_or(&updated_by);
+                    let computed_hash;
+                    let last_hash = match &last_payload_sha256 {
+                        Some(hash) => hash.as_str(),
+                        None => {
+                            computed_hash = payload_hash(&stored_content);
+                            &computed_hash
+                        }
+                    };
+                    if last_device == device_id && last_hash == incoming_hash {
+                        PushOutcome::Accepted {
+                            version,
+                            duplicate: true,
+                        }
+                    } else {
+                        PushOutcome::RequestIdConflict { version }
                     }
                 } else if base_version != version {
                     PushOutcome::Conflict { version }
@@ -344,9 +514,19 @@ impl SqliteStore {
                     let next = version + 1;
                     tx.execute(
                         "UPDATE clinics
-                         SET version = ?1, content = ?2, updated_at = ?3, updated_by = ?4, last_request_id = ?5
-                         WHERE id = ?6",
-                        params![next, content, stamp, device_id, request_id, clinic_id],
+                         SET version = ?1, content = ?2, updated_at = ?3, updated_by = ?4,
+                             last_request_id = ?5, last_device_id = ?6, payload_sha256 = ?7
+                         WHERE id = ?8",
+                        params![
+                            next,
+                            content,
+                            stamp,
+                            device_id,
+                            request_id,
+                            device_id,
+                            incoming_hash,
+                            clinic_id
+                        ],
                     )
                     .map_err(|error| error.to_string())?;
                     tx.execute(
@@ -355,6 +535,7 @@ impl SqliteStore {
                         params![clinic_id, next, content, device_id, stamp],
                     )
                     .map_err(|error| error.to_string())?;
+                    Self::prune_revisions(&tx, clinic_id, self.revision_keep)?;
                     PushOutcome::Accepted {
                         version: next,
                         duplicate: false,
@@ -366,9 +547,18 @@ impl SqliteStore {
                     PushOutcome::Conflict { version: 0 }
                 } else {
                     tx.execute(
-                        "INSERT INTO clinics (id, version, content, updated_at, updated_by, last_request_id)
-                         VALUES (?1, 1, ?2, ?3, ?4, ?5)",
-                        params![clinic_id, content, stamp, device_id, request_id],
+                        "INSERT INTO clinics
+                             (id, version, content, updated_at, updated_by, last_request_id, last_device_id, payload_sha256)
+                         VALUES (?1, 1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                        params![
+                            clinic_id,
+                            content,
+                            stamp,
+                            device_id,
+                            request_id,
+                            device_id,
+                            incoming_hash
+                        ],
                     )
                     .map_err(|error| error.to_string())?;
                     tx.execute(
@@ -377,6 +567,7 @@ impl SqliteStore {
                         params![clinic_id, content, device_id, stamp],
                     )
                     .map_err(|error| error.to_string())?;
+                    Self::prune_revisions(&tx, clinic_id, self.revision_keep)?;
                     PushOutcome::Accepted {
                         version: 1,
                         duplicate: false,
@@ -449,6 +640,16 @@ impl SqliteStore {
             1 => Self::read_pull(&conn, &ids[0], since),
             _ => Err(CLINIC_AMBIGUOUS.to_string()),
         }
+    }
+
+    pub fn revision_count(&self, clinic_id: &str) -> Result<i64, String> {
+        let conn = self.lock()?;
+        conn.query_row(
+            "SELECT COUNT(*) FROM revisions WHERE clinic_id = ?1",
+            params![clinic_id],
+            |row| row.get(0),
+        )
+        .map_err(|error| error.to_string())
     }
 
     pub fn devices(&self, clinic_id: &str) -> Result<Vec<Device>, String> {
@@ -554,10 +755,16 @@ impl SqliteStore {
 
 pub struct PostgresStore {
     client: AsyncMutex<Client>,
+    /// Revisions retained per clinic; `0` means keep them all.
+    revision_keep: usize,
 }
 
 impl PostgresStore {
     pub async fn connect(url: &str) -> Result<Self, String> {
+        Self::connect_with_revision_keep(url, revision_keep_from_env()).await
+    }
+
+    pub async fn connect_with_revision_keep(url: &str, keep: usize) -> Result<Self, String> {
         let (client, connection) = tokio_postgres::connect(url, tokio_postgres::NoTls)
             .await
             .map_err(|error| error.to_string())?;
@@ -568,6 +775,7 @@ impl PostgresStore {
         });
         let store = Self {
             client: AsyncMutex::new(client),
+            revision_keep: keep,
         };
         store.migrate().await?;
         Ok(store)
@@ -591,7 +799,9 @@ impl PostgresStore {
                      content         TEXT NOT NULL,
                      updated_at      TEXT NOT NULL,
                      updated_by      TEXT NOT NULL,
-                     last_request_id TEXT
+                     last_request_id TEXT,
+                     last_device_id  TEXT,
+                     payload_sha256  TEXT
                  );
                  CREATE TABLE IF NOT EXISTS devices (
                      clinic_id     TEXT NOT NULL,
@@ -612,12 +822,39 @@ impl PostgresStore {
                      PRIMARY KEY (clinic_id, version)
                  );
                  ALTER TABLE devices ADD COLUMN IF NOT EXISTS token_hash TEXT;
+                 ALTER TABLE clinics ADD COLUMN IF NOT EXISTS last_device_id TEXT;
+                 ALTER TABLE clinics ADD COLUMN IF NOT EXISTS payload_sha256 TEXT;
                  CREATE UNIQUE INDEX IF NOT EXISTS devices_token_hash
                      ON devices (token_hash) WHERE token_hash IS NOT NULL;",
         )
         .await
         .map_err(|error| error.to_string())?;
         tx.commit().await.map_err(|error| error.to_string())
+    }
+
+    /// Deletes every revision of `clinic_id` except the newest
+    /// `self.revision_keep` by version. `0` keeps all revisions; the current
+    /// version is the newest, so it is always retained when pruning runs.
+    async fn prune_revisions(
+        tx: &tokio_postgres::Transaction<'_>,
+        clinic_id: &str,
+        keep: usize,
+    ) -> Result<(), String> {
+        if keep == 0 {
+            return Ok(());
+        }
+        tx.execute(
+            "DELETE FROM revisions
+             WHERE clinic_id = $1
+               AND version NOT IN (
+                   SELECT version FROM revisions
+                   WHERE clinic_id = $1 ORDER BY version DESC LIMIT $2
+               )",
+            &[&clinic_id, &(keep as i64)],
+        )
+        .await
+        .map_err(|error| error.to_string())?;
+        Ok(())
     }
 
     pub async fn push(
@@ -666,9 +903,11 @@ impl PostgresStore {
         }
 
         let content = serde_json::to_string(document).map_err(|error| error.to_string())?;
+        let incoming_hash = payload_hash(&content);
         let existing = tx
             .query_opt(
-                "SELECT version, last_request_id FROM clinics WHERE id = $1",
+                "SELECT version, last_request_id, last_device_id, payload_sha256, updated_by, content
+                 FROM clinics WHERE id = $1",
                 &[&clinic_id],
             )
             .await
@@ -678,10 +917,31 @@ impl PostgresStore {
             Some(row) => {
                 let version: i64 = row.get(0);
                 let last_request_id: Option<String> = row.get(1);
+                let last_device_id: Option<String> = row.get(2);
+                let last_payload_sha256: Option<String> = row.get(3);
+                let updated_by: String = row.get(4);
+                let stored_content: String = row.get(5);
                 if last_request_id.as_deref() == Some(request_id) {
-                    PushOutcome::Accepted {
-                        version,
-                        duplicate: true,
+                    // Idempotent only for a retry of the same push: same
+                    // device and same payload. Rows written before these
+                    // columns existed fall back to `updated_by` and the
+                    // hash of the stored content.
+                    let last_device = last_device_id.as_deref().unwrap_or(&updated_by);
+                    let computed_hash;
+                    let last_hash = match &last_payload_sha256 {
+                        Some(hash) => hash.as_str(),
+                        None => {
+                            computed_hash = payload_hash(&stored_content);
+                            &computed_hash
+                        }
+                    };
+                    if last_device == device_id && last_hash == incoming_hash {
+                        PushOutcome::Accepted {
+                            version,
+                            duplicate: true,
+                        }
+                    } else {
+                        PushOutcome::RequestIdConflict { version }
                     }
                 } else if base_version != version {
                     PushOutcome::Conflict { version }
@@ -689,9 +949,19 @@ impl PostgresStore {
                     let next = version + 1;
                     tx.execute(
                         "UPDATE clinics
-                         SET version = $1, content = $2, updated_at = $3, updated_by = $4, last_request_id = $5
-                         WHERE id = $6",
-                        &[&next, &content, &stamp, &device_id, &request_id, &clinic_id],
+                         SET version = $1, content = $2, updated_at = $3, updated_by = $4,
+                             last_request_id = $5, last_device_id = $6, payload_sha256 = $7
+                         WHERE id = $8",
+                        &[
+                            &next,
+                            &content,
+                            &stamp,
+                            &device_id,
+                            &request_id,
+                            &device_id,
+                            &incoming_hash,
+                            &clinic_id,
+                        ],
                     )
                     .await
                     .map_err(|error| error.to_string())?;
@@ -702,6 +972,7 @@ impl PostgresStore {
                     )
                     .await
                     .map_err(|error| error.to_string())?;
+                    Self::prune_revisions(&tx, clinic_id, self.revision_keep).await?;
                     PushOutcome::Accepted {
                         version: next,
                         duplicate: false,
@@ -713,9 +984,18 @@ impl PostgresStore {
                     PushOutcome::Conflict { version: 0 }
                 } else {
                     tx.execute(
-                        "INSERT INTO clinics (id, version, content, updated_at, updated_by, last_request_id)
-                         VALUES ($1, 1, $2, $3, $4, $5)",
-                        &[&clinic_id, &content, &stamp, &device_id, &request_id],
+                        "INSERT INTO clinics
+                             (id, version, content, updated_at, updated_by, last_request_id, last_device_id, payload_sha256)
+                         VALUES ($1, 1, $2, $3, $4, $5, $6, $7)",
+                        &[
+                            &clinic_id,
+                            &content,
+                            &stamp,
+                            &device_id,
+                            &request_id,
+                            &device_id,
+                            &incoming_hash,
+                        ],
                     )
                     .await
                     .map_err(|error| error.to_string())?;
@@ -726,6 +1006,7 @@ impl PostgresStore {
                     )
                     .await
                     .map_err(|error| error.to_string())?;
+                    Self::prune_revisions(&tx, clinic_id, self.revision_keep).await?;
                     PushOutcome::Accepted {
                         version: 1,
                         duplicate: false,
@@ -801,6 +1082,18 @@ impl PostgresStore {
             }
             _ => Err(CLINIC_AMBIGUOUS.to_string()),
         }
+    }
+
+    pub async fn revision_count(&self, clinic_id: &str) -> Result<i64, String> {
+        let client = self.client.lock().await;
+        let row = client
+            .query_one(
+                "SELECT COUNT(*) FROM revisions WHERE clinic_id = $1",
+                &[&clinic_id],
+            )
+            .await
+            .map_err(|error| error.to_string())?;
+        Ok(row.get(0))
     }
 
     pub async fn devices(&self, clinic_id: &str) -> Result<Vec<Device>, String> {

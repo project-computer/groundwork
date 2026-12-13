@@ -15,3 +15,21 @@ Layout when built: `app/src/main/kotlin/com/vetcare/{app,core,features,ui}`,
 Material 3 theme generated from `shared/design/tokens.json`.
 
 UI/requirement parity vs the web app: see `docs/UI-PARITY.md`.
+
+## Installing the release APK
+
+Download `VetCare_<v>_arm64.apk` from the GitHub release and open it on
+an arm64 Android phone (Android 8 / API 26+); enable "install via this
+source" when prompted. The shipped APK is **signed** — an unsigned APK
+will not install. It is lean (arm64-only, stripped native libs, ~24 MB):
+the release workflow strips the `.so` files, drops non-arm64 ABIs,
+repackages with stored libs/`resources.arsc`, zipaligns, and signs with
+the stable release keystore.
+
+Signing key: the release keystore lives on the dev machine at
+`~/.vetcare/vetcare-release.keystore` (password in
+`~/.vetcare/keystore-password.txt`) and in GitHub Actions secrets
+(`ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS=vetcare`). Back both files up somewhere safe — losing
+the key means every installed copy must be uninstalled before a future
+update can install. Do not commit the keystore or password.

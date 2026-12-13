@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use gtk4::prelude::*;
-use gtk4::{Box as GtkBox, Button, Orientation, ScrolledWindow, Separator};
+use gtk4::{Box as GtkBox, Orientation, ScrolledWindow};
 use serde_json::{Value, json};
 
 use crate::core::*;
@@ -21,24 +21,23 @@ pub fn build_appointments_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
     ap_scroll.set_vexpand(true);
     ap_scroll.set_child(Some(&pages.appointments_list));
     appointments_page.append(&ap_scroll);
-    appointments_page.append(&Separator::new(Orientation::Horizontal));
-    appointments_page.append(&label("Book: patient MRN or name, then date/time (UTC):"));
+    let card = section_card(&appointments_page, "Book appointment");
     let a_patient = entry("Patient MRN (searches your patients)");
     let a_when = entry("Date/time (YYYY-MM-DD HH:MM)");
     let a_duration = spin(5.0, 240.0, 30.0);
     let a_vet = entry("Veterinarian name");
     let a_reason = entry("Reason");
     let a_clash = label("");
-    appointments_page.append(&a_patient);
-    appointments_page.append(&a_when);
+    card.append(&a_patient);
+    card.append(&a_when);
     let duration_row = GtkBox::new(Orientation::Horizontal, 8);
     duration_row.append(&label("Duration (min)"));
     duration_row.append(&a_duration);
-    appointments_page.append(&duration_row);
-    appointments_page.append(&a_vet);
-    appointments_page.append(&a_reason);
-    appointments_page.append(&a_clash);
-    let a_button = Button::with_label("Book appointment");
+    card.append(&duration_row);
+    card.append(&a_vet);
+    card.append(&a_reason);
+    card.append(&a_clash);
+    let a_button = primary_button("Book appointment");
     let clash_ack = Rc::new(RefCell::new(false));
     {
         let shared = state.clone();
@@ -108,14 +107,13 @@ pub fn build_appointments_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
             }
         });
     }
-    appointments_page.append(&a_button);
-    appointments_page.append(&Separator::new(Orientation::Horizontal));
-    appointments_page.append(&label("Walk-in (checked in now, joins the waiting queue):"));
+    card.append(&a_button);
+    let card = section_card(&appointments_page, "Walk-in");
     let walk_patient = entry("Patient MRN or name");
     let walk_reason = entry("Reason");
-    appointments_page.append(&walk_patient);
-    appointments_page.append(&walk_reason);
-    let walk_button = Button::with_label("Walk in");
+    card.append(&walk_patient);
+    card.append(&walk_reason);
+    let walk_button = primary_button("Walk in");
     {
         let shared = state.clone();
         let pages_clone = pages.clone();
@@ -159,8 +157,8 @@ pub fn build_appointments_page(state: &Shared, pages: &Rc<Pages>) -> GtkBox {
             }
         });
     }
-    appointments_page.append(&walk_button);
-    appointments_page.append(&label(
+    card.append(&walk_button);
+    card.append(&label(
         "Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits). Use Visits to start and finish encounters.",
     ));
     appointments_page

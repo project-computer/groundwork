@@ -28,8 +28,9 @@
 <TextBlock Text="Receive stock (batch + ledger movement)" FontWeight="SemiBold" />
             <ComboBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="ReceiveProduct" Header="Product" />
             <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="SupplierName" Header="Supplier name" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="InvoiceNumber" Header="Invoice number" />
             <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="BatchNumber" Header="Batch / lot number" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Expiry" Header="Expiry (YYYY-MM, optional)" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Expiry" Header="Expiry (YYYY-MM)" />
             <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="ReceiveQty" Header="Quantity" />
             <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="UnitCostText" Header="Unit cost (THB)" />
             <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Receive stock" Click="Receive_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />

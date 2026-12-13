@@ -117,14 +117,21 @@ export const AppointmentDetails = ({
               </Button>
             )}
           </div>
-          {a.status === 'booked' && (
+          {/* A checked-in patient can still leave, be marked no-show or be
+              moved — the same exits as a booked appointment (BUG-15). An
+              in-consult appointment can only be cancelled outright. */}
+          {(a.status === 'booked' || a.status === 'checked_in' || a.status === 'in_consult') && (
             <div className="appointment-secondary">
-              <button type="button" className="text-button" onClick={() => onReschedule(a.id)}>
-                <PenIcon size={13} aria-hidden /> <Trans>Reschedule</Trans>
-              </button>
-              <button type="button" className="text-button" onClick={() => setEnding('no_show')}>
-                <UserCrossIcon size={13} aria-hidden /> <Trans>No-show</Trans>
-              </button>
+              {a.status !== 'in_consult' && (
+                <button type="button" className="text-button" onClick={() => onReschedule(a.id)}>
+                  <PenIcon size={13} aria-hidden /> <Trans>Reschedule</Trans>
+                </button>
+              )}
+              {a.status !== 'in_consult' && (
+                <button type="button" className="text-button" onClick={() => setEnding('no_show')}>
+                  <UserCrossIcon size={13} aria-hidden /> <Trans>No-show</Trans>
+                </button>
+              )}
               <button type="button" className="text-button" onClick={() => setEnding('cancelled')}>
                 <Trans>Cancel</Trans>
               </button>

@@ -165,7 +165,15 @@ export const pushDocument = async (config: SyncConfig, meta: SyncMeta, requestId
   if (response.ok === false) return response
   if (response.status === 200) return { ok: true, version: Number(response.body.version), duplicate: response.body.duplicate === true }
   if (response.status === 409) return { ok: false, reason: 'conflict', version: Number(response.body.version) }
-  if (response.status === 403) return { ok: false, reason: 'revoked' }
+  if (response.status === 403) {
+    // Only an explicit device_revoked refusal is a revocation; any other
+    // 403 (mismatch, forbidden) is a correctable configuration error.
+    if (response.body.error === 'device_revoked') return { ok: false, reason: 'revoked' }
+    return { ok: false, reason: 'invalid', message: String(response.body.message ?? 'The server refused this device (403).') }
+  }
+  if (response.status === 401) {
+    return { ok: false, reason: 'invalid', message: 'The sync server refused the device token (401). Check the token in Settings and sync again.' }
+  }
   // The document outgrew what the server accepts (its request-body limit).
   // Name the remedy: without it the clinic is stuck in "failed", and shared
   // stock and money actions refuse until sync works again.
@@ -185,7 +193,16 @@ export const pullDocument = async (config: SyncConfig, clinicId: string | null, 
   const query = clinicId === null ? `?since=${since}` : `?clinicId=${encodeURIComponent(clinicId)}&since=${since}`
   const response = await request(config, `/pull${query}`, { method: 'GET', headers: headers(config) })
   if (!response.ok) return response
-  if (response.status === 401 || response.status === 403) return { ok: false, reason: 'revoked' }
+  // 401 = unknown/rotated token, not a revocation (BUG-21): report it as a
+  // correctable invalid-token failure so sync can retry after fixing the
+  // token, instead of wedging in the terminal 'revoked' state.
+  if (response.status === 401) {
+    return { ok: false, reason: 'invalid', message: 'The sync server refused the device token (401). Check the token in Settings and sync again.' }
+  }
+  if (response.status === 403) {
+    if (response.body.error === 'device_revoked') return { ok: false, reason: 'revoked' }
+    return { ok: false, reason: 'invalid', message: String(response.body.message ?? 'The server refused this device (403).') }
+  }
   if (response.status !== 200) {
     return { ok: false, reason: 'invalid', message: String(response.body.message ?? `The server answered ${response.status}.`) }
   }

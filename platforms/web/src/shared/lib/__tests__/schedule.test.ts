@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  apptDay,
+  clinicNowIso,
   eventBox,
   isoAtMinutes,
   layoutDay,
@@ -38,6 +40,23 @@ describe('weekDays', () => {
 
   it('handles a Sunday by starting the week six days back', () => {
     expect(weekDays('2026-11-01')[0]).toBe('2026-10-26')
+  })
+})
+
+describe('clinic day bucketing (BUG-13)', () => {
+  it('buckets a UTC instant onto its clinic (+07:00) calendar day', () => {
+    // 01:30 ICT on Dec 13 is still Dec 12 in UTC.
+    expect(apptDay('2026-12-12T18:30:04.001Z')).toBe('2026-12-13')
+    expect(apptDay('2026-12-13T10:00:00+07:00')).toBe('2026-12-13')
+    expect(apptDay('2026-12-13')).toBe('2026-12-13')
+  })
+
+  it('formats now in clinic time', () => {
+    expect(clinicNowIso(new Date('2026-12-12T18:30:00.000Z'))).toBe('2026-12-13T01:30:00+07:00')
+  })
+
+  it('reads minutes into the clinic day from a UTC instant', () => {
+    expect(minutesIntoDay('2026-12-12T18:30:00.000Z')).toBe(90)
   })
 })
 

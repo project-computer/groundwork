@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyClinicState, newVisit, type ClinicState } from '@/shared/domain/types'
 import { initialSession, reducer, type Store } from '../store'
+import { apptDay } from '@/shared/lib/schedule'
 
 /**
  * Reducer tests for the P0 write paths: registration (owner + patient +
@@ -197,9 +198,75 @@ describe('appointment flow', () => {
       appointment: { patientId: 'p-1', startsAt: '2026-12-08T10:00:00+07:00', durationMin: 30, reason: '', vetName: '' },
     })
     const id = store.data.appointments[0].id
+    // Legal lifecycle path to completed (booked → completed directly is refused, BUG-14).
+    store = reducer(store, { type: 'setAppointmentStatus', id, status: 'checked_in' })
+    store = reducer(store, { type: 'setAppointmentStatus', id, status: 'in_consult' })
     store = reducer(store, { type: 'setAppointmentStatus', id, status: 'completed' })
     const blocked = reducer(store, { type: 'rescheduleAppointment', id, startsAt: '2026-12-09T10:00:00+07:00' })
     expect(blocked.session.lastRejection).toMatchObject({ code: 'appointment.not_reschedulable' })
+  })
+})
+
+describe('reducer invariants (QA BUG-14/13/12)', () => {
+  const patientDraft = {
+    name: 'New Cat', species: 'Cat' as const, breed: '', sex: 'Female' as const,
+    birthDate: '', weightKg: '', microchip: '', allergies: [] as never[], medicalAlerts: [] as never[],
+  }
+
+  it('refuses a duplicate MRN, duplicate id and blank patient name', () => {
+    const store = withPatient()
+    const existingMrn = store.data.patients[0].mrn
+    const dupMrn = reducer(store, { type: 'patientCreate', ownerId: 'o-1', patient: { ...patientDraft, mrn: existingMrn } })
+    expect(dupMrn.session.lastRejection).toMatchObject({ code: 'patient.duplicate_mrn' })
+    expect(dupMrn.data.patients).toHaveLength(1)
+    const dupId = reducer(store, { type: 'patientCreate', ownerId: 'o-1', patient: { ...patientDraft, id: 'p-1' } })
+    expect(dupId.session.lastRejection).toMatchObject({ code: 'patient.duplicate_id' })
+    const blank = reducer(store, { type: 'patientCreate', ownerId: 'o-1', patient: { ...patientDraft, name: '  ' } })
+    expect(blank.session.lastRejection).toMatchObject({ code: 'patient.name_required' })
+    const blankUpdate = reducer(store, { type: 'patientUpdate', id: 'p-1', patch: { name: '' } })
+    expect(blankUpdate.session.lastRejection).toMatchObject({ code: 'patient.name_required' })
+  })
+
+  it('refuses illegal appointment status jumps but allows checked-in exits', () => {
+    let store = withPatient()
+    store = reducer(store, {
+      type: 'bookAppointment',
+      appointment: { patientId: 'p-1', startsAt: '2026-12-08T10:00:00+07:00', durationMin: 30, reason: '', vetName: '' },
+    })
+    const id = store.data.appointments[0].id
+    const jump = reducer(store, { type: 'setAppointmentStatus', id, status: 'completed' })
+    expect(jump.session.lastRejection).toMatchObject({ code: 'appointment.invalid_transition' })
+    expect(jump.data.appointments[0].status).toBe('booked')
+    const checkedIn = reducer(store, { type: 'setAppointmentStatus', id, status: 'checked_in' })
+    const cancelled = reducer(checkedIn, { type: 'setAppointmentStatus', id, status: 'cancelled' })
+    expect(cancelled.session.lastRejection).toBeUndefined()
+    expect(cancelled.data.appointments[0].status).toBe('cancelled')
+    const revive = reducer(cancelled, { type: 'setAppointmentStatus', id, status: 'booked' })
+    expect(revive.session.lastRejection).toMatchObject({ code: 'appointment.invalid_transition' })
+  })
+
+  it('stamps walk-ins in clinic time so they bucket on the clinic day', () => {
+    const next = reducer(withPatient(), { type: 'walkIn', patientId: 'p-1', reason: 'Nail trim' })
+    const walkIn = next.data.appointments[0]
+    expect(walkIn.startsAt).toMatch(/\+07:00$/)
+    expect(apptDay(walkIn.startsAt)).toBe(apptDay(new Date().toISOString()))
+  })
+
+  it('forgetting a changed sync server resets version and dirty (BUG-12)', () => {
+    const store = withPatient()
+    store.session = {
+      ...store.session,
+      syncConfig: { url: 'http://a.test', deviceName: 'Front desk' },
+      syncStatus: 'synced',
+      serverVersion: 2,
+      syncDirty: false,
+    }
+    const changed = reducer(store, { type: 'syncConfigure', url: 'http://b.test', deviceName: 'Front desk' })
+    expect(changed.session.serverVersion).toBeUndefined()
+    expect(changed.session.syncDirty).toBe(true)
+    const sameServer = reducer(store, { type: 'syncConfigure', url: 'http://a.test', deviceName: 'Renamed' })
+    expect(sameServer.session.serverVersion).toBe(2)
+    expect(sameServer.session.syncDirty).toBe(false)
   })
 })
 

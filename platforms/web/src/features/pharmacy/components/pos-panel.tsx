@@ -14,6 +14,7 @@ import { DataTable, TableRow } from '@/shared/ui/patterns/data-table'
 import { EmptyState, Field, Panel, Pill, SearchField } from '@/shared/ui/patterns/fields'
 import { Select } from '@/shared/ui/select'
 import { BillStatusPill, PaymentStatusPill, SaleDetailDialog } from './sale-dialogs'
+import { usePharmacySubmit } from './use-pharmacy-submit'
 
 type PosMode = 'new' | 'open' | 'history'
 
@@ -31,7 +32,7 @@ interface CartLine {
  * ledger stays the authority. Held bills reserve nothing until settled.
  */
 export const PosPanel = () => {
-  const { data, dispatch } = usePharmacy()
+  const { data } = usePharmacy()
   const { t } = useLingui()
   const [mode, setMode] = useState<PosMode>('new')
   const [query, setQuery] = useState('')
@@ -91,8 +92,12 @@ export const PosPanel = () => {
     setReference('')
   }
 
+  // The cart is emptied only when the reducer accepted the sale; a refused
+  // charge or hold keeps the cart and shows why (BUG-04).
+  const { submit, error: rejection } = usePharmacySubmit(() => reset())
+
   const checkout = () => {
-    dispatch({
+    submit({
       type: 'saleComplete',
       kind: 'retail',
       customerName: customer,
@@ -100,18 +105,16 @@ export const PosPanel = () => {
       discountMinor,
       payment: { method, reference },
     })
-    reset()
   }
 
   const hold = () => {
-    dispatch({
+    submit({
       type: 'saleHold',
       kind: 'retail',
       customerName: customer,
       lines: cart.map((line) => ({ productId: line.productId, description: line.description, quantity: line.quantity, unitPriceMinor: line.unitPriceMinor })),
       discountMinor,
     })
-    reset()
   }
 
   const openBills = data.sales.filter((sale) => sale.status === 'open')
@@ -233,6 +236,11 @@ export const PosPanel = () => {
             {!discountValid && (
               <p className="form-hint is-bad" role="alert">
                 <Trans>The discount must be between zero and the subtotal.</Trans>
+              </p>
+            )}
+            {rejection && (
+              <p className="form-hint is-bad" role="alert">
+                {rejection}
               </p>
             )}
             <div className="panel-footer">

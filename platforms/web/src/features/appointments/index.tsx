@@ -274,7 +274,7 @@ export const ScheduleView = () => {
           </Panel>
           <div className="side-stack">
             <MiniCalendar key={dayIso.slice(0, 7)} dayIso={dayIso} daysWithAppointments={daysWithAppointments} onSelectDay={navigate} />
-            <WaitingQueue waiting={waiting} />
+            <WaitingQueue waiting={waiting} onReschedule={openReschedule} />
             <UpcomingList upcoming={upcoming} onReschedule={openReschedule} />
           </div>
         </div>

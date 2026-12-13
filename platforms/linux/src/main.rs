@@ -45,9 +45,12 @@ fn build_ui(app: &Application, state: Shared) {
         );
     }
     let root = GtkBox::new(Orientation::Vertical, 0);
+    // The header bar IS the window titlebar (single integrated bar with
+    // working min/max/close controls) — appending it inside the window
+    // instead would double it with the compositor's own decorations.
     let header = HeaderBar::new();
     header.set_title_widget(Some(&label("VetCare — clinic management")));
-    root.append(&header);
+    window.set_titlebar(Some(&header));
 
     let body = GtkBox::new(Orientation::Horizontal, 0);
     root.append(&body);

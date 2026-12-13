@@ -68,6 +68,27 @@ async fn push_with(
     base_version: i64,
     request_id: &str,
 ) -> Response<Body> {
+    push_document(
+        router,
+        bearer,
+        clinic_id,
+        device_id,
+        base_version,
+        request_id,
+        document(clinic_id),
+    )
+    .await
+}
+
+async fn push_document(
+    router: &axum::Router,
+    bearer: Option<&str>,
+    clinic_id: &str,
+    device_id: &str,
+    base_version: i64,
+    request_id: &str,
+    doc: Value,
+) -> Response<Body> {
     request(
         router,
         "POST",
@@ -78,9 +99,31 @@ async fn push_with(
             "deviceName": "Front desk",
             "baseVersion": base_version,
             "requestId": request_id,
-            "document": document(clinic_id),
+            "document": doc,
         })),
         bearer,
+    )
+    .await
+}
+
+/// The fixture document renamed, so two pushes carry observably different
+/// payloads while both stay valid clinic documents.
+fn named_document(clinic_id: &str, name: &str) -> Value {
+    let mut doc = document(clinic_id);
+    doc["clinic"]["name"] = json!(name);
+    doc
+}
+
+async fn pull_clinic(router: &axum::Router, bearer: Option<&str>, clinic_id: &str) -> Value {
+    json_body(
+        request(
+            router,
+            "GET",
+            &format!("/v1/sync/pull?clinicId={clinic_id}&since=0"),
+            None,
+            bearer,
+        )
+        .await,
     )
     .await
 }
@@ -295,6 +338,190 @@ async fn retry_of_the_same_request_is_idempotent() {
     let body = json_body(retry).await;
     assert_eq!(body["version"], 1);
     assert_eq!(body["duplicate"], true);
+}
+
+#[tokio::test]
+async fn same_device_same_payload_retry_is_a_duplicate() {
+    // BUG-11 (the genuine-retry half): same device, same document, same
+    // requestId must stay idempotent.
+    let client = admin_client();
+    let token = register_device(&client, "c-1", "dev-1").await;
+    let alpha = named_document("c-1", "Alpha Clinic");
+
+    let first = push_document(
+        &client,
+        Some(&token),
+        "c-1",
+        "dev-1",
+        0,
+        "R1",
+        alpha.clone(),
+    )
+    .await;
+    assert_eq!(first.status(), StatusCode::OK);
+    let first = json_body(first).await;
+    assert_eq!(first["version"], 1);
+    assert_eq!(first["duplicate"], false);
+
+    let retry = push_document(&client, Some(&token), "c-1", "dev-1", 0, "R1", alpha).await;
+    assert_eq!(retry.status(), StatusCode::OK);
+    let retry = json_body(retry).await;
+    assert_eq!(retry["version"], 1);
+    assert_eq!(retry["duplicate"], true);
+
+    let pulled = pull_clinic(&client, Some(ADMIN), "c-1").await;
+    assert_eq!(pulled["version"], 1);
+    assert_eq!(pulled["document"]["clinic"]["name"], "Alpha Clinic");
+}
+
+#[tokio::test]
+async fn a_request_id_reused_by_another_device_is_refused() {
+    // BUG-11: dev-2 reusing dev-1's requestId with a different document
+    // must be refused loudly, never acknowledged as a stored duplicate.
+    let client = admin_client();
+    let token1 = register_device(&client, "c-1", "dev-1").await;
+    let token2 = register_device(&client, "c-1", "dev-2").await;
+
+    let accepted = push_document(
+        &client,
+        Some(&token1),
+        "c-1",
+        "dev-1",
+        0,
+        "R1",
+        named_document("c-1", "Alpha Clinic"),
+    )
+    .await;
+    assert_eq!(accepted.status(), StatusCode::OK);
+    assert_eq!(json_body(accepted).await["duplicate"], false);
+
+    // Correct baseVersion, so only the requestId scope can refuse this.
+    let refused = push_document(
+        &client,
+        Some(&token2),
+        "c-1",
+        "dev-2",
+        1,
+        "R1",
+        named_document("c-1", "Beta Clinic"),
+    )
+    .await;
+    assert_eq!(refused.status(), StatusCode::CONFLICT);
+    let refused = json_body(refused).await;
+    assert_eq!(refused["error"], "request_id_conflict");
+    assert_eq!(refused["version"], 1);
+
+    let pulled = pull_clinic(&client, Some(ADMIN), "c-1").await;
+    assert_eq!(pulled["version"], 1);
+    assert_eq!(
+        pulled["document"]["clinic"]["name"], "Alpha Clinic",
+        "the refused push must not change the stored document"
+    );
+}
+
+#[tokio::test]
+async fn same_device_different_payload_reusing_a_request_id_is_refused() {
+    // BUG-11: the same device cannot reuse a requestId for a new document.
+    let client = admin_client();
+    let token = register_device(&client, "c-1", "dev-1").await;
+
+    let accepted = push_document(
+        &client,
+        Some(&token),
+        "c-1",
+        "dev-1",
+        0,
+        "R1",
+        named_document("c-1", "Alpha Clinic"),
+    )
+    .await;
+    assert_eq!(accepted.status(), StatusCode::OK);
+
+    let refused = push_document(
+        &client,
+        Some(&token),
+        "c-1",
+        "dev-1",
+        1,
+        "R1",
+        named_document("c-1", "Beta Clinic"),
+    )
+    .await;
+    assert_eq!(refused.status(), StatusCode::CONFLICT);
+    let refused = json_body(refused).await;
+    assert_eq!(refused["error"], "request_id_conflict");
+    assert_eq!(refused["version"], 1);
+
+    let pulled = pull_clinic(&client, Some(ADMIN), "c-1").await;
+    assert_eq!(pulled["version"], 1);
+    assert_eq!(
+        pulled["document"]["clinic"]["name"], "Alpha Clinic",
+        "the refused push must not change the stored document"
+    );
+}
+
+#[tokio::test]
+async fn revisions_are_pruned_to_the_configured_keep() {
+    // BUG-20: with keep = 3, eight accepted pushes leave at most 3
+    // revisions, and the current document still pulls whole.
+    let store = Store::open_in_memory_with_revision_keep(3).expect("store");
+    let client = app(store.clone(), None, DEFAULT_MAX_BODY_BYTES);
+
+    for version in 0..8_i64 {
+        let doc = named_document("c-1", &format!("Clinic v{}", version + 1));
+        let response = push_document(
+            &client,
+            None,
+            "c-1",
+            "d-1",
+            version,
+            &format!("r-{}", version + 1),
+            doc,
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::OK, "push {version}");
+        assert_eq!(json_body(response).await["version"], version + 1);
+    }
+
+    let kept = store.revision_count("c-1").await.expect("revision count");
+    assert!(
+        kept <= 3,
+        "revisions must be pruned to the keep limit (got {kept})"
+    );
+    assert_eq!(kept, 3);
+
+    let pulled = pull_clinic(&client, None, "c-1").await;
+    assert_eq!(pulled["version"], 8);
+    assert_eq!(
+        pulled["document"]["clinic"]["name"], "Clinic v8",
+        "pruning must never drop the current version"
+    );
+}
+
+#[tokio::test]
+async fn revision_keep_zero_keeps_every_revision() {
+    // BUG-20: SYNC_REVISION_KEEP=0 disables pruning.
+    let store = Store::open_in_memory_with_revision_keep(0).expect("store");
+    let client = app(store.clone(), None, DEFAULT_MAX_BODY_BYTES);
+
+    for version in 0..4_i64 {
+        let response = push_document(
+            &client,
+            None,
+            "c-1",
+            "d-1",
+            version,
+            &format!("r-{}", version + 1),
+            named_document("c-1", &format!("Clinic v{}", version + 1)),
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::OK, "push {version}");
+    }
+
+    assert_eq!(
+        store.revision_count("c-1").await.expect("revision count"),
+        4
+    );
 }
 
 #[tokio::test]

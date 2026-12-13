@@ -14,10 +14,16 @@ import { Button } from '@/shared/ui/button'
  * plus the walk-in entry, extracted from the ScheduleView body. Owns the
  * walk-in open/closed toggle and the `walkIn` dispatch.
  */
-export const WaitingQueue = ({ waiting }: { waiting: Appointment[] }) => {
+export const WaitingQueue = ({ waiting, onReschedule }: { waiting: Appointment[]; onReschedule: (appointmentId: string) => void }) => {
   const { t } = useLingui()
   const { data, dispatch } = useClinic()
   const [walkInOpen, setWalkInOpen] = useState(false)
+  const [ending, setEnding] = useState<{ id: string; status: 'no_show' | 'cancelled' } | null>(null)
+
+  const endAppointment = (id: string, status: 'no_show' | 'cancelled') => {
+    dispatch({ type: 'setAppointmentStatus', id, status })
+    setEnding(null)
+  }
 
   const submitWalkIn = (patientId: string, reason: string) => {
     if (!patientId) return
@@ -42,6 +48,34 @@ export const WaitingQueue = ({ waiting }: { waiting: Appointment[] }) => {
               <div className="appointment-main">
                 <strong>{patient?.name}</strong>
                 <span><Trans>Since {formatTime(a.startsAt)}</Trans></span>
+                {/* The same exits a booked appointment has (BUG-15): a
+                    checked-in patient who leaves can be cancelled, marked
+                    no-show or rescheduled instead of sitting in the queue. */}
+                {ending?.id === a.id ? (
+                  <span role="alertdialog" aria-label={ending.status === 'no_show' ? t`Mark no-show` : t`Cancel appointment`}>
+                    <strong>{ending.status === 'no_show' ? <Trans>Mark as no-show?</Trans> : <Trans>Cancel this appointment?</Trans>}</strong>{' '}
+                    <button type="button" className="text-button" onClick={() => setEnding(null)}>
+                      <Trans>Keep appointment</Trans>
+                    </button>{' '}
+                    <button type="button" className="text-button" data-testid="waiting-confirm-end" onClick={() => endAppointment(a.id, ending.status)}>
+                      {ending.status === 'no_show' ? <Trans>Mark no-show</Trans> : <Trans>Cancel appointment</Trans>}
+                    </button>
+                  </span>
+                ) : (
+                  a.status === 'checked_in' && (
+                    <span>
+                      <button type="button" className="text-button" onClick={() => onReschedule(a.id)}>
+                        <Trans>Reschedule</Trans>
+                      </button>{' '}
+                      <button type="button" className="text-button" onClick={() => setEnding({ id: a.id, status: 'no_show' })}>
+                        <Trans>No-show</Trans>
+                      </button>{' '}
+                      <button type="button" className="text-button" onClick={() => setEnding({ id: a.id, status: 'cancelled' })}>
+                        <Trans>Cancel</Trans>
+                      </button>
+                    </span>
+                  )
+                )}
               </div>
               <button type="button" className="small-button" onClick={() => dispatch({ type: 'startEncounter', appointmentId: a.id })}>
                 <StethoscopeIcon size={13} aria-hidden /> <Trans>Start</Trans>

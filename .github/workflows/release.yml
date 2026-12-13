@@ -12,7 +12,11 @@
 #
 # The Tauri bundle matrix is gone (ADR-0034 Phase 1+): desktop/Android
 # artifacts are the native apps now. Desktop bundles are unsigned —
-# signing certificates are not configured yet (see docs/PLAN.md §5).
+# Android is signed with the stable release keystore held in GitHub
+# secrets (ANDROID_KEYSTORE_*); the local copy lives at
+# ~/.vetcare/vetcare-release.keystore on the dev machine. Lose that
+# key and every installed copy must be uninstalled before updating.
+# Other desktop bundles are unsigned (see docs/PLAN.md §5).
 #
 # Triggered by pushed `v*` tags (draft GitHub release with assets) or
 # manually (artifacts-only). On a tag push a single create-release job
@@ -276,18 +280,32 @@ jobs:
           mkdir -p "$out"
           apk="$(find platforms/android/app/build/outputs/apk/release -name '*.apk' | sort | head -1)"
           test -n "$apk" || { echo 'no APK produced by the Gradle build'; exit 1; }
+          # Lean phone APK (v0.6.2 shipped a 294 MB unsigned fat APK that
+          # phones refuse to install): arm64-only, native libs stripped
+          # (the debug .so alone was ~140 MB per ABI), resources.arsc and
+          # libs stored uncompressed, page-aligned, then signed.
+          stage="$RUNNER_TEMP/apk-stage"
+          mkdir -p "$stage"
+          unzip -q "$apk" -d "$stage"
+          rm -rf "$stage/META-INF" "$stage/lib/x86" "$stage/lib/x86_64" "$stage/lib/armeabi-v7a"
+          strip_tool="$(find "$ANDROID_HOME/ndk" -name llvm-strip -type f | sort | tail -1)"
+          test -n "$strip_tool" || { echo 'llvm-strip not found'; exit 1; }
+          find "$stage/lib" -name '*.so' -exec "$strip_tool" --strip-all {} +
+          (cd "$stage" && zip -qr "$RUNNER_TEMP/lean-unsigned.apk" . -x 'lib/*' 'resources.arsc' && zip -qr -0 "$RUNNER_TEMP/lean-unsigned.apk" lib resources.arsc)
+          "$tools/zipalign" -f -p 4 "$RUNNER_TEMP/lean-unsigned.apk" "$RUNNER_TEMP/aligned.apk"
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > keystore.jks
             "$tools/apksigner" sign \
               --ks keystore.jks \
-              --ks-key-alias "${KEY_ALIAS:-vetclinic}" \
+              --ks-key-alias "${KEY_ALIAS:-vetcare}" \
               --ks-pass "pass:$KEYSTORE_PASSWORD" \
-              --out "$out/$name" "$apk"
+              --key-pass "pass:$KEYSTORE_PASSWORD" \
+              --out "$out/$name" "$RUNNER_TEMP/aligned.apk"
             "$tools/apksigner" verify "$out/$name"
             rm -f keystore.jks
           else
             echo "ANDROID_KEYSTORE_B64 not set — uploading $name unsigned; sign before publishing."
-            cp "$apk" "$out/$name"
+            cp "$RUNNER_TEMP/aligned.apk" "$out/$name"
           fi
       - name: Upload to the draft release
         if: startsWith(github.ref, 'refs/tags/')

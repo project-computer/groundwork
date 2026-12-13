@@ -249,10 +249,18 @@ fn dispatch_inner(engine: &Engine, method: &str, payload: &Value) -> Value {
                 .get("quantity")
                 .and_then(Value::as_f64)
                 .ok_or_else(|| "payload.quantity is required".to_string())?;
+            // Expiry is judged against the caller's `today` when sent,
+            // else the current date — expired batches are never allocated.
+            let today = payload
+                .get("today")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+                .unwrap_or_else(|| chrono::Utc::now().format("%Y-%m-%d").to_string());
             vetcare_domain::allocate_fefo(
                 doc_field(payload, "document")?,
                 str_field(payload, "productId")?,
                 quantity,
+                &today,
             )
         })()),
         "applyPharmacyAction" => from_result_domain(engine.apply_pharmacy_action(match doc_field(
@@ -714,8 +722,12 @@ impl UniEngine {
         product_id: String,
         quantity: f64,
     ) -> Result<String, CoreError> {
+        // Signature is unchanged (generated bindings/checksums in the
+        // shells stay valid); "today" is the current date, matching the
+        // JSON dispatch seam.
         let pharmacy = parse_payload_json(&pharmacy_json)?;
-        let allocations = vetcare_domain::allocate_fefo(&pharmacy, &product_id, quantity)?;
+        let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
+        let allocations = vetcare_domain::allocate_fefo(&pharmacy, &product_id, quantity, &today)?;
         Ok(serde_json::to_string(&allocations).unwrap_or_default())
     }
 
@@ -829,19 +841,29 @@ mod tests {
                 { "id": "m1", "batchId": "b1", "productId": "p1", "quantityDelta": 4.0 }
             ]
         });
+        // Before the batch's expiry month: allocation succeeds.
         let reply = dispatch(
             &engine,
             "allocateFefo",
-            &json!({ "document": document, "productId": "p1", "quantity": 3.0 }),
+            &json!({ "document": document, "productId": "p1", "quantity": 3.0, "today": "2026-01-01" }),
         );
         assert_eq!(reply["ok"], true, "{reply}");
         assert_eq!(reply["value"][0]["batchId"], "b1");
         let short = dispatch(
             &engine,
             "allocateFefo",
-            &json!({ "document": document, "productId": "p1", "quantity": 99.0 }),
+            &json!({ "document": document, "productId": "p1", "quantity": 99.0, "today": "2026-01-01" }),
         );
         assert_eq!(short["ok"], false, "{short}");
+        assert_eq!(short["code"], "insufficient_stock", "{short}");
+        // After expiry the same batch allocates nothing.
+        let expired = dispatch(
+            &engine,
+            "allocateFefo",
+            &json!({ "document": document, "productId": "p1", "quantity": 3.0, "today": "2026-12-01" }),
+        );
+        assert_eq!(expired["ok"], false, "{expired}");
+        assert_eq!(expired["code"], "insufficient_stock", "{expired}");
     }
 
     #[test]

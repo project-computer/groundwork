@@ -11,6 +11,8 @@ import { DispensingPanel } from './components/dispensing-panel'
 import { InventoryPanel } from './components/inventory-panel'
 import { PharmacyOverview } from './components/pharmacy-overview'
 import { PaymentMethodsPanel } from './components/payment-methods-panel'
+import { PharmacyIdentityPanel } from './components/pharmacy-identity-panel'
+import { PharmacyStatusBanner } from './components/pharmacy-status-banner'
 import { PharmacySyncPanel } from './components/pharmacy-sync-panel'
 import { PosPanel } from './components/pos-panel'
 import { ProductDialog } from './components/product-dialog'
@@ -44,6 +46,7 @@ export const PharmacyView = () => {
           </Button>
         }
       />
+      <PharmacyStatusBanner />
       <Tabs value={tab} onValueChange={(value) => setTab(value as PharmacyTab)}>
         <TabsList variant="line" className="pharmacy-tabs" aria-label={t`Pharmacy sections`}>
           <TabsTrigger value="overview">{t`Overview`}</TabsTrigger>
@@ -94,6 +97,7 @@ export const PharmacyView = () => {
           <CompliancePanel />
         </TabsContent>
         <TabsContent value="settings" className="flex flex-col gap-[18px] pt-2">
+          <PharmacyIdentityPanel />
           <PaymentMethodsPanel />
           <PharmacySyncPanel />
         </TabsContent>

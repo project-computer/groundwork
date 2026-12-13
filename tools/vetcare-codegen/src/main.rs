@@ -404,7 +404,27 @@ fn gtk_tokens_css(tokens: &Value) -> String {
     }
     out.push_str("}\n\n");
     out.push_str(
-        "window, button, label, entry, textview, list, treeview { font-family: 'LINE Seed Sans TH', 'Noto Sans Thai', sans-serif; }\n         window { background-color: @vetcare_background; }\n         .sidebar { background-color: @vetcare_surface; border-right: 1px solid @vetcare_outline; }\n         .nav-button { border-radius: 6px; padding: 8px 12px; }\n         .nav-button:hover { background-color: @vetcare_accent; }\n         .nav-button.active { background-color: @vetcare_accent; color: @vetcare_primary; font-weight: 600; }\n         list { background-color: transparent; }\n         list row { background-color: @vetcare_surface; border: 1px solid @vetcare_outline; border-radius: 8px; padding: 8px 12px; margin: 4px 0; }\n         button { border-radius: 6px; } entry,spinbutton { border-radius: 6px; }\n         button.suggested-action { border-radius: 6px; }\n",
+        "window, button, label, entry, textview, list, treeview, dropdown, spinbutton { font-family: 'LINE Seed Sans TH', 'Noto Sans Thai', sans-serif; }\n         \
+         window { background-color: @vetcare_background; color: @vetcare_onsurface; }\n         \
+         headerbar { background-color: @vetcare_surface; border-bottom: 1px solid @vetcare_outline; box-shadow: none; }\n         \
+         .sidebar { background-color: @vetcare_surface; border-right: 1px solid @vetcare_outline; }\n         \
+         .nav-button { background-color: transparent; border: none; box-shadow: none; border-radius: 6px; padding: 8px 12px; color: @vetcare_onsurface; }\n         \
+         .nav-button:hover { background-color: @vetcare_accent; }\n         \
+         .nav-button.active { background-color: @vetcare_accent; color: @vetcare_primary; font-weight: 600; }\n         \
+         button { background-color: @vetcare_surface; border: 1px solid @vetcare_outline; border-radius: 6px; padding: 6px 12px; box-shadow: none; color: @vetcare_onsurface; }\n         \
+         button:hover { background-color: @vetcare_accent; }\n         \
+         button.suggested-action { background-color: @vetcare_primary; border-color: @vetcare_primary; color: @vetcare_onprimary; }\n         \
+         button.suggested-action:hover { background-color: @vetcare_primary; }\n         \
+         entry, spinbutton, dropdown { background-color: @vetcare_surface; border: 1px solid @vetcare_outline; border-radius: 6px; color: @vetcare_onsurface; padding: 5px 8px; box-shadow: none; }\n         \
+         entry:focus, entry:focus-within, spinbutton:focus, spinbutton:focus-within, dropdown:focus, dropdown:focus-within { border-color: @vetcare_primary; }\n         \
+         textview { background-color: @vetcare_surface; border: 1px solid @vetcare_outline; border-radius: 6px; color: @vetcare_onsurface; }\n         \
+         textview text { background-color: transparent; color: @vetcare_onsurface; }\n         \
+         list { background-color: transparent; }\n         \
+         list row { background-color: @vetcare_surface; border: 1px solid @vetcare_outline; border-radius: 8px; padding: 8px 12px; margin: 4px 0; }\n         \
+         .card { background-color: @vetcare_surface; border: 1px solid @vetcare_outline; border-radius: 10px; padding: 14px; }\n         \
+         .section-title { font-weight: 600; font-size: 15px; color: @vetcare_onsurface; }\n         \
+         .muted { color: @vetcare_muted-foreground; }\n         \
+         separator { background-color: transparent; }\nbutton.suggested-action { border-radius: 6px; }\n",
     );
     out
 }
