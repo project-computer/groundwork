@@ -288,7 +288,8 @@ jobs:
           mkdir -p "$stage"
           unzip -q "$apk" -d "$stage"
           rm -rf "$stage/META-INF" "$stage/lib/x86" "$stage/lib/x86_64" "$stage/lib/armeabi-v7a"
-          strip_tool="$(find "$ANDROID_HOME/ndk" -name llvm-strip -type f | sort | tail -1)"
+          # llvm-strip is a symlink to llvm-objcopy in the NDK, so no -type f.
+          strip_tool="$(find "$ANDROID_HOME" -name llvm-strip | sort | tail -1)"
           test -n "$strip_tool" || { echo 'llvm-strip not found'; exit 1; }
           find "$stage/lib" -name '*.so' -exec "$strip_tool" --strip-all {} +
           (cd "$stage" && zip -qr "$RUNNER_TEMP/lean-unsigned.apk" . -x 'lib/*' 'resources.arsc' && zip -qr -0 "$RUNNER_TEMP/lean-unsigned.apk" lib resources.arsc)
