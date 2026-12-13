@@ -59,6 +59,52 @@
             <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Adjust stock" Click="Adjust_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />
 </StackPanel>
 </Border>
+<Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+<StackPanel Spacing="10">
+<TextBlock Text="POS — cart" FontWeight="SemiBold" />
+            <ComboBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="POSProduct" Header="Product" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="POSQty" Header="Quantity" Text="1" Width="120" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Add to cart" Click="AddToCart_Click" />
+            </StackPanel>
+<ListView x:Name="POSCart" Height="120" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Remove line" Click="RemoveLine_Click" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="POSDiscount" Header="Discount (THB, optional)" TextChanged="PosDiscount_TextChanged" />
+            <ComboBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="POSMethod" Header="Payment method" SelectedIndex="0">
+                <ComboBoxItem Content="cash" />
+                <ComboBoxItem Content="bank_transfer" />
+                <ComboBoxItem Content="qr" />
+                <ComboBoxItem Content="card" />
+                <ComboBoxItem Content="other" />
+            </ComboBox>
+            <TextBlock x:Name="POSTotalText" Text="Total: THB 0.00" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Charge (record sale)" Click="Charge_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />
+</StackPanel>
+</Border>
+<Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+<StackPanel Spacing="10">
+<TextBlock Text="Sales history" FontWeight="SemiBold" />
+<ListView x:Name="SalesList" Height="150" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="View receipt" Click="ViewReceipt_Click" />
+</StackPanel>
+</Border>
+<Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+<StackPanel Spacing="10">
+<TextBlock Text="Reports" FontWeight="SemiBold" />
+            <TextBlock x:Name="SalesTodayText" TextWrapping="Wrap" />
+            <TextBlock x:Name="SalesAllTimeText" TextWrapping="Wrap" />
+            <TextBlock x:Name="PurchasesText" TextWrapping="Wrap" />
+            <TextBlock x:Name="StockValueText" TextWrapping="Wrap" />
+</StackPanel>
+</Border>
+<Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+<StackPanel Spacing="10">
+<TextBlock Text="Compliance — expiring &amp; low stock" FontWeight="SemiBold" />
+            <TextBlock x:Name="LowStockText" TextWrapping="Wrap" />
+            <TextBlock x:Name="ExpiringText" TextWrapping="Wrap" />
+            <TextBlock x:Name="ExpiredText" TextWrapping="Wrap" />
+</StackPanel>
+</Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

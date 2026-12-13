@@ -251,6 +251,41 @@ public sealed partial class SettingsPage : Page
         }
     }
 
+    private async void Merge_Click(object sender, RoutedEventArgs e)
+    {
+        var path = MergePath.Text.Trim();
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            _store.SetStatus("⚠ Enter the VetCare document file (.json) path.");
+            return;
+        }
+        try
+        {
+            var report = await Task.Run(() =>
+            {
+                var text = File.ReadAllText(path);
+                var document = JsonNode.Parse(text)?.AsObject()
+                    ?? throw new InvalidOperationException("That file is not a VetCare clinic document.");
+                var action = new JsonObject
+                {
+                    ["type"] = "import.merge",
+                    ["document"] = document.DeepClone(),
+                    ["source"] = Path.GetFileName(path),
+                    ["year"] = DateTime.Now.Year,
+                };
+                return _store.ApplyClinicAction(action);
+            });
+            _store.SetStatus(
+                $"Merged {report["patientsAdded"]?.GetValue<int>() ?? 0} patients and " +
+                $"{report["visitsAdded"]?.GetValue<int>() ?? 0} visits; " +
+                $"{report["recordsKept"]?.GetValue<int>() ?? 0} records already existed and were kept.");
+        }
+        catch (Exception error)
+        {
+            _store.SetStatus($"⚠ {error.Message}");
+        }
+    }
+
     private void LoadSnapshots()
     {
         _snapshots.Clear();

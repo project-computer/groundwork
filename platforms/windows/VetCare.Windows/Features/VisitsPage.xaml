@@ -45,6 +45,7 @@
             </StackPanel>
             <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PlanText" Header="Plan" AcceptsReturn="True" Height="56" TextWrapping="Wrap" />
             <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Save encounter" Click="Save_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Review / print summary" Click="Review_Click" />
 </StackPanel>
 </Border>
         </StackPanel>

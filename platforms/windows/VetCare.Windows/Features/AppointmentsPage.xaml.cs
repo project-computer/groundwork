@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -12,11 +14,17 @@ public sealed partial class AppointmentsPage : Page
     private Store _store = null!;
     private bool _clashAcked;
     private readonly List<JsonObject> _appointments = [];
+    private readonly List<JsonObject> _visibleAppointments = [];
+    private string _selectedDay = "";
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         PageTitle.Text = ResourceLoader.GetForCurrentView().GetString("nav_appointments");
         _store = (Store)e.Parameter;
+        if (_selectedDay.Length == 0)
+        {
+            _selectedDay = AppointmentDay(Store.NowIso());
+        }
         RefreshList();
     }
 
@@ -28,16 +36,25 @@ public sealed partial class AppointmentsPage : Page
             _appointments.Add(node!.AsObject());
         }
         _appointments.Sort((a, b) => string.CompareOrdinal(Store.Str(a, "startsAt"), Store.Str(b, "startsAt")));
-        AppointmentList.ItemsSource = _appointments.Select(a =>
+        _visibleAppointments.Clear();
+        foreach (var appointment in _appointments)
+        {
+            if (AppointmentDay(Store.Str(appointment, "startsAt")) == _selectedDay)
+            {
+                _visibleAppointments.Add(appointment);
+            }
+        }
+        AppointmentDayText.Text = _selectedDay;
+        AppointmentList.ItemsSource = _visibleAppointments.Select(a =>
             $"{Store.Str(a, "startsAt")} · {Store.PatientName(_store.Clinic, Store.Str(a, "patientId"))} · " +
             $"{Store.Str(a, "status")} · {Store.Str(a, "vetName")} — {Store.Str(a, "reason")}").ToList();
-        WaitingText.Text = $"Waiting queue: {_appointments.Count(a => Store.Str(a, "status") == "checked_in")} checked in";
+        WaitingText.Text = $"Waiting queue ({_selectedDay}): {_visibleAppointments.Count(a => Store.Str(a, "status") == "checked_in")} checked in · {_visibleAppointments.Count} appointment(s) that day";
     }
 
     private void Transition_Click(object sender, RoutedEventArgs e)
     {
         var index = AppointmentList.SelectedIndex;
-        if (index < 0 || index >= _appointments.Count)
+        if (index < 0 || index >= _visibleAppointments.Count)
         {
             _store.SetStatus("⚠ Select an appointment first.");
             return;
@@ -46,7 +63,7 @@ public sealed partial class AppointmentsPage : Page
         var action = new JsonObject
         {
             ["type"] = "appointment.transition",
-            ["appointmentId"] = Store.Str(_appointments[index], "id"),
+            ["appointmentId"] = Store.Str(_visibleAppointments[index], "id"),
             ["to"] = to,
         };
         try
@@ -139,6 +156,56 @@ public sealed partial class AppointmentsPage : Page
                 _store.SetStatus($"⚠ {error.Message}");
             }
         }
+        RefreshList();
+    }
+
+    // Clinic (+07:00) calendar day of an appointment timestamp, mirroring
+    // web `apptDay`: offset-carrying instants are converted; naive strings
+    // keep their YYYY-MM-DD prefix (already clinic-local text).
+    private static string AppointmentDay(string iso)
+    {
+        var trimmed = iso.Trim();
+        if (trimmed.Length == 0)
+        {
+            return "";
+        }
+        if (!Regex.IsMatch(trimmed, @"(?:Z|[+-]\d{2}:?\d{2})$", RegexOptions.IgnoreCase))
+        {
+            return trimmed.Length >= 10 ? trimmed.Substring(0, 10) : trimmed;
+        }
+        DateTimeOffset parsed;
+        if (!DateTimeOffset.TryParse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out parsed))
+        {
+            return trimmed.Length >= 10 ? trimmed.Substring(0, 10) : trimmed;
+        }
+        return parsed.ToUniversalTime().AddHours(7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
+
+    private string ShiftSelectedDay(int days)
+    {
+        DateTime day;
+        if (DateTime.TryParseExact(_selectedDay, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day))
+        {
+            return day.AddDays(days).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+        return AppointmentDay(Store.NowIso());
+    }
+
+    private void PrevDay_Click(object sender, RoutedEventArgs e)
+    {
+        _selectedDay = ShiftSelectedDay(-1);
+        RefreshList();
+    }
+
+    private void NextDay_Click(object sender, RoutedEventArgs e)
+    {
+        _selectedDay = ShiftSelectedDay(1);
+        RefreshList();
+    }
+
+    private void Today_Click(object sender, RoutedEventArgs e)
+    {
+        _selectedDay = AppointmentDay(Store.NowIso());
         RefreshList();
     }
 }

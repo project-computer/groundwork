@@ -62,6 +62,14 @@
             <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Import CSV" Click="Import_Click" />
 </StackPanel>
 </Border>
+<Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+<StackPanel Spacing="10">
+<TextBlock Text="Import VetCare file (merge)" FontWeight="SemiBold" />
+            <TextBlock Text="Merge another clinic document (.json exported from VetCare) into this one. Existing records are kept; new records are added; duplicate MRNs are renumbered." TextWrapping="Wrap" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="MergePath" Header="VetCare document file (.json) path" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Merge file" Click="Merge_Click" />
+</StackPanel>
+</Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

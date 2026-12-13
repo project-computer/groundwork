@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -230,5 +231,133 @@ public sealed partial class VisitsPage : Page
             _store.SetStatus($"⚠ {error.Message}");
         }
         RefreshList();
+    }
+
+    private static string Dash(string value) => value.Trim().Length == 0 ? "—" : value.Trim();
+
+    private async void Review_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentVisitId is null)
+        {
+            _store.SetStatus("⚠ Start or open a visit first.");
+            return;
+        }
+        JsonObject? visit = null;
+        foreach (var node in Store.Records(_store.Clinic, "visits"))
+        {
+            var candidate = node!.AsObject();
+            if (Store.Str(candidate, "id") == _currentVisitId)
+            {
+                visit = candidate;
+                break;
+            }
+        }
+        if (visit is null)
+        {
+            _store.SetStatus("⚠ This visit no longer exists.");
+            return;
+        }
+        var patientId = Store.Str(visit, "patientId");
+        var patientName = Store.PatientName(_store.Clinic, patientId);
+        var mrn = "";
+        foreach (var node in Store.Records(_store.Clinic, "patients"))
+        {
+            var patient = node!.AsObject();
+            if (Store.Str(patient, "id") == patientId)
+            {
+                mrn = Store.Str(patient, "mrn");
+                break;
+            }
+        }
+        var patientLabel = patientName.Length > 0 ? patientName : "Unknown patient";
+        if (mrn.Length > 0)
+        {
+            patientLabel += $" · MRN {mrn}";
+        }
+        var peParts = new List<string>();
+        if (PeWeight.Text.Trim().Length > 0)
+        {
+            peParts.Add($"weight {PeWeight.Text.Trim()} kg");
+        }
+        if (PeTemp.Text.Trim().Length > 0)
+        {
+            peParts.Add($"{PeTemp.Text.Trim()} °C");
+        }
+        if (PeHeartRate.Text.Trim().Length > 0)
+        {
+            peParts.Add($"HR {PeHeartRate.Text.Trim()}");
+        }
+        if (PeRespRate.Text.Trim().Length > 0)
+        {
+            peParts.Add($"RR {PeRespRate.Text.Trim()}");
+        }
+        if (PeNotes.Text.Trim().Length > 0)
+        {
+            peParts.Add(PeNotes.Text.Trim());
+        }
+        var diagParts = new List<string>();
+        foreach (var diagnosis in _diagnoses)
+        {
+            var text = Store.Str(diagnosis, "text");
+            if (text.Length > 0)
+            {
+                diagParts.Add($"{text} ({Store.Str(diagnosis, "status")})");
+            }
+        }
+        var txParts = new List<string>();
+        foreach (var treatment in _treatments)
+        {
+            var description = Store.Str(treatment, "description");
+            if (description.Length > 0)
+            {
+                txParts.Add(description);
+            }
+        }
+        var rxParts = new List<string>();
+        foreach (var prescription in _prescriptions)
+        {
+            var rowParts = new List<string>();
+            foreach (var key in new[] { "medication", "dose", "route", "frequency", "duration" })
+            {
+                var value = Store.Str(prescription, key);
+                if (value.Trim().Length > 0)
+                {
+                    rowParts.Add(value.Trim());
+                }
+            }
+            if (rowParts.Count > 0)
+            {
+                rxParts.Add(string.Join(" ", rowParts));
+            }
+        }
+        var planText = PlanText.Text.Trim();
+        var followUp = visit["plan"]?["followUpDate"]?.GetValue<string>() ?? "";
+        if (followUp.Trim().Length > 0)
+        {
+            planText = planText.Length > 0 ? $"{planText} — follow-up {followUp.Trim()}" : $"follow-up {followUp.Trim()}";
+        }
+        var builder = new StringBuilder();
+        builder.AppendLine($"Patient: {patientLabel}");
+        builder.AppendLine($"Opened: {Dash(Store.Str(visit, "openedAt"))}");
+        builder.AppendLine($"CC — Chief complaint: {Dash(Cc.Text)}");
+        builder.AppendLine($"Hx — History: {Dash(Hx.Text)}");
+        builder.AppendLine($"PE — Physical examination: {(peParts.Count == 0 ? "—" : string.Join(" · ", peParts))}");
+        builder.AppendLine($"Assessment notes: {Dash(AssessmentNotes.Text)}");
+        builder.AppendLine($"Diagnoses: {(diagParts.Count == 0 ? "—" : string.Join(", ", diagParts))}");
+        builder.AppendLine($"TX — Treatment: {(txParts.Count == 0 ? "—" : string.Join("; ", txParts))}");
+        builder.AppendLine($"RX — Prescription: {(rxParts.Count == 0 ? "—" : string.Join("; ", rxParts))}");
+        builder.AppendLine($"Plan: {Dash(planText)}");
+        var dialog = new ContentDialog();
+        dialog.Title = "Review visit";
+        var body = new TextBlock();
+        body.Text = builder.ToString();
+        body.TextWrapping = TextWrapping.Wrap;
+        var scroll = new ScrollViewer();
+        scroll.Content = body;
+        scroll.MaxHeight = 400;
+        dialog.Content = scroll;
+        dialog.PrimaryButtonText = "Close";
+        dialog.XamlRoot = XamlRoot;
+        await dialog.ShowAsync();
     }
 }

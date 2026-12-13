@@ -8,6 +8,12 @@
             <TextBlock x:Name="WaitingText" />
             <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
 <StackPanel Spacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="◀" Click="PrevDay_Click" />
+                <TextBlock x:Name="AppointmentDayText" VerticalAlignment="Center" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="▶" Click="NextDay_Click" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Today" Click="Today_Click" />
+            </StackPanel>
 <ListView x:Name="AppointmentList" Height="180" />
             <StackPanel Orientation="Horizontal" Spacing="6">
                 <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Check in" Click="Transition_Click" Tag="checked_in" />
