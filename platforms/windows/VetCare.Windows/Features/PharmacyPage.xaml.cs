@@ -18,6 +18,8 @@ public sealed partial class PharmacyPage : Page
     private readonly List<double> _posQuantities = [];
     private readonly List<long> _posUnitPrices = [];
     private readonly List<JsonObject> _sales = [];
+    private readonly List<JsonObject> _suppliers = [];
+    private string _supplierId = "";
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
@@ -119,8 +121,81 @@ public sealed partial class PharmacyPage : Page
         return total;
     }
 
+    private void RefreshSuppliers()
+    {
+        _suppliers.Clear();
+        foreach (var node in Store.Records(_store.Pharmacy, "suppliers"))
+        {
+            _suppliers.Add(node!.AsObject());
+        }
+        SupplierList.ItemsSource = _suppliers.Select(supplier =>
+        {
+            var contact = new List<string>();
+            if (!string.IsNullOrWhiteSpace(Store.Str(supplier, "phone"))) contact.Add(Store.Str(supplier, "phone"));
+            if (!string.IsNullOrWhiteSpace(Store.Str(supplier, "email"))) contact.Add(Store.Str(supplier, "email"));
+            var suffix = contact.Count > 0 ? " · " + string.Join(" · ", contact) : "";
+            return Store.Str(supplier, "name") + suffix;
+        }).ToList();
+    }
+
+    private void SupplierList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var index = SupplierList.SelectedIndex;
+        if (index < 0 || index >= _suppliers.Count)
+        {
+            return;
+        }
+        var supplier = _suppliers[index];
+        _supplierId = Store.Str(supplier, "id");
+        SupplierNameBox.Text = Store.Str(supplier, "name");
+        SupplierPhone.Text = Store.Str(supplier, "phone");
+        SupplierEmail.Text = Store.Str(supplier, "email");
+        SupplierAddress.Text = Store.Str(supplier, "address");
+    }
+
+    private void SaveSupplier_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(SupplierNameBox.Text))
+        {
+            _store.SetStatus("⚠ Supplier name is required.");
+            return;
+        }
+        var supplier = new JsonObject
+        {
+            ["name"] = SupplierNameBox.Text.Trim(),
+            ["phone"] = SupplierPhone.Text.Trim(),
+            ["email"] = SupplierEmail.Text.Trim(),
+            ["address"] = SupplierAddress.Text.Trim(),
+        };
+        if (!string.IsNullOrWhiteSpace(_supplierId))
+        {
+            supplier["id"] = _supplierId;
+        }
+        var action = new JsonObject
+        {
+            ["type"] = "supplier.upsert",
+            ["supplier"] = supplier,
+        };
+        try
+        {
+            _store.ApplyPharmacyAction(action);
+            _store.SetStatus("Supplier saved.");
+            _supplierId = "";
+            SupplierNameBox.Text = "";
+            SupplierPhone.Text = "";
+            SupplierEmail.Text = "";
+            SupplierAddress.Text = "";
+        }
+        catch (Exception error)
+        {
+            _store.SetStatus($"⚠ {error.Message}");
+        }
+        RefreshList();
+    }
+
     private void RefreshList()
     {
+        RefreshSuppliers();
         var products = Products();
         ProductList.ItemsSource = products.Select(p =>
         {

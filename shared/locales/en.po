@@ -3860,3 +3860,399 @@ msgstr "Your records live on this computer. Export keeps them portable."
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "ข.ย.3 license profile"
 msgstr "ข.ย.3 license profile"
+
+#: platforms/android (form labels)
+msgid "Timezone"
+msgstr "Timezone"
+
+#: platforms/android (form labels)
+msgid "Pharmacy name (optional)"
+msgstr "Pharmacy name (optional)"
+
+#: platforms/android (form labels)
+msgid "Birth date (YYYY-MM-DD, optional)"
+msgstr "Birth date (YYYY-MM-DD, optional)"
+
+#: platforms/android (form labels)
+msgid "Weight kg"
+msgstr "Weight kg"
+
+#: platforms/android (form labels)
+msgid "Search by name or MRN"
+msgstr "Search by name or MRN"
+
+#: platforms/android (form labels)
+msgid "Patient MRN or name"
+msgstr "Patient MRN or name"
+
+#: platforms/android (form labels)
+msgid "Patient profile"
+msgstr "Patient profile"
+
+#: platforms/android (form labels)
+msgid "View"
+msgstr "View"
+
+#: platforms/android (form labels)
+msgid "Delete"
+msgstr "Delete"
+
+#: platforms/android (form labels)
+msgid "Attach file"
+msgstr "Attach file"
+
+#: platforms/android (form labels)
+msgid "Open encounter"
+msgstr "Open encounter"
+
+#: platforms/android (form labels)
+msgid "Temp °C"
+msgstr "Temp °C"
+
+#: platforms/android (form labels)
+msgid "Resp. rate"
+msgstr "Resp. rate"
+
+#: platforms/android (form labels)
+msgid "PE — examination notes"
+msgstr "PE — examination notes"
+
+#: platforms/android (form labels)
+msgid "Assessment notes"
+msgstr "Assessment notes"
+
+#: platforms/android (form labels)
+msgid "Diagnosis text"
+msgstr "Diagnosis text"
+
+#: platforms/android (form labels)
+msgid "Confirmed"
+msgstr "Confirmed"
+
+#: platforms/android (form labels)
+msgid "Treatment performed (TX)"
+msgstr "Treatment performed (TX)"
+
+#: platforms/android (form labels)
+msgid "Review summary"
+msgstr "Review summary"
+
+#: platforms/android (form labels)
+msgid "Visit summary"
+msgstr "Visit summary"
+
+#: platforms/android (form labels)
+msgid "Share summary"
+msgstr "Share summary"
+
+#: platforms/android (form labels)
+msgid "Share"
+msgstr "Share"
+
+#: platforms/android (form labels)
+msgid "Encounter"
+msgstr "Encounter"
+
+#: platforms/android (form labels)
+msgid "Prev"
+msgstr "Prev"
+
+#: platforms/android (form labels)
+msgid "Next"
+msgstr "Next"
+
+#: platforms/android (form labels)
+msgid "Calendar"
+msgstr "Calendar"
+
+#: platforms/android (form labels)
+msgid "Date/time (YYYY-MM-DD HH:MM, UTC)"
+msgstr "Date/time (YYYY-MM-DD HH:MM, UTC)"
+
+#: platforms/android (form labels)
+msgid "Duration (minutes)"
+msgstr "Duration (minutes)"
+
+#: platforms/android (form labels)
+msgid "Veterinarian name"
+msgstr "Veterinarian name"
+
+#: platforms/android (form labels)
+msgid "Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits)."
+msgstr "Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits)."
+
+#: platforms/android (form labels)
+msgid "Purchase price (THB)"
+msgstr "Purchase price (THB)"
+
+#: platforms/android (form labels)
+msgid "Selling price (THB)"
+msgstr "Selling price (THB)"
+
+#: platforms/android (form labels)
+msgid "Invoice number"
+msgstr "Invoice number"
+
+#: platforms/android (form labels)
+msgid "Batch / lot number"
+msgstr "Batch / lot number"
+
+#: platforms/android (form labels)
+msgid "Expiry (YYYY-MM)"
+msgstr "Expiry (YYYY-MM)"
+
+#: platforms/android (form labels)
+msgid "Unit cost (THB)"
+msgstr "Unit cost (THB)"
+
+#: platforms/android (form labels)
+msgid "POS — cart"
+msgstr "POS — cart"
+
+#: platforms/android (form labels)
+msgid "Add to cart"
+msgstr "Add to cart"
+
+#: platforms/android (form labels)
+msgid "Discount (THB, optional)"
+msgstr "Discount (THB, optional)"
+
+#: platforms/android (form labels)
+msgid "Charge sale"
+msgstr "Charge sale"
+
+#: platforms/android (form labels)
+msgid "No sales yet."
+msgstr "No sales yet."
+
+#: platforms/android (form labels)
+msgid "Receipt"
+msgstr "Receipt"
+
+#: platforms/android (form labels)
+msgid "Nothing flagged."
+msgstr "Nothing flagged."
+
+#: platforms/android (form labels)
+msgid "Expiring within 90 days"
+msgstr "Expiring within 90 days"
+
+#: platforms/android (form labels)
+msgid "Backup"
+msgstr "Backup"
+
+#: platforms/android (form labels)
+msgid "Backup file path"
+msgstr "Backup file path"
+
+#: platforms/android (form labels)
+msgid "Refresh snapshots"
+msgstr "Refresh snapshots"
+
+#: platforms/android (form labels)
+msgid "Server URL"
+msgstr "Server URL"
+
+#: platforms/android (form labels)
+msgid "Token (administrator or device)"
+msgstr "Token (administrator or device)"
+
+#: platforms/android (form labels)
+msgid "Clinic ID"
+msgstr "Clinic ID"
+
+#: platforms/android (form labels)
+msgid "Device ID"
+msgstr "Device ID"
+
+#: platforms/android (form labels)
+msgid "Save sync settings"
+msgstr "Save sync settings"
+
+
+#: platforms/android (form labels)
+msgid "Walk in"
+msgstr "Walk in"
+
+#: platforms/android (form labels)
+msgid "Save encounter"
+msgstr "Save encounter"
+
+#: platforms/android (form labels)
+msgid "Sell / dispense"
+msgstr "Sell / dispense"
+
+#: platforms/android (form labels)
+msgid "Add treatment"
+msgstr "Add treatment"
+
+#: platforms/android (form labels)
+msgid "Add prescription"
+msgstr "Add prescription"
+
+#: platforms/android (form labels)
+msgid "Save settings"
+msgstr "Save settings"
+
+#: platforms/android (form labels)
+msgid "Create backup"
+msgstr "Create backup"
+
+#: platforms/android (form labels)
+msgid "Restore backup"
+msgstr "Restore backup"
+
+#: platforms/android (form labels)
+msgid "Export clinic records as JSON"
+msgstr "Export clinic records as JSON"
+
+#: platforms/android (form labels)
+msgid "Import CSV"
+msgstr "Import CSV"
+
+#: platforms/android (form labels)
+msgid "Push now"
+msgstr "Push now"
+
+#: platforms/android (form labels)
+msgid "Pull & apply server copy"
+msgstr "Pull & apply server copy"
+
+#: platforms/android (form labels)
+msgid "Name your clinic to create the local store. Everything stays on this device."
+msgstr "Name your clinic to create the local store. Everything stays on this device."
+
+#: platforms/android (form labels)
+msgid "patients"
+msgstr "patients"
+
+#: platforms/android (form labels)
+msgid "visits"
+msgstr "visits"
+
+#: platforms/android (form labels)
+msgid "attachments"
+msgstr "attachments"
+
+#: platforms/android (form labels)
+msgid "Stock value at cost"
+msgstr "Stock value at cost"
+
+#: platforms/android (form labels)
+msgid "Average sale"
+msgstr "Average sale"
+
+
+#: platforms/android (form labels)
+msgid "Quantity delta (e.g. -2 or 5)"
+msgstr "Quantity delta (e.g. -2 or 5)"
+
+#: platforms/android (form labels)
+msgid "products have no regulatory classification"
+msgstr "products have no regulatory classification"
+
+#: platforms/android (form labels)
+msgid "expired batches still hold stock"
+msgstr "expired batches still hold stock"
+
+#: platforms/android (form labels)
+msgid "rows ready to import."
+msgstr "rows ready to import."
+
+#: platforms/android (form labels)
+msgid "CSV, spreadsheet (.xlsx), or a VetCare export (.json)."
+msgstr "CSV, spreadsheet (.xlsx), or a VetCare export (.json)."
+
+
+
+
+
+
+
+
+msgid "Backup (one ZIP: document + photos)"
+msgstr "Backup (one ZIP: document + photos)"
+
+msgid "CSV file path"
+msgstr "CSV file path"
+
+msgid "Charge (record sale)"
+msgstr "Charge (record sale)"
+
+msgid "Compliance — expiring & low stock"
+msgstr "Compliance — expiring & low stock"
+
+msgid "Create clinic"
+msgstr "Create clinic"
+
+msgid "Delete selected attachment"
+msgstr "Delete selected attachment"
+
+msgid "Follow-up date (YYYY-MM-DD, optional)"
+msgstr "Follow-up date (YYYY-MM-DD, optional)"
+
+msgid "CC — chief complaint"
+msgstr "CC — chief complaint"
+
+msgid "Hx — history"
+msgstr "Hx — history"
+
+msgid "Import VetCare file (merge)"
+msgstr "Import VetCare file (merge)"
+
+msgid "Medication (RX)"
+msgstr "Medication (RX)"
+
+msgid "Merge another clinic document (.json exported from VetCare) into this one. Existing records are kept; new records are added; duplicate MRNs are renumbered."
+msgstr "Merge another clinic document (.json exported from VetCare) into this one. Existing records are kept; new records are added; duplicate MRNs are renumbered."
+
+msgid "Merge file"
+msgstr "Merge file"
+
+msgid "Photo/document file path to attach"
+msgstr "Photo/document file path to attach"
+
+msgid "Receive stock (batch + ledger movement)"
+msgstr "Receive stock (batch + ledger movement)"
+
+msgid "Register a patient"
+msgstr "Register a patient"
+
+msgid "Restore selected snapshot"
+msgstr "Restore selected snapshot"
+
+msgid "Review / print summary"
+msgstr "Review / print summary"
+
+msgid "Save supplier"
+msgstr "Save supplier"
+
+msgid "Sell / dispense (FEFO)"
+msgstr "Sell / dispense (FEFO)"
+
+msgid "Share one clinic document between devices. Stored on this device only."
+msgstr "Share one clinic document between devices. Stored on this device only."
+
+msgid "Start visit for patient"
+msgstr "Start visit for patient"
+
+msgid "Synchronization (server/)"
+msgstr "Synchronization (server/)"
+
+msgid "Unit (bottle, tablet, …)"
+msgstr "Unit (bottle, tablet, …)"
+
+msgid "VetCare document file (.json) path"
+msgstr "VetCare document file (.json) path"
+
+msgid "View photo"
+msgstr "View photo"
+
+msgid "View receipt"
+msgstr "View receipt"
+
+msgid "Walk-in (checked in now)"
+msgstr "Walk-in (checked in now)"
+
+msgid "Timezone (e.g. Asia/Bangkok)"
+msgstr "Timezone (e.g. Asia/Bangkok)"

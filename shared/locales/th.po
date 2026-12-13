@@ -444,7 +444,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "average sale"
-msgstr ""
+msgstr "มูลค่าเฉลี่ยต่อบิล"
 
 #: src/features/visits/encounter.tsx
 msgid "Back to patient profile"
@@ -464,7 +464,7 @@ msgstr "บันทึกข้อมูลสำรองแล้ว: {locati
 
 #: src/shared/lib/format.ts
 msgid "Bank transfer"
-msgstr ""
+msgstr "โอนเงินผ่านธนาคาร"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
@@ -616,7 +616,7 @@ msgstr "คำบรรยาย (ไม่บังคับ)"
 
 #: src/shared/lib/format.ts
 msgid "Card"
-msgstr ""
+msgstr "บัตร"
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Cart"
@@ -624,7 +624,7 @@ msgstr "ตะกร้า"
 
 #: src/shared/lib/format.ts
 msgid "Cash"
-msgstr ""
+msgstr "เงินสด"
 
 #: src/shared/lib/format.ts
 msgid "Cat"
@@ -812,7 +812,7 @@ msgstr "บิลทางคลินิก"
 
 #: src/shared/lib/format.ts
 msgid "Clinical dispensing"
-msgstr ""
+msgstr "การจ่ายยาทางคลินิก"
 
 #: src/features/visits/encounter.tsx
 msgid "Clinical notes"
@@ -1089,7 +1089,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "dispensing records"
-msgstr ""
+msgstr "รายการจ่ายยา"
 
 #: src/shared/lib/format.ts
 msgid "document"
@@ -1561,7 +1561,7 @@ msgstr "เก็บบิลไว้"
 #: src/app/layouts/sync-conflict-banner.tsx
 #: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 msgid "Keep this device's version"
-msgstr ""
+msgstr "เก็บข้อมูลของอุปกรณ์นี้ไว้"
 
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/features/pharmacy/components/compliance-panel.tsx
@@ -1607,7 +1607,7 @@ msgstr "มารักษาล่าสุด"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "left"
-msgstr ""
+msgstr "คงเหลือ"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "License number"
@@ -1615,7 +1615,7 @@ msgstr "เลขที่ใบอนุญาต"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "License number is not recorded."
-msgstr ""
+msgstr "ยังไม่ได้บันทึกเลขที่ใบอนุญาต"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "License profile"
@@ -1759,7 +1759,7 @@ msgstr "ไมโครชิป"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "minimum"
-msgstr ""
+msgstr "ขั้นต่ำ"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
@@ -1988,11 +1988,11 @@ msgstr ""
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "No responsible practitioner is recorded."
-msgstr ""
+msgstr "ยังไม่มีผู้รับผิดชอบที่บันทึกไว้"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "No sales in this period."
-msgstr ""
+msgstr "ยังไม่มีการขายในช่วงนี้"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "No sales recorded."
@@ -2511,7 +2511,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Purchases in this period"
-msgstr ""
+msgstr "มูลค่าการซื้อในช่วงนี้"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 #: src/features/pharmacy/index.tsx
@@ -2681,7 +2681,7 @@ msgstr "จำนวนเงินคืน"
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "refunded"
-msgstr ""
+msgstr "ยอดคืนเงิน"
 
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/features/pharmacy/components/sale-dialogs.tsx
@@ -2898,7 +2898,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "sales"
-msgstr ""
+msgstr "ยอดขาย"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 #: src/features/pharmacy/components/product-detail-dialog.tsx
@@ -3079,11 +3079,11 @@ msgstr "ข้ามไปที่เนื้อหา"
 
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "SKU"
-msgstr ""
+msgstr "SKU"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "sold"
-msgstr ""
+msgstr "ขายแล้ว"
 
 #: src/features/patients/index.tsx
 msgid "Sort by"
@@ -3169,7 +3169,7 @@ msgstr "หน่วยสต็อก"
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "stock value"
-msgstr ""
+msgstr "มูลค่าสินค้าคงเหลือ"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Storage"
@@ -3215,7 +3215,7 @@ msgstr "ผู้จำหน่าย"
 
 #: src/features/pharmacy/components/suppliers-panel.tsx
 msgid "Supplier contacts for receiving stock."
-msgstr ""
+msgstr "ข้อมูลติดต่อผู้จำหน่ายสำหรับรับสินค้าเข้า"
 
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "Supplier invoice"
@@ -3262,7 +3262,7 @@ msgstr "ข้อมูลซิงก์ขัดแย้ง"
 
 #: src/app/layouts/sync-conflict-banner.tsx
 msgid "Sync conflict: another device changed the clinic data"
-msgstr ""
+msgstr "ความขัดแย้งในการซิงค์: อุปกรณ์อื่นเปลี่ยนข้อมูลคลินิก"
 
 #: src/app/layouts/sync-status.tsx
 #: src/features/pharmacy/components/pharmacy-sync-panel.tsx
@@ -3442,7 +3442,7 @@ msgstr "อุปกรณ์นี้"
 
 #: src/app/layouts/sync-conflict-banner.tsx
 msgid "This device has changes the server has not seen. Nothing is merged automatically — choose which copy to keep."
-msgstr ""
+msgstr "อุปกรณ์นี้มีการเปลี่ยนแปลงที่เซิร์ฟเวอร์ยังไม่เห็น ระบบจะไม่รวมข้อมูลอัตโนมัติ — เลือกข้อมูลที่จะเก็บ"
 
 #: src/features/settings/sync-panel.tsx
 msgid "This device is offline. Changes are kept here and sent when the connection returns."
@@ -3615,7 +3615,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Unit"
-msgstr ""
+msgstr "หน่วย"
 
 #: src/features/pharmacy/components/purchasing-panel.tsx
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
@@ -3663,7 +3663,7 @@ msgstr ""
 #: src/app/layouts/sync-conflict-banner.tsx
 #: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 msgid "Use the other device's version"
-msgstr ""
+msgstr "ใช้ข้อมูลของอุปกรณ์อื่น"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Valid from"
@@ -3798,7 +3798,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "What needs attention"
-msgstr ""
+msgstr "สิ่งที่ต้องตรวจสอบ"
 
 #: src/features/pharmacy/components/payment-methods-panel.tsx
 msgid "What the counter can take. At least one method stays on."
@@ -3860,3 +3860,399 @@ msgstr "ข้อมูลของคุณอยู่บนคอมพิว
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "ข.ย.3 license profile"
 msgstr ""
+
+#: platforms/android (form labels)
+msgid "Timezone"
+msgstr "เขตเวลา"
+
+#: platforms/android (form labels)
+msgid "Pharmacy name (optional)"
+msgstr "ชื่อร้านขายยา (ไม่บังคับ)"
+
+#: platforms/android (form labels)
+msgid "Birth date (YYYY-MM-DD, optional)"
+msgstr "วันเกิด (YYYY-MM-DD ไม่บังคับ)"
+
+#: platforms/android (form labels)
+msgid "Weight kg"
+msgstr "น้ำหนัก (กก.)"
+
+#: platforms/android (form labels)
+msgid "Search by name or MRN"
+msgstr "ค้นหาด้วยชื่อหรือเลข MRN"
+
+#: platforms/android (form labels)
+msgid "Patient MRN or name"
+msgstr "เลข MRN หรือชื่อผู้ป่วย"
+
+#: platforms/android (form labels)
+msgid "Patient profile"
+msgstr "ข้อมูลผู้ป่วย"
+
+#: platforms/android (form labels)
+msgid "View"
+msgstr "ดู"
+
+#: platforms/android (form labels)
+msgid "Delete"
+msgstr "ลบ"
+
+#: platforms/android (form labels)
+msgid "Attach file"
+msgstr "แนบไฟล์"
+
+#: platforms/android (form labels)
+msgid "Open encounter"
+msgstr "เปิดบันทึกการรักษา"
+
+#: platforms/android (form labels)
+msgid "Temp °C"
+msgstr "อุณหภูมิ °C"
+
+#: platforms/android (form labels)
+msgid "Resp. rate"
+msgstr "อัตราการหายใจ"
+
+#: platforms/android (form labels)
+msgid "PE — examination notes"
+msgstr "PE — บันทึกการตรวจร่างกาย"
+
+#: platforms/android (form labels)
+msgid "Assessment notes"
+msgstr "บันทึกการประเมิน"
+
+#: platforms/android (form labels)
+msgid "Diagnosis text"
+msgstr "ข้อความการวินิจฉัย"
+
+#: platforms/android (form labels)
+msgid "Confirmed"
+msgstr "ยืนยันแล้ว"
+
+#: platforms/android (form labels)
+msgid "Treatment performed (TX)"
+msgstr "การรักษาที่ทำ (TX)"
+
+#: platforms/android (form labels)
+msgid "Review summary"
+msgstr "ตรวจสอบสรุป"
+
+#: platforms/android (form labels)
+msgid "Visit summary"
+msgstr "สรุปการรักษา"
+
+#: platforms/android (form labels)
+msgid "Share summary"
+msgstr "แชร์สรุป"
+
+#: platforms/android (form labels)
+msgid "Share"
+msgstr "แชร์"
+
+#: platforms/android (form labels)
+msgid "Encounter"
+msgstr "บันทึกการรักษา"
+
+#: platforms/android (form labels)
+msgid "Prev"
+msgstr "ก่อนหน้า"
+
+#: platforms/android (form labels)
+msgid "Next"
+msgstr "ถัดไป"
+
+#: platforms/android (form labels)
+msgid "Calendar"
+msgstr "ปฏิทิน"
+
+#: platforms/android (form labels)
+msgid "Date/time (YYYY-MM-DD HH:MM, UTC)"
+msgstr "วันที่/เวลา (YYYY-MM-DD HH:MM, UTC)"
+
+#: platforms/android (form labels)
+msgid "Duration (minutes)"
+msgstr "ระยะเวลา (นาที)"
+
+#: platforms/android (form labels)
+msgid "Veterinarian name"
+msgstr "ชื่อสัตวแพทย์"
+
+#: platforms/android (form labels)
+msgid "Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits)."
+msgstr "ขั้นตอน: booked → checked_in → in_consult → completed (cancelled/no_show ออกจากคิว)"
+
+#: platforms/android (form labels)
+msgid "Purchase price (THB)"
+msgstr "ราคาซื้อ (THB)"
+
+#: platforms/android (form labels)
+msgid "Selling price (THB)"
+msgstr "ราคาขาย (THB)"
+
+#: platforms/android (form labels)
+msgid "Invoice number"
+msgstr "เลขที่ใบแจ้งหนี้"
+
+#: platforms/android (form labels)
+msgid "Batch / lot number"
+msgstr "เลขล็อต (Batch)"
+
+#: platforms/android (form labels)
+msgid "Expiry (YYYY-MM)"
+msgstr "เดือนหมดอายุ (YYYY-MM)"
+
+#: platforms/android (form labels)
+msgid "Unit cost (THB)"
+msgstr "ต้นทุนต่อหน่วย (THB)"
+
+#: platforms/android (form labels)
+msgid "POS — cart"
+msgstr "POS — ตะกร้าสินค้า"
+
+#: platforms/android (form labels)
+msgid "Add to cart"
+msgstr "เพิ่มลงตะกร้า"
+
+#: platforms/android (form labels)
+msgid "Discount (THB, optional)"
+msgstr "ส่วนลด (THB ไม่บังคับ)"
+
+#: platforms/android (form labels)
+msgid "Charge sale"
+msgstr "คิดเงิน"
+
+#: platforms/android (form labels)
+msgid "No sales yet."
+msgstr "ยังไม่มีการขาย"
+
+#: platforms/android (form labels)
+msgid "Receipt"
+msgstr "ใบเสร็จ"
+
+#: platforms/android (form labels)
+msgid "Nothing flagged."
+msgstr "ไม่มีรายการที่ต้องแจ้งเตือน"
+
+#: platforms/android (form labels)
+msgid "Expiring within 90 days"
+msgstr "ใกล้หมดอายุภายใน 90 วัน"
+
+#: platforms/android (form labels)
+msgid "Backup"
+msgstr "ข้อมูลสำรอง"
+
+#: platforms/android (form labels)
+msgid "Backup file path"
+msgstr "พาธไฟล์ข้อมูลสำรอง"
+
+#: platforms/android (form labels)
+msgid "Refresh snapshots"
+msgstr "รีเฟรชสแนปชอต"
+
+#: platforms/android (form labels)
+msgid "Server URL"
+msgstr "ที่อยู่เซิร์ฟเวอร์"
+
+#: platforms/android (form labels)
+msgid "Token (administrator or device)"
+msgstr "โทเคน (ผู้ดูแลหรืออุปกรณ์)"
+
+#: platforms/android (form labels)
+msgid "Clinic ID"
+msgstr "รหัสคลินิก"
+
+#: platforms/android (form labels)
+msgid "Device ID"
+msgstr "รหัสอุปกรณ์"
+
+#: platforms/android (form labels)
+msgid "Save sync settings"
+msgstr "บันทึกการตั้งค่าซิงค์"
+
+
+#: platforms/android (form labels)
+msgid "Walk in"
+msgstr "วอล์กอิน"
+
+#: platforms/android (form labels)
+msgid "Save encounter"
+msgstr "บันทึกการรักษา"
+
+#: platforms/android (form labels)
+msgid "Sell / dispense"
+msgstr "ขาย / จ่ายยา"
+
+#: platforms/android (form labels)
+msgid "Add treatment"
+msgstr "เพิ่มการรักษา"
+
+#: platforms/android (form labels)
+msgid "Add prescription"
+msgstr "เพิ่มใบสั่งยา"
+
+#: platforms/android (form labels)
+msgid "Save settings"
+msgstr "บันทึกการตั้งค่า"
+
+#: platforms/android (form labels)
+msgid "Create backup"
+msgstr "สร้างข้อมูลสำรอง"
+
+#: platforms/android (form labels)
+msgid "Restore backup"
+msgstr "กู้คืนข้อมูลสำรอง"
+
+#: platforms/android (form labels)
+msgid "Export clinic records as JSON"
+msgstr "ส่งออกข้อมูลคลินิกเป็น JSON"
+
+#: platforms/android (form labels)
+msgid "Import CSV"
+msgstr "นำเข้า CSV"
+
+#: platforms/android (form labels)
+msgid "Push now"
+msgstr "ซิงค์ขึ้นเซิร์ฟเวอร์ตอนนี้"
+
+#: platforms/android (form labels)
+msgid "Pull & apply server copy"
+msgstr "ดึงข้อมูลจากเซิร์ฟเวอร์มาใช้"
+
+#: platforms/android (form labels)
+msgid "Name your clinic to create the local store. Everything stays on this device."
+msgstr "ตั้งชื่อคลินิกเพื่อสร้างที่เก็บข้อมูลในเครื่อง ข้อมูลทั้งหมดอยู่ในอุปกรณ์นี้"
+
+#: platforms/android (form labels)
+msgid "patients"
+msgstr "ผู้ป่วย"
+
+#: platforms/android (form labels)
+msgid "visits"
+msgstr "การรักษา"
+
+#: platforms/android (form labels)
+msgid "attachments"
+msgstr "ไฟล์แนบ"
+
+#: platforms/android (form labels)
+msgid "Stock value at cost"
+msgstr "มูลค่าสินค้าคงเหลือตามต้นทุน"
+
+#: platforms/android (form labels)
+msgid "Average sale"
+msgstr "มูลค่าเฉลี่ยต่อบิล"
+
+
+#: platforms/android (form labels)
+msgid "Quantity delta (e.g. -2 or 5)"
+msgstr "ส่วนต่างจำนวน (เช่น -2 หรือ 5)"
+
+#: platforms/android (form labels)
+msgid "products have no regulatory classification"
+msgstr "สินค้าที่ยังไม่มีการจัดประเภทตามกฎระเบียบ"
+
+#: platforms/android (form labels)
+msgid "expired batches still hold stock"
+msgstr "ล็อตที่หมดอายุแล้วยังมีสินค้าคงเหลือ"
+
+#: platforms/android (form labels)
+msgid "rows ready to import."
+msgstr "รายการพร้อมนำเข้า"
+
+#: platforms/android (form labels)
+msgid "CSV, spreadsheet (.xlsx), or a VetCare export (.json)."
+msgstr "ไฟล์ CSV สเปรดชีต (.xlsx) หรือไฟล์ส่งออก VetCare (.json)"
+
+
+
+
+
+
+
+
+msgid "Backup (one ZIP: document + photos)"
+msgstr "สำรองข้อมูล (หนึ่ง ZIP: เอกสาร + รูปภาพ)"
+
+msgid "CSV file path"
+msgstr "ที่ตั้งไฟล์ CSV"
+
+msgid "Charge (record sale)"
+msgstr "คิดเงิน (บันทึกการขาย)"
+
+msgid "Compliance — expiring & low stock"
+msgstr "การปฏิบัติตามกฎ — ใกล้หมดอายุและเหลือน้อย"
+
+msgid "Create clinic"
+msgstr "สร้างคลินิก"
+
+msgid "Delete selected attachment"
+msgstr "ลบไฟล์แนบที่เลือก"
+
+msgid "Follow-up date (YYYY-MM-DD, optional)"
+msgstr "วันที่นัดติดตาม (YYYY-MM-DD ไม่บังคับ)"
+
+msgid "CC — chief complaint"
+msgstr "CC — อาการหลักที่มาพบ"
+
+msgid "Hx — history"
+msgstr "Hx — ประวัติ"
+
+msgid "Import VetCare file (merge)"
+msgstr "นำเข้าไฟล์ VetCare (รวมข้อมูล)"
+
+msgid "Medication (RX)"
+msgstr "ยา (RX)"
+
+msgid "Merge another clinic document (.json exported from VetCare) into this one. Existing records are kept; new records are added; duplicate MRNs are renumbered."
+msgstr "รวมเอกสารคลินิกอื่น (.json ที่ส่งออกจาก VetCare) เข้ากับเอกสารนี้ ข้อมูลเดิมจะยังคงอยู่ ข้อมูลใหม่จะถูกเพิ่ม และเลข MRN ที่ซ้ำจะถูกเปลี่ยนเลขใหม่"
+
+msgid "Merge file"
+msgstr "รวมไฟล์"
+
+msgid "Photo/document file path to attach"
+msgstr "ที่ตั้งไฟล์รูปภาพ/เอกสารที่แนบ"
+
+msgid "Receive stock (batch + ledger movement)"
+msgstr "รับเข้าสินค้า (แบทช์ + รายการบัญชีสินค้า)"
+
+msgid "Register a patient"
+msgstr "ลงทะเบียนผู้ป่วย"
+
+msgid "Restore selected snapshot"
+msgstr "คืนค่าสแน็ปช็อตที่เลือก"
+
+msgid "Review / print summary"
+msgstr "ตรวจสอบ / พิมพ์สรุป"
+
+msgid "Save supplier"
+msgstr "บันทึกผู้จำหน่าย"
+
+msgid "Sell / dispense (FEFO)"
+msgstr "ขาย / จ่ายยา (FEFO)"
+
+msgid "Share one clinic document between devices. Stored on this device only."
+msgstr "แชร์เอกสารคลินิกฉบับเดียวระหว่างอุปกรณ์ เก็บไว้ในอุปกรณ์นี้เท่านั้น"
+
+msgid "Start visit for patient"
+msgstr "เริ่มการตรวจผู้ป่วย"
+
+msgid "Synchronization (server/)"
+msgstr "การซิงโครไนซ์ (เซิร์ฟเวอร์)"
+
+msgid "Unit (bottle, tablet, …)"
+msgstr "หน่วย (ขวด, เม็ด, …)"
+
+msgid "VetCare document file (.json) path"
+msgstr "ที่ตั้งไฟล์เอกสาร VetCare (.json)"
+
+msgid "View photo"
+msgstr "ดูรูปภาพ"
+
+msgid "View receipt"
+msgstr "ดูใบเสร็จ"
+
+msgid "Walk-in (checked in now)"
+msgstr "วอล์กอิน (เช็คอินตอนนี้)"
+
+msgid "Timezone (e.g. Asia/Bangkok)"
+msgstr "เขตเวลา (เช่น Asia/Bangkok)"

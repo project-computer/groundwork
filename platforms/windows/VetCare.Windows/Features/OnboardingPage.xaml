@@ -6,12 +6,12 @@
         <StackPanel Margin="24" Spacing="12">
             <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
 <StackPanel Spacing="10">
-<TextBlock x:Name="PageTitle" Text="Welcome to VetCare" Style="{StaticResource TitleTextBlockStyle}" />
-            <TextBlock Text="Name your clinic to create the local store. Everything stays on this device." TextWrapping="Wrap" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="ClinicName" Header="Clinic name" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Timezone" Header="Timezone (e.g. Asia/Bangkok)" Text="Asia/Bangkok" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PharmacyName" Header="Pharmacy name (optional)" />
-            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Create clinic" Click="Create_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />
+<TextBlock x:Name="PageTitle" x:Uid="welcome_title" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock x:Uid="welcome_body" TextWrapping="Wrap" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="ClinicName" x:Uid="clinic_name" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Timezone" x:Uid="timezone_example" Text="Asia/Bangkok" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PharmacyName" x:Uid="pharmacy_name_optional" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="create_clinic" Click="Create_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />
 </StackPanel>
 </Border>
         </StackPanel>

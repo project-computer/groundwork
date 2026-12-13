@@ -12,14 +12,352 @@ pub fn translate(key: &str, thai: bool) -> &str {
         ("Welcome to VetCare", true) => {
             "ย\u{e34}นด\u{e35}ต\u{e49}อนร\u{e31}บส\u{e39}\u{e48} VetCare"
         }
+        ("Name your clinic to create the local store. Everything stays on this device.", true) => {
+            "ต\u{e31}\u{e49}งช\u{e37}\u{e48}อคล\u{e34}น\u{e34}กเพ\u{e37}\u{e48}อสร\u{e49}างท\u{e35}\u{e48}เก\u{e47}บข\u{e49}อม\u{e39}ลในเคร\u{e37}\u{e48}อง ข\u{e49}อม\u{e39}ลท\u{e31}\u{e49}งหมดอย\u{e39}\u{e48}ในอ\u{e38}ปกรณ\u{e4c}น\u{e35}\u{e49}"
+        }
         ("Book appointment", true) => "จองน\u{e31}ดหมาย",
+        ("Walk in", true) => "วอล\u{e4c}กอ\u{e34}น",
         ("Start visit", true) => "เร\u{e34}\u{e48}มการร\u{e31}กษา",
+        ("Save encounter", true) => "บ\u{e31}นท\u{e36}กการร\u{e31}กษา",
         ("Add diagnosis", true) => "เพ\u{e34}\u{e48}มการว\u{e34}น\u{e34}จฉ\u{e31}ย",
+        ("Add treatment", true) => "เพ\u{e34}\u{e48}มการร\u{e31}กษา",
+        ("Add prescription", true) => "เพ\u{e34}\u{e48}มใบส\u{e31}\u{e48}งยา",
         ("Register patient", true) => "ลงทะเบ\u{e35}ยนผ\u{e39}\u{e49}ป\u{e48}วย",
         ("Add product", true) => "เพ\u{e34}\u{e48}มส\u{e34}นค\u{e49}า",
         ("Receive stock", true) => "ร\u{e31}บส\u{e34}นค\u{e49}าเข\u{e49}า",
+        ("Sell / dispense", true) => "ขาย / จ\u{e48}ายยา",
         ("Adjust stock", true) => "ปร\u{e31}บสต\u{e47}อก",
+        ("Save settings", true) => "บ\u{e31}นท\u{e36}กการต\u{e31}\u{e49}งค\u{e48}า",
+        ("Create backup", true) => "สร\u{e49}างข\u{e49}อม\u{e39}ลสำรอง",
+        ("Restore backup", true) => "ก\u{e39}\u{e49}ค\u{e37}นข\u{e49}อม\u{e39}ลสำรอง",
+        ("Export clinic records as JSON", true) => {
+            "ส\u{e48}งออกข\u{e49}อม\u{e39}ลคล\u{e34}น\u{e34}กเป\u{e47}น JSON"
+        }
+        ("Import CSV", true) => "นำเข\u{e49}า CSV",
+        ("Push now", true) => {
+            "ซ\u{e34}งค\u{e4c}ข\u{e36}\u{e49}นเซ\u{e34}ร\u{e4c}ฟเวอร\u{e4c}ตอนน\u{e35}\u{e49}"
+        }
+        ("Pull & apply server copy", true) => {
+            "ด\u{e36}งข\u{e49}อม\u{e39}ลจากเซ\u{e34}ร\u{e4c}ฟเวอร\u{e4c}มาใช\u{e49}"
+        }
         ("Register this device", true) => "ลงทะเบ\u{e35}ยนอ\u{e38}ปกรณ\u{e4c}น\u{e35}\u{e49}",
+        ("Clinic name", true) => "ช\u{e37}\u{e48}อคล\u{e34}น\u{e34}ก",
+        ("Create clinic", true) => "สร\u{e49}างคล\u{e34}น\u{e34}ก",
+        ("Pharmacy name", true) => "ช\u{e37}\u{e48}อร\u{e49}านยา",
+        ("Timezone", true) => "เขตเวลา",
+        ("Pharmacy name (optional)", true) => {
+            "ช\u{e37}\u{e48}อร\u{e49}านขายยา (ไม\u{e48}บ\u{e31}งค\u{e31}บ)"
+        }
+        ("Address", true) => "ท\u{e35}\u{e48}อย\u{e39}\u{e48}",
+        ("Phone", true) => "โทรศ\u{e31}พท\u{e4c}",
+        ("Email", true) => "อ\u{e35}เมล",
+        ("Patient name", true) => "ช\u{e37}\u{e48}อผ\u{e39}\u{e49}ป\u{e48}วย",
+        ("Species", true) => "ชน\u{e34}ดส\u{e31}ตว\u{e4c}",
+        ("Breed", true) => "สายพ\u{e31}นธ\u{e38}\u{e4c}",
+        ("Sex", true) => "เพศ",
+        ("Birth date", true) => "ว\u{e31}นเก\u{e34}ด",
+        ("Birth date (YYYY-MM-DD, optional)", true) => {
+            "ว\u{e31}นเก\u{e34}ด (YYYY-MM-DD ไม\u{e48}บ\u{e31}งค\u{e31}บ)"
+        }
+        ("Owner name", true) => "ช\u{e37}\u{e48}อเจ\u{e49}าของ",
+        ("Owner phone", true) => "โทรศ\u{e31}พท\u{e4c}เจ\u{e49}าของ",
+        ("Owner", true) => "เจ\u{e49}าของ",
+        ("Weight kg", true) => "น\u{e49}ำหน\u{e31}ก (กก.)",
+        ("Microchip", true) => "ไมโครช\u{e34}ป",
+        ("Allergies (comma-separated)", true) => {
+            "การแพ\u{e49} (ค\u{e31}\u{e48}นด\u{e49}วยเคร\u{e37}\u{e48}องหมายจ\u{e38}ลภาค)"
+        }
+        ("Medical alerts (comma-separated)", true) => {
+            "การแจ\u{e49}งเต\u{e37}อนทางการแพทย\u{e4c} (ค\u{e31}\u{e48}นด\u{e49}วยเคร\u{e37}\u{e48}องหมายจ\u{e38}ลภาค)"
+        }
+        ("Search by name or MRN", true) => "ค\u{e49}นหาด\u{e49}วยช\u{e37}\u{e48}อหร\u{e37}อเลข MRN",
+        ("Patient MRN or name", true) => {
+            "เลข MRN หร\u{e37}อช\u{e37}\u{e48}อผ\u{e39}\u{e49}ป\u{e48}วย"
+        }
+        ("Patient profile", true) => "ข\u{e49}อม\u{e39}ลผ\u{e39}\u{e49}ป\u{e48}วย",
+        ("Overview", true) => "ภาพรวม",
+        ("Visit history", true) => "ประว\u{e31}ต\u{e34}การร\u{e31}กษา",
+        ("Documents & photos", true) => "เอกสารและร\u{e39}ปภาพ",
+        ("Recent visits", true) => "การร\u{e31}กษาล\u{e48}าส\u{e38}ด",
+        ("View", true) => "ด\u{e39}",
+        ("Delete", true) => "ลบ",
+        ("Attach file", true) => "แนบไฟล\u{e4c}",
+        ("Edit", true) => "แก\u{e49}ไข",
+        ("Save", true) => "บ\u{e31}นท\u{e36}ก",
+        ("Open encounter", true) => "เป\u{e34}ดบ\u{e31}นท\u{e36}กการร\u{e31}กษา",
+        ("CC — Chief complaint", true) => "CC — อาการหล\u{e31}ก",
+        ("Hx — History", true) => "Hx — ประว\u{e31}ต\u{e34}",
+        ("Temp °C", true) => "อ\u{e38}ณหภ\u{e39}ม\u{e34} °C",
+        ("Heart rate", true) => "อ\u{e31}ตราการเต\u{e49}นของห\u{e31}วใจ",
+        ("Resp. rate", true) => "อ\u{e31}ตราการหายใจ",
+        ("PE — examination notes", true) => "PE — บ\u{e31}นท\u{e36}กการตรวจร\u{e48}างกาย",
+        ("Assessment notes", true) => "บ\u{e31}นท\u{e36}กการประเม\u{e34}น",
+        ("Diagnosis text", true) => "ข\u{e49}อความการว\u{e34}น\u{e34}จฉ\u{e31}ย",
+        ("Confirmed", true) => "ย\u{e37}นย\u{e31}นแล\u{e49}ว",
+        ("Treatment performed (TX)", true) => "การร\u{e31}กษาท\u{e35}\u{e48}ทำ (TX)",
+        ("Medication", true) => "ยา",
+        ("Dose", true) => "ขนาดยา",
+        ("Route", true) => "ว\u{e34}ธ\u{e35}ให\u{e49}ยา",
+        ("Frequency", true) => "ความถ\u{e35}\u{e48}",
+        ("Duration", true) => "ระยะเวลา",
+        ("Plan", true) => "แผนการร\u{e31}กษา",
+        ("Follow-up date (YYYY-MM-DD, optional)", true) => {
+            "ว\u{e31}นท\u{e35}\u{e48}น\u{e31}ดต\u{e34}ดตาม (YYYY-MM-DD ไม\u{e48}บ\u{e31}งค\u{e31}บ)"
+        }
+        ("Follow-up", true) => "น\u{e31}ดต\u{e34}ดตาม",
+        ("Review summary", true) => "ตรวจสอบสร\u{e38}ป",
+        ("Visit summary", true) => "สร\u{e38}ปการร\u{e31}กษา",
+        ("Share summary", true) => "แชร\u{e4c}สร\u{e38}ป",
+        ("Share", true) => "แชร\u{e4c}",
+        ("Encounter", true) => "บ\u{e31}นท\u{e36}กการร\u{e31}กษา",
+        ("Prev", true) => "ก\u{e48}อนหน\u{e49}า",
+        ("Next", true) => "ถ\u{e31}ดไป",
+        ("Today", true) => "ว\u{e31}นน\u{e35}\u{e49}",
+        ("Calendar", true) => "ปฏ\u{e34}ท\u{e34}น",
+        ("Month", true) => "เด\u{e37}อน",
+        ("Day", true) => "ว\u{e31}น",
+        ("Appointments per day — select a day to open it", true) => {
+            "น\u{e31}ดหมายรายว\u{e31}น — เล\u{e37}อกว\u{e31}นเพ\u{e37}\u{e48}อเป\u{e34}ดด\u{e39}"
+        }
+        ("Date/time (YYYY-MM-DD HH:MM, UTC)", true) => {
+            "ว\u{e31}นท\u{e35}\u{e48}/เวลา (YYYY-MM-DD HH:MM, UTC)"
+        }
+        ("Duration (minutes)", true) => "ระยะเวลา (นาท\u{e35})",
+        ("Veterinarian name", true) => "ช\u{e37}\u{e48}อส\u{e31}ตวแพทย\u{e4c}",
+        ("Reason", true) => "เหต\u{e38}ผล",
+        ("Check in", true) => "เช\u{e47}คอ\u{e34}น",
+        ("Cancel", true) => "ยกเล\u{e34}ก",
+        ("No-show", true) => "ไม\u{e48}มาตามน\u{e31}ด",
+        ("Complete", true) => "เสร\u{e47}จส\u{e34}\u{e49}น",
+        ("Waiting queue", true) => "ค\u{e34}วรอ",
+        (
+            "Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits).",
+            true,
+        ) => {
+            "ข\u{e31}\u{e49}นตอน: booked → checked_in → in_consult → completed (cancelled/no_show ออกจากค\u{e34}ว)"
+        }
+        ("Mon", true) => "จ.",
+        ("Tue", true) => "อ.",
+        ("Wed", true) => "พ.",
+        ("Thu", true) => "พฤ.",
+        ("Fri", true) => "ศ.",
+        ("Sat", true) => "ส.",
+        ("Sun", true) => "อาท\u{e34}ตย\u{e4c}",
+        ("Product name", true) => "ช\u{e37}\u{e48}อส\u{e34}นค\u{e49}า",
+        ("Unit", true) => "หน\u{e48}วย",
+        ("Purchase price (THB)", true) => "ราคาซ\u{e37}\u{e49}อ (THB)",
+        ("Selling price (THB)", true) => "ราคาขาย (THB)",
+        ("Supplier name", true) => "ช\u{e37}\u{e48}อผ\u{e39}\u{e49}จำหน\u{e48}าย",
+        ("Invoice number", true) => "เลขท\u{e35}\u{e48}ใบแจ\u{e49}งหน\u{e35}\u{e49}",
+        ("Batch / lot number", true) => "เลขล\u{e47}อต (Batch)",
+        ("Batch number", true) => "เลขล\u{e47}อต",
+        ("Expiry (YYYY-MM)", true) => "เด\u{e37}อนหมดอาย\u{e38} (YYYY-MM)",
+        ("Expiry month", true) => "เด\u{e37}อนท\u{e35}\u{e48}หมดอาย\u{e38}",
+        ("Quantity", true) => "จำนวน",
+        ("Unit cost (THB)", true) => "ต\u{e49}นท\u{e38}นต\u{e48}อหน\u{e48}วย (THB)",
+        ("Retail sale", true) => "ขายปล\u{e35}ก",
+        ("Clinical dispensing", true) => "การจ\u{e48}ายยาทางคล\u{e34}น\u{e34}ก",
+        ("POS — cart", true) => "POS — ตะกร\u{e49}าส\u{e34}นค\u{e49}า",
+        ("Cart", true) => "ตะกร\u{e49}า",
+        ("Add to cart", true) => "เพ\u{e34}\u{e48}มลงตะกร\u{e49}า",
+        ("Remove", true) => "เอาออก",
+        ("Discount (THB, optional)", true) => "ส\u{e48}วนลด (THB ไม\u{e48}บ\u{e31}งค\u{e31}บ)",
+        ("Discount", true) => "ส\u{e48}วนลด",
+        ("Payment method", true) => "ว\u{e34}ธ\u{e35}ชำระเง\u{e34}น",
+        ("Cash", true) => "เง\u{e34}นสด",
+        ("Bank transfer", true) => "โอนเง\u{e34}นผ\u{e48}านธนาคาร",
+        ("Card", true) => "บ\u{e31}ตร",
+        ("Other", true) => "อ\u{e37}\u{e48}น ๆ",
+        ("Charge sale", true) => "ค\u{e34}ดเง\u{e34}น",
+        ("Charge", true) => "ชำระเง\u{e34}น",
+        ("Sales history", true) => "ประว\u{e31}ต\u{e34}การขาย",
+        ("No sales yet.", true) => "ย\u{e31}งไม\u{e48}ม\u{e35}การขาย",
+        ("Receipt", true) => "ใบเสร\u{e47}จ",
+        ("Reports", true) => "รายงาน",
+        ("Compliance", true) => "เอกสารกำก\u{e31}บ",
+        ("Suppliers", true) => "ผ\u{e39}\u{e49}จำหน\u{e48}าย",
+        ("Add supplier", true) => "เพ\u{e34}\u{e48}มผ\u{e39}\u{e49}จำหน\u{e48}าย",
+        ("Supplier contacts for receiving stock.", true) => {
+            "ข\u{e49}อม\u{e39}ลต\u{e34}ดต\u{e48}อผ\u{e39}\u{e49}จำหน\u{e48}ายสำหร\u{e31}บร\u{e31}บส\u{e34}นค\u{e49}าเข\u{e49}า"
+        }
+        ("License profile", true) => "ข\u{e49}อม\u{e39}ลใบอน\u{e38}ญาต",
+        ("License number", true) => "เลขท\u{e35}\u{e48}ใบอน\u{e38}ญาต",
+        ("License type", true) => "ประเภทใบอน\u{e38}ญาต",
+        ("Responsible practitioner", true) => {
+            "ผ\u{e39}\u{e49}ม\u{e35}หน\u{e49}าท\u{e35}\u{e48}ปฏ\u{e34}บ\u{e31}ต\u{e34}การ"
+        }
+        ("Premises address", true) => "ท\u{e35}\u{e48}อย\u{e39}\u{e48}สถานท\u{e35}\u{e48}",
+        ("Valid from", true) => "ใช\u{e49}ได\u{e49}ต\u{e31}\u{e49}งแต\u{e48}",
+        ("Valid until", true) => "ใช\u{e49}ได\u{e49}ถ\u{e36}ง",
+        ("Conditions and notes", true) => "เง\u{e37}\u{e48}อนไขและหมายเหต\u{e38}",
+        ("Save license profile", true) => "บ\u{e31}นท\u{e36}กข\u{e49}อม\u{e39}ลใบอน\u{e38}ญาต",
+        ("What needs attention", true) => "ส\u{e34}\u{e48}งท\u{e35}\u{e48}ต\u{e49}องตรวจสอบ",
+        ("Export records", true) => "ส\u{e48}งออกข\u{e49}อม\u{e39}ล",
+        ("Nothing flagged.", true) => {
+            "ไม\u{e48}ม\u{e35}รายการท\u{e35}\u{e48}ต\u{e49}องแจ\u{e49}งเต\u{e37}อน"
+        }
+        ("Low stock", true) => "สต\u{e47}อกต\u{e48}ำ",
+        ("Expired", true) => "หมดอาย\u{e38}",
+        ("Expiring within 90 days", true) => "ใกล\u{e49}หมดอาย\u{e38}ภายใน 90 ว\u{e31}น",
+        ("sales", true) => "ยอดขาย",
+        ("Bills issued", true) => "บ\u{e34}ลท\u{e35}\u{e48}ออก",
+        ("Average sale", true) => "ม\u{e39}ลค\u{e48}าเฉล\u{e35}\u{e48}ยต\u{e48}อบ\u{e34}ล",
+        ("refunded", true) => "ยอดค\u{e37}นเง\u{e34}น",
+        ("stock value", true) => "ม\u{e39}ลค\u{e48}าส\u{e34}นค\u{e49}าคงเหล\u{e37}อ",
+        ("Stock value at cost", true) => {
+            "ม\u{e39}ลค\u{e48}าส\u{e34}นค\u{e49}าคงเหล\u{e37}อตามต\u{e49}นท\u{e38}น"
+        }
+        ("Top products", true) => "ส\u{e34}นค\u{e49}าขายด\u{e35}",
+        ("No sales in this period.", true) => {
+            "ย\u{e31}งไม\u{e48}ม\u{e35}การขายในช\u{e48}วงน\u{e35}\u{e49}"
+        }
+        ("sold", true) => "ขายแล\u{e49}ว",
+        ("Purchases in this period", true) => {
+            "ม\u{e39}ลค\u{e48}าการซ\u{e37}\u{e49}อในช\u{e48}วงน\u{e35}\u{e49}"
+        }
+        ("dispensing records", true) => "รายการจ\u{e48}ายยา",
+        ("Batches with stock", true) => "ล\u{e47}อตท\u{e35}\u{e48}ม\u{e35}ส\u{e34}นค\u{e49}า",
+        ("Stock movements recorded", true) => "รายการเคล\u{e37}\u{e48}อนไหวสต\u{e47}อก",
+        ("Supplier invoices received", true) => "ใบส\u{e48}งของท\u{e35}\u{e48}ร\u{e31}บแล\u{e49}ว",
+        ("Refunds recorded", true) => "การค\u{e37}นเง\u{e34}นท\u{e35}\u{e48}บ\u{e31}นท\u{e36}ก",
+        ("products have no regulatory classification", true) => {
+            "ส\u{e34}นค\u{e49}าท\u{e35}\u{e48}ย\u{e31}งไม\u{e48}ม\u{e35}การจ\u{e31}ดประเภทตามกฎระเบ\u{e35}ยบ"
+        }
+        ("expired batches still hold stock", true) => {
+            "ล\u{e47}อตท\u{e35}\u{e48}หมดอาย\u{e38}แล\u{e49}วย\u{e31}งม\u{e35}ส\u{e34}นค\u{e49}าคงเหล\u{e37}อ"
+        }
+        ("License number is not recorded.", true) => {
+            "ย\u{e31}งไม\u{e48}ได\u{e49}บ\u{e31}นท\u{e36}กเลขท\u{e35}\u{e48}ใบอน\u{e38}ญาต"
+        }
+        ("No responsible practitioner is recorded.", true) => {
+            "ย\u{e31}งไม\u{e48}ม\u{e35}ผ\u{e39}\u{e49}ร\u{e31}บผ\u{e34}ดชอบท\u{e35}\u{e48}บ\u{e31}นท\u{e36}กไว\u{e49}"
+        }
+        ("Report period", true) => "ช\u{e48}วงเวลารายงาน",
+        ("Last 7 days", true) => "7 ว\u{e31}นล\u{e48}าส\u{e38}ด",
+        ("Last 30 days", true) => "30 ว\u{e31}นล\u{e48}าส\u{e38}ด",
+        ("All time", true) => "ท\u{e31}\u{e49}งหมด",
+        ("Batch", true) => "ล\u{e47}อต",
+        ("Quantity delta (e.g. -2 or 5)", true) => {
+            "ส\u{e48}วนต\u{e48}างจำนวน (เช\u{e48}น -2 หร\u{e37}อ 5)"
+        }
+        ("Clinic profile", true) => "ข\u{e49}อม\u{e39}ลคล\u{e34}น\u{e34}ก",
+        ("Backup", true) => "ข\u{e49}อม\u{e39}ลสำรอง",
+        ("Backup file path", true) => "พาธไฟล\u{e4c}ข\u{e49}อม\u{e39}ลสำรอง",
+        ("Daily snapshots", true) => "ข\u{e49}อม\u{e39}ลสำรองรายว\u{e31}น",
+        ("Refresh snapshots", true) => "ร\u{e35}เฟรชสแนปชอต",
+        ("Restore", true) => "ก\u{e39}\u{e49}ค\u{e37}น",
+        ("Synchronization", true) => "การซ\u{e34}งก\u{e4c}ข\u{e49}อม\u{e39}ล",
+        ("Server URL", true) => "ท\u{e35}\u{e48}อย\u{e39}\u{e48}เซ\u{e34}ร\u{e4c}ฟเวอร\u{e4c}",
+        ("Token (administrator or device)", true) => {
+            "โทเคน (ผ\u{e39}\u{e49}ด\u{e39}แลหร\u{e37}ออ\u{e38}ปกรณ\u{e4c})"
+        }
+        ("Access token (optional)", true) => {
+            "โทเคนเข\u{e49}าใช\u{e49} (ไม\u{e48}บ\u{e31}งค\u{e31}บ)"
+        }
+        ("Clinic ID", true) => "รห\u{e31}สคล\u{e34}น\u{e34}ก",
+        ("Device ID", true) => "รห\u{e31}สอ\u{e38}ปกรณ\u{e4c}",
+        ("Device name", true) => "ช\u{e37}\u{e48}ออ\u{e38}ปกรณ\u{e4c}",
+        ("Save sync settings", true) => {
+            "บ\u{e31}นท\u{e36}กการต\u{e31}\u{e49}งค\u{e48}าซ\u{e34}งค\u{e4c}"
+        }
+        ("Sync conflict: another device changed the clinic data", true) => {
+            "ความข\u{e31}ดแย\u{e49}งในการซ\u{e34}งค\u{e4c}: อ\u{e38}ปกรณ\u{e4c}อ\u{e37}\u{e48}นเปล\u{e35}\u{e48}ยนข\u{e49}อม\u{e39}ลคล\u{e34}น\u{e34}ก"
+        }
+        (
+            "This device has changes the server has not seen. Nothing is merged automatically — choose which copy to keep.",
+            true,
+        ) => {
+            "อ\u{e38}ปกรณ\u{e4c}น\u{e35}\u{e49}ม\u{e35}การเปล\u{e35}\u{e48}ยนแปลงท\u{e35}\u{e48}เซ\u{e34}ร\u{e4c}ฟเวอร\u{e4c}ย\u{e31}งไม\u{e48}เห\u{e47}น ระบบจะไม\u{e48}รวมข\u{e49}อม\u{e39}ลอ\u{e31}ตโนม\u{e31}ต\u{e34} — เล\u{e37}อกข\u{e49}อม\u{e39}ลท\u{e35}\u{e48}จะเก\u{e47}บ"
+        }
+        ("Keep this device's version", true) => {
+            "เก\u{e47}บข\u{e49}อม\u{e39}ลของอ\u{e38}ปกรณ\u{e4c}น\u{e35}\u{e49}ไว\u{e49}"
+        }
+        ("Use the other device's version", true) => {
+            "ใช\u{e49}ข\u{e49}อม\u{e39}ลของอ\u{e38}ปกรณ\u{e4c}อ\u{e37}\u{e48}น"
+        }
+        ("Try again", true) => "ลองอ\u{e35}กคร\u{e31}\u{e49}ง",
+        ("Import records", true) => "นำเข\u{e49}าข\u{e49}อม\u{e39}ล",
+        ("CSV, spreadsheet (.xlsx), or a VetCare export (.json).", true) => {
+            "ไฟล\u{e4c} CSV สเปรดช\u{e35}ต (.xlsx) หร\u{e37}อไฟล\u{e4c}ส\u{e48}งออก VetCare (.json)"
+        }
+        ("Choose a file…", true) => "เล\u{e37}อกไฟล\u{e4c}…",
+        ("Import", true) => "นำเข\u{e49}า",
+        ("rows ready to import.", true) => "รายการพร\u{e49}อมนำเข\u{e49}า",
+        ("Close", true) => "ป\u{e34}ด",
+        ("Kind", true) => "ประเภท",
+        ("No visits yet", true) => "ย\u{e31}งไม\u{e48}ม\u{e35}การร\u{e31}กษา",
+        ("View all", true) => "ด\u{e39}ท\u{e31}\u{e49}งหมด",
+        ("patients", true) => "ผ\u{e39}\u{e49}ป\u{e48}วย",
+        ("visits", true) => "การร\u{e31}กษา",
+        ("attachments", true) => "ไฟล\u{e4c}แนบ",
+        ("Backup (one ZIP: document + photos)", true) => {
+            "สำรองข\u{e49}อม\u{e39}ล (หน\u{e36}\u{e48}ง ZIP: เอกสาร + ร\u{e39}ปภาพ)"
+        }
+        ("CSV file path", true) => "ท\u{e35}\u{e48}ต\u{e31}\u{e49}งไฟล\u{e4c} CSV",
+        ("Charge (record sale)", true) => "ค\u{e34}ดเง\u{e34}น (บ\u{e31}นท\u{e36}กการขาย)",
+        ("Compliance — expiring & low stock", true) => {
+            "การปฏ\u{e34}บ\u{e31}ต\u{e34}ตามกฎ — ใกล\u{e49}หมดอาย\u{e38}และเหล\u{e37}อน\u{e49}อย"
+        }
+        ("Create clinic", true) => "สร\u{e49}างคล\u{e34}น\u{e34}ก",
+        ("Delete selected attachment", true) => "ลบไฟล\u{e4c}แนบท\u{e35}\u{e48}เล\u{e37}อก",
+        ("CC — chief complaint", true) => "CC — อาการหล\u{e31}กท\u{e35}\u{e48}มาพบ",
+        ("Hx — history", true) => "Hx — ประว\u{e31}ต\u{e34}",
+        ("Import VetCare file (merge)", true) => {
+            "นำเข\u{e49}าไฟล\u{e4c} VetCare (รวมข\u{e49}อม\u{e39}ล)"
+        }
+        (
+            "Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits).",
+            true,
+        ) => {
+            "ข\u{e31}\u{e49}นตอน: booked → checked_in → in_consult → completed (cancelled/no_show ออกจากค\u{e34}ว)"
+        }
+        ("Medication (RX)", true) => "ยา (RX)",
+        (
+            "Merge another clinic document (.json exported from VetCare) into this one. Existing records are kept; new records are added; duplicate MRNs are renumbered.",
+            true,
+        ) => {
+            "รวมเอกสารคล\u{e34}น\u{e34}กอ\u{e37}\u{e48}น (.json ท\u{e35}\u{e48}ส\u{e48}งออกจาก VetCare) เข\u{e49}าก\u{e31}บเอกสารน\u{e35}\u{e49} ข\u{e49}อม\u{e39}ลเด\u{e34}มจะย\u{e31}งคงอย\u{e39}\u{e48} ข\u{e49}อม\u{e39}ลใหม\u{e48}จะถ\u{e39}กเพ\u{e34}\u{e48}ม และเลข MRN ท\u{e35}\u{e48}ซ\u{e49}ำจะถ\u{e39}กเปล\u{e35}\u{e48}ยนเลขใหม\u{e48}"
+        }
+        ("Merge file", true) => "รวมไฟล\u{e4c}",
+        ("Name your clinic to create the local store. Everything stays on this device.", true) => {
+            "ต\u{e31}\u{e49}งช\u{e37}\u{e48}อคล\u{e34}น\u{e34}กเพ\u{e37}\u{e48}อสร\u{e49}างท\u{e35}\u{e48}เก\u{e47}บข\u{e49}อม\u{e39}ลในเคร\u{e37}\u{e48}อง ข\u{e49}อม\u{e39}ลท\u{e31}\u{e49}งหมดอย\u{e39}\u{e48}ในอ\u{e38}ปกรณ\u{e4c}น\u{e35}\u{e49}"
+        }
+        ("Pharmacy name", true) => "ช\u{e37}\u{e48}อร\u{e49}านยา",
+        ("Photo/document file path to attach", true) => {
+            "ท\u{e35}\u{e48}ต\u{e31}\u{e49}งไฟล\u{e4c}ร\u{e39}ปภาพ/เอกสารท\u{e35}\u{e48}แนบ"
+        }
+        ("Product", true) => "ส\u{e34}นค\u{e49}า",
+        ("Pull & apply server copy", true) => {
+            "ด\u{e36}งข\u{e49}อม\u{e39}ลจากเซ\u{e34}ร\u{e4c}ฟเวอร\u{e4c}มาใช\u{e49}"
+        }
+        ("Receive stock (batch + ledger movement)", true) => {
+            "ร\u{e31}บเข\u{e49}าส\u{e34}นค\u{e49}า (แบทช\u{e4c} + รายการบ\u{e31}ญช\u{e35}ส\u{e34}นค\u{e49}า)"
+        }
+        ("Register a patient", true) => "ลงทะเบ\u{e35}ยนผ\u{e39}\u{e49}ป\u{e48}วย",
+        ("Remove line", true) => "ลบรายการ",
+        ("Restore selected snapshot", true) => {
+            "ค\u{e37}นค\u{e48}าสแน\u{e47}ปช\u{e47}อตท\u{e35}\u{e48}เล\u{e37}อก"
+        }
+        ("Review / print summary", true) => "ตรวจสอบ / พ\u{e34}มพ\u{e4c}สร\u{e38}ป",
+        ("Save supplier", true) => "บ\u{e31}นท\u{e36}กผ\u{e39}\u{e49}จำหน\u{e48}าย",
+        ("Sell / dispense (FEFO)", true) => "ขาย / จ\u{e48}ายยา (FEFO)",
+        ("Share one clinic document between devices. Stored on this device only.", true) => {
+            "แชร\u{e4c}เอกสารคล\u{e34}น\u{e34}กฉบ\u{e31}บเด\u{e35}ยวระหว\u{e48}างอ\u{e38}ปกรณ\u{e4c} เก\u{e47}บไว\u{e49}ในอ\u{e38}ปกรณ\u{e4c}น\u{e35}\u{e49}เท\u{e48}าน\u{e31}\u{e49}น"
+        }
+        ("Start visit for patient", true) => "เร\u{e34}\u{e48}มการตรวจผ\u{e39}\u{e49}ป\u{e48}วย",
+        ("Synchronization (server/)", true) => {
+            "การซ\u{e34}งโครไนซ\u{e4c} (เซ\u{e34}ร\u{e4c}ฟเวอร\u{e4c})"
+        }
+        ("Unit (bottle, tablet, …)", true) => "หน\u{e48}วย (ขวด, เม\u{e47}ด, …)",
+        ("VetCare document file (.json) path", true) => {
+            "ท\u{e35}\u{e48}ต\u{e31}\u{e49}งไฟล\u{e4c}เอกสาร VetCare (.json)"
+        }
+        ("View photo", true) => "ด\u{e39}ร\u{e39}ปภาพ",
+        ("View receipt", true) => "ด\u{e39}ใบเสร\u{e47}จ",
+        ("Walk-in (checked in now)", true) => {
+            "วอล\u{e4c}กอ\u{e34}น (เช\u{e47}คอ\u{e34}นตอนน\u{e35}\u{e49})"
+        }
+        ("Timezone (e.g. Asia/Bangkok)", true) => "เขตเวลา (เช\u{e48}น Asia/Bangkok)",
         _ => key,
     }
 }

@@ -4,70 +4,70 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer Background="{ThemeResource BackgroundBrush}">
         <StackPanel Margin="16" Spacing="10">
-            <TextBlock x:Name="PageTitle" Text="Settings" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock x:Name="PageTitle" x:Uid="nav_settings" Style="{StaticResource TitleTextBlockStyle}" />
             <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
 <StackPanel Spacing="10">
-<TextBlock Text="Clinic profile" FontWeight="SemiBold" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="ClinicName" Header="Clinic name" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="ClinicAddress" Header="Address" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="ClinicPhone" Header="Phone" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="ClinicEmail" Header="Email" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PharmacyName" Header="Pharmacy name" />
-            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Save settings" Click="Save_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />
+<TextBlock x:Uid="clinic_profile" FontWeight="SemiBold" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="ClinicName" x:Uid="clinic_name" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="ClinicAddress" x:Uid="address" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="ClinicPhone" x:Uid="phone" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="ClinicEmail" x:Uid="email" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PharmacyName" x:Uid="pharmacy_name" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="save_settings" Click="Save_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />
             <TextBlock x:Name="DataStatus" TextWrapping="Wrap" />
             
 </StackPanel>
 </Border>
 <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
 <StackPanel Spacing="10">
-<TextBlock Text="Backup (one ZIP: document + photos)" FontWeight="SemiBold" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="BackupPath" Header="Backup file path" />
-            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Create backup" Click="BackupCreate_Click" />
-            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Restore backup" Click="BackupRestore_Click" />
-            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Export clinic records as JSON" Click="Export_Click" />
+<TextBlock x:Uid="backup_zip" FontWeight="SemiBold" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="BackupPath" x:Uid="backup_file_path" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="create_backup" Click="BackupCreate_Click" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="restore_backup" Click="BackupRestore_Click" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="export_json" Click="Export_Click" />
             
 </StackPanel>
 </Border>
 <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
 <StackPanel Spacing="10">
-<TextBlock Text="Daily snapshots" FontWeight="SemiBold" />
+<TextBlock x:Uid="daily_snapshots" FontWeight="SemiBold" />
             <ListView x:Name="SnapshotList" Height="110" />
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Refresh snapshots" Click="RefreshSnapshots_Click" />
-                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Restore selected snapshot" Click="RestoreSnapshot_Click" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="refresh_snapshots" Click="RefreshSnapshots_Click" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="restore_selected_snapshot" Click="RestoreSnapshot_Click" />
             </StackPanel>
             
 </StackPanel>
 </Border>
 <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
 <StackPanel Spacing="10">
-<TextBlock Text="Synchronization (server/)" FontWeight="SemiBold" />
-            <TextBlock Text="Share one clinic document between devices. Stored on this device only." />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="SyncUrl" Header="Server URL" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="SyncToken" Header="Token (administrator or device)" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="SyncClinicId" Header="Clinic ID" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="SyncDeviceId" Header="Device ID" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="SyncDeviceName" Header="Device name" />
-            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Save sync settings" Click="SyncSave_Click" />
-            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Register this device" Click="SyncRegister_Click" />
-            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Push now" Click="SyncPush_Click" />
-            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Pull &amp; apply server copy" Click="SyncPull_Click" />
+<TextBlock x:Uid="synchronization_server" FontWeight="SemiBold" />
+            <TextBlock x:Uid="share_one_clinic_document" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="SyncUrl" x:Uid="server_url" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="SyncToken" x:Uid="token_label" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="SyncClinicId" x:Uid="clinic_id" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="SyncDeviceId" x:Uid="device_id" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="SyncDeviceName" x:Uid="device_name" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="save_sync_settings" Click="SyncSave_Click" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="register_device" Click="SyncRegister_Click" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="sync_push" Click="SyncPush_Click" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="sync_pull" Click="SyncPull_Click" />
             
 </StackPanel>
 </Border>
 <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
 <StackPanel Spacing="10">
-<TextBlock Text="Import CSV" FontWeight="SemiBold" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="ImportPath" Header="CSV file path" />
-            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Import CSV" Click="Import_Click" />
+<TextBlock x:Uid="import_csv" FontWeight="SemiBold" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="ImportPath" x:Uid="csv_file_path" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="import_csv" Click="Import_Click" />
 </StackPanel>
 </Border>
 <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
 <StackPanel Spacing="10">
-<TextBlock Text="Import VetCare file (merge)" FontWeight="SemiBold" />
-            <TextBlock Text="Merge another clinic document (.json exported from VetCare) into this one. Existing records are kept; new records are added; duplicate MRNs are renumbered." TextWrapping="Wrap" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="MergePath" Header="VetCare document file (.json) path" />
-            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Merge file" Click="Merge_Click" />
+<TextBlock x:Uid="import_vetcare_merge" FontWeight="SemiBold" />
+            <TextBlock x:Uid="merge_document_hint" TextWrapping="Wrap" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="MergePath" x:Uid="vetcare_document_path" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="merge_file" Click="Merge_Click" />
 </StackPanel>
 </Border>
         </StackPanel>

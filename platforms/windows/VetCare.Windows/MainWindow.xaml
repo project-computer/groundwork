@@ -11,11 +11,11 @@
         <NavigationView x:Name="Nav" Grid.Row="0" IsBackButtonVisible="Collapsed"
                         SelectionChanged="Nav_SelectionChanged">
             <NavigationView.MenuItems>
-                <NavigationViewItem x:Name="NavPatients" FontFamily="{StaticResource VetCareFontFamily}" Content="Patients" Tag="Patients" />
-                <NavigationViewItem x:Name="NavAppointments" FontFamily="{StaticResource VetCareFontFamily}" Content="Appointments" Tag="Appointments" />
-                <NavigationViewItem x:Name="NavVisits" FontFamily="{StaticResource VetCareFontFamily}" Content="Visits" Tag="Visits" />
-                <NavigationViewItem x:Name="NavPharmacy" FontFamily="{StaticResource VetCareFontFamily}" Content="Pharmacy" Tag="Pharmacy" />
-                <NavigationViewItem x:Name="NavSettings" FontFamily="{StaticResource VetCareFontFamily}" Content="Settings" Tag="Settings" />
+                <NavigationViewItem x:Name="NavPatients" FontFamily="{StaticResource VetCareFontFamily}" x:Uid="nav_patients" Tag="Patients" />
+                <NavigationViewItem x:Name="NavAppointments" FontFamily="{StaticResource VetCareFontFamily}" x:Uid="nav_appointments" Tag="Appointments" />
+                <NavigationViewItem x:Name="NavVisits" FontFamily="{StaticResource VetCareFontFamily}" x:Uid="nav_visits" Tag="Visits" />
+                <NavigationViewItem x:Name="NavPharmacy" FontFamily="{StaticResource VetCareFontFamily}" x:Uid="nav_pharmacy" Tag="Pharmacy" />
+                <NavigationViewItem x:Name="NavSettings" FontFamily="{StaticResource VetCareFontFamily}" x:Uid="nav_settings" Tag="Settings" />
             </NavigationView.MenuItems>
             <Frame x:Name="ContentFrame" />
         </NavigationView>

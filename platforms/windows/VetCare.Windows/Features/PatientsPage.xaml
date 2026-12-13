@@ -4,47 +4,47 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer Background="{ThemeResource BackgroundBrush}">
         <StackPanel Margin="16" Spacing="10">
-            <TextBlock x:Name="PageTitle" Text="Patients" Style="{StaticResource TitleTextBlockStyle}" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Search" Header="Search by name or MRN" TextChanged="Search_TextChanged" />
+            <TextBlock x:Name="PageTitle" x:Uid="nav_patients" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Search" x:Uid="search_by_name_or_mrn" TextChanged="Search_TextChanged" />
             <ListView x:Name="PatientList" Height="180" SelectionChanged="PatientList_SelectionChanged" />
             <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
 <StackPanel Spacing="10">
-<TextBlock Text="Patient profile" FontWeight="SemiBold" />
+<TextBlock x:Uid="patient_profile" FontWeight="SemiBold" />
             <TextBlock x:Name="DetailText" TextWrapping="Wrap" />
             <ListView x:Name="AttachmentList" Height="110" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="AttachPath" Header="Photo/document file path to attach" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="AttachPath" x:Uid="attach_file_path" />
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Attach file" Click="Attach_Click" />
-                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Delete selected attachment" Click="DeleteAttachment_Click" />
-                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="View photo" Click="ViewAttachment_Click" />
-                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Start visit" Click="StartVisit_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="attach_file" Click="Attach_Click" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="delete_selected_attachment" Click="DeleteAttachment_Click" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="view_photo" Click="ViewAttachment_Click" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="start_visit" Click="StartVisit_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />
             </StackPanel>
             
 </StackPanel>
 </Border>
 <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
 <StackPanel Spacing="10">
-<TextBlock Text="Register a patient" FontWeight="SemiBold" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PatientName" Header="Patient name" />
-            <ComboBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Species" Header="Species" SelectedIndex="0">
+<TextBlock x:Uid="register_a_patient" FontWeight="SemiBold" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PatientName" x:Uid="patient_name" />
+            <ComboBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Species" x:Uid="species" SelectedIndex="0">
                 <ComboBoxItem Content="Dog" />
                 <ComboBoxItem Content="Cat" />
                 <ComboBoxItem Content="Rabbit" />
                 <ComboBoxItem Content="Bird" />
                 <ComboBoxItem Content="Other" />
             </ComboBox>
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Breed" Header="Breed" />
-            <ComboBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Sex" Header="Sex" SelectedIndex="0">
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Breed" x:Uid="breed" />
+            <ComboBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Sex" x:Uid="sex" SelectedIndex="0">
                 <ComboBoxItem Content="Male" />
                 <ComboBoxItem Content="Female" />
                 <ComboBoxItem Content="Male (neutered)" />
                 <ComboBoxItem Content="Female (spayed)" />
                 <ComboBoxItem Content="Unknown" />
             </ComboBox>
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="BirthDate" Header="Birth date (YYYY-MM-DD, optional)" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="OwnerName" Header="Owner name" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="OwnerPhone" Header="Owner phone" />
-            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Register patient" Click="Register_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="BirthDate" x:Uid="birth_date_optional" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="OwnerName" x:Uid="owner_name" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="OwnerPhone" x:Uid="owner_phone" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="register_patient" Click="Register_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />
 </StackPanel>
 </Border>
         </StackPanel>

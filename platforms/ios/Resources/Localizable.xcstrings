@@ -433,6 +433,22 @@
         }
       }
     },
+    "Add prescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add prescription"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เพิ่มใบสั่งยา"
+          }
+        }
+      }
+    },
     "Add product": {
       "localizations": {
         "en": {
@@ -525,6 +541,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add the first supplier before receiving stock."
+          }
+        }
+      }
+    },
+    "Add to cart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to cart"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เพิ่มลงตะกร้า"
+          }
+        }
+      }
+    },
+    "Add treatment": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add treatment"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เพิ่มการรักษา"
           }
         }
       }
@@ -977,6 +1025,22 @@
         }
       }
     },
+    "Assessment notes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assessment notes"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บันทึกการประเมิน"
+          }
+        }
+      }
+    },
     "At or below the product's minimum.": {
       "localizations": {
         "en": {
@@ -1021,6 +1085,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "แนบเอกสาร"
+          }
+        }
+      }
+    },
+    "Attach file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach file"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แนบไฟล์"
           }
         }
       }
@@ -1121,6 +1201,22 @@
         }
       }
     },
+    "Average sale": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average sale"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "มูลค่าเฉลี่ยต่อบิล"
+          }
+        }
+      }
+    },
     "Back to patient profile": {
       "localizations": {
         "en": {
@@ -1153,6 +1249,22 @@
         }
       }
     },
+    "Backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลสำรอง"
+          }
+        }
+      }
+    },
     "Backup & restore": {
       "localizations": {
         "en": {
@@ -1165,6 +1277,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "สำรองและกู้คืนข้อมูล"
+          }
+        }
+      }
+    },
+    "Backup (one ZIP: document + photos)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup (one ZIP: document + photos)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สำรองข้อมูล (หนึ่ง ZIP: เอกสาร + รูปภาพ)"
+          }
+        }
+      }
+    },
+    "Backup file path": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup file path"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "พาธไฟล์ข้อมูลสำรอง"
           }
         }
       }
@@ -1196,7 +1340,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bank transfer"
+            "value": "โอนเงินผ่านธนาคาร"
           }
         }
       }
@@ -1229,6 +1373,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ล็อต"
+          }
+        }
+      }
+    },
+    "Batch / lot number": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch / lot number"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เลขล็อต (Batch)"
           }
         }
       }
@@ -1393,6 +1553,22 @@
         }
       }
     },
+    "Birth date (YYYY-MM-DD, optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birth date (YYYY-MM-DD, optional)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วันเกิด (YYYY-MM-DD ไม่บังคับ)"
+          }
+        }
+      }
+    },
     "Book anyway — double-book this veterinarian": {
       "localizations": {
         "en": {
@@ -1537,6 +1713,38 @@
         }
       }
     },
+    "CC — chief complaint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CC — chief complaint"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CC — อาการหลักที่มาพบ"
+          }
+        }
+      }
+    },
+    "CSV file path": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV file path"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ที่ตั้งไฟล์ CSV"
+          }
+        }
+      }
+    },
     "CSV from a spreadsheet, or a VetCare export (.json).": {
       "localizations": {
         "en": {
@@ -1549,6 +1757,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "CSV จากสเปรดชีต หรือไฟล์ส่งออกจาก VetCare (.json)"
+          }
+        }
+      }
+    },
+    "CSV, spreadsheet (.xlsx), or a VetCare export (.json).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV, spreadsheet (.xlsx), or a VetCare export (.json)."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์ CSV สเปรดชีต (.xlsx) หรือไฟล์ส่งออก VetCare (.json)"
+          }
+        }
+      }
+    },
+    "Calendar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปฏิทิน"
           }
         }
       }
@@ -1676,7 +1916,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Card"
+            "value": "บัตร"
           }
         }
       }
@@ -1708,7 +1948,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cash"
+            "value": "เงินสด"
           }
         }
       }
@@ -1837,6 +2077,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ชำระเงิน"
+          }
+        }
+      }
+    },
+    "Charge (record sale)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge (record sale)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คิดเงิน (บันทึกการขาย)"
+          }
+        }
+      }
+    },
+    "Charge sale": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge sale"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คิดเงิน"
           }
         }
       }
@@ -2193,6 +2465,22 @@
         }
       }
     },
+    "Clinic ID": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clinic ID"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รหัสคลินิก"
+          }
+        }
+      }
+    },
     "Clinic ID (optional)": {
       "localizations": {
         "en": {
@@ -2348,7 +2636,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clinical dispensing"
+            "value": "การจ่ายยาทางคลินิก"
           }
         }
       }
@@ -2593,6 +2881,22 @@
         }
       }
     },
+    "Compliance — expiring & low stock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compliance — expiring & low stock"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การปฏิบัติตามกฎ — ใกล้หมดอายุและเหลือน้อย"
+          }
+        }
+      }
+    },
     "Conditions and notes": {
       "localizations": {
         "en": {
@@ -2637,6 +2941,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Confirm revoke"
+          }
+        }
+      }
+    },
+    "Confirmed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmed"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยืนยันแล้ว"
           }
         }
       }
@@ -2769,6 +3089,22 @@
         }
       }
     },
+    "Create backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create backup"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้างข้อมูลสำรอง"
+          }
+        }
+      }
+    },
     "Create bill": {
       "localizations": {
         "en": {
@@ -2781,6 +3117,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "สร้างบิล"
+          }
+        }
+      }
+    },
+    "Create clinic": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create clinic"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้างคลินิก"
           }
         }
       }
@@ -2961,6 +3313,22 @@
         }
       }
     },
+    "Date/time (YYYY-MM-DD HH:MM, UTC)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date/time (YYYY-MM-DD HH:MM, UTC)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วันที่/เวลา (YYYY-MM-DD HH:MM, UTC)"
+          }
+        }
+      }
+    },
     "Day": {
       "localizations": {
         "en": {
@@ -2993,6 +3361,38 @@
         }
       }
     },
+    "Delete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลบ"
+          }
+        }
+      }
+    },
+    "Delete selected attachment": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete selected attachment"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลบไฟล์แนบที่เลือก"
+          }
+        }
+      }
+    },
     "Device": {
       "localizations": {
         "en": {
@@ -3005,6 +3405,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "อุปกรณ์"
+          }
+        }
+      }
+    },
+    "Device ID": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device ID"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รหัสอุปกรณ์"
           }
         }
       }
@@ -3089,6 +3505,22 @@
         }
       }
     },
+    "Diagnosis text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnosis text"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อความการวินิจฉัย"
+          }
+        }
+      }
+    },
     "Discard": {
       "localizations": {
         "en": {
@@ -3133,6 +3565,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ส่วนลด"
+          }
+        }
+      }
+    },
+    "Discount (THB, optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discount (THB, optional)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ส่วนลด (THB ไม่บังคับ)"
           }
         }
       }
@@ -3361,6 +3809,22 @@
         }
       }
     },
+    "Duration (minutes)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duration (minutes)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ระยะเวลา (นาที)"
+          }
+        }
+      }
+    },
     "Earliest expiry": {
       "localizations": {
         "en": {
@@ -3453,6 +3917,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "อีเมล"
+          }
+        }
+      }
+    },
+    "Encounter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encounter"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บันทึกการรักษา"
           }
         }
       }
@@ -3745,6 +4225,22 @@
         }
       }
     },
+    "Expiring within 90 days": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expiring within 90 days"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใกล้หมดอายุภายใน 90 วัน"
+          }
+        }
+      }
+    },
     "Expiry": {
       "localizations": {
         "en": {
@@ -3757,6 +4253,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "วันหมดอายุ"
+          }
+        }
+      }
+    },
+    "Expiry (YYYY-MM)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expiry (YYYY-MM)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เดือนหมดอายุ (YYYY-MM)"
           }
         }
       }
@@ -3821,6 +4333,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ส่งออกข้อมูลสำรองก่อน — การคืนค่าจะแทนที่ข้อมูลปัจจุบัน บนเดสก์ท็อปข้อมูลที่ถูกแทนที่จะเก็บไว้สำรอง ส่วนในเบราว์เซอร์จะไม่มีการสำรองย้อนกลับ"
+          }
+        }
+      }
+    },
+    "Export clinic records as JSON": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export clinic records as JSON"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ส่งออกข้อมูลคลินิกเป็น JSON"
           }
         }
       }
@@ -3981,6 +4509,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "นัดติดตาม"
+          }
+        }
+      }
+    },
+    "Follow-up date (YYYY-MM-DD, optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow-up date (YYYY-MM-DD, optional)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วันที่นัดติดตาม (YYYY-MM-DD ไม่บังคับ)"
           }
         }
       }
@@ -4273,6 +4817,22 @@
         }
       }
     },
+    "Hx — history": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hx — history"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hx — ประวัติ"
+          }
+        }
+      }
+    },
     "Import": {
       "localizations": {
         "en": {
@@ -4285,6 +4845,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "นำเข้า"
+          }
+        }
+      }
+    },
+    "Import CSV": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import CSV"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "นำเข้า CSV"
+          }
+        }
+      }
+    },
+    "Import VetCare file (merge)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import VetCare file (merge)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "นำเข้าไฟล์ VetCare (รวมข้อมูล)"
           }
         }
       }
@@ -4413,6 +5005,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ใบส่งของ"
+          }
+        }
+      }
+    },
+    "Invoice number": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invoice number"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เลขที่ใบแจ้งหนี้"
           }
         }
       }
@@ -4636,7 +5244,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep this device's version"
+            "value": "เก็บข้อมูลของอุปกรณ์นี้ไว้"
           }
         }
       }
@@ -4812,7 +5420,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "License number is not recorded."
+            "value": "ยังไม่ได้บันทึกเลขที่ใบอนุญาต"
           }
         }
       }
@@ -4845,6 +5453,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ประเภทใบอนุญาต"
+          }
+        }
+      }
+    },
+    "Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits)."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ขั้นตอน: booked → checked_in → in_consult → completed (cancelled/no_show ออกจากคิว)"
           }
         }
       }
@@ -5233,6 +5857,22 @@
         }
       }
     },
+    "Medication (RX)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medication (RX)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยา (RX)"
+          }
+        }
+      }
+    },
     "Medications": {
       "localizations": {
         "en": {
@@ -5277,6 +5917,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ข้อมูลยา"
+          }
+        }
+      }
+    },
+    "Merge another clinic document (.json exported from VetCare) into this one. Existing records are kept; new records are added; duplicate MRNs are renumbered.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge another clinic document (.json exported from VetCare) into this one. Existing records are kept; new records are added; duplicate MRNs are renumbered."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รวมเอกสารคลินิกอื่น (.json ที่ส่งออกจาก VetCare) เข้ากับเอกสารนี้ ข้อมูลเดิมจะยังคงอยู่ ข้อมูลใหม่จะถูกเพิ่ม และเลข MRN ที่ซ้ำจะถูกเปลี่ยนเลขใหม่"
+          }
+        }
+      }
+    },
+    "Merge file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge file"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รวมไฟล์"
           }
         }
       }
@@ -5441,6 +6113,22 @@
         }
       }
     },
+    "Name your clinic to create the local store. Everything stays on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name your clinic to create the local store. Everything stays on this device."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตั้งชื่อคลินิกเพื่อสร้างที่เก็บข้อมูลในเครื่อง ข้อมูลทั้งหมดอยู่ในอุปกรณ์นี้"
+          }
+        }
+      }
+    },
     "Name your clinic to open the workspace. You can change this later in Settings.": {
       "localizations": {
         "en": {
@@ -5565,6 +6253,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "การรักษาใหม่"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ถัดไป"
           }
         }
       }
@@ -6140,7 +6844,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "No responsible practitioner is recorded."
+            "value": "ยังไม่มีผู้รับผิดชอบที่บันทึกไว้"
           }
         }
       }
@@ -6156,7 +6860,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "No sales in this period."
+            "value": "ยังไม่มีการขายในช่วงนี้"
           }
         }
       }
@@ -6183,6 +6887,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "No sales yet"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยังไม่มีการขาย"
+          }
+        }
+      }
+    },
+    "No sales yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No sales yet."
           }
         },
         "th": {
@@ -6429,6 +7149,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ยังไม่มีนัดหมายล่วงหน้า"
+          }
+        }
+      }
+    },
+    "Nothing flagged.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing flagged."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่มีรายการที่ต้องแจ้งเตือน"
           }
         }
       }
@@ -6753,6 +7489,22 @@
         }
       }
     },
+    "Open encounter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open encounter"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดบันทึกการรักษา"
+          }
+        }
+      }
+    },
     "Open menu": {
       "localizations": {
         "en": {
@@ -7057,6 +7809,22 @@
         }
       }
     },
+    "PE — examination notes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PE — examination notes"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PE — บันทึกการตรวจร่างกาย"
+          }
+        }
+      }
+    },
     "POS": {
       "localizations": {
         "en": {
@@ -7069,6 +7837,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ขายหน้าร้าน"
+          }
+        }
+      }
+    },
+    "POS — cart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "POS — cart"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "POS — ตะกร้าสินค้า"
           }
         }
       }
@@ -7121,6 +7905,22 @@
         }
       }
     },
+    "Patient MRN or name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patient MRN or name"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เลข MRN หรือชื่อผู้ป่วย"
+          }
+        }
+      }
+    },
     "Patient details": {
       "localizations": {
         "en": {
@@ -7149,6 +7949,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ชื่อผู้ป่วย"
+          }
+        }
+      }
+    },
+    "Patient profile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patient profile"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลผู้ป่วย"
           }
         }
       }
@@ -7313,6 +8129,22 @@
         }
       }
     },
+    "Pharmacy name (optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pharmacy name (optional)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ชื่อร้านขายยา (ไม่บังคับ)"
+          }
+        }
+      }
+    },
     "Pharmacy sections": {
       "localizations": {
         "en": {
@@ -7357,6 +8189,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "โทรศัพท์"
+          }
+        }
+      }
+    },
+    "Photo/document file path to attach": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo/document file path to attach"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ที่ตั้งไฟล์รูปภาพ/เอกสารที่แนบ"
           }
         }
       }
@@ -7565,6 +8413,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "อาการปัจจุบัน จุดเริ่ม ประวัติที่เกี่ยวข้อง"
+          }
+        }
+      }
+    },
+    "Prev": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prev"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ก่อนหน้า"
           }
         }
       }
@@ -7809,6 +8673,22 @@
         }
       }
     },
+    "Pull & apply server copy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull & apply server copy"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ดึงข้อมูลจากเซิร์ฟเวอร์มาใช้"
+          }
+        }
+      }
+    },
     "Purchase date": {
       "localizations": {
         "en": {
@@ -7841,6 +8721,22 @@
         }
       }
     },
+    "Purchase price (THB)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purchase price (THB)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ราคาซื้อ (THB)"
+          }
+        }
+      }
+    },
     "Purchase received": {
       "localizations": {
         "en": {
@@ -7868,7 +8764,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Purchases in this period"
+            "value": "มูลค่าการซื้อในช่วงนี้"
           }
         }
       }
@@ -7885,6 +8781,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "การจัดซื้อ"
+          }
+        }
+      }
+    },
+    "Push now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push now"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ซิงค์ขึ้นเซิร์ฟเวอร์ตอนนี้"
           }
         }
       }
@@ -7949,6 +8861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quantity ({0})"
+          }
+        }
+      }
+    },
+    "Quantity delta (e.g. -2 or 5)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quantity delta (e.g. -2 or 5)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ส่วนต่างจำนวน (เช่น -2 หรือ 5)"
           }
         }
       }
@@ -8081,6 +9009,22 @@
         }
       }
     },
+    "Receipt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receipt"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใบเสร็จ"
+          }
+        }
+      }
+    },
     "Receive": {
       "localizations": {
         "en": {
@@ -8125,6 +9069,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "รับสินค้าเข้า"
+          }
+        }
+      }
+    },
+    "Receive stock (batch + ledger movement)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receive stock (batch + ledger movement)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รับเข้าสินค้า (แบทช์ + รายการบัญชีสินค้า)"
           }
         }
       }
@@ -8417,6 +9377,22 @@
         }
       }
     },
+    "Refresh snapshots": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh snapshots"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รีเฟรชสแนปชอต"
+          }
+        }
+      }
+    },
     "Refund": {
       "localizations": {
         "en": {
@@ -8493,6 +9469,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "การคืนเงินที่บันทึก"
+          }
+        }
+      }
+    },
+    "Register a patient": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Register a patient"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลงทะเบียนผู้ป่วย"
           }
         }
       }
@@ -8865,6 +9857,22 @@
         }
       }
     },
+    "Resp. rate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resp. rate"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อัตราการหายใจ"
+          }
+        }
+      }
+    },
     "Responsible practitioner": {
       "localizations": {
         "en": {
@@ -8893,6 +9901,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "กู้คืน"
+          }
+        }
+      }
+    },
+    "Restore backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore backup"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กู้คืนข้อมูลสำรอง"
+          }
+        }
+      }
+    },
+    "Restore selected snapshot": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore selected snapshot"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คืนค่าสแน็ปช็อตที่เลือก"
           }
         }
       }
@@ -9037,6 +10077,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ตรวจทาน"
+          }
+        }
+      }
+    },
+    "Review / print summary": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review / print summary"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตรวจสอบ / พิมพ์สรุป"
+          }
+        }
+      }
+    },
+    "Review summary": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review summary"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตรวจสอบสรุป"
           }
         }
       }
@@ -9297,6 +10369,22 @@
         }
       }
     },
+    "Save encounter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save encounter"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บันทึกการรักษา"
+          }
+        }
+      }
+    },
     "Save failed": {
       "localizations": {
         "en": {
@@ -9377,6 +10465,54 @@
         }
       }
     },
+    "Save settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save settings"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บันทึกการตั้งค่า"
+          }
+        }
+      }
+    },
+    "Save supplier": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save supplier"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บันทึกผู้จำหน่าย"
+          }
+        }
+      }
+    },
+    "Save sync settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save sync settings"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บันทึกการตั้งค่าซิงค์"
+          }
+        }
+      }
+    },
     "Saved {0}": {
       "localizations": {
         "en": {
@@ -9421,6 +10557,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ตารางนัด — {0}"
+          }
+        }
+      }
+    },
+    "Search by name or MRN": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search by name or MRN"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ค้นหาด้วยชื่อหรือเลข MRN"
           }
         }
       }
@@ -9649,6 +10801,38 @@
         }
       }
     },
+    "Sell / dispense": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sell / dispense"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ขาย / จ่ายยา"
+          }
+        }
+      }
+    },
+    "Sell / dispense (FEFO)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sell / dispense (FEFO)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ขาย / จ่ายยา (FEFO)"
+          }
+        }
+      }
+    },
     "Selling price": {
       "localizations": {
         "en": {
@@ -9661,6 +10845,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ราคาขาย"
+          }
+        }
+      }
+    },
+    "Selling price (THB)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selling price (THB)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ราคาขาย (THB)"
+          }
+        }
+      }
+    },
+    "Server URL": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server URL"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ที่อยู่เซิร์ฟเวอร์"
           }
         }
       }
@@ -9713,6 +10929,38 @@
         }
       }
     },
+    "Share": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แชร์"
+          }
+        }
+      }
+    },
+    "Share one clinic document between devices. Stored on this device only.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share one clinic document between devices. Stored on this device only."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แชร์เอกสารคลินิกฉบับเดียวระหว่างอุปกรณ์ เก็บไว้ในอุปกรณ์นี้เท่านั้น"
+          }
+        }
+      }
+    },
     "Share one clinic document between the computers in the clinic.": {
       "localizations": {
         "en": {
@@ -9725,6 +10973,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Share one clinic document between the computers in the clinic."
+          }
+        }
+      }
+    },
+    "Share summary": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share summary"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แชร์สรุป"
           }
         }
       }
@@ -9905,6 +11169,22 @@
         }
       }
     },
+    "Start visit for patient": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start visit for patient"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เริ่มการตรวจผู้ป่วย"
+          }
+        }
+      }
+    },
     "Starts": {
       "localizations": {
         "en": {
@@ -10045,6 +11325,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "หน่วยสต็อก"
+          }
+        }
+      }
+    },
+    "Stock value at cost": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stock value at cost"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "มูลค่าสินค้าคงเหลือตามต้นทุน"
           }
         }
       }
@@ -10204,7 +11500,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supplier contacts for receiving stock."
+            "value": "ข้อมูลติดต่อผู้จำหน่ายสำหรับรับสินค้าเข้า"
           }
         }
       }
@@ -10364,7 +11660,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sync conflict: another device changed the clinic data"
+            "value": "ความขัดแย้งในการซิงค์: อุปกรณ์อื่นเปลี่ยนข้อมูลคลินิก"
           }
         }
       }
@@ -10481,6 +11777,22 @@
         }
       }
     },
+    "Synchronization (server/)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronization (server/)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การซิงโครไนซ์ (เซิร์ฟเวอร์)"
+          }
+        }
+      }
+    },
     "Syncing…": {
       "localizations": {
         "en": {
@@ -10557,6 +11869,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "อุณหภูมิ (°C)"
+          }
+        }
+      }
+    },
+    "Temp °C": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temp °C"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อุณหภูมิ °C"
           }
         }
       }
@@ -11036,7 +12364,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device has changes the server has not seen. Nothing is merged automatically — choose which copy to keep."
+            "value": "อุปกรณ์นี้มีการเปลี่ยนแปลงที่เซิร์ฟเวอร์ยังไม่เห็น ระบบจะไม่รวมข้อมูลอัตโนมัติ — เลือกข้อมูลที่จะเก็บ"
           }
         }
       }
@@ -11297,6 +12625,38 @@
         }
       }
     },
+    "Timezone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timezone"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เขตเวลา"
+          }
+        }
+      }
+    },
+    "Timezone (e.g. Asia/Bangkok)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timezone (e.g. Asia/Bangkok)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เขตเวลา (เช่น Asia/Bangkok)"
+          }
+        }
+      }
+    },
     "Today": {
       "localizations": {
         "en": {
@@ -11309,6 +12669,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "วันนี้"
+          }
+        }
+      }
+    },
+    "Token (administrator or device)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token (administrator or device)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "โทเคน (ผู้ดูแลหรืออุปกรณ์)"
           }
         }
       }
@@ -11389,6 +12765,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "การรักษาที่ทำในคลินิก"
+          }
+        }
+      }
+    },
+    "Treatment performed (TX)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treatment performed (TX)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การรักษาที่ทำ (TX)"
           }
         }
       }
@@ -11580,7 +12972,23 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unit"
+            "value": "หน่วย"
+          }
+        }
+      }
+    },
+    "Unit (bottle, tablet, …)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unit (bottle, tablet, …)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หน่วย (ขวด, เม็ด, …)"
           }
         }
       }
@@ -11597,6 +13005,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ต้นทุนต่อหน่วย"
+          }
+        }
+      }
+    },
+    "Unit cost (THB)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unit cost (THB)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ต้นทุนต่อหน่วย (THB)"
           }
         }
       }
@@ -11692,7 +13116,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use the other device's version"
+            "value": "ใช้ข้อมูลของอุปกรณ์อื่น"
           }
         }
       }
@@ -11745,6 +13169,22 @@
         }
       }
     },
+    "VetCare document file (.json) path": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VetCare document file (.json) path"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ที่ตั้งไฟล์เอกสาร VetCare (.json)"
+          }
+        }
+      }
+    },
     "VetCare is open in another tab": {
       "localizations": {
         "en": {
@@ -11793,6 +13233,22 @@
         }
       }
     },
+    "Veterinarian name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veterinarian name"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ชื่อสัตวแพทย์"
+          }
+        }
+      }
+    },
     "Veterinary food": {
       "localizations": {
         "en": {
@@ -11825,6 +13281,22 @@
         }
       }
     },
+    "View": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ดู"
+          }
+        }
+      }
+    },
     "View all": {
       "localizations": {
         "en": {
@@ -11837,6 +13309,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ดูทั้งหมด"
+          }
+        }
+      }
+    },
+    "View photo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View photo"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ดูรูปภาพ"
+          }
+        }
+      }
+    },
+    "View receipt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View receipt"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ดูใบเสร็จ"
           }
         }
       }
@@ -11937,6 +13441,22 @@
         }
       }
     },
+    "Visit summary": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visit summary"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สรุปการรักษา"
+          }
+        }
+      }
+    },
     "Visits": {
       "localizations": {
         "en": {
@@ -11997,6 +13517,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "คิวรอ"
+          }
+        }
+      }
+    },
+    "Walk in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Walk in"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วอล์กอิน"
+          }
+        }
+      }
+    },
+    "Walk-in (checked in now)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Walk-in (checked in now)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วอล์กอิน (เช็คอินตอนนี้)"
           }
         }
       }
@@ -12129,6 +13681,22 @@
         }
       }
     },
+    "Weight kg": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight kg"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "น้ำหนัก (กก.)"
+          }
+        }
+      }
+    },
     "Welcome to VetCare": {
       "localizations": {
         "en": {
@@ -12172,7 +13740,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "What needs attention"
+            "value": "สิ่งที่ต้องตรวจสอบ"
           }
         }
       }
@@ -12401,6 +13969,22 @@
         }
       }
     },
+    "attachments": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "attachments"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์แนบ"
+          }
+        }
+      }
+    },
     "average sale": {
       "localizations": {
         "en": {
@@ -12412,7 +13996,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "average sale"
+            "value": "มูลค่าเฉลี่ยต่อบิล"
           }
         }
       }
@@ -12604,7 +14188,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "dispensing records"
+            "value": "รายการจ่ายยา"
           }
         }
       }
@@ -12929,6 +14513,22 @@
         }
       }
     },
+    "expired batches still hold stock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "expired batches still hold stock"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ล็อตที่หมดอายุแล้วยังมีสินค้าคงเหลือ"
+          }
+        }
+      }
+    },
     "expiry alerts": {
       "localizations": {
         "en": {
@@ -12988,7 +14588,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "left"
+            "value": "คงเหลือ"
           }
         }
       }
@@ -13068,7 +14668,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "minimum"
+            "value": "ขั้นต่ำ"
           }
         }
       }
@@ -13169,6 +14769,22 @@
         }
       }
     },
+    "patients": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "patients"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ผู้ป่วย"
+          }
+        }
+      }
+    },
     "photo": {
       "localizations": {
         "en": {
@@ -13229,6 +14845,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "products classified"
+          }
+        }
+      }
+    },
+    "products have no regulatory classification": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "products have no regulatory classification"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สินค้าที่ยังไม่มีการจัดประเภทตามกฎระเบียบ"
           }
         }
       }
@@ -13308,7 +14940,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "refunded"
+            "value": "ยอดคืนเงิน"
           }
         }
       }
@@ -13329,6 +14961,22 @@
         }
       }
     },
+    "rows ready to import.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rows ready to import."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รายการพร้อมนำเข้า"
+          }
+        }
+      }
+    },
     "sales": {
       "localizations": {
         "en": {
@@ -13340,7 +14988,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "sales"
+            "value": "ยอดขาย"
           }
         }
       }
@@ -13388,7 +15036,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "sold"
+            "value": "ขายแล้ว"
           }
         }
       }
@@ -13436,7 +15084,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "stock value"
+            "value": "มูลค่าสินค้าคงเหลือ"
           }
         }
       }
@@ -13559,6 +15207,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "visit"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การรักษา"
+          }
+        }
+      }
+    },
+    "visits": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "visits"
           }
         },
         "th": {

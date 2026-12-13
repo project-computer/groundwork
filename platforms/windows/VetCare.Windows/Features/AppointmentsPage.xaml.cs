@@ -16,6 +16,7 @@ public sealed partial class AppointmentsPage : Page
     private readonly List<JsonObject> _appointments = [];
     private readonly List<JsonObject> _visibleAppointments = [];
     private string _selectedDay = "";
+    private bool _syncingCalendar;
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
@@ -44,7 +45,14 @@ public sealed partial class AppointmentsPage : Page
                 _visibleAppointments.Add(appointment);
             }
         }
-        AppointmentDayText.Text = _selectedDay;
+                AppointmentDayText.Text = _selectedDay;
+        if (DateTime.TryParseExact(_selectedDay, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var selectedDate))
+        {
+            _syncingCalendar = true;
+            DayCalendar.SelectedDates.Clear();
+            DayCalendar.SelectedDates.Add(new DateTimeOffset(selectedDate));
+            _syncingCalendar = false;
+        }
         AppointmentList.ItemsSource = _visibleAppointments.Select(a =>
             $"{Store.Str(a, "startsAt")} · {Store.PatientName(_store.Clinic, Store.Str(a, "patientId"))} · " +
             $"{Store.Str(a, "status")} · {Store.Str(a, "vetName")} — {Store.Str(a, "reason")}").ToList();
@@ -189,6 +197,16 @@ public sealed partial class AppointmentsPage : Page
             return day.AddDays(days).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
         return AppointmentDay(Store.NowIso());
+    }
+
+    private void DayCalendar_SelectedDatesChanged(CalendarView sender, CalendarViewSelectedDatesChangedEventArgs args)
+    {
+        if (_syncingCalendar || sender.SelectedDates.Count == 0)
+        {
+            return;
+        }
+        _selectedDay = sender.SelectedDates[0].ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        RefreshList();
     }
 
     private void PrevDay_Click(object sender, RoutedEventArgs e)

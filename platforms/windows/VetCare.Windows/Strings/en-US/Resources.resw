@@ -6,31 +6,1007 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="app_name" xml:space="preserve"><value>VetCare</value></data>
+  <data name="app_name.Text" xml:space="preserve"><value>VetCare</value></data>
+  <data name="app_name.Content" xml:space="preserve"><value>VetCare</value></data>
+  <data name="app_name.Header" xml:space="preserve"><value>VetCare</value></data>
   <data name="nav_patients" xml:space="preserve"><value>Patients</value></data>
+  <data name="nav_patients.Text" xml:space="preserve"><value>Patients</value></data>
+  <data name="nav_patients.Content" xml:space="preserve"><value>Patients</value></data>
+  <data name="nav_patients.Header" xml:space="preserve"><value>Patients</value></data>
   <data name="nav_appointments" xml:space="preserve"><value>Appointments</value></data>
+  <data name="nav_appointments.Text" xml:space="preserve"><value>Appointments</value></data>
+  <data name="nav_appointments.Content" xml:space="preserve"><value>Appointments</value></data>
+  <data name="nav_appointments.Header" xml:space="preserve"><value>Appointments</value></data>
   <data name="nav_visits" xml:space="preserve"><value>Visits</value></data>
+  <data name="nav_visits.Text" xml:space="preserve"><value>Visits</value></data>
+  <data name="nav_visits.Content" xml:space="preserve"><value>Visits</value></data>
+  <data name="nav_visits.Header" xml:space="preserve"><value>Visits</value></data>
   <data name="nav_pharmacy" xml:space="preserve"><value>Pharmacy</value></data>
+  <data name="nav_pharmacy.Text" xml:space="preserve"><value>Pharmacy</value></data>
+  <data name="nav_pharmacy.Content" xml:space="preserve"><value>Pharmacy</value></data>
+  <data name="nav_pharmacy.Header" xml:space="preserve"><value>Pharmacy</value></data>
   <data name="nav_settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="nav_settings.Text" xml:space="preserve"><value>Settings</value></data>
+  <data name="nav_settings.Content" xml:space="preserve"><value>Settings</value></data>
+  <data name="nav_settings.Header" xml:space="preserve"><value>Settings</value></data>
   <data name="welcome_title" xml:space="preserve"><value>Welcome to VetCare</value></data>
+  <data name="welcome_title.Text" xml:space="preserve"><value>Welcome to VetCare</value></data>
+  <data name="welcome_title.Content" xml:space="preserve"><value>Welcome to VetCare</value></data>
+  <data name="welcome_title.Header" xml:space="preserve"><value>Welcome to VetCare</value></data>
   <data name="welcome_body" xml:space="preserve"><value>Name your clinic to create the local store. Everything stays on this device.</value></data>
+  <data name="welcome_body.Text" xml:space="preserve"><value>Name your clinic to create the local store. Everything stays on this device.</value></data>
+  <data name="welcome_body.Content" xml:space="preserve"><value>Name your clinic to create the local store. Everything stays on this device.</value></data>
+  <data name="welcome_body.Header" xml:space="preserve"><value>Name your clinic to create the local store. Everything stays on this device.</value></data>
   <data name="book_appointment" xml:space="preserve"><value>Book appointment</value></data>
+  <data name="book_appointment.Text" xml:space="preserve"><value>Book appointment</value></data>
+  <data name="book_appointment.Content" xml:space="preserve"><value>Book appointment</value></data>
+  <data name="book_appointment.Header" xml:space="preserve"><value>Book appointment</value></data>
   <data name="walk_in" xml:space="preserve"><value>Walk in</value></data>
+  <data name="walk_in.Text" xml:space="preserve"><value>Walk in</value></data>
+  <data name="walk_in.Content" xml:space="preserve"><value>Walk in</value></data>
+  <data name="walk_in.Header" xml:space="preserve"><value>Walk in</value></data>
   <data name="start_visit" xml:space="preserve"><value>Start visit</value></data>
+  <data name="start_visit.Text" xml:space="preserve"><value>Start visit</value></data>
+  <data name="start_visit.Content" xml:space="preserve"><value>Start visit</value></data>
+  <data name="start_visit.Header" xml:space="preserve"><value>Start visit</value></data>
   <data name="save_encounter" xml:space="preserve"><value>Save encounter</value></data>
+  <data name="save_encounter.Text" xml:space="preserve"><value>Save encounter</value></data>
+  <data name="save_encounter.Content" xml:space="preserve"><value>Save encounter</value></data>
+  <data name="save_encounter.Header" xml:space="preserve"><value>Save encounter</value></data>
   <data name="add_diagnosis" xml:space="preserve"><value>Add diagnosis</value></data>
+  <data name="add_diagnosis.Text" xml:space="preserve"><value>Add diagnosis</value></data>
+  <data name="add_diagnosis.Content" xml:space="preserve"><value>Add diagnosis</value></data>
+  <data name="add_diagnosis.Header" xml:space="preserve"><value>Add diagnosis</value></data>
   <data name="add_treatment" xml:space="preserve"><value>Add treatment</value></data>
+  <data name="add_treatment.Text" xml:space="preserve"><value>Add treatment</value></data>
+  <data name="add_treatment.Content" xml:space="preserve"><value>Add treatment</value></data>
+  <data name="add_treatment.Header" xml:space="preserve"><value>Add treatment</value></data>
   <data name="add_prescription" xml:space="preserve"><value>Add prescription</value></data>
+  <data name="add_prescription.Text" xml:space="preserve"><value>Add prescription</value></data>
+  <data name="add_prescription.Content" xml:space="preserve"><value>Add prescription</value></data>
+  <data name="add_prescription.Header" xml:space="preserve"><value>Add prescription</value></data>
   <data name="register_patient" xml:space="preserve"><value>Register patient</value></data>
+  <data name="register_patient.Text" xml:space="preserve"><value>Register patient</value></data>
+  <data name="register_patient.Content" xml:space="preserve"><value>Register patient</value></data>
+  <data name="register_patient.Header" xml:space="preserve"><value>Register patient</value></data>
   <data name="add_product" xml:space="preserve"><value>Add product</value></data>
+  <data name="add_product.Text" xml:space="preserve"><value>Add product</value></data>
+  <data name="add_product.Content" xml:space="preserve"><value>Add product</value></data>
+  <data name="add_product.Header" xml:space="preserve"><value>Add product</value></data>
   <data name="receive_stock" xml:space="preserve"><value>Receive stock</value></data>
+  <data name="receive_stock.Text" xml:space="preserve"><value>Receive stock</value></data>
+  <data name="receive_stock.Content" xml:space="preserve"><value>Receive stock</value></data>
+  <data name="receive_stock.Header" xml:space="preserve"><value>Receive stock</value></data>
   <data name="sell_dispense" xml:space="preserve"><value>Sell / dispense</value></data>
+  <data name="sell_dispense.Text" xml:space="preserve"><value>Sell / dispense</value></data>
+  <data name="sell_dispense.Content" xml:space="preserve"><value>Sell / dispense</value></data>
+  <data name="sell_dispense.Header" xml:space="preserve"><value>Sell / dispense</value></data>
   <data name="adjust_stock" xml:space="preserve"><value>Adjust stock</value></data>
+  <data name="adjust_stock.Text" xml:space="preserve"><value>Adjust stock</value></data>
+  <data name="adjust_stock.Content" xml:space="preserve"><value>Adjust stock</value></data>
+  <data name="adjust_stock.Header" xml:space="preserve"><value>Adjust stock</value></data>
   <data name="save_settings" xml:space="preserve"><value>Save settings</value></data>
+  <data name="save_settings.Text" xml:space="preserve"><value>Save settings</value></data>
+  <data name="save_settings.Content" xml:space="preserve"><value>Save settings</value></data>
+  <data name="save_settings.Header" xml:space="preserve"><value>Save settings</value></data>
   <data name="create_backup" xml:space="preserve"><value>Create backup</value></data>
+  <data name="create_backup.Text" xml:space="preserve"><value>Create backup</value></data>
+  <data name="create_backup.Content" xml:space="preserve"><value>Create backup</value></data>
+  <data name="create_backup.Header" xml:space="preserve"><value>Create backup</value></data>
   <data name="restore_backup" xml:space="preserve"><value>Restore backup</value></data>
+  <data name="restore_backup.Text" xml:space="preserve"><value>Restore backup</value></data>
+  <data name="restore_backup.Content" xml:space="preserve"><value>Restore backup</value></data>
+  <data name="restore_backup.Header" xml:space="preserve"><value>Restore backup</value></data>
   <data name="export_json" xml:space="preserve"><value>Export clinic records as JSON</value></data>
+  <data name="export_json.Text" xml:space="preserve"><value>Export clinic records as JSON</value></data>
+  <data name="export_json.Content" xml:space="preserve"><value>Export clinic records as JSON</value></data>
+  <data name="export_json.Header" xml:space="preserve"><value>Export clinic records as JSON</value></data>
   <data name="import_csv" xml:space="preserve"><value>Import CSV</value></data>
+  <data name="import_csv.Text" xml:space="preserve"><value>Import CSV</value></data>
+  <data name="import_csv.Content" xml:space="preserve"><value>Import CSV</value></data>
+  <data name="import_csv.Header" xml:space="preserve"><value>Import CSV</value></data>
   <data name="sync_push" xml:space="preserve"><value>Push now</value></data>
+  <data name="sync_push.Text" xml:space="preserve"><value>Push now</value></data>
+  <data name="sync_push.Content" xml:space="preserve"><value>Push now</value></data>
+  <data name="sync_push.Header" xml:space="preserve"><value>Push now</value></data>
   <data name="sync_pull" xml:space="preserve"><value>Pull &amp; apply server copy</value></data>
+  <data name="sync_pull.Text" xml:space="preserve"><value>Pull &amp; apply server copy</value></data>
+  <data name="sync_pull.Content" xml:space="preserve"><value>Pull &amp; apply server copy</value></data>
+  <data name="sync_pull.Header" xml:space="preserve"><value>Pull &amp; apply server copy</value></data>
   <data name="register_device" xml:space="preserve"><value>Register this device</value></data>
+  <data name="register_device.Text" xml:space="preserve"><value>Register this device</value></data>
+  <data name="register_device.Content" xml:space="preserve"><value>Register this device</value></data>
+  <data name="register_device.Header" xml:space="preserve"><value>Register this device</value></data>
+  <data name="clinic_name" xml:space="preserve"><value>Clinic name</value></data>
+  <data name="clinic_name.Text" xml:space="preserve"><value>Clinic name</value></data>
+  <data name="clinic_name.Content" xml:space="preserve"><value>Clinic name</value></data>
+  <data name="clinic_name.Header" xml:space="preserve"><value>Clinic name</value></data>
+  <data name="create_clinic" xml:space="preserve"><value>Create clinic</value></data>
+  <data name="create_clinic.Text" xml:space="preserve"><value>Create clinic</value></data>
+  <data name="create_clinic.Content" xml:space="preserve"><value>Create clinic</value></data>
+  <data name="create_clinic.Header" xml:space="preserve"><value>Create clinic</value></data>
+  <data name="pharmacy_name" xml:space="preserve"><value>Pharmacy name</value></data>
+  <data name="pharmacy_name.Text" xml:space="preserve"><value>Pharmacy name</value></data>
+  <data name="pharmacy_name.Content" xml:space="preserve"><value>Pharmacy name</value></data>
+  <data name="pharmacy_name.Header" xml:space="preserve"><value>Pharmacy name</value></data>
+  <data name="timezone" xml:space="preserve"><value>Timezone</value></data>
+  <data name="timezone.Text" xml:space="preserve"><value>Timezone</value></data>
+  <data name="timezone.Content" xml:space="preserve"><value>Timezone</value></data>
+  <data name="timezone.Header" xml:space="preserve"><value>Timezone</value></data>
+  <data name="pharmacy_name_optional" xml:space="preserve"><value>Pharmacy name (optional)</value></data>
+  <data name="pharmacy_name_optional.Text" xml:space="preserve"><value>Pharmacy name (optional)</value></data>
+  <data name="pharmacy_name_optional.Content" xml:space="preserve"><value>Pharmacy name (optional)</value></data>
+  <data name="pharmacy_name_optional.Header" xml:space="preserve"><value>Pharmacy name (optional)</value></data>
+  <data name="address" xml:space="preserve"><value>Address</value></data>
+  <data name="address.Text" xml:space="preserve"><value>Address</value></data>
+  <data name="address.Content" xml:space="preserve"><value>Address</value></data>
+  <data name="address.Header" xml:space="preserve"><value>Address</value></data>
+  <data name="phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="phone.Text" xml:space="preserve"><value>Phone</value></data>
+  <data name="phone.Content" xml:space="preserve"><value>Phone</value></data>
+  <data name="phone.Header" xml:space="preserve"><value>Phone</value></data>
+  <data name="email" xml:space="preserve"><value>Email</value></data>
+  <data name="email.Text" xml:space="preserve"><value>Email</value></data>
+  <data name="email.Content" xml:space="preserve"><value>Email</value></data>
+  <data name="email.Header" xml:space="preserve"><value>Email</value></data>
+  <data name="patient_name" xml:space="preserve"><value>Patient name</value></data>
+  <data name="patient_name.Text" xml:space="preserve"><value>Patient name</value></data>
+  <data name="patient_name.Content" xml:space="preserve"><value>Patient name</value></data>
+  <data name="patient_name.Header" xml:space="preserve"><value>Patient name</value></data>
+  <data name="species" xml:space="preserve"><value>Species</value></data>
+  <data name="species.Text" xml:space="preserve"><value>Species</value></data>
+  <data name="species.Content" xml:space="preserve"><value>Species</value></data>
+  <data name="species.Header" xml:space="preserve"><value>Species</value></data>
+  <data name="breed" xml:space="preserve"><value>Breed</value></data>
+  <data name="breed.Text" xml:space="preserve"><value>Breed</value></data>
+  <data name="breed.Content" xml:space="preserve"><value>Breed</value></data>
+  <data name="breed.Header" xml:space="preserve"><value>Breed</value></data>
+  <data name="sex" xml:space="preserve"><value>Sex</value></data>
+  <data name="sex.Text" xml:space="preserve"><value>Sex</value></data>
+  <data name="sex.Content" xml:space="preserve"><value>Sex</value></data>
+  <data name="sex.Header" xml:space="preserve"><value>Sex</value></data>
+  <data name="birth_date" xml:space="preserve"><value>Birth date</value></data>
+  <data name="birth_date.Text" xml:space="preserve"><value>Birth date</value></data>
+  <data name="birth_date.Content" xml:space="preserve"><value>Birth date</value></data>
+  <data name="birth_date.Header" xml:space="preserve"><value>Birth date</value></data>
+  <data name="birth_date_optional" xml:space="preserve"><value>Birth date (YYYY-MM-DD, optional)</value></data>
+  <data name="birth_date_optional.Text" xml:space="preserve"><value>Birth date (YYYY-MM-DD, optional)</value></data>
+  <data name="birth_date_optional.Content" xml:space="preserve"><value>Birth date (YYYY-MM-DD, optional)</value></data>
+  <data name="birth_date_optional.Header" xml:space="preserve"><value>Birth date (YYYY-MM-DD, optional)</value></data>
+  <data name="owner_name" xml:space="preserve"><value>Owner name</value></data>
+  <data name="owner_name.Text" xml:space="preserve"><value>Owner name</value></data>
+  <data name="owner_name.Content" xml:space="preserve"><value>Owner name</value></data>
+  <data name="owner_name.Header" xml:space="preserve"><value>Owner name</value></data>
+  <data name="owner_phone" xml:space="preserve"><value>Owner phone</value></data>
+  <data name="owner_phone.Text" xml:space="preserve"><value>Owner phone</value></data>
+  <data name="owner_phone.Content" xml:space="preserve"><value>Owner phone</value></data>
+  <data name="owner_phone.Header" xml:space="preserve"><value>Owner phone</value></data>
+  <data name="owner" xml:space="preserve"><value>Owner</value></data>
+  <data name="owner.Text" xml:space="preserve"><value>Owner</value></data>
+  <data name="owner.Content" xml:space="preserve"><value>Owner</value></data>
+  <data name="owner.Header" xml:space="preserve"><value>Owner</value></data>
+  <data name="weight_kg" xml:space="preserve"><value>Weight kg</value></data>
+  <data name="weight_kg.Text" xml:space="preserve"><value>Weight kg</value></data>
+  <data name="weight_kg.Content" xml:space="preserve"><value>Weight kg</value></data>
+  <data name="weight_kg.Header" xml:space="preserve"><value>Weight kg</value></data>
+  <data name="microchip" xml:space="preserve"><value>Microchip</value></data>
+  <data name="microchip.Text" xml:space="preserve"><value>Microchip</value></data>
+  <data name="microchip.Content" xml:space="preserve"><value>Microchip</value></data>
+  <data name="microchip.Header" xml:space="preserve"><value>Microchip</value></data>
+  <data name="allergies" xml:space="preserve"><value>Allergies (comma-separated)</value></data>
+  <data name="allergies.Text" xml:space="preserve"><value>Allergies (comma-separated)</value></data>
+  <data name="allergies.Content" xml:space="preserve"><value>Allergies (comma-separated)</value></data>
+  <data name="allergies.Header" xml:space="preserve"><value>Allergies (comma-separated)</value></data>
+  <data name="medical_alerts" xml:space="preserve"><value>Medical alerts (comma-separated)</value></data>
+  <data name="medical_alerts.Text" xml:space="preserve"><value>Medical alerts (comma-separated)</value></data>
+  <data name="medical_alerts.Content" xml:space="preserve"><value>Medical alerts (comma-separated)</value></data>
+  <data name="medical_alerts.Header" xml:space="preserve"><value>Medical alerts (comma-separated)</value></data>
+  <data name="search_by_name_or_mrn" xml:space="preserve"><value>Search by name or MRN</value></data>
+  <data name="search_by_name_or_mrn.Text" xml:space="preserve"><value>Search by name or MRN</value></data>
+  <data name="search_by_name_or_mrn.Content" xml:space="preserve"><value>Search by name or MRN</value></data>
+  <data name="search_by_name_or_mrn.Header" xml:space="preserve"><value>Search by name or MRN</value></data>
+  <data name="patient_mrn_or_name" xml:space="preserve"><value>Patient MRN or name</value></data>
+  <data name="patient_mrn_or_name.Text" xml:space="preserve"><value>Patient MRN or name</value></data>
+  <data name="patient_mrn_or_name.Content" xml:space="preserve"><value>Patient MRN or name</value></data>
+  <data name="patient_mrn_or_name.Header" xml:space="preserve"><value>Patient MRN or name</value></data>
+  <data name="patient_profile" xml:space="preserve"><value>Patient profile</value></data>
+  <data name="patient_profile.Text" xml:space="preserve"><value>Patient profile</value></data>
+  <data name="patient_profile.Content" xml:space="preserve"><value>Patient profile</value></data>
+  <data name="patient_profile.Header" xml:space="preserve"><value>Patient profile</value></data>
+  <data name="overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="overview.Text" xml:space="preserve"><value>Overview</value></data>
+  <data name="overview.Content" xml:space="preserve"><value>Overview</value></data>
+  <data name="overview.Header" xml:space="preserve"><value>Overview</value></data>
+  <data name="visit_history" xml:space="preserve"><value>Visit history</value></data>
+  <data name="visit_history.Text" xml:space="preserve"><value>Visit history</value></data>
+  <data name="visit_history.Content" xml:space="preserve"><value>Visit history</value></data>
+  <data name="visit_history.Header" xml:space="preserve"><value>Visit history</value></data>
+  <data name="files" xml:space="preserve"><value>Documents &amp; photos</value></data>
+  <data name="files.Text" xml:space="preserve"><value>Documents &amp; photos</value></data>
+  <data name="files.Content" xml:space="preserve"><value>Documents &amp; photos</value></data>
+  <data name="files.Header" xml:space="preserve"><value>Documents &amp; photos</value></data>
+  <data name="recent_visits" xml:space="preserve"><value>Recent visits</value></data>
+  <data name="recent_visits.Text" xml:space="preserve"><value>Recent visits</value></data>
+  <data name="recent_visits.Content" xml:space="preserve"><value>Recent visits</value></data>
+  <data name="recent_visits.Header" xml:space="preserve"><value>Recent visits</value></data>
+  <data name="view" xml:space="preserve"><value>View</value></data>
+  <data name="view.Text" xml:space="preserve"><value>View</value></data>
+  <data name="view.Content" xml:space="preserve"><value>View</value></data>
+  <data name="view.Header" xml:space="preserve"><value>View</value></data>
+  <data name="delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="delete.Text" xml:space="preserve"><value>Delete</value></data>
+  <data name="delete.Content" xml:space="preserve"><value>Delete</value></data>
+  <data name="delete.Header" xml:space="preserve"><value>Delete</value></data>
+  <data name="attach_file" xml:space="preserve"><value>Attach file</value></data>
+  <data name="attach_file.Text" xml:space="preserve"><value>Attach file</value></data>
+  <data name="attach_file.Content" xml:space="preserve"><value>Attach file</value></data>
+  <data name="attach_file.Header" xml:space="preserve"><value>Attach file</value></data>
+  <data name="edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="edit.Text" xml:space="preserve"><value>Edit</value></data>
+  <data name="edit.Content" xml:space="preserve"><value>Edit</value></data>
+  <data name="edit.Header" xml:space="preserve"><value>Edit</value></data>
+  <data name="save" xml:space="preserve"><value>Save</value></data>
+  <data name="save.Text" xml:space="preserve"><value>Save</value></data>
+  <data name="save.Content" xml:space="preserve"><value>Save</value></data>
+  <data name="save.Header" xml:space="preserve"><value>Save</value></data>
+  <data name="open_encounter" xml:space="preserve"><value>Open encounter</value></data>
+  <data name="open_encounter.Text" xml:space="preserve"><value>Open encounter</value></data>
+  <data name="open_encounter.Content" xml:space="preserve"><value>Open encounter</value></data>
+  <data name="open_encounter.Header" xml:space="preserve"><value>Open encounter</value></data>
+  <data name="cc_label" xml:space="preserve"><value>CC — Chief complaint</value></data>
+  <data name="cc_label.Text" xml:space="preserve"><value>CC — Chief complaint</value></data>
+  <data name="cc_label.Content" xml:space="preserve"><value>CC — Chief complaint</value></data>
+  <data name="cc_label.Header" xml:space="preserve"><value>CC — Chief complaint</value></data>
+  <data name="hx_label" xml:space="preserve"><value>Hx — History</value></data>
+  <data name="hx_label.Text" xml:space="preserve"><value>Hx — History</value></data>
+  <data name="hx_label.Content" xml:space="preserve"><value>Hx — History</value></data>
+  <data name="hx_label.Header" xml:space="preserve"><value>Hx — History</value></data>
+  <data name="temp_c" xml:space="preserve"><value>Temp °C</value></data>
+  <data name="temp_c.Text" xml:space="preserve"><value>Temp °C</value></data>
+  <data name="temp_c.Content" xml:space="preserve"><value>Temp °C</value></data>
+  <data name="temp_c.Header" xml:space="preserve"><value>Temp °C</value></data>
+  <data name="heart_rate" xml:space="preserve"><value>Heart rate</value></data>
+  <data name="heart_rate.Text" xml:space="preserve"><value>Heart rate</value></data>
+  <data name="heart_rate.Content" xml:space="preserve"><value>Heart rate</value></data>
+  <data name="heart_rate.Header" xml:space="preserve"><value>Heart rate</value></data>
+  <data name="resp_rate" xml:space="preserve"><value>Resp. rate</value></data>
+  <data name="resp_rate.Text" xml:space="preserve"><value>Resp. rate</value></data>
+  <data name="resp_rate.Content" xml:space="preserve"><value>Resp. rate</value></data>
+  <data name="resp_rate.Header" xml:space="preserve"><value>Resp. rate</value></data>
+  <data name="pe_notes" xml:space="preserve"><value>PE — examination notes</value></data>
+  <data name="pe_notes.Text" xml:space="preserve"><value>PE — examination notes</value></data>
+  <data name="pe_notes.Content" xml:space="preserve"><value>PE — examination notes</value></data>
+  <data name="pe_notes.Header" xml:space="preserve"><value>PE — examination notes</value></data>
+  <data name="assessment_notes" xml:space="preserve"><value>Assessment notes</value></data>
+  <data name="assessment_notes.Text" xml:space="preserve"><value>Assessment notes</value></data>
+  <data name="assessment_notes.Content" xml:space="preserve"><value>Assessment notes</value></data>
+  <data name="assessment_notes.Header" xml:space="preserve"><value>Assessment notes</value></data>
+  <data name="diagnosis_text" xml:space="preserve"><value>Diagnosis text</value></data>
+  <data name="diagnosis_text.Text" xml:space="preserve"><value>Diagnosis text</value></data>
+  <data name="diagnosis_text.Content" xml:space="preserve"><value>Diagnosis text</value></data>
+  <data name="diagnosis_text.Header" xml:space="preserve"><value>Diagnosis text</value></data>
+  <data name="confirmed" xml:space="preserve"><value>Confirmed</value></data>
+  <data name="confirmed.Text" xml:space="preserve"><value>Confirmed</value></data>
+  <data name="confirmed.Content" xml:space="preserve"><value>Confirmed</value></data>
+  <data name="confirmed.Header" xml:space="preserve"><value>Confirmed</value></data>
+  <data name="treatment_performed" xml:space="preserve"><value>Treatment performed (TX)</value></data>
+  <data name="treatment_performed.Text" xml:space="preserve"><value>Treatment performed (TX)</value></data>
+  <data name="treatment_performed.Content" xml:space="preserve"><value>Treatment performed (TX)</value></data>
+  <data name="treatment_performed.Header" xml:space="preserve"><value>Treatment performed (TX)</value></data>
+  <data name="medication" xml:space="preserve"><value>Medication</value></data>
+  <data name="medication.Text" xml:space="preserve"><value>Medication</value></data>
+  <data name="medication.Content" xml:space="preserve"><value>Medication</value></data>
+  <data name="medication.Header" xml:space="preserve"><value>Medication</value></data>
+  <data name="dose" xml:space="preserve"><value>Dose</value></data>
+  <data name="dose.Text" xml:space="preserve"><value>Dose</value></data>
+  <data name="dose.Content" xml:space="preserve"><value>Dose</value></data>
+  <data name="dose.Header" xml:space="preserve"><value>Dose</value></data>
+  <data name="route" xml:space="preserve"><value>Route</value></data>
+  <data name="route.Text" xml:space="preserve"><value>Route</value></data>
+  <data name="route.Content" xml:space="preserve"><value>Route</value></data>
+  <data name="route.Header" xml:space="preserve"><value>Route</value></data>
+  <data name="frequency" xml:space="preserve"><value>Frequency</value></data>
+  <data name="frequency.Text" xml:space="preserve"><value>Frequency</value></data>
+  <data name="frequency.Content" xml:space="preserve"><value>Frequency</value></data>
+  <data name="frequency.Header" xml:space="preserve"><value>Frequency</value></data>
+  <data name="duration" xml:space="preserve"><value>Duration</value></data>
+  <data name="duration.Text" xml:space="preserve"><value>Duration</value></data>
+  <data name="duration.Content" xml:space="preserve"><value>Duration</value></data>
+  <data name="duration.Header" xml:space="preserve"><value>Duration</value></data>
+  <data name="plan" xml:space="preserve"><value>Plan</value></data>
+  <data name="plan.Text" xml:space="preserve"><value>Plan</value></data>
+  <data name="plan.Content" xml:space="preserve"><value>Plan</value></data>
+  <data name="plan.Header" xml:space="preserve"><value>Plan</value></data>
+  <data name="follow_up_date_optional" xml:space="preserve"><value>Follow-up date (YYYY-MM-DD, optional)</value></data>
+  <data name="follow_up_date_optional.Text" xml:space="preserve"><value>Follow-up date (YYYY-MM-DD, optional)</value></data>
+  <data name="follow_up_date_optional.Content" xml:space="preserve"><value>Follow-up date (YYYY-MM-DD, optional)</value></data>
+  <data name="follow_up_date_optional.Header" xml:space="preserve"><value>Follow-up date (YYYY-MM-DD, optional)</value></data>
+  <data name="follow_up" xml:space="preserve"><value>Follow-up</value></data>
+  <data name="follow_up.Text" xml:space="preserve"><value>Follow-up</value></data>
+  <data name="follow_up.Content" xml:space="preserve"><value>Follow-up</value></data>
+  <data name="follow_up.Header" xml:space="preserve"><value>Follow-up</value></data>
+  <data name="review_summary" xml:space="preserve"><value>Review summary</value></data>
+  <data name="review_summary.Text" xml:space="preserve"><value>Review summary</value></data>
+  <data name="review_summary.Content" xml:space="preserve"><value>Review summary</value></data>
+  <data name="review_summary.Header" xml:space="preserve"><value>Review summary</value></data>
+  <data name="visit_summary" xml:space="preserve"><value>Visit summary</value></data>
+  <data name="visit_summary.Text" xml:space="preserve"><value>Visit summary</value></data>
+  <data name="visit_summary.Content" xml:space="preserve"><value>Visit summary</value></data>
+  <data name="visit_summary.Header" xml:space="preserve"><value>Visit summary</value></data>
+  <data name="share_summary" xml:space="preserve"><value>Share summary</value></data>
+  <data name="share_summary.Text" xml:space="preserve"><value>Share summary</value></data>
+  <data name="share_summary.Content" xml:space="preserve"><value>Share summary</value></data>
+  <data name="share_summary.Header" xml:space="preserve"><value>Share summary</value></data>
+  <data name="share" xml:space="preserve"><value>Share</value></data>
+  <data name="share.Text" xml:space="preserve"><value>Share</value></data>
+  <data name="share.Content" xml:space="preserve"><value>Share</value></data>
+  <data name="share.Header" xml:space="preserve"><value>Share</value></data>
+  <data name="encounter" xml:space="preserve"><value>Encounter</value></data>
+  <data name="encounter.Text" xml:space="preserve"><value>Encounter</value></data>
+  <data name="encounter.Content" xml:space="preserve"><value>Encounter</value></data>
+  <data name="encounter.Header" xml:space="preserve"><value>Encounter</value></data>
+  <data name="prev" xml:space="preserve"><value>Prev</value></data>
+  <data name="prev.Text" xml:space="preserve"><value>Prev</value></data>
+  <data name="prev.Content" xml:space="preserve"><value>Prev</value></data>
+  <data name="prev.Header" xml:space="preserve"><value>Prev</value></data>
+  <data name="next" xml:space="preserve"><value>Next</value></data>
+  <data name="next.Text" xml:space="preserve"><value>Next</value></data>
+  <data name="next.Content" xml:space="preserve"><value>Next</value></data>
+  <data name="next.Header" xml:space="preserve"><value>Next</value></data>
+  <data name="today" xml:space="preserve"><value>Today</value></data>
+  <data name="today.Text" xml:space="preserve"><value>Today</value></data>
+  <data name="today.Content" xml:space="preserve"><value>Today</value></data>
+  <data name="today.Header" xml:space="preserve"><value>Today</value></data>
+  <data name="calendar" xml:space="preserve"><value>Calendar</value></data>
+  <data name="calendar.Text" xml:space="preserve"><value>Calendar</value></data>
+  <data name="calendar.Content" xml:space="preserve"><value>Calendar</value></data>
+  <data name="calendar.Header" xml:space="preserve"><value>Calendar</value></data>
+  <data name="month" xml:space="preserve"><value>Month</value></data>
+  <data name="month.Text" xml:space="preserve"><value>Month</value></data>
+  <data name="month.Content" xml:space="preserve"><value>Month</value></data>
+  <data name="month.Header" xml:space="preserve"><value>Month</value></data>
+  <data name="day" xml:space="preserve"><value>Day</value></data>
+  <data name="day.Text" xml:space="preserve"><value>Day</value></data>
+  <data name="day.Content" xml:space="preserve"><value>Day</value></data>
+  <data name="day.Header" xml:space="preserve"><value>Day</value></data>
+  <data name="appointments_per_day_hint" xml:space="preserve"><value>Appointments per day — select a day to open it</value></data>
+  <data name="appointments_per_day_hint.Text" xml:space="preserve"><value>Appointments per day — select a day to open it</value></data>
+  <data name="appointments_per_day_hint.Content" xml:space="preserve"><value>Appointments per day — select a day to open it</value></data>
+  <data name="appointments_per_day_hint.Header" xml:space="preserve"><value>Appointments per day — select a day to open it</value></data>
+  <data name="datetime_utc" xml:space="preserve"><value>Date/time (YYYY-MM-DD HH:MM, UTC)</value></data>
+  <data name="datetime_utc.Text" xml:space="preserve"><value>Date/time (YYYY-MM-DD HH:MM, UTC)</value></data>
+  <data name="datetime_utc.Content" xml:space="preserve"><value>Date/time (YYYY-MM-DD HH:MM, UTC)</value></data>
+  <data name="datetime_utc.Header" xml:space="preserve"><value>Date/time (YYYY-MM-DD HH:MM, UTC)</value></data>
+  <data name="duration_minutes" xml:space="preserve"><value>Duration (minutes)</value></data>
+  <data name="duration_minutes.Text" xml:space="preserve"><value>Duration (minutes)</value></data>
+  <data name="duration_minutes.Content" xml:space="preserve"><value>Duration (minutes)</value></data>
+  <data name="duration_minutes.Header" xml:space="preserve"><value>Duration (minutes)</value></data>
+  <data name="vet_name" xml:space="preserve"><value>Veterinarian name</value></data>
+  <data name="vet_name.Text" xml:space="preserve"><value>Veterinarian name</value></data>
+  <data name="vet_name.Content" xml:space="preserve"><value>Veterinarian name</value></data>
+  <data name="vet_name.Header" xml:space="preserve"><value>Veterinarian name</value></data>
+  <data name="reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="reason.Text" xml:space="preserve"><value>Reason</value></data>
+  <data name="reason.Content" xml:space="preserve"><value>Reason</value></data>
+  <data name="reason.Header" xml:space="preserve"><value>Reason</value></data>
+  <data name="check_in" xml:space="preserve"><value>Check in</value></data>
+  <data name="check_in.Text" xml:space="preserve"><value>Check in</value></data>
+  <data name="check_in.Content" xml:space="preserve"><value>Check in</value></data>
+  <data name="check_in.Header" xml:space="preserve"><value>Check in</value></data>
+  <data name="cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="cancel.Text" xml:space="preserve"><value>Cancel</value></data>
+  <data name="cancel.Content" xml:space="preserve"><value>Cancel</value></data>
+  <data name="cancel.Header" xml:space="preserve"><value>Cancel</value></data>
+  <data name="no_show" xml:space="preserve"><value>No-show</value></data>
+  <data name="no_show.Text" xml:space="preserve"><value>No-show</value></data>
+  <data name="no_show.Content" xml:space="preserve"><value>No-show</value></data>
+  <data name="no_show.Header" xml:space="preserve"><value>No-show</value></data>
+  <data name="complete" xml:space="preserve"><value>Complete</value></data>
+  <data name="complete.Text" xml:space="preserve"><value>Complete</value></data>
+  <data name="complete.Content" xml:space="preserve"><value>Complete</value></data>
+  <data name="complete.Header" xml:space="preserve"><value>Complete</value></data>
+  <data name="waiting_queue" xml:space="preserve"><value>Waiting queue</value></data>
+  <data name="waiting_queue.Text" xml:space="preserve"><value>Waiting queue</value></data>
+  <data name="waiting_queue.Content" xml:space="preserve"><value>Waiting queue</value></data>
+  <data name="waiting_queue.Header" xml:space="preserve"><value>Waiting queue</value></data>
+  <data name="lifecycle_hint" xml:space="preserve"><value>Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits).</value></data>
+  <data name="lifecycle_hint.Text" xml:space="preserve"><value>Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits).</value></data>
+  <data name="lifecycle_hint.Content" xml:space="preserve"><value>Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits).</value></data>
+  <data name="lifecycle_hint.Header" xml:space="preserve"><value>Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits).</value></data>
+  <data name="weekday_mon" xml:space="preserve"><value>Mon</value></data>
+  <data name="weekday_mon.Text" xml:space="preserve"><value>Mon</value></data>
+  <data name="weekday_mon.Content" xml:space="preserve"><value>Mon</value></data>
+  <data name="weekday_mon.Header" xml:space="preserve"><value>Mon</value></data>
+  <data name="weekday_tue" xml:space="preserve"><value>Tue</value></data>
+  <data name="weekday_tue.Text" xml:space="preserve"><value>Tue</value></data>
+  <data name="weekday_tue.Content" xml:space="preserve"><value>Tue</value></data>
+  <data name="weekday_tue.Header" xml:space="preserve"><value>Tue</value></data>
+  <data name="weekday_wed" xml:space="preserve"><value>Wed</value></data>
+  <data name="weekday_wed.Text" xml:space="preserve"><value>Wed</value></data>
+  <data name="weekday_wed.Content" xml:space="preserve"><value>Wed</value></data>
+  <data name="weekday_wed.Header" xml:space="preserve"><value>Wed</value></data>
+  <data name="weekday_thu" xml:space="preserve"><value>Thu</value></data>
+  <data name="weekday_thu.Text" xml:space="preserve"><value>Thu</value></data>
+  <data name="weekday_thu.Content" xml:space="preserve"><value>Thu</value></data>
+  <data name="weekday_thu.Header" xml:space="preserve"><value>Thu</value></data>
+  <data name="weekday_fri" xml:space="preserve"><value>Fri</value></data>
+  <data name="weekday_fri.Text" xml:space="preserve"><value>Fri</value></data>
+  <data name="weekday_fri.Content" xml:space="preserve"><value>Fri</value></data>
+  <data name="weekday_fri.Header" xml:space="preserve"><value>Fri</value></data>
+  <data name="weekday_sat" xml:space="preserve"><value>Sat</value></data>
+  <data name="weekday_sat.Text" xml:space="preserve"><value>Sat</value></data>
+  <data name="weekday_sat.Content" xml:space="preserve"><value>Sat</value></data>
+  <data name="weekday_sat.Header" xml:space="preserve"><value>Sat</value></data>
+  <data name="weekday_sun" xml:space="preserve"><value>Sun</value></data>
+  <data name="weekday_sun.Text" xml:space="preserve"><value>Sun</value></data>
+  <data name="weekday_sun.Content" xml:space="preserve"><value>Sun</value></data>
+  <data name="weekday_sun.Header" xml:space="preserve"><value>Sun</value></data>
+  <data name="product_name" xml:space="preserve"><value>Product name</value></data>
+  <data name="product_name.Text" xml:space="preserve"><value>Product name</value></data>
+  <data name="product_name.Content" xml:space="preserve"><value>Product name</value></data>
+  <data name="product_name.Header" xml:space="preserve"><value>Product name</value></data>
+  <data name="sku" xml:space="preserve"><value>SKU</value></data>
+  <data name="sku.Text" xml:space="preserve"><value>SKU</value></data>
+  <data name="sku.Content" xml:space="preserve"><value>SKU</value></data>
+  <data name="sku.Header" xml:space="preserve"><value>SKU</value></data>
+  <data name="unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="unit.Text" xml:space="preserve"><value>Unit</value></data>
+  <data name="unit.Content" xml:space="preserve"><value>Unit</value></data>
+  <data name="unit.Header" xml:space="preserve"><value>Unit</value></data>
+  <data name="purchase_price_thb" xml:space="preserve"><value>Purchase price (THB)</value></data>
+  <data name="purchase_price_thb.Text" xml:space="preserve"><value>Purchase price (THB)</value></data>
+  <data name="purchase_price_thb.Content" xml:space="preserve"><value>Purchase price (THB)</value></data>
+  <data name="purchase_price_thb.Header" xml:space="preserve"><value>Purchase price (THB)</value></data>
+  <data name="selling_price_thb" xml:space="preserve"><value>Selling price (THB)</value></data>
+  <data name="selling_price_thb.Text" xml:space="preserve"><value>Selling price (THB)</value></data>
+  <data name="selling_price_thb.Content" xml:space="preserve"><value>Selling price (THB)</value></data>
+  <data name="selling_price_thb.Header" xml:space="preserve"><value>Selling price (THB)</value></data>
+  <data name="supplier_name" xml:space="preserve"><value>Supplier name</value></data>
+  <data name="supplier_name.Text" xml:space="preserve"><value>Supplier name</value></data>
+  <data name="supplier_name.Content" xml:space="preserve"><value>Supplier name</value></data>
+  <data name="supplier_name.Header" xml:space="preserve"><value>Supplier name</value></data>
+  <data name="invoice_number" xml:space="preserve"><value>Invoice number</value></data>
+  <data name="invoice_number.Text" xml:space="preserve"><value>Invoice number</value></data>
+  <data name="invoice_number.Content" xml:space="preserve"><value>Invoice number</value></data>
+  <data name="invoice_number.Header" xml:space="preserve"><value>Invoice number</value></data>
+  <data name="batch_lot_number" xml:space="preserve"><value>Batch / lot number</value></data>
+  <data name="batch_lot_number.Text" xml:space="preserve"><value>Batch / lot number</value></data>
+  <data name="batch_lot_number.Content" xml:space="preserve"><value>Batch / lot number</value></data>
+  <data name="batch_lot_number.Header" xml:space="preserve"><value>Batch / lot number</value></data>
+  <data name="batch_number" xml:space="preserve"><value>Batch number</value></data>
+  <data name="batch_number.Text" xml:space="preserve"><value>Batch number</value></data>
+  <data name="batch_number.Content" xml:space="preserve"><value>Batch number</value></data>
+  <data name="batch_number.Header" xml:space="preserve"><value>Batch number</value></data>
+  <data name="expiry_yyyy_mm" xml:space="preserve"><value>Expiry (YYYY-MM)</value></data>
+  <data name="expiry_yyyy_mm.Text" xml:space="preserve"><value>Expiry (YYYY-MM)</value></data>
+  <data name="expiry_yyyy_mm.Content" xml:space="preserve"><value>Expiry (YYYY-MM)</value></data>
+  <data name="expiry_yyyy_mm.Header" xml:space="preserve"><value>Expiry (YYYY-MM)</value></data>
+  <data name="expiry_month" xml:space="preserve"><value>Expiry month</value></data>
+  <data name="expiry_month.Text" xml:space="preserve"><value>Expiry month</value></data>
+  <data name="expiry_month.Content" xml:space="preserve"><value>Expiry month</value></data>
+  <data name="expiry_month.Header" xml:space="preserve"><value>Expiry month</value></data>
+  <data name="quantity" xml:space="preserve"><value>Quantity</value></data>
+  <data name="quantity.Text" xml:space="preserve"><value>Quantity</value></data>
+  <data name="quantity.Content" xml:space="preserve"><value>Quantity</value></data>
+  <data name="quantity.Header" xml:space="preserve"><value>Quantity</value></data>
+  <data name="unit_cost_thb" xml:space="preserve"><value>Unit cost (THB)</value></data>
+  <data name="unit_cost_thb.Text" xml:space="preserve"><value>Unit cost (THB)</value></data>
+  <data name="unit_cost_thb.Content" xml:space="preserve"><value>Unit cost (THB)</value></data>
+  <data name="unit_cost_thb.Header" xml:space="preserve"><value>Unit cost (THB)</value></data>
+  <data name="retail_sale" xml:space="preserve"><value>Retail sale</value></data>
+  <data name="retail_sale.Text" xml:space="preserve"><value>Retail sale</value></data>
+  <data name="retail_sale.Content" xml:space="preserve"><value>Retail sale</value></data>
+  <data name="retail_sale.Header" xml:space="preserve"><value>Retail sale</value></data>
+  <data name="clinical_dispensing" xml:space="preserve"><value>Clinical dispensing</value></data>
+  <data name="clinical_dispensing.Text" xml:space="preserve"><value>Clinical dispensing</value></data>
+  <data name="clinical_dispensing.Content" xml:space="preserve"><value>Clinical dispensing</value></data>
+  <data name="clinical_dispensing.Header" xml:space="preserve"><value>Clinical dispensing</value></data>
+  <data name="pos_cart" xml:space="preserve"><value>POS — cart</value></data>
+  <data name="pos_cart.Text" xml:space="preserve"><value>POS — cart</value></data>
+  <data name="pos_cart.Content" xml:space="preserve"><value>POS — cart</value></data>
+  <data name="pos_cart.Header" xml:space="preserve"><value>POS — cart</value></data>
+  <data name="cart" xml:space="preserve"><value>Cart</value></data>
+  <data name="cart.Text" xml:space="preserve"><value>Cart</value></data>
+  <data name="cart.Content" xml:space="preserve"><value>Cart</value></data>
+  <data name="cart.Header" xml:space="preserve"><value>Cart</value></data>
+  <data name="add_to_cart" xml:space="preserve"><value>Add to cart</value></data>
+  <data name="add_to_cart.Text" xml:space="preserve"><value>Add to cart</value></data>
+  <data name="add_to_cart.Content" xml:space="preserve"><value>Add to cart</value></data>
+  <data name="add_to_cart.Header" xml:space="preserve"><value>Add to cart</value></data>
+  <data name="remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="remove.Text" xml:space="preserve"><value>Remove</value></data>
+  <data name="remove.Content" xml:space="preserve"><value>Remove</value></data>
+  <data name="remove.Header" xml:space="preserve"><value>Remove</value></data>
+  <data name="discount_thb_optional" xml:space="preserve"><value>Discount (THB, optional)</value></data>
+  <data name="discount_thb_optional.Text" xml:space="preserve"><value>Discount (THB, optional)</value></data>
+  <data name="discount_thb_optional.Content" xml:space="preserve"><value>Discount (THB, optional)</value></data>
+  <data name="discount_thb_optional.Header" xml:space="preserve"><value>Discount (THB, optional)</value></data>
+  <data name="discount" xml:space="preserve"><value>Discount</value></data>
+  <data name="discount.Text" xml:space="preserve"><value>Discount</value></data>
+  <data name="discount.Content" xml:space="preserve"><value>Discount</value></data>
+  <data name="discount.Header" xml:space="preserve"><value>Discount</value></data>
+  <data name="payment_method" xml:space="preserve"><value>Payment method</value></data>
+  <data name="payment_method.Text" xml:space="preserve"><value>Payment method</value></data>
+  <data name="payment_method.Content" xml:space="preserve"><value>Payment method</value></data>
+  <data name="payment_method.Header" xml:space="preserve"><value>Payment method</value></data>
+  <data name="cash" xml:space="preserve"><value>Cash</value></data>
+  <data name="cash.Text" xml:space="preserve"><value>Cash</value></data>
+  <data name="cash.Content" xml:space="preserve"><value>Cash</value></data>
+  <data name="cash.Header" xml:space="preserve"><value>Cash</value></data>
+  <data name="bank_transfer" xml:space="preserve"><value>Bank transfer</value></data>
+  <data name="bank_transfer.Text" xml:space="preserve"><value>Bank transfer</value></data>
+  <data name="bank_transfer.Content" xml:space="preserve"><value>Bank transfer</value></data>
+  <data name="bank_transfer.Header" xml:space="preserve"><value>Bank transfer</value></data>
+  <data name="qr" xml:space="preserve"><value>QR</value></data>
+  <data name="qr.Text" xml:space="preserve"><value>QR</value></data>
+  <data name="qr.Content" xml:space="preserve"><value>QR</value></data>
+  <data name="qr.Header" xml:space="preserve"><value>QR</value></data>
+  <data name="card" xml:space="preserve"><value>Card</value></data>
+  <data name="card.Text" xml:space="preserve"><value>Card</value></data>
+  <data name="card.Content" xml:space="preserve"><value>Card</value></data>
+  <data name="card.Header" xml:space="preserve"><value>Card</value></data>
+  <data name="other" xml:space="preserve"><value>Other</value></data>
+  <data name="other.Text" xml:space="preserve"><value>Other</value></data>
+  <data name="other.Content" xml:space="preserve"><value>Other</value></data>
+  <data name="other.Header" xml:space="preserve"><value>Other</value></data>
+  <data name="charge_sale" xml:space="preserve"><value>Charge sale</value></data>
+  <data name="charge_sale.Text" xml:space="preserve"><value>Charge sale</value></data>
+  <data name="charge_sale.Content" xml:space="preserve"><value>Charge sale</value></data>
+  <data name="charge_sale.Header" xml:space="preserve"><value>Charge sale</value></data>
+  <data name="charge" xml:space="preserve"><value>Charge</value></data>
+  <data name="charge.Text" xml:space="preserve"><value>Charge</value></data>
+  <data name="charge.Content" xml:space="preserve"><value>Charge</value></data>
+  <data name="charge.Header" xml:space="preserve"><value>Charge</value></data>
+  <data name="sales_history" xml:space="preserve"><value>Sales history</value></data>
+  <data name="sales_history.Text" xml:space="preserve"><value>Sales history</value></data>
+  <data name="sales_history.Content" xml:space="preserve"><value>Sales history</value></data>
+  <data name="sales_history.Header" xml:space="preserve"><value>Sales history</value></data>
+  <data name="no_sales_yet" xml:space="preserve"><value>No sales yet.</value></data>
+  <data name="no_sales_yet.Text" xml:space="preserve"><value>No sales yet.</value></data>
+  <data name="no_sales_yet.Content" xml:space="preserve"><value>No sales yet.</value></data>
+  <data name="no_sales_yet.Header" xml:space="preserve"><value>No sales yet.</value></data>
+  <data name="receipt" xml:space="preserve"><value>Receipt</value></data>
+  <data name="receipt.Text" xml:space="preserve"><value>Receipt</value></data>
+  <data name="receipt.Content" xml:space="preserve"><value>Receipt</value></data>
+  <data name="receipt.Header" xml:space="preserve"><value>Receipt</value></data>
+  <data name="reports" xml:space="preserve"><value>Reports</value></data>
+  <data name="reports.Text" xml:space="preserve"><value>Reports</value></data>
+  <data name="reports.Content" xml:space="preserve"><value>Reports</value></data>
+  <data name="reports.Header" xml:space="preserve"><value>Reports</value></data>
+  <data name="compliance" xml:space="preserve"><value>Compliance</value></data>
+  <data name="compliance.Text" xml:space="preserve"><value>Compliance</value></data>
+  <data name="compliance.Content" xml:space="preserve"><value>Compliance</value></data>
+  <data name="compliance.Header" xml:space="preserve"><value>Compliance</value></data>
+  <data name="suppliers" xml:space="preserve"><value>Suppliers</value></data>
+  <data name="suppliers.Text" xml:space="preserve"><value>Suppliers</value></data>
+  <data name="suppliers.Content" xml:space="preserve"><value>Suppliers</value></data>
+  <data name="suppliers.Header" xml:space="preserve"><value>Suppliers</value></data>
+  <data name="add_supplier" xml:space="preserve"><value>Add supplier</value></data>
+  <data name="add_supplier.Text" xml:space="preserve"><value>Add supplier</value></data>
+  <data name="add_supplier.Content" xml:space="preserve"><value>Add supplier</value></data>
+  <data name="add_supplier.Header" xml:space="preserve"><value>Add supplier</value></data>
+  <data name="supplier_hint" xml:space="preserve"><value>Supplier contacts for receiving stock.</value></data>
+  <data name="supplier_hint.Text" xml:space="preserve"><value>Supplier contacts for receiving stock.</value></data>
+  <data name="supplier_hint.Content" xml:space="preserve"><value>Supplier contacts for receiving stock.</value></data>
+  <data name="supplier_hint.Header" xml:space="preserve"><value>Supplier contacts for receiving stock.</value></data>
+  <data name="license_profile" xml:space="preserve"><value>License profile</value></data>
+  <data name="license_profile.Text" xml:space="preserve"><value>License profile</value></data>
+  <data name="license_profile.Content" xml:space="preserve"><value>License profile</value></data>
+  <data name="license_profile.Header" xml:space="preserve"><value>License profile</value></data>
+  <data name="license_number" xml:space="preserve"><value>License number</value></data>
+  <data name="license_number.Text" xml:space="preserve"><value>License number</value></data>
+  <data name="license_number.Content" xml:space="preserve"><value>License number</value></data>
+  <data name="license_number.Header" xml:space="preserve"><value>License number</value></data>
+  <data name="license_type" xml:space="preserve"><value>License type</value></data>
+  <data name="license_type.Text" xml:space="preserve"><value>License type</value></data>
+  <data name="license_type.Content" xml:space="preserve"><value>License type</value></data>
+  <data name="license_type.Header" xml:space="preserve"><value>License type</value></data>
+  <data name="responsible_practitioner" xml:space="preserve"><value>Responsible practitioner</value></data>
+  <data name="responsible_practitioner.Text" xml:space="preserve"><value>Responsible practitioner</value></data>
+  <data name="responsible_practitioner.Content" xml:space="preserve"><value>Responsible practitioner</value></data>
+  <data name="responsible_practitioner.Header" xml:space="preserve"><value>Responsible practitioner</value></data>
+  <data name="premises_address" xml:space="preserve"><value>Premises address</value></data>
+  <data name="premises_address.Text" xml:space="preserve"><value>Premises address</value></data>
+  <data name="premises_address.Content" xml:space="preserve"><value>Premises address</value></data>
+  <data name="premises_address.Header" xml:space="preserve"><value>Premises address</value></data>
+  <data name="valid_from" xml:space="preserve"><value>Valid from</value></data>
+  <data name="valid_from.Text" xml:space="preserve"><value>Valid from</value></data>
+  <data name="valid_from.Content" xml:space="preserve"><value>Valid from</value></data>
+  <data name="valid_from.Header" xml:space="preserve"><value>Valid from</value></data>
+  <data name="valid_until" xml:space="preserve"><value>Valid until</value></data>
+  <data name="valid_until.Text" xml:space="preserve"><value>Valid until</value></data>
+  <data name="valid_until.Content" xml:space="preserve"><value>Valid until</value></data>
+  <data name="valid_until.Header" xml:space="preserve"><value>Valid until</value></data>
+  <data name="conditions_notes" xml:space="preserve"><value>Conditions and notes</value></data>
+  <data name="conditions_notes.Text" xml:space="preserve"><value>Conditions and notes</value></data>
+  <data name="conditions_notes.Content" xml:space="preserve"><value>Conditions and notes</value></data>
+  <data name="conditions_notes.Header" xml:space="preserve"><value>Conditions and notes</value></data>
+  <data name="save_license_profile" xml:space="preserve"><value>Save license profile</value></data>
+  <data name="save_license_profile.Text" xml:space="preserve"><value>Save license profile</value></data>
+  <data name="save_license_profile.Content" xml:space="preserve"><value>Save license profile</value></data>
+  <data name="save_license_profile.Header" xml:space="preserve"><value>Save license profile</value></data>
+  <data name="what_needs_attention" xml:space="preserve"><value>What needs attention</value></data>
+  <data name="what_needs_attention.Text" xml:space="preserve"><value>What needs attention</value></data>
+  <data name="what_needs_attention.Content" xml:space="preserve"><value>What needs attention</value></data>
+  <data name="what_needs_attention.Header" xml:space="preserve"><value>What needs attention</value></data>
+  <data name="export_records" xml:space="preserve"><value>Export records</value></data>
+  <data name="export_records.Text" xml:space="preserve"><value>Export records</value></data>
+  <data name="export_records.Content" xml:space="preserve"><value>Export records</value></data>
+  <data name="export_records.Header" xml:space="preserve"><value>Export records</value></data>
+  <data name="nothing_flagged" xml:space="preserve"><value>Nothing flagged.</value></data>
+  <data name="nothing_flagged.Text" xml:space="preserve"><value>Nothing flagged.</value></data>
+  <data name="nothing_flagged.Content" xml:space="preserve"><value>Nothing flagged.</value></data>
+  <data name="nothing_flagged.Header" xml:space="preserve"><value>Nothing flagged.</value></data>
+  <data name="low_stock" xml:space="preserve"><value>Low stock</value></data>
+  <data name="low_stock.Text" xml:space="preserve"><value>Low stock</value></data>
+  <data name="low_stock.Content" xml:space="preserve"><value>Low stock</value></data>
+  <data name="low_stock.Header" xml:space="preserve"><value>Low stock</value></data>
+  <data name="expired" xml:space="preserve"><value>Expired</value></data>
+  <data name="expired.Text" xml:space="preserve"><value>Expired</value></data>
+  <data name="expired.Content" xml:space="preserve"><value>Expired</value></data>
+  <data name="expired.Header" xml:space="preserve"><value>Expired</value></data>
+  <data name="expiring_90d" xml:space="preserve"><value>Expiring within 90 days</value></data>
+  <data name="expiring_90d.Text" xml:space="preserve"><value>Expiring within 90 days</value></data>
+  <data name="expiring_90d.Content" xml:space="preserve"><value>Expiring within 90 days</value></data>
+  <data name="expiring_90d.Header" xml:space="preserve"><value>Expiring within 90 days</value></data>
+  <data name="sales" xml:space="preserve"><value>sales</value></data>
+  <data name="sales.Text" xml:space="preserve"><value>sales</value></data>
+  <data name="sales.Content" xml:space="preserve"><value>sales</value></data>
+  <data name="sales.Header" xml:space="preserve"><value>sales</value></data>
+  <data name="bills_issued" xml:space="preserve"><value>Bills issued</value></data>
+  <data name="bills_issued.Text" xml:space="preserve"><value>Bills issued</value></data>
+  <data name="bills_issued.Content" xml:space="preserve"><value>Bills issued</value></data>
+  <data name="bills_issued.Header" xml:space="preserve"><value>Bills issued</value></data>
+  <data name="average_sale" xml:space="preserve"><value>Average sale</value></data>
+  <data name="average_sale.Text" xml:space="preserve"><value>Average sale</value></data>
+  <data name="average_sale.Content" xml:space="preserve"><value>Average sale</value></data>
+  <data name="average_sale.Header" xml:space="preserve"><value>Average sale</value></data>
+  <data name="refunded" xml:space="preserve"><value>refunded</value></data>
+  <data name="refunded.Text" xml:space="preserve"><value>refunded</value></data>
+  <data name="refunded.Content" xml:space="preserve"><value>refunded</value></data>
+  <data name="refunded.Header" xml:space="preserve"><value>refunded</value></data>
+  <data name="stock_value" xml:space="preserve"><value>stock value</value></data>
+  <data name="stock_value.Text" xml:space="preserve"><value>stock value</value></data>
+  <data name="stock_value.Content" xml:space="preserve"><value>stock value</value></data>
+  <data name="stock_value.Header" xml:space="preserve"><value>stock value</value></data>
+  <data name="stock_value_at_cost" xml:space="preserve"><value>Stock value at cost</value></data>
+  <data name="stock_value_at_cost.Text" xml:space="preserve"><value>Stock value at cost</value></data>
+  <data name="stock_value_at_cost.Content" xml:space="preserve"><value>Stock value at cost</value></data>
+  <data name="stock_value_at_cost.Header" xml:space="preserve"><value>Stock value at cost</value></data>
+  <data name="top_products" xml:space="preserve"><value>Top products</value></data>
+  <data name="top_products.Text" xml:space="preserve"><value>Top products</value></data>
+  <data name="top_products.Content" xml:space="preserve"><value>Top products</value></data>
+  <data name="top_products.Header" xml:space="preserve"><value>Top products</value></data>
+  <data name="no_sales_in_period" xml:space="preserve"><value>No sales in this period.</value></data>
+  <data name="no_sales_in_period.Text" xml:space="preserve"><value>No sales in this period.</value></data>
+  <data name="no_sales_in_period.Content" xml:space="preserve"><value>No sales in this period.</value></data>
+  <data name="no_sales_in_period.Header" xml:space="preserve"><value>No sales in this period.</value></data>
+  <data name="sold" xml:space="preserve"><value>sold</value></data>
+  <data name="sold.Text" xml:space="preserve"><value>sold</value></data>
+  <data name="sold.Content" xml:space="preserve"><value>sold</value></data>
+  <data name="sold.Header" xml:space="preserve"><value>sold</value></data>
+  <data name="purchases_in_period" xml:space="preserve"><value>Purchases in this period</value></data>
+  <data name="purchases_in_period.Text" xml:space="preserve"><value>Purchases in this period</value></data>
+  <data name="purchases_in_period.Content" xml:space="preserve"><value>Purchases in this period</value></data>
+  <data name="purchases_in_period.Header" xml:space="preserve"><value>Purchases in this period</value></data>
+  <data name="dispensing_records" xml:space="preserve"><value>dispensing records</value></data>
+  <data name="dispensing_records.Text" xml:space="preserve"><value>dispensing records</value></data>
+  <data name="dispensing_records.Content" xml:space="preserve"><value>dispensing records</value></data>
+  <data name="dispensing_records.Header" xml:space="preserve"><value>dispensing records</value></data>
+  <data name="batches_with_stock" xml:space="preserve"><value>Batches with stock</value></data>
+  <data name="batches_with_stock.Text" xml:space="preserve"><value>Batches with stock</value></data>
+  <data name="batches_with_stock.Content" xml:space="preserve"><value>Batches with stock</value></data>
+  <data name="batches_with_stock.Header" xml:space="preserve"><value>Batches with stock</value></data>
+  <data name="stock_movements_recorded" xml:space="preserve"><value>Stock movements recorded</value></data>
+  <data name="stock_movements_recorded.Text" xml:space="preserve"><value>Stock movements recorded</value></data>
+  <data name="stock_movements_recorded.Content" xml:space="preserve"><value>Stock movements recorded</value></data>
+  <data name="stock_movements_recorded.Header" xml:space="preserve"><value>Stock movements recorded</value></data>
+  <data name="supplier_invoices_received" xml:space="preserve"><value>Supplier invoices received</value></data>
+  <data name="supplier_invoices_received.Text" xml:space="preserve"><value>Supplier invoices received</value></data>
+  <data name="supplier_invoices_received.Content" xml:space="preserve"><value>Supplier invoices received</value></data>
+  <data name="supplier_invoices_received.Header" xml:space="preserve"><value>Supplier invoices received</value></data>
+  <data name="refunds_recorded" xml:space="preserve"><value>Refunds recorded</value></data>
+  <data name="refunds_recorded.Text" xml:space="preserve"><value>Refunds recorded</value></data>
+  <data name="refunds_recorded.Content" xml:space="preserve"><value>Refunds recorded</value></data>
+  <data name="refunds_recorded.Header" xml:space="preserve"><value>Refunds recorded</value></data>
+  <data name="unclassified_label" xml:space="preserve"><value>products have no regulatory classification</value></data>
+  <data name="unclassified_label.Text" xml:space="preserve"><value>products have no regulatory classification</value></data>
+  <data name="unclassified_label.Content" xml:space="preserve"><value>products have no regulatory classification</value></data>
+  <data name="unclassified_label.Header" xml:space="preserve"><value>products have no regulatory classification</value></data>
+  <data name="expired_batches_label" xml:space="preserve"><value>expired batches still hold stock</value></data>
+  <data name="expired_batches_label.Text" xml:space="preserve"><value>expired batches still hold stock</value></data>
+  <data name="expired_batches_label.Content" xml:space="preserve"><value>expired batches still hold stock</value></data>
+  <data name="expired_batches_label.Header" xml:space="preserve"><value>expired batches still hold stock</value></data>
+  <data name="license_number_missing" xml:space="preserve"><value>License number is not recorded.</value></data>
+  <data name="license_number_missing.Text" xml:space="preserve"><value>License number is not recorded.</value></data>
+  <data name="license_number_missing.Content" xml:space="preserve"><value>License number is not recorded.</value></data>
+  <data name="license_number_missing.Header" xml:space="preserve"><value>License number is not recorded.</value></data>
+  <data name="no_practitioner_recorded" xml:space="preserve"><value>No responsible practitioner is recorded.</value></data>
+  <data name="no_practitioner_recorded.Text" xml:space="preserve"><value>No responsible practitioner is recorded.</value></data>
+  <data name="no_practitioner_recorded.Content" xml:space="preserve"><value>No responsible practitioner is recorded.</value></data>
+  <data name="no_practitioner_recorded.Header" xml:space="preserve"><value>No responsible practitioner is recorded.</value></data>
+  <data name="report_period" xml:space="preserve"><value>Report period</value></data>
+  <data name="report_period.Text" xml:space="preserve"><value>Report period</value></data>
+  <data name="report_period.Content" xml:space="preserve"><value>Report period</value></data>
+  <data name="report_period.Header" xml:space="preserve"><value>Report period</value></data>
+  <data name="last_7_days" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="last_7_days.Text" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="last_7_days.Content" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="last_7_days.Header" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="last_30_days" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="last_30_days.Text" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="last_30_days.Content" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="last_30_days.Header" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="all_time" xml:space="preserve"><value>All time</value></data>
+  <data name="all_time.Text" xml:space="preserve"><value>All time</value></data>
+  <data name="all_time.Content" xml:space="preserve"><value>All time</value></data>
+  <data name="all_time.Header" xml:space="preserve"><value>All time</value></data>
+  <data name="batch" xml:space="preserve"><value>Batch</value></data>
+  <data name="batch.Text" xml:space="preserve"><value>Batch</value></data>
+  <data name="batch.Content" xml:space="preserve"><value>Batch</value></data>
+  <data name="batch.Header" xml:space="preserve"><value>Batch</value></data>
+  <data name="quantity_delta" xml:space="preserve"><value>Quantity delta (e.g. -2 or 5)</value></data>
+  <data name="quantity_delta.Text" xml:space="preserve"><value>Quantity delta (e.g. -2 or 5)</value></data>
+  <data name="quantity_delta.Content" xml:space="preserve"><value>Quantity delta (e.g. -2 or 5)</value></data>
+  <data name="quantity_delta.Header" xml:space="preserve"><value>Quantity delta (e.g. -2 or 5)</value></data>
+  <data name="clinic_profile" xml:space="preserve"><value>Clinic profile</value></data>
+  <data name="clinic_profile.Text" xml:space="preserve"><value>Clinic profile</value></data>
+  <data name="clinic_profile.Content" xml:space="preserve"><value>Clinic profile</value></data>
+  <data name="clinic_profile.Header" xml:space="preserve"><value>Clinic profile</value></data>
+  <data name="backup" xml:space="preserve"><value>Backup</value></data>
+  <data name="backup.Text" xml:space="preserve"><value>Backup</value></data>
+  <data name="backup.Content" xml:space="preserve"><value>Backup</value></data>
+  <data name="backup.Header" xml:space="preserve"><value>Backup</value></data>
+  <data name="backup_file_path" xml:space="preserve"><value>Backup file path</value></data>
+  <data name="backup_file_path.Text" xml:space="preserve"><value>Backup file path</value></data>
+  <data name="backup_file_path.Content" xml:space="preserve"><value>Backup file path</value></data>
+  <data name="backup_file_path.Header" xml:space="preserve"><value>Backup file path</value></data>
+  <data name="daily_snapshots" xml:space="preserve"><value>Daily snapshots</value></data>
+  <data name="daily_snapshots.Text" xml:space="preserve"><value>Daily snapshots</value></data>
+  <data name="daily_snapshots.Content" xml:space="preserve"><value>Daily snapshots</value></data>
+  <data name="daily_snapshots.Header" xml:space="preserve"><value>Daily snapshots</value></data>
+  <data name="refresh_snapshots" xml:space="preserve"><value>Refresh snapshots</value></data>
+  <data name="refresh_snapshots.Text" xml:space="preserve"><value>Refresh snapshots</value></data>
+  <data name="refresh_snapshots.Content" xml:space="preserve"><value>Refresh snapshots</value></data>
+  <data name="refresh_snapshots.Header" xml:space="preserve"><value>Refresh snapshots</value></data>
+  <data name="restore" xml:space="preserve"><value>Restore</value></data>
+  <data name="restore.Text" xml:space="preserve"><value>Restore</value></data>
+  <data name="restore.Content" xml:space="preserve"><value>Restore</value></data>
+  <data name="restore.Header" xml:space="preserve"><value>Restore</value></data>
+  <data name="synchronization" xml:space="preserve"><value>Synchronization</value></data>
+  <data name="synchronization.Text" xml:space="preserve"><value>Synchronization</value></data>
+  <data name="synchronization.Content" xml:space="preserve"><value>Synchronization</value></data>
+  <data name="synchronization.Header" xml:space="preserve"><value>Synchronization</value></data>
+  <data name="server_url" xml:space="preserve"><value>Server URL</value></data>
+  <data name="server_url.Text" xml:space="preserve"><value>Server URL</value></data>
+  <data name="server_url.Content" xml:space="preserve"><value>Server URL</value></data>
+  <data name="server_url.Header" xml:space="preserve"><value>Server URL</value></data>
+  <data name="token_label" xml:space="preserve"><value>Token (administrator or device)</value></data>
+  <data name="token_label.Text" xml:space="preserve"><value>Token (administrator or device)</value></data>
+  <data name="token_label.Content" xml:space="preserve"><value>Token (administrator or device)</value></data>
+  <data name="token_label.Header" xml:space="preserve"><value>Token (administrator or device)</value></data>
+  <data name="access_token_optional" xml:space="preserve"><value>Access token (optional)</value></data>
+  <data name="access_token_optional.Text" xml:space="preserve"><value>Access token (optional)</value></data>
+  <data name="access_token_optional.Content" xml:space="preserve"><value>Access token (optional)</value></data>
+  <data name="access_token_optional.Header" xml:space="preserve"><value>Access token (optional)</value></data>
+  <data name="clinic_id" xml:space="preserve"><value>Clinic ID</value></data>
+  <data name="clinic_id.Text" xml:space="preserve"><value>Clinic ID</value></data>
+  <data name="clinic_id.Content" xml:space="preserve"><value>Clinic ID</value></data>
+  <data name="clinic_id.Header" xml:space="preserve"><value>Clinic ID</value></data>
+  <data name="device_id" xml:space="preserve"><value>Device ID</value></data>
+  <data name="device_id.Text" xml:space="preserve"><value>Device ID</value></data>
+  <data name="device_id.Content" xml:space="preserve"><value>Device ID</value></data>
+  <data name="device_id.Header" xml:space="preserve"><value>Device ID</value></data>
+  <data name="device_name" xml:space="preserve"><value>Device name</value></data>
+  <data name="device_name.Text" xml:space="preserve"><value>Device name</value></data>
+  <data name="device_name.Content" xml:space="preserve"><value>Device name</value></data>
+  <data name="device_name.Header" xml:space="preserve"><value>Device name</value></data>
+  <data name="save_sync_settings" xml:space="preserve"><value>Save sync settings</value></data>
+  <data name="save_sync_settings.Text" xml:space="preserve"><value>Save sync settings</value></data>
+  <data name="save_sync_settings.Content" xml:space="preserve"><value>Save sync settings</value></data>
+  <data name="save_sync_settings.Header" xml:space="preserve"><value>Save sync settings</value></data>
+  <data name="sync_conflict_title" xml:space="preserve"><value>Sync conflict: another device changed the clinic data</value></data>
+  <data name="sync_conflict_title.Text" xml:space="preserve"><value>Sync conflict: another device changed the clinic data</value></data>
+  <data name="sync_conflict_title.Content" xml:space="preserve"><value>Sync conflict: another device changed the clinic data</value></data>
+  <data name="sync_conflict_title.Header" xml:space="preserve"><value>Sync conflict: another device changed the clinic data</value></data>
+  <data name="sync_conflict_body" xml:space="preserve"><value>This device has changes the server has not seen. Nothing is merged automatically — choose which copy to keep.</value></data>
+  <data name="sync_conflict_body.Text" xml:space="preserve"><value>This device has changes the server has not seen. Nothing is merged automatically — choose which copy to keep.</value></data>
+  <data name="sync_conflict_body.Content" xml:space="preserve"><value>This device has changes the server has not seen. Nothing is merged automatically — choose which copy to keep.</value></data>
+  <data name="sync_conflict_body.Header" xml:space="preserve"><value>This device has changes the server has not seen. Nothing is merged automatically — choose which copy to keep.</value></data>
+  <data name="keep_this_device" xml:space="preserve"><value>Keep this device's version</value></data>
+  <data name="keep_this_device.Text" xml:space="preserve"><value>Keep this device's version</value></data>
+  <data name="keep_this_device.Content" xml:space="preserve"><value>Keep this device's version</value></data>
+  <data name="keep_this_device.Header" xml:space="preserve"><value>Keep this device's version</value></data>
+  <data name="use_server_version" xml:space="preserve"><value>Use the other device's version</value></data>
+  <data name="use_server_version.Text" xml:space="preserve"><value>Use the other device's version</value></data>
+  <data name="use_server_version.Content" xml:space="preserve"><value>Use the other device's version</value></data>
+  <data name="use_server_version.Header" xml:space="preserve"><value>Use the other device's version</value></data>
+  <data name="try_again" xml:space="preserve"><value>Try again</value></data>
+  <data name="try_again.Text" xml:space="preserve"><value>Try again</value></data>
+  <data name="try_again.Content" xml:space="preserve"><value>Try again</value></data>
+  <data name="try_again.Header" xml:space="preserve"><value>Try again</value></data>
+  <data name="import_records" xml:space="preserve"><value>Import records</value></data>
+  <data name="import_records.Text" xml:space="preserve"><value>Import records</value></data>
+  <data name="import_records.Content" xml:space="preserve"><value>Import records</value></data>
+  <data name="import_records.Header" xml:space="preserve"><value>Import records</value></data>
+  <data name="import_hint" xml:space="preserve"><value>CSV, spreadsheet (.xlsx), or a VetCare export (.json).</value></data>
+  <data name="import_hint.Text" xml:space="preserve"><value>CSV, spreadsheet (.xlsx), or a VetCare export (.json).</value></data>
+  <data name="import_hint.Content" xml:space="preserve"><value>CSV, spreadsheet (.xlsx), or a VetCare export (.json).</value></data>
+  <data name="import_hint.Header" xml:space="preserve"><value>CSV, spreadsheet (.xlsx), or a VetCare export (.json).</value></data>
+  <data name="choose_file" xml:space="preserve"><value>Choose a file…</value></data>
+  <data name="choose_file.Text" xml:space="preserve"><value>Choose a file…</value></data>
+  <data name="choose_file.Content" xml:space="preserve"><value>Choose a file…</value></data>
+  <data name="choose_file.Header" xml:space="preserve"><value>Choose a file…</value></data>
+  <data name="import" xml:space="preserve"><value>Import</value></data>
+  <data name="import.Text" xml:space="preserve"><value>Import</value></data>
+  <data name="import.Content" xml:space="preserve"><value>Import</value></data>
+  <data name="import.Header" xml:space="preserve"><value>Import</value></data>
+  <data name="rows_ready" xml:space="preserve"><value>rows ready to import.</value></data>
+  <data name="rows_ready.Text" xml:space="preserve"><value>rows ready to import.</value></data>
+  <data name="rows_ready.Content" xml:space="preserve"><value>rows ready to import.</value></data>
+  <data name="rows_ready.Header" xml:space="preserve"><value>rows ready to import.</value></data>
+  <data name="close" xml:space="preserve"><value>Close</value></data>
+  <data name="close.Text" xml:space="preserve"><value>Close</value></data>
+  <data name="close.Content" xml:space="preserve"><value>Close</value></data>
+  <data name="close.Header" xml:space="preserve"><value>Close</value></data>
+  <data name="kind" xml:space="preserve"><value>Kind</value></data>
+  <data name="kind.Text" xml:space="preserve"><value>Kind</value></data>
+  <data name="kind.Content" xml:space="preserve"><value>Kind</value></data>
+  <data name="kind.Header" xml:space="preserve"><value>Kind</value></data>
+  <data name="no_visits_yet" xml:space="preserve"><value>No visits yet</value></data>
+  <data name="no_visits_yet.Text" xml:space="preserve"><value>No visits yet</value></data>
+  <data name="no_visits_yet.Content" xml:space="preserve"><value>No visits yet</value></data>
+  <data name="no_visits_yet.Header" xml:space="preserve"><value>No visits yet</value></data>
+  <data name="view_all" xml:space="preserve"><value>View all</value></data>
+  <data name="view_all.Text" xml:space="preserve"><value>View all</value></data>
+  <data name="view_all.Content" xml:space="preserve"><value>View all</value></data>
+  <data name="view_all.Header" xml:space="preserve"><value>View all</value></data>
+  <data name="patients_word" xml:space="preserve"><value>patients</value></data>
+  <data name="patients_word.Text" xml:space="preserve"><value>patients</value></data>
+  <data name="patients_word.Content" xml:space="preserve"><value>patients</value></data>
+  <data name="patients_word.Header" xml:space="preserve"><value>patients</value></data>
+  <data name="visits_word" xml:space="preserve"><value>visits</value></data>
+  <data name="visits_word.Text" xml:space="preserve"><value>visits</value></data>
+  <data name="visits_word.Content" xml:space="preserve"><value>visits</value></data>
+  <data name="visits_word.Header" xml:space="preserve"><value>visits</value></data>
+  <data name="attachments_word" xml:space="preserve"><value>attachments</value></data>
+  <data name="attachments_word.Text" xml:space="preserve"><value>attachments</value></data>
+  <data name="attachments_word.Content" xml:space="preserve"><value>attachments</value></data>
+  <data name="attachments_word.Header" xml:space="preserve"><value>attachments</value></data>
+  <data name="backup_zip" xml:space="preserve"><value>Backup (one ZIP: document + photos)</value></data>
+  <data name="backup_zip.Text" xml:space="preserve"><value>Backup (one ZIP: document + photos)</value></data>
+  <data name="backup_zip.Content" xml:space="preserve"><value>Backup (one ZIP: document + photos)</value></data>
+  <data name="backup_zip.Header" xml:space="preserve"><value>Backup (one ZIP: document + photos)</value></data>
+  <data name="csv_file_path" xml:space="preserve"><value>CSV file path</value></data>
+  <data name="csv_file_path.Text" xml:space="preserve"><value>CSV file path</value></data>
+  <data name="csv_file_path.Content" xml:space="preserve"><value>CSV file path</value></data>
+  <data name="csv_file_path.Header" xml:space="preserve"><value>CSV file path</value></data>
+  <data name="charge_record_sale" xml:space="preserve"><value>Charge (record sale)</value></data>
+  <data name="charge_record_sale.Text" xml:space="preserve"><value>Charge (record sale)</value></data>
+  <data name="charge_record_sale.Content" xml:space="preserve"><value>Charge (record sale)</value></data>
+  <data name="charge_record_sale.Header" xml:space="preserve"><value>Charge (record sale)</value></data>
+  <data name="compliance_expiring_low_stock" xml:space="preserve"><value>Compliance — expiring &amp; low stock</value></data>
+  <data name="compliance_expiring_low_stock.Text" xml:space="preserve"><value>Compliance — expiring &amp; low stock</value></data>
+  <data name="compliance_expiring_low_stock.Content" xml:space="preserve"><value>Compliance — expiring &amp; low stock</value></data>
+  <data name="compliance_expiring_low_stock.Header" xml:space="preserve"><value>Compliance — expiring &amp; low stock</value></data>
+  <data name="create_clinic" xml:space="preserve"><value>Create clinic</value></data>
+  <data name="create_clinic.Text" xml:space="preserve"><value>Create clinic</value></data>
+  <data name="create_clinic.Content" xml:space="preserve"><value>Create clinic</value></data>
+  <data name="create_clinic.Header" xml:space="preserve"><value>Create clinic</value></data>
+  <data name="delete_selected_attachment" xml:space="preserve"><value>Delete selected attachment</value></data>
+  <data name="delete_selected_attachment.Text" xml:space="preserve"><value>Delete selected attachment</value></data>
+  <data name="delete_selected_attachment.Content" xml:space="preserve"><value>Delete selected attachment</value></data>
+  <data name="delete_selected_attachment.Header" xml:space="preserve"><value>Delete selected attachment</value></data>
+  <data name="cc_chief_complaint" xml:space="preserve"><value>CC — chief complaint</value></data>
+  <data name="cc_chief_complaint.Text" xml:space="preserve"><value>CC — chief complaint</value></data>
+  <data name="cc_chief_complaint.Content" xml:space="preserve"><value>CC — chief complaint</value></data>
+  <data name="cc_chief_complaint.Header" xml:space="preserve"><value>CC — chief complaint</value></data>
+  <data name="hx_history" xml:space="preserve"><value>Hx — history</value></data>
+  <data name="hx_history.Text" xml:space="preserve"><value>Hx — history</value></data>
+  <data name="hx_history.Content" xml:space="preserve"><value>Hx — history</value></data>
+  <data name="hx_history.Header" xml:space="preserve"><value>Hx — history</value></data>
+  <data name="import_vetcare_merge" xml:space="preserve"><value>Import VetCare file (merge)</value></data>
+  <data name="import_vetcare_merge.Text" xml:space="preserve"><value>Import VetCare file (merge)</value></data>
+  <data name="import_vetcare_merge.Content" xml:space="preserve"><value>Import VetCare file (merge)</value></data>
+  <data name="import_vetcare_merge.Header" xml:space="preserve"><value>Import VetCare file (merge)</value></data>
+  <data name="lifecycle_note" xml:space="preserve"><value>Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits).</value></data>
+  <data name="lifecycle_note.Text" xml:space="preserve"><value>Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits).</value></data>
+  <data name="lifecycle_note.Content" xml:space="preserve"><value>Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits).</value></data>
+  <data name="lifecycle_note.Header" xml:space="preserve"><value>Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits).</value></data>
+  <data name="medication_rx" xml:space="preserve"><value>Medication (RX)</value></data>
+  <data name="medication_rx.Text" xml:space="preserve"><value>Medication (RX)</value></data>
+  <data name="medication_rx.Content" xml:space="preserve"><value>Medication (RX)</value></data>
+  <data name="medication_rx.Header" xml:space="preserve"><value>Medication (RX)</value></data>
+  <data name="merge_document_hint" xml:space="preserve"><value>Merge another clinic document (.json exported from VetCare) into this one. Existing records are kept; new records are added; duplicate MRNs are renumbered.</value></data>
+  <data name="merge_document_hint.Text" xml:space="preserve"><value>Merge another clinic document (.json exported from VetCare) into this one. Existing records are kept; new records are added; duplicate MRNs are renumbered.</value></data>
+  <data name="merge_document_hint.Content" xml:space="preserve"><value>Merge another clinic document (.json exported from VetCare) into this one. Existing records are kept; new records are added; duplicate MRNs are renumbered.</value></data>
+  <data name="merge_document_hint.Header" xml:space="preserve"><value>Merge another clinic document (.json exported from VetCare) into this one. Existing records are kept; new records are added; duplicate MRNs are renumbered.</value></data>
+  <data name="merge_file" xml:space="preserve"><value>Merge file</value></data>
+  <data name="merge_file.Text" xml:space="preserve"><value>Merge file</value></data>
+  <data name="merge_file.Content" xml:space="preserve"><value>Merge file</value></data>
+  <data name="merge_file.Header" xml:space="preserve"><value>Merge file</value></data>
+  <data name="clinic_name_hint" xml:space="preserve"><value>Name your clinic to create the local store. Everything stays on this device.</value></data>
+  <data name="clinic_name_hint.Text" xml:space="preserve"><value>Name your clinic to create the local store. Everything stays on this device.</value></data>
+  <data name="clinic_name_hint.Content" xml:space="preserve"><value>Name your clinic to create the local store. Everything stays on this device.</value></data>
+  <data name="clinic_name_hint.Header" xml:space="preserve"><value>Name your clinic to create the local store. Everything stays on this device.</value></data>
+  <data name="pharmacy_name" xml:space="preserve"><value>Pharmacy name</value></data>
+  <data name="pharmacy_name.Text" xml:space="preserve"><value>Pharmacy name</value></data>
+  <data name="pharmacy_name.Content" xml:space="preserve"><value>Pharmacy name</value></data>
+  <data name="pharmacy_name.Header" xml:space="preserve"><value>Pharmacy name</value></data>
+  <data name="attach_file_path" xml:space="preserve"><value>Photo/document file path to attach</value></data>
+  <data name="attach_file_path.Text" xml:space="preserve"><value>Photo/document file path to attach</value></data>
+  <data name="attach_file_path.Content" xml:space="preserve"><value>Photo/document file path to attach</value></data>
+  <data name="attach_file_path.Header" xml:space="preserve"><value>Photo/document file path to attach</value></data>
+  <data name="product" xml:space="preserve"><value>Product</value></data>
+  <data name="product.Text" xml:space="preserve"><value>Product</value></data>
+  <data name="product.Content" xml:space="preserve"><value>Product</value></data>
+  <data name="product.Header" xml:space="preserve"><value>Product</value></data>
+  <data name="pull_apply_server_copy" xml:space="preserve"><value>Pull &amp; apply server copy</value></data>
+  <data name="pull_apply_server_copy.Text" xml:space="preserve"><value>Pull &amp; apply server copy</value></data>
+  <data name="pull_apply_server_copy.Content" xml:space="preserve"><value>Pull &amp; apply server copy</value></data>
+  <data name="pull_apply_server_copy.Header" xml:space="preserve"><value>Pull &amp; apply server copy</value></data>
+  <data name="receive_stock_batch_ledger" xml:space="preserve"><value>Receive stock (batch + ledger movement)</value></data>
+  <data name="receive_stock_batch_ledger.Text" xml:space="preserve"><value>Receive stock (batch + ledger movement)</value></data>
+  <data name="receive_stock_batch_ledger.Content" xml:space="preserve"><value>Receive stock (batch + ledger movement)</value></data>
+  <data name="receive_stock_batch_ledger.Header" xml:space="preserve"><value>Receive stock (batch + ledger movement)</value></data>
+  <data name="register_a_patient" xml:space="preserve"><value>Register a patient</value></data>
+  <data name="register_a_patient.Text" xml:space="preserve"><value>Register a patient</value></data>
+  <data name="register_a_patient.Content" xml:space="preserve"><value>Register a patient</value></data>
+  <data name="register_a_patient.Header" xml:space="preserve"><value>Register a patient</value></data>
+  <data name="remove_line" xml:space="preserve"><value>Remove line</value></data>
+  <data name="remove_line.Text" xml:space="preserve"><value>Remove line</value></data>
+  <data name="remove_line.Content" xml:space="preserve"><value>Remove line</value></data>
+  <data name="remove_line.Header" xml:space="preserve"><value>Remove line</value></data>
+  <data name="restore_selected_snapshot" xml:space="preserve"><value>Restore selected snapshot</value></data>
+  <data name="restore_selected_snapshot.Text" xml:space="preserve"><value>Restore selected snapshot</value></data>
+  <data name="restore_selected_snapshot.Content" xml:space="preserve"><value>Restore selected snapshot</value></data>
+  <data name="restore_selected_snapshot.Header" xml:space="preserve"><value>Restore selected snapshot</value></data>
+  <data name="review_print_summary" xml:space="preserve"><value>Review / print summary</value></data>
+  <data name="review_print_summary.Text" xml:space="preserve"><value>Review / print summary</value></data>
+  <data name="review_print_summary.Content" xml:space="preserve"><value>Review / print summary</value></data>
+  <data name="review_print_summary.Header" xml:space="preserve"><value>Review / print summary</value></data>
+  <data name="save_supplier" xml:space="preserve"><value>Save supplier</value></data>
+  <data name="save_supplier.Text" xml:space="preserve"><value>Save supplier</value></data>
+  <data name="save_supplier.Content" xml:space="preserve"><value>Save supplier</value></data>
+  <data name="save_supplier.Header" xml:space="preserve"><value>Save supplier</value></data>
+  <data name="sell_dispense_fefo" xml:space="preserve"><value>Sell / dispense (FEFO)</value></data>
+  <data name="sell_dispense_fefo.Text" xml:space="preserve"><value>Sell / dispense (FEFO)</value></data>
+  <data name="sell_dispense_fefo.Content" xml:space="preserve"><value>Sell / dispense (FEFO)</value></data>
+  <data name="sell_dispense_fefo.Header" xml:space="preserve"><value>Sell / dispense (FEFO)</value></data>
+  <data name="share_one_clinic_document" xml:space="preserve"><value>Share one clinic document between devices. Stored on this device only.</value></data>
+  <data name="share_one_clinic_document.Text" xml:space="preserve"><value>Share one clinic document between devices. Stored on this device only.</value></data>
+  <data name="share_one_clinic_document.Content" xml:space="preserve"><value>Share one clinic document between devices. Stored on this device only.</value></data>
+  <data name="share_one_clinic_document.Header" xml:space="preserve"><value>Share one clinic document between devices. Stored on this device only.</value></data>
+  <data name="start_visit_for_patient" xml:space="preserve"><value>Start visit for patient</value></data>
+  <data name="start_visit_for_patient.Text" xml:space="preserve"><value>Start visit for patient</value></data>
+  <data name="start_visit_for_patient.Content" xml:space="preserve"><value>Start visit for patient</value></data>
+  <data name="start_visit_for_patient.Header" xml:space="preserve"><value>Start visit for patient</value></data>
+  <data name="synchronization_server" xml:space="preserve"><value>Synchronization (server/)</value></data>
+  <data name="synchronization_server.Text" xml:space="preserve"><value>Synchronization (server/)</value></data>
+  <data name="synchronization_server.Content" xml:space="preserve"><value>Synchronization (server/)</value></data>
+  <data name="synchronization_server.Header" xml:space="preserve"><value>Synchronization (server/)</value></data>
+  <data name="unit_bottle_tablet" xml:space="preserve"><value>Unit (bottle, tablet, …)</value></data>
+  <data name="unit_bottle_tablet.Text" xml:space="preserve"><value>Unit (bottle, tablet, …)</value></data>
+  <data name="unit_bottle_tablet.Content" xml:space="preserve"><value>Unit (bottle, tablet, …)</value></data>
+  <data name="unit_bottle_tablet.Header" xml:space="preserve"><value>Unit (bottle, tablet, …)</value></data>
+  <data name="vetcare_document_path" xml:space="preserve"><value>VetCare document file (.json) path</value></data>
+  <data name="vetcare_document_path.Text" xml:space="preserve"><value>VetCare document file (.json) path</value></data>
+  <data name="vetcare_document_path.Content" xml:space="preserve"><value>VetCare document file (.json) path</value></data>
+  <data name="vetcare_document_path.Header" xml:space="preserve"><value>VetCare document file (.json) path</value></data>
+  <data name="view_photo" xml:space="preserve"><value>View photo</value></data>
+  <data name="view_photo.Text" xml:space="preserve"><value>View photo</value></data>
+  <data name="view_photo.Content" xml:space="preserve"><value>View photo</value></data>
+  <data name="view_photo.Header" xml:space="preserve"><value>View photo</value></data>
+  <data name="view_receipt" xml:space="preserve"><value>View receipt</value></data>
+  <data name="view_receipt.Text" xml:space="preserve"><value>View receipt</value></data>
+  <data name="view_receipt.Content" xml:space="preserve"><value>View receipt</value></data>
+  <data name="view_receipt.Header" xml:space="preserve"><value>View receipt</value></data>
+  <data name="walk_in_checked_in_now" xml:space="preserve"><value>Walk-in (checked in now)</value></data>
+  <data name="walk_in_checked_in_now.Text" xml:space="preserve"><value>Walk-in (checked in now)</value></data>
+  <data name="walk_in_checked_in_now.Content" xml:space="preserve"><value>Walk-in (checked in now)</value></data>
+  <data name="walk_in_checked_in_now.Header" xml:space="preserve"><value>Walk-in (checked in now)</value></data>
+  <data name="timezone_example" xml:space="preserve"><value>Timezone (e.g. Asia/Bangkok)</value></data>
+  <data name="timezone_example.Text" xml:space="preserve"><value>Timezone (e.g. Asia/Bangkok)</value></data>
+  <data name="timezone_example.Content" xml:space="preserve"><value>Timezone (e.g. Asia/Bangkok)</value></data>
+  <data name="timezone_example.Header" xml:space="preserve"><value>Timezone (e.g. Asia/Bangkok)</value></data>
 </root>

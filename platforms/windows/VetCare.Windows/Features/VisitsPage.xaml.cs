@@ -50,6 +50,7 @@ public sealed partial class VisitsPage : Page
         var assessment = visit["assessment"]?.AsObject() ?? new JsonObject();
         AssessmentNotes.Text = Store.Str(assessment, "notes");
         PlanText.Text = visit["plan"]?["text"]?.GetValue<string>() ?? "";
+        FollowUpDate.Text = visit["plan"]?["followUpDate"]?.GetValue<string>() ?? "";
         _diagnoses.Clear();
         if (assessment["diagnoses"] is JsonArray diagArray)
         {
@@ -218,7 +219,9 @@ public sealed partial class VisitsPage : Page
                 },
                 ["tx"] = new JsonObject { ["items"] = txArray },
                 ["rx"] = new JsonObject { ["items"] = rxArray },
-                ["plan"] = new JsonObject { ["text"] = PlanText.Text },
+                ["plan"] = string.IsNullOrWhiteSpace(FollowUpDate.Text)
+                    ? new JsonObject { ["text"] = PlanText.Text }
+                    : new JsonObject { ["text"] = PlanText.Text, ["followUpDate"] = FollowUpDate.Text.Trim() },
             },
         };
         try

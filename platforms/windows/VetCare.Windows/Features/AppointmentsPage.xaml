@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer Background="{ThemeResource BackgroundBrush}">
         <StackPanel Margin="16" Spacing="10">
-            <TextBlock x:Name="PageTitle" Text="Appointments" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock x:Name="PageTitle" x:Uid="nav_appointments" Style="{StaticResource TitleTextBlockStyle}" />
             <TextBlock x:Name="WaitingText" />
             <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
 <StackPanel Spacing="10">
@@ -12,40 +12,41 @@
                 <Button FontFamily="{StaticResource VetCareFontFamily}" Content="◀" Click="PrevDay_Click" />
                 <TextBlock x:Name="AppointmentDayText" VerticalAlignment="Center" />
                 <Button FontFamily="{StaticResource VetCareFontFamily}" Content="▶" Click="NextDay_Click" />
-                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Today" Click="Today_Click" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="today" Click="Today_Click" />
             </StackPanel>
+<CalendarView x:Name="DayCalendar" SelectedDatesChanged="DayCalendar_SelectedDatesChanged" />
 <ListView x:Name="AppointmentList" Height="180" />
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Check in" Click="Transition_Click" Tag="checked_in" />
-                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Start visit" Click="Transition_Click" Tag="in_consult" />
-                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Complete" Click="Transition_Click" Tag="completed" />
-                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Cancel" Click="Transition_Click" Tag="cancelled" />
-                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="No-show" Click="Transition_Click" Tag="no_show" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="check_in" Click="Transition_Click" Tag="checked_in" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="start_visit" Click="Transition_Click" Tag="in_consult" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="complete" Click="Transition_Click" Tag="completed" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="cancel" Click="Transition_Click" Tag="cancelled" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="no_show" Click="Transition_Click" Tag="no_show" />
             </StackPanel>
 </StackPanel>
 </Border>
 
             <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
 <StackPanel Spacing="10">
-<TextBlock Text="Walk-in (checked in now)" FontWeight="SemiBold" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="WalkPatient" Header="Patient MRN or name" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="WalkReason" Header="Reason" />
-            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Walk in" Click="WalkIn_Click" />
+<TextBlock x:Uid="walk_in_checked_in_now" FontWeight="SemiBold" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="WalkPatient" x:Uid="patient_mrn_or_name" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="WalkReason" x:Uid="reason" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="walk_in" Click="WalkIn_Click" />
 </StackPanel>
 </Border>
             <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
 <StackPanel Spacing="10">
-<TextBlock Text="Book appointment" FontWeight="SemiBold" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PatientQuery" Header="Patient MRN or name" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="WhenText" Header="Date/time (YYYY-MM-DD HH:MM, UTC)" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="DurationText" Header="Duration (minutes)" Text="30" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="VetName" Header="Veterinarian name" />
-            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Reason" Header="Reason" />
+<TextBlock x:Uid="book_appointment" FontWeight="SemiBold" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PatientQuery" x:Uid="patient_mrn_or_name" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="WhenText" x:Uid="datetime_utc" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="DurationText" x:Uid="duration_minutes" Text="30" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="VetName" x:Uid="vet_name" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Reason" x:Uid="reason" />
             <TextBlock x:Name="ClashWarning" TextWrapping="Wrap" />
-            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Book appointment" Click="Book_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" x:Uid="book_appointment" Click="Book_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />
 </StackPanel>
 </Border>
-            <TextBlock Text="Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits)."
+            <TextBlock x:Uid="lifecycle_hint"
                        Opacity="0.7" />
         </StackPanel>
     </ScrollViewer>
