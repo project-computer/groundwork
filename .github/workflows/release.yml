@@ -171,18 +171,60 @@ jobs:
           cp platforms/linux/data/com.vetclinic.desktop.desktop "$RUNNER_TEMP/linux-pkg/"
           cp shared/design/icons/icon.png "$RUNNER_TEMP/linux-pkg/com.vetclinic.desktop.png" 2>/dev/null || true
           tar -czf "$RUNNER_TEMP/vetcare-linux-x86_64.tar.gz" -C "$RUNNER_TEMP/linux-pkg" .
+      - name: Build AppImage
+        run: |
+          mkdir -p /tmp/vetcare-appimage-tools
+          curl -L -o /tmp/vetcare-appimage-tools/linuxdeploy-x86_64.AppImage \
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          curl -L -o /tmp/vetcare-appimage-tools/appimagetool-x86_64.AppImage \
+            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/vetcare-appimage-tools/*.AppImage
+          rm -rf /tmp/vetcare-appdir
+          mkdir -p /tmp/vetcare-appdir/usr/bin /tmp/vetcare-appdir/usr/share/applications \
+            /tmp/vetcare-appdir/usr/share/icons/hicolor/512x512/apps \
+            /tmp/vetcare-appdir/usr/share/glib-2.0/schemas
+          cp target/release/vetcare-linux /tmp/vetcare-appdir/usr/bin/
+          cp platforms/linux/data/com.vetclinic.desktop.desktop /tmp/vetcare-appdir/
+          cp platforms/linux/data/com.vetclinic.desktop.desktop /tmp/vetcare-appdir/usr/share/applications/
+          cp shared/design/icons/icon.png /tmp/vetcare-appdir/com.vetclinic.desktop.png
+          cp shared/design/icons/icon.png /tmp/vetcare-appdir/usr/share/icons/hicolor/512x512/apps/
+          APPIMAGE_EXTRACT_AND_RUN=1 /tmp/vetcare-appimage-tools/linuxdeploy-x86_64.AppImage \
+            --appimage-extract-and-run --appdir=/tmp/vetcare-appdir \
+            --executable=/tmp/vetcare-appdir/usr/bin/vetcare-linux \
+            --desktop-file=/tmp/vetcare-appdir/com.vetclinic.desktop.desktop \
+            --icon-file=/tmp/vetcare-appdir/com.vetclinic.desktop.png
+          cp /usr/share/glib-2.0/schemas/*.gschema.xml /tmp/vetcare-appdir/usr/share/glib-2.0/schemas/ 2>/dev/null || true
+          command -v glib-compile-schemas >/dev/null && glib-compile-schemas /tmp/vetcare-appdir/usr/share/glib-2.0/schemas || true
+          loaders="$(pkg-config --variable=libdir gdk-pixbuf-2.0)/gdk-pixbuf-2.0/2.10.0/loaders"; \
+            mkdir -p /tmp/vetcare-appdir/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders; \
+            cp -a "$loaders"/. /tmp/vetcare-appdir/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/ 2>/dev/null || true; \
+            rm -f /tmp/vetcare-appdir/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/loaders.cache
+          cp -a /usr/share/icons/Adwaita /tmp/vetcare-appdir/usr/share/icons/ 2>/dev/null || true
+          rm -f /tmp/vetcare-appdir/AppRun
+          printf '%s\n' '#!/bin/sh' \
+            'APPDIR="$(dirname "$(readlink -f "$0")")"' \
+            'export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"' \
+            'export XDG_DATA_DIRS="$APPDIR/usr/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"' \
+            'export GSETTINGS_SCHEMA_DIR="$APPDIR/usr/share/glib-2.0/schemas${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}"' \
+            'export GDK_PIXBUF_MODULEDIR="$APPDIR/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders"' \
+            'exec "$APPDIR/usr/bin/vetcare-linux" "$@"' > /tmp/vetcare-appdir/AppRun
+          chmod +x /tmp/vetcare-appdir/AppRun
+          ARCH=x86_64 /tmp/vetcare-appimage-tools/appimagetool-x86_64.AppImage --appimage-extract-and-run /tmp/vetcare-appdir VetCare-x86_64.AppImage
+          mv VetCare-x86_64.AppImage "$RUNNER_TEMP/vetcare-linux-x86_64.AppImage"
       - name: Upload to the draft release
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/vetcare-linux-x86_64.tar.gz" --clobber
+        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/vetcare-linux-x86_64.tar.gz" "$RUNNER_TEMP/vetcare-linux-x86_64.AppImage" --clobber
       - name: Upload build artifacts
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: actions/upload-artifact@v7
         with:
           name: vetcare-linux-x86_64
-          path: ${{ runner.temp }}/vetcare-linux-x86_64.tar.gz
+          path: |
+            ${{ runner.temp }}/vetcare-linux-x86_64.tar.gz
+            ${{ runner.temp }}/vetcare-linux-x86_64.AppImage
           if-no-files-found: error
 
   android:

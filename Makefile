@@ -25,7 +25,7 @@ SHELL := bash
 .PHONY: lint lint-ts lint-rust
 .PHONY: fmt fmt-rust
 .PHONY: test test-ts test-rust test-sync-e2e test-pages test-pwa test-screenshots
-.PHONY: linux-shell android-lib android build-linux xcframework-ios xcframework-macos windows-lib release-local generate generate-check
+.PHONY: linux-shell android-lib android build-linux xcframework-ios xcframework-macos windows-lib release-local appimage generate generate-check
 .PHONY: pages-init deploy deploy-clinic
 .PHONY: i18n-extract i18n-compile typecheck ci
 
@@ -107,6 +107,52 @@ generate-check: ## fail if generated outputs drift from shared/ sources
 	@drift="$$(git status --porcelain -- platforms/android/app/src/main/res platforms/android/app/src/main/java/com/vetcare/design platforms/windows/VetCare.Windows/Strings platforms/windows/VetCare.Windows/Styles/Tokens.xaml platforms/linux/src/generated platforms/web/src/shared/styles/tokens.generated.css platforms/ios/Resources/Localizable.xcstrings platforms/macos/Resources/Localizable.xcstrings platforms/apple-shared/Sources/VetCareAppleKit/Core/GeneratedTokens.swift platforms/android/app/src/main/java/uniffi platforms/apple-shared/Sources/VetCareAppleKit/Generated)"; \
 	if [ -n "$$drift" ]; then echo "generated outputs drift:"; echo "$$drift"; exit 1; fi; \
 	echo "generated outputs in sync"
+
+# ---------- Linux AppImage (linuxdeploy + GTK plugin) ----------
+
+appimage: ## build dist-release/VetCare-x86_64.AppImage (bundles GTK libs)
+	cargo build --release -p vetcare-linux
+	@mkdir -p dist-release /tmp/vetcare-appimage-tools
+	@test -x /tmp/vetcare-appimage-tools/linuxdeploy-x86_64.AppImage || \
+		curl -L -o /tmp/vetcare-appimage-tools/linuxdeploy-x86_64.AppImage \
+			https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+	@test -x /tmp/vetcare-appimage-tools/appimagetool-x86_64.AppImage || \
+		curl -L -o /tmp/vetcare-appimage-tools/appimagetool-x86_64.AppImage \
+			https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+	@chmod +x /tmp/vetcare-appimage-tools/*.AppImage
+	rm -rf /tmp/vetcare-appdir
+	mkdir -p /tmp/vetcare-appdir/usr/bin /tmp/vetcare-appdir/usr/share/applications \
+		/tmp/vetcare-appdir/usr/share/icons/hicolor/512x512/apps \
+		/tmp/vetcare-appdir/usr/share/glib-2.0/schemas
+	cp target/release/vetcare-linux /tmp/vetcare-appdir/usr/bin/
+	cp platforms/linux/data/com.vetclinic.desktop.desktop /tmp/vetcare-appdir/
+	cp platforms/linux/data/com.vetclinic.desktop.desktop /tmp/vetcare-appdir/usr/share/applications/
+	cp shared/design/icons/icon.png /tmp/vetcare-appdir/com.vetclinic.desktop.png
+	cp shared/design/icons/icon.png /tmp/vetcare-appdir/usr/share/icons/hicolor/512x512/apps/
+	APPIMAGE_EXTRACT_AND_RUN=1 /tmp/vetcare-appimage-tools/linuxdeploy-x86_64.AppImage \
+		--appimage-extract-and-run --appdir=/tmp/vetcare-appdir \
+		--executable=/tmp/vetcare-appdir/usr/bin/vetcare-linux \
+		--desktop-file=/tmp/vetcare-appdir/com.vetclinic.desktop.desktop \
+		--icon-file=/tmp/vetcare-appdir/com.vetclinic.desktop.png
+	cp /usr/share/glib-2.0/schemas/*.gschema.xml /tmp/vetcare-appdir/usr/share/glib-2.0/schemas/ 2>/dev/null || true
+	@command -v glib-compile-schemas >/dev/null && glib-compile-schemas /tmp/vetcare-appdir/usr/share/glib-2.0/schemas || true
+	@loaders="$$(pkg-config --variable=libdir gdk-pixbuf-2.0)/gdk-pixbuf-2.0/2.10.0/loaders"; \
+		mkdir -p /tmp/vetcare-appdir/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders; \
+		cp -a "$$loaders"/. /tmp/vetcare-appdir/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/ 2>/dev/null || true; \
+		rm -f /tmp/vetcare-appdir/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/loaders.cache
+	cp -a /usr/share/icons/Adwaita /tmp/vetcare-appdir/usr/share/icons/ 2>/dev/null || true
+	rm -f /tmp/vetcare-appdir/AppRun
+	printf '%s\n' '#!/bin/sh' \
+		'APPDIR="$$(dirname "$$(readlink -f "$$0")")"' \
+		'export LD_LIBRARY_PATH="$$APPDIR/usr/lib$${LD_LIBRARY_PATH:+:$$LD_LIBRARY_PATH}"' \
+		'export XDG_DATA_DIRS="$$APPDIR/usr/share$${XDG_DATA_DIRS:+:$$XDG_DATA_DIRS}"' \
+		'export GSETTINGS_SCHEMA_DIR="$$APPDIR/usr/share/glib-2.0/schemas$${GSETTINGS_SCHEMA_DIR:+:$$GSETTINGS_SCHEMA_DIR}"' \
+		'export GDK_PIXBUF_MODULEDIR="$$APPDIR/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders"' \
+		'exec "$$APPDIR/usr/bin/vetcare-linux" "$$@"' > /tmp/vetcare-appdir/AppRun
+	chmod +x /tmp/vetcare-appdir/AppRun
+	ARCH=x86_64 /tmp/vetcare-appimage-tools/appimagetool-x86_64.AppImage --appimage-extract-and-run /tmp/vetcare-appdir VetCare-x86_64.AppImage
+	mv VetCare-x86_64.AppImage dist-release/
+	ls -lh dist-release/VetCare-x86_64.AppImage
 
 # Local release bundle: web zip + Linux binary + sync server + Android APK
 # (debug-signed) into dist-release/ with SHA256SUMS. iOS/macOS/Windows
