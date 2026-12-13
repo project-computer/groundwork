@@ -14,6 +14,7 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        FontRegistration.RegisterBundledFonts();
         var window = new MainWindow(Store);
         window.Activate();
     }

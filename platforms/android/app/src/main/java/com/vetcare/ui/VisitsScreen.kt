@@ -1,4 +1,7 @@
 package com.vetcare.ui
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -133,7 +136,7 @@ fun VisitsScreen(
         Text(stringResource(R.string.nav_visits), style = MaterialTheme.typography.headlineSmall)
         for (i in 0 until visits.length()) {
             val visit = visits.getJSONObject(i)
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium).border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), MaterialTheme.shapes.medium).padding(12.dp)) {
                 Text(
                     "${patientLabel(doc, visit.optString("patientId"))} · ${visit.optString("openedAt")} — ${visit.optString("cc")}",
                 )
@@ -143,11 +146,11 @@ fun VisitsScreen(
             }
         }
         Field(patientQuery, { patientQuery = it }, "Patient MRN or name")
-        Button(onClick = {
+        PrimaryButton(onClick = {
             val patient = findPatient(doc, patientQuery)
             if (patient == null) {
                 onStatus("⚠ No patient matches that MRN or name.")
-                return@Button
+                return@PrimaryButton
             }
             val action = JSONObject()
                 .put("type", "visit.start")
@@ -173,7 +176,7 @@ fun VisitsScreen(
         }) {
             Text(stringResource(R.string.start_visit))
         }
-        Text("Encounter — CC · Hx · PE · Assessment · TX · RX · Plan", fontWeight = FontWeight.Bold)
+        SectionCard("Encounter — CC · Hx · PE · Assessment · TX · RX · Plan") {
         Field(cc, { cc = it }, "CC — chief complaint", singleLine = false, minLines = 2)
         Field(hx, { hx = it }, "Hx — history", singleLine = false, minLines = 2)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -191,7 +194,7 @@ fun VisitsScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text("Confirmed")
             androidx.compose.material3.Switch(checked = diagConfirmed, onCheckedChange = { diagConfirmed = it })
-            Button(onClick = {
+            PrimaryButton(onClick = {
                 if (diagText.isNotBlank()) {
                     diagnoses.add(
                         JSONObject()
@@ -207,7 +210,7 @@ fun VisitsScreen(
             Text("• ${treatment.optString("description")}")
         }
         Field(txText, { txText = it }, "Treatment performed (TX)")
-        Button(onClick = {
+        PrimaryButton(onClick = {
             if (txText.isNotBlank()) {
                 treatments.add(JSONObject().put("id", newId()).put("description", txText.trim()))
                 txText = ""
@@ -219,7 +222,7 @@ fun VisitsScreen(
         Field(rxMed, { rxMed = it }, "Medication (RX)")
         Field(rxDose, { rxDose = it }, "Dose")
         Field(rxRoute, { rxRoute = it }, "Route")
-        Button(onClick = {
+        PrimaryButton(onClick = {
             if (rxMed.isNotBlank()) {
                 prescriptions.add(
                     JSONObject()
@@ -234,11 +237,11 @@ fun VisitsScreen(
             }
         }) { Text(stringResource(R.string.add_prescription)) }
         Field(plan, { plan = it }, "Plan", singleLine = false, minLines = 2)
-        Button(onClick = {
+        PrimaryButton(onClick = {
             val visitId = currentVisitId
             if (visitId == null) {
                 onStatus("⚠ Start or open a visit first.")
-                return@Button
+                return@PrimaryButton
             }
             val diagArray = JSONArray()
             for (diagnosis in diagnoses) diagArray.put(diagnosis)
@@ -276,6 +279,7 @@ fun VisitsScreen(
             )
         }) {
             Text(stringResource(R.string.save_encounter))
+        }
         }
     }
 }

@@ -2,8 +2,10 @@ package com.vetcare.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +19,15 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Healing
+import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -131,10 +141,10 @@ fun VetCareApp() {
                 Field(timezone, { timezone = it }, "Timezone")
                 Field(pharmacyName, { pharmacyName = it }, "Pharmacy name (optional)")
                 if (status.isNotEmpty()) Text(status)
-                Button(onClick = {
+                PrimaryButton(onClick = {
                     if (loadFailed) {
                         status = "⚠ Records failed to load — restart the app instead of overwriting them."
-                        return@Button
+                        return@PrimaryButton
                     }
                     val tz = timezone.trim().ifEmpty { "Asia/Bangkok" }
                     val clinicAction = JSONObject()
@@ -172,36 +182,42 @@ fun VetCareApp() {
     val currentClinic = clinicDoc ?: JSONObject()
     val currentPharmacy = pharmacy ?: JSONObject()
 
-    Scaffold(
-        bottomBar = {
-            Surface {
-                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-                    listOf(
-                        Screen.Patients to stringResource(R.string.nav_patients),
-                        Screen.Appointments to stringResource(R.string.nav_appointments),
-                        Screen.Visits to stringResource(R.string.nav_visits),
-                        Screen.Pharmacy to stringResource(R.string.nav_pharmacy),
-                        Screen.Settings to stringResource(R.string.nav_settings),
-                    ).forEach { (target, labelText) ->
-                        TextButton(
-                            onClick = { screen = target },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(
-                                labelText,
-                                fontWeight = if (screen == target) FontWeight.Bold else FontWeight.Normal,
-                                style = MaterialTheme.typography.labelSmall,
-                            )
-                        }
-                    }
+    // Web-style left rail (mirrors the web app's sidebar) instead of a
+    // bottom bar: white surface, accent-green selection pill.
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding(),
+    ) {
+        NavigationRail(
+            modifier = Modifier.width(104.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
+            Spacer(Modifier.height(12.dp))
+            val railItems = listOf(
+                Triple(Screen.Patients, Icons.Filled.Person, stringResource(R.string.nav_patients)),
+                Triple(Screen.Appointments, Icons.Filled.CalendarMonth, stringResource(R.string.nav_appointments)),
+                Triple(Screen.Visits, Icons.Filled.Healing, stringResource(R.string.nav_visits)),
+                Triple(Screen.Pharmacy, Icons.Filled.Medication, stringResource(R.string.nav_pharmacy)),
+                Triple(Screen.Settings, Icons.Filled.Settings, stringResource(R.string.nav_settings)),
+            )
+            for ((target, icon, labelText) in railItems) {
+                NavigationRailItem(
+                    selected = screen == target,
+                    onClick = { screen = target },
+                    icon = { Icon(icon, contentDescription = labelText) },
+                    label = { Text(labelText, maxLines = 1) },
+                )
+            }
+        }
+        Surface(
+            modifier = Modifier.weight(1f).fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                if (status.isNotEmpty()) {
+                    Text(status, modifier = Modifier.padding(bottom = 8.dp))
                 }
-            }
-        },
-    ) { padding ->
-        Column(modifier = Modifier.padding(padding).padding(16.dp)) {
-            if (status.isNotEmpty()) {
-                Text(status, modifier = Modifier.padding(bottom = 8.dp))
-            }
             when (screen) {
                 Screen.Patients -> PatientsScreen(engine, currentClinic, ::adoptClinic, { status = it }) { visitId ->
                     pendingVisitId = visitId
@@ -227,7 +243,7 @@ fun VetCareApp() {
                     onStatus = { status = it },
                 )
             }
+            }
         }
     }
 }
-

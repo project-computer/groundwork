@@ -21,8 +21,8 @@ public struct SettingsView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Settings").font(.title2).bold()
-                Text("Clinic profile").bold()
+                Text("Settings").font(.custom(VetCareFont.bold, size: 22, relativeTo: .title2))
+                SectionCard("Clinic profile") {
                 TextField("Clinic name", text: $name)
                 TextField("Address", text: $address)
                 TextField("Phone", text: $phone)
@@ -31,14 +31,14 @@ public struct SettingsView: View {
                 Button("Save settings", action: save).buttonStyle(.borderedProminent)
                 let dbStatus = store.engine.databaseStatus()
                 Text("Database \((dbStatus["ok"] as? Bool) == true ? "healthy" : "needs attention") · \(records(store.clinic, "patients").count) patients · \(records(store.clinic, "visits").count) visits")
-                Divider()
-                Text("Backup (one ZIP: document + photos)").bold()
+                }
+                SectionCard("Backup") {
                 TextField("Backup file path", text: $backupPath)
                 Button("Create backup", action: createBackup)
                 Button("Restore backup", action: restoreBackup)
                 Button("Export clinic records as JSON", action: exportJSON)
-                Divider()
-                Text("Daily snapshots").bold()
+                }
+                SectionCard("Daily snapshots") {
                 ForEach(snapshots.indices, id: \.self) { index in
                     let snapshot = snapshots[index]
                     HStack {
@@ -48,8 +48,8 @@ public struct SettingsView: View {
                     }
                 }
                 Button("Refresh snapshots") { loadSnapshots() }
-                Divider()
-                Text("Synchronization (server/)").bold()
+                }
+                SectionCard("Synchronization") {
                 Text("Share one clinic document between devices. Stored on this device only.")
                 TextField("Server URL", text: $syncUrl)
                 TextField("Token (administrator or device)", text: $syncToken)
@@ -65,11 +65,12 @@ public struct SettingsView: View {
                 Button("Register this device", action: registerDeviceSync)
                 Button("Push now", action: pushSync)
                 Button("Pull & apply server copy", action: pullSync)
-                Divider()
-                Text("Import — CSV spreadsheet").bold()
+                }
+                SectionCard("Import CSV") {
                 Button("Import CSV") { showImportImporter = true }
                 .fileImporter(isPresented: $showImportImporter, allowedContentTypes: [.data]) { result in
                     if case .success(let url) = result { importCsvFile(at: url) }
+                }
                 }
             }
             .padding()

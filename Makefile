@@ -123,12 +123,14 @@ appimage: ## build dist-release/VetCare-x86_64.AppImage (bundles GTK libs)
 	rm -rf /tmp/vetcare-appdir
 	mkdir -p /tmp/vetcare-appdir/usr/bin /tmp/vetcare-appdir/usr/share/applications \
 		/tmp/vetcare-appdir/usr/share/icons/hicolor/512x512/apps \
-		/tmp/vetcare-appdir/usr/share/glib-2.0/schemas
+		/tmp/vetcare-appdir/usr/share/glib-2.0/schemas \
+		/tmp/vetcare-appdir/usr/share/fonts/vetcare
 	cp target/release/vetcare-linux /tmp/vetcare-appdir/usr/bin/
 	cp platforms/linux/data/com.vetclinic.desktop.desktop /tmp/vetcare-appdir/
 	cp platforms/linux/data/com.vetclinic.desktop.desktop /tmp/vetcare-appdir/usr/share/applications/
 	cp shared/design/icons/icon.png /tmp/vetcare-appdir/com.vetclinic.desktop.png
 	cp shared/design/icons/icon.png /tmp/vetcare-appdir/usr/share/icons/hicolor/512x512/apps/
+	cp shared/design/fonts/LINESeedSansTH_Rg.ttf shared/design/fonts/LINESeedSansTH_Bd.ttf /tmp/vetcare-appdir/usr/share/fonts/vetcare/
 	APPIMAGE_EXTRACT_AND_RUN=1 /tmp/vetcare-appimage-tools/linuxdeploy-x86_64.AppImage \
 		--appimage-extract-and-run --appdir=/tmp/vetcare-appdir \
 		--executable=/tmp/vetcare-appdir/usr/bin/vetcare-linux \

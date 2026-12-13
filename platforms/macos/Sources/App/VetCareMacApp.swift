@@ -66,6 +66,7 @@ private struct RootView: View {
                 OnboardingView(store: store)
             }
         }
+        .vetCareChrome()
         .onChange(of: store.selectedTab) { _, tab in
             if tab == "visits" { section = .visits }
         }

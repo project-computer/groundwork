@@ -54,6 +54,7 @@ fn build_ui(app: &Application, state: Shared) {
     body.set_vexpand(true);
 
     let sidebar = GtkBox::new(Orientation::Vertical, 6);
+    sidebar.add_css_class("sidebar");
     sidebar.set_margin_top(10);
     sidebar.set_margin_bottom(10);
     sidebar.set_margin_start(10);
@@ -164,13 +165,28 @@ fn build_ui(app: &Application, state: Shared) {
         preview_window: preview_window.clone(),
     });
 
+    // Web-style sidebar nav: the active button carries `.active`
+    // (accent pill + primary text, see generated tokens.css).
+    let nav_buttons: Rc<RefCell<Vec<(String, Button)>>> = Rc::new(RefCell::new(Vec::new()));
     let nav = |text: &str, page: &str, sidebar: &GtkBox, stack: Stack| {
         let button = Button::with_label(tr(text));
+        button.add_css_class("nav-button");
+        button.set_halign(gtk4::Align::Fill);
         let stack = stack.clone();
         let page = page.to_string();
+        let buttons = nav_buttons.clone();
+        let clicked_page = page.clone();
         button.connect_clicked(move |_| {
-            stack.set_visible_child_name(&page);
+            stack.set_visible_child_name(&clicked_page);
+            for (name, item) in buttons.borrow().iter() {
+                if name == &clicked_page {
+                    item.add_css_class("active");
+                } else {
+                    item.remove_css_class("active");
+                }
+            }
         });
+        nav_buttons.borrow_mut().push((page, button.clone()));
         sidebar.append(&button);
     };
     nav("Patients", "patients", &sidebar, stack.clone());
@@ -221,11 +237,17 @@ fn build_ui(app: &Application, state: Shared) {
         .and_then(|clinic| clinic.get("setupComplete"))
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    stack.set_visible_child_name(if setup_complete {
+    let initial_page = if setup_complete {
         "patients"
     } else {
         "onboarding"
-    });
+    };
+    stack.set_visible_child_name(initial_page);
+    for (name, item) in nav_buttons.borrow().iter() {
+        if name == initial_page {
+            item.add_css_class("active");
+        }
+    }
 
     window.set_child(Some(&root));
     window.present();
@@ -258,7 +280,40 @@ fn smoke_check() -> i32 {
     0
 }
 
+const FONT_REGULAR: &[u8] = include_bytes!("../../../shared/design/fonts/LINESeedSansTH_Rg.ttf");
+const FONT_BOLD: &[u8] = include_bytes!("../../../shared/design/fonts/LINESeedSansTH_Bd.ttf");
+
+/// Install the bundled LINE Seed Sans TH TTFs into the per-user fonts
+/// dir so GTK/fontconfig resolves the web app's font family. Runs
+/// before the Application is created (fontconfig initializes lazily
+/// inside GTK init, after this). Best-effort: failures fall back to
+/// the CSS font stack's Noto Sans Thai / sans-serif.
+fn ensure_bundled_fonts() {
+    let Some(home) = std::env::var_os("HOME") else {
+        return;
+    };
+    let dir = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(&home).join(".local/share"))
+        .join("fonts")
+        .join("vetcare");
+    if std::fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    for (name, bytes) in [
+        ("LINESeedSansTH_Rg.ttf", FONT_REGULAR),
+        ("LINESeedSansTH_Bd.ttf", FONT_BOLD),
+    ] {
+        let target = dir.join(name);
+        let current = std::fs::read(&target).ok();
+        if current.as_deref() != Some(bytes) {
+            let _ = std::fs::write(&target, bytes);
+        }
+    }
+}
+
 fn main() {
+    ensure_bundled_fonts();
     if let Err(error) = check_versions() {
         eprintln!("{error}");
         exit(1);

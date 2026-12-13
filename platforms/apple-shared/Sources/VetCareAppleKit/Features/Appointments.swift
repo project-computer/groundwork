@@ -17,7 +17,7 @@ public struct AppointmentsView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Appointments").font(.title2).bold()
+                Text("Appointments").font(.custom(VetCareFont.bold, size: 22, relativeTo: .title2))
                 let appointments = records(store.clinic, "appointments")
                     .sorted { stringField($0, "startsAt") < stringField($1, "startsAt") }
                 Text("Waiting queue: \(appointments.filter { stringField($0, "status") == "checked_in" }.count) checked in")
@@ -30,10 +30,9 @@ public struct AppointmentsView: View {
                                     .buttonStyle(.bordered)
                             }
                         }
-                    }
+                    }.vetCardRow()
                 }
-                Divider()
-                Text("Book appointment").bold()
+                SectionCard("Book appointment") {
                 TextField("Patient MRN or name", text: $patientQuery)
                 TextField("Date/time (YYYY-MM-DD HH:MM, UTC)", text: $whenText)
                 TextField("Duration (minutes)", text: $durationText)
@@ -41,11 +40,12 @@ public struct AppointmentsView: View {
                 TextField("Reason", text: $reason)
                 if !clashWarning.isEmpty { Text(clashWarning) }
                 Button("Book appointment", action: book).buttonStyle(.borderedProminent)
-                Divider()
-                Text("Walk-in (checked in now)").bold()
+                }
+                SectionCard("Walk-in") {
                 TextField("Patient MRN or name", text: $walkPatient)
                 TextField("Reason", text: $walkReason)
                 Button("Walk in", action: walkIn).buttonStyle(.borderedProminent)
+                }
                 Text("Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits).")
                     .font(.caption)
             }

@@ -3,22 +3,23 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="VetCare">
-    <Grid>
+    <Grid Background="{ThemeResource BackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <NavigationView x:Name="Nav" Grid.Row="0" IsBackButtonVisible="Collapsed"
+                        PaneBackground="{ThemeResource CardBackgroundBrush}"
                         SelectionChanged="Nav_SelectionChanged">
             <NavigationView.MenuItems>
-                <NavigationViewItem x:Name="NavPatients" Content="Patients" Tag="Patients" />
-                <NavigationViewItem x:Name="NavAppointments" Content="Appointments" Tag="Appointments" />
-                <NavigationViewItem x:Name="NavVisits" Content="Visits" Tag="Visits" />
-                <NavigationViewItem x:Name="NavPharmacy" Content="Pharmacy" Tag="Pharmacy" />
-                <NavigationViewItem x:Name="NavSettings" Content="Settings" Tag="Settings" />
+                <NavigationViewItem x:Name="NavPatients" FontFamily="{StaticResource VetCareFontFamily}" Content="Patients" Tag="Patients" />
+                <NavigationViewItem x:Name="NavAppointments" FontFamily="{StaticResource VetCareFontFamily}" Content="Appointments" Tag="Appointments" />
+                <NavigationViewItem x:Name="NavVisits" FontFamily="{StaticResource VetCareFontFamily}" Content="Visits" Tag="Visits" />
+                <NavigationViewItem x:Name="NavPharmacy" FontFamily="{StaticResource VetCareFontFamily}" Content="Pharmacy" Tag="Pharmacy" />
+                <NavigationViewItem x:Name="NavSettings" FontFamily="{StaticResource VetCareFontFamily}" Content="Settings" Tag="Settings" />
             </NavigationView.MenuItems>
             <Frame x:Name="ContentFrame" />
         </NavigationView>
-        <TextBlock x:Name="StatusText" Grid.Row="1" Margin="12,6" TextWrapping="Wrap" />
+        <TextBlock x:Name="StatusText" Grid.Row="1" Margin="12,6" TextWrapping="Wrap" Foreground="{ThemeResource OnSurfaceBrush}" />
     </Grid>
 </Window>

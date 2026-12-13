@@ -40,23 +40,21 @@ public struct PharmacyView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Pharmacy").font(.title2).bold()
+                Text("Pharmacy").font(.custom(VetCareFont.bold, size: 22, relativeTo: .title2))
                 ForEach(products, id: \.idHash) { product in
                     let stock = stockOf(stringField(product, "id"))
                     let minimum = (product["minimumStock"] as? NSNumber)?.intValue ?? 0
-                    Text("\(stringField(product, "name")) · SKU \(stringField(product, "sku")) · stock \(stock) \(stringField(product, "unit"))\(stock <= Double(minimum) ? " · low stock" : "")")
+                    Text("\(stringField(product, "name")) · SKU \(stringField(product, "sku")) · stock \(stock) \(stringField(product, "unit"))\(stock <= Double(minimum) ? " · low stock" : "")").vetCardRow()
                 }
-                Divider()
-                Text("Add product").bold()
+                SectionCard("Add product") {
                 TextField("Product name", text: $productName)
                 TextField("SKU", text: $sku)
                 TextField("Unit (bottle, tablet, …)", text: $unit)
                 TextField("Purchase price (THB)", text: $buyText)
                 TextField("Selling price (THB)", text: $sellText)
                 Button("Add product", action: addProduct).buttonStyle(.borderedProminent)
-
-                Divider()
-                Text("Receive stock (batch + ledger movement)").bold()
+                }
+                SectionCard("Receive stock") {
                 productPicker(title: "Product", selection: $receiveIndex)
                 TextField("Supplier name", text: $supplierName)
                 TextField("Batch / lot number", text: $batchNumber)
@@ -64,9 +62,8 @@ public struct PharmacyView: View {
                 TextField("Quantity", text: $receiveQty)
                 TextField("Unit cost (THB)", text: $unitCostText)
                 Button("Receive stock", action: receiveStock).buttonStyle(.borderedProminent)
-
-                Divider()
-                Text("Sell / dispense (FEFO)").bold()
+                }
+                SectionCard("Sell / dispense") {
                 productPicker(title: "Product", selection: $sellIndex)
                 Picker("Kind", selection: $sellKindIndex) {
                     Text("Retail sale").tag(0)
@@ -75,8 +72,8 @@ public struct PharmacyView: View {
                 .pickerStyle(.segmented)
                 TextField("Quantity", text: $sellQty)
                 Button("Sell / dispense", action: sellStock).buttonStyle(.borderedProminent)
-                Divider()
-                Text("Adjust stock").bold()
+                }
+                SectionCard("Adjust stock") {
                 let batches = records(store.pharmacy, "batches")
                 if !batches.isEmpty {
                     Picker("Batch", selection: $adjIndex) {
@@ -89,6 +86,7 @@ public struct PharmacyView: View {
                     TextField("Quantity delta (e.g. -2 or 5)", text: $adjDelta)
                     TextField("Reason", text: $adjReason)
                     Button("Adjust stock", action: adjustStock).buttonStyle(.borderedProminent)
+                }
                 }
             }
             .padding()

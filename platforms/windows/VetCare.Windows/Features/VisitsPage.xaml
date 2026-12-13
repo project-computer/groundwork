@@ -2,43 +2,51 @@
     x:Class="VetCare.Windows.Features.VisitsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <ScrollViewer>
+    <ScrollViewer Background="{ThemeResource BackgroundBrush}">
         <StackPanel Margin="16" Spacing="10">
             <TextBlock x:Name="PageTitle" Text="Visits" Style="{StaticResource TitleTextBlockStyle}" />
-            <ListView x:Name="VisitList" Height="150" SelectionChanged="VisitList_SelectionChanged" />
-            <TextBox x:Name="PatientQuery" Header="Patient MRN or name" />
-            <Button Content="Start visit for patient" Click="Start_Click" Style="{StaticResource AccentButtonStyle}" />
-            <TextBlock Text="Encounter" FontWeight="SemiBold" />
-            <TextBox x:Name="Cc" Header="CC — chief complaint" AcceptsReturn="True" Height="56" TextWrapping="Wrap" />
-            <TextBox x:Name="Hx" Header="Hx — history" AcceptsReturn="True" Height="56" TextWrapping="Wrap" />
+            <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+<StackPanel Spacing="10">
+<ListView x:Name="VisitList" Height="150" SelectionChanged="VisitList_SelectionChanged" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PatientQuery" Header="Patient MRN or name" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Start visit for patient" Click="Start_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />
+</StackPanel>
+</Border>
+            <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+<StackPanel Spacing="10">
+<TextBlock Text="Encounter" FontWeight="SemiBold" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Cc" Header="CC — chief complaint" AcceptsReturn="True" Height="56" TextWrapping="Wrap" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Hx" Header="Hx — history" AcceptsReturn="True" Height="56" TextWrapping="Wrap" />
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBox x:Name="PeWeight" Header="Weight kg" Width="110" />
-                <TextBox x:Name="PeTemp" Header="Temp °C" Width="110" />
-                <TextBox x:Name="PeHeartRate" Header="Heart rate" Width="110" />
-                <TextBox x:Name="PeRespRate" Header="Resp. rate" Width="110" />
+                <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PeWeight" Header="Weight kg" Width="110" />
+                <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PeTemp" Header="Temp °C" Width="110" />
+                <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PeHeartRate" Header="Heart rate" Width="110" />
+                <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PeRespRate" Header="Resp. rate" Width="110" />
             </StackPanel>
-            <TextBox x:Name="PeNotes" Header="PE — examination notes" AcceptsReturn="True" Height="56" TextWrapping="Wrap" />
-            <TextBox x:Name="AssessmentNotes" Header="Assessment notes" AcceptsReturn="True" Height="56" TextWrapping="Wrap" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PeNotes" Header="PE — examination notes" AcceptsReturn="True" Height="56" TextWrapping="Wrap" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="AssessmentNotes" Header="Assessment notes" AcceptsReturn="True" Height="56" TextWrapping="Wrap" />
             <ListView x:Name="DiagList" Height="90" />
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBox x:Name="DiagText" Header="Diagnosis text" Width="280" />
-                <CheckBox x:Name="DiagConfirmed" Content="Confirmed" />
-                <Button Content="Add diagnosis" Click="AddDiagnosis_Click" />
+                <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="DiagText" Header="Diagnosis text" Width="280" />
+                <CheckBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="DiagConfirmed" Content="Confirmed" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Add diagnosis" Click="AddDiagnosis_Click" />
             </StackPanel>
             <ListView x:Name="TxList" Height="70" />
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBox x:Name="TxText" Header="Treatment performed (TX)" Width="280" />
-                <Button Content="Add treatment" Click="AddTreatment_Click" />
+                <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="TxText" Header="Treatment performed (TX)" Width="280" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Add treatment" Click="AddTreatment_Click" />
             </StackPanel>
             <ListView x:Name="RxList" Height="70" />
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBox x:Name="RxMed" Header="Medication (RX)" Width="180" />
-                <TextBox x:Name="RxDose" Header="Dose" Width="110" />
-                <TextBox x:Name="RxRoute" Header="Route" Width="110" />
-                <Button Content="Add prescription" Click="AddPrescription_Click" />
+                <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="RxMed" Header="Medication (RX)" Width="180" />
+                <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="RxDose" Header="Dose" Width="110" />
+                <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="RxRoute" Header="Route" Width="110" />
+                <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Add prescription" Click="AddPrescription_Click" />
             </StackPanel>
-            <TextBox x:Name="PlanText" Header="Plan" AcceptsReturn="True" Height="56" TextWrapping="Wrap" />
-            <Button Content="Save encounter" Click="Save_Click" Style="{StaticResource AccentButtonStyle}" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PlanText" Header="Plan" AcceptsReturn="True" Height="56" TextWrapping="Wrap" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Save encounter" Click="Save_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />
+</StackPanel>
+</Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

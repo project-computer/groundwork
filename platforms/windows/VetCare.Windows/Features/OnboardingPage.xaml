@@ -2,14 +2,18 @@
     x:Class="VetCare.Windows.Features.OnboardingPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <ScrollViewer>
+    <ScrollViewer Background="{ThemeResource BackgroundBrush}">
         <StackPanel Margin="24" Spacing="12">
-            <TextBlock x:Name="PageTitle" Text="Welcome to VetCare" Style="{StaticResource TitleTextBlockStyle}" />
+            <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+<StackPanel Spacing="10">
+<TextBlock x:Name="PageTitle" Text="Welcome to VetCare" Style="{StaticResource TitleTextBlockStyle}" />
             <TextBlock Text="Name your clinic to create the local store. Everything stays on this device." TextWrapping="Wrap" />
-            <TextBox x:Name="ClinicName" Header="Clinic name" />
-            <TextBox x:Name="Timezone" Header="Timezone (e.g. Asia/Bangkok)" Text="Asia/Bangkok" />
-            <TextBox x:Name="PharmacyName" Header="Pharmacy name (optional)" />
-            <Button Content="Create clinic" Click="Create_Click" Style="{StaticResource AccentButtonStyle}" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="ClinicName" Header="Clinic name" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="Timezone" Header="Timezone (e.g. Asia/Bangkok)" Text="Asia/Bangkok" />
+            <TextBox FontFamily="{StaticResource VetCareFontFamily}" x:Name="PharmacyName" Header="Pharmacy name (optional)" />
+            <Button FontFamily="{StaticResource VetCareFontFamily}" Content="Create clinic" Click="Create_Click" Style="{StaticResource VetCarePrimaryButtonStyle}" />
+</StackPanel>
+</Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

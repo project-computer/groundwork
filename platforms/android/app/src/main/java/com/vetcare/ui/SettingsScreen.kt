@@ -1,4 +1,7 @@
 package com.vetcare.ui
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -167,13 +170,13 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.headlineSmall)
-        Text("Clinic profile", fontWeight = FontWeight.Bold)
+        SectionCard("Clinic profile") {
         Field(name, { name = it }, "Clinic name")
         Field(address, { address = it }, "Address")
         Field(phone, { phone = it }, "Phone")
         Field(email, { email = it }, "Email")
         Field(pharmacyName, { pharmacyName = it }, "Pharmacy name")
-        Button(onClick = {
+        PrimaryButton(onClick = {
             val clinicAction = JSONObject()
                 .put("type", "clinic.update")
                 .put(
@@ -209,14 +212,15 @@ fun SettingsScreen(
         }) {
             Text("Save settings")
         }
+        }
         Text(
             "Database ${if (dbStatus.optBoolean("ok")) "healthy" else "needs attention"} · " +
                 "$missing missing photo files · ${arrayOf(clinic, "patients").length()} patients · " +
                 "${arrayOf(clinic, "visits").length()} visits",
         )
-        Text("Backup (one ZIP: document + photos)", fontWeight = FontWeight.Bold)
+        SectionCard("Backup") {
         Field(backupPath, { backupPath = it }, "Backup file path")
-        Button(onClick = {
+        PrimaryButton(onClick = {
             engine.backupCreate(clinic, backupPath.trim()).fold(
                 onSuccess = { onStatus("Backup written to $backupPath.") },
                 onFailure = { onStatus("⚠ ${it.message}") },
@@ -224,7 +228,7 @@ fun SettingsScreen(
         }) {
             Text("Create backup")
         }
-        Button(onClick = {
+        PrimaryButton(onClick = {
             engine.backupRestore(backupPath.trim()).fold(
                 onSuccess = { onRestored("Backup restored.") },
                 onFailure = { onStatus("⚠ ${it.message}") },
@@ -232,7 +236,7 @@ fun SettingsScreen(
         }) {
             Text("Restore backup")
         }
-        Button(onClick = {
+        PrimaryButton(onClick = {
             val target = File(backupPath.trim()).absoluteFile
             val jsonFile = File(target.parentFile, target.nameWithoutExtension + ".json")
             try {
@@ -244,7 +248,8 @@ fun SettingsScreen(
         }) {
             Text(stringResource(R.string.export_json))
         }
-        Text("Daily snapshots", fontWeight = FontWeight.Bold)
+        }
+        SectionCard("Daily snapshots") {
         for (snapshot in snapshots) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(
@@ -267,20 +272,21 @@ fun SettingsScreen(
             }
         }
         TextButton(onClick = { loadSnapshots() }) { Text("Refresh snapshots") }
-        Text("Synchronization (server/)", fontWeight = FontWeight.Bold)
+        }
+        SectionCard("Synchronization") {
         Text("Share one clinic document between devices. Stored on this device only.")
         Field(syncUrl, { syncUrl = it }, "Server URL")
         Field(syncToken, { syncToken = it }, "Token (administrator or device)")
         Field(syncClinicId, { syncClinicId = it }, "Clinic ID")
         Field(syncDeviceId, { syncDeviceId = it }, "Device ID")
         Field(syncDeviceName, { syncDeviceName = it }, "Device name")
-        Button(onClick = {
+        PrimaryButton(onClick = {
             engine.syncConfigure(syncConfig()).fold(
                 onSuccess = { onStatus("Sync settings saved on this device.") },
                 onFailure = { onStatus("⚠ ${it.message}") },
             )
         }) { Text("Save sync settings") }
-        Button(onClick = {
+        PrimaryButton(onClick = {
             engine.syncConfigure(syncConfig())
             scope.launch {
                 val result = withContext(Dispatchers.IO) { engine.syncRegister() }
@@ -290,7 +296,7 @@ fun SettingsScreen(
                 )
             }
         }) { Text(stringResource(R.string.register_device)) }
-        Button(onClick = {
+        PrimaryButton(onClick = {
             engine.syncConfigure(syncConfig())
             scope.launch {
                 val result = withContext(Dispatchers.IO) { engine.syncPush() }
@@ -300,7 +306,7 @@ fun SettingsScreen(
                 )
             }
         }) { Text(stringResource(R.string.sync_push)) }
-        Button(onClick = {
+        PrimaryButton(onClick = {
             engine.syncConfigure(syncConfig())
             scope.launch {
                 val result = withContext(Dispatchers.IO) { engine.syncPull(false) }
@@ -313,9 +319,11 @@ fun SettingsScreen(
                 )
             }
         }) { Text(stringResource(R.string.sync_pull)) }
-        Text("Import — CSV spreadsheet (ownerName, ownerPhone, patientName, species, sex, visitAt, visitNote)", fontWeight = FontWeight.Bold)
-        Button(onClick = { importLauncher.launch(arrayOf("text/*", "text/csv")) }) {
+        }
+        SectionCard("Import CSV") {
+        PrimaryButton(onClick = { importLauncher.launch(arrayOf("text/*", "text/csv")) }) {
             Text(stringResource(R.string.import_csv))
+        }
         }
     }
 }

@@ -10,7 +10,8 @@ public struct OnboardingView: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Welcome to VetCare").font(.title2).bold()
+            SectionCard {
+            Text("Welcome to VetCare").font(.custom(VetCareFont.bold, size: 22, relativeTo: .title2))
             Text("Name your clinic to create the local store. Everything stays on this device.")
             TextField("Clinic name", text: $name)
             TextField("Timezone (e.g. Asia/Bangkok)", text: $timezone)
@@ -20,6 +21,7 @@ public struct OnboardingView: View {
                 store.createClinic(name: name, timezone: timezone, pharmacyName: pharmacyName)
             }
             .buttonStyle(.borderedProminent)
+            }
             Spacer()
         }
         .padding()

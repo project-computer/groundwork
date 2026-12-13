@@ -676,6 +676,9 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Domai
                 timezone.trim()
             };
             doc = crate::new_clinic_document(id, name, timezone);
+            // clinic.create is the onboarding completion action: shells
+            // send it when the clinic is named, so setup is complete.
+            doc["clinic"]["setupComplete"] = json!(true);
             push_audit(
                 &mut doc,
                 now,
@@ -1359,6 +1362,7 @@ pub fn apply_pharmacy_action(document: &Value, action: &Value, now: &str) -> Dom
                 timezone.trim()
             };
             doc = crate::new_pharmacy_document(id, name, timezone);
+            doc["pharmacy"]["setupComplete"] = json!(true);
             push_audit(
                 &mut doc,
                 now,

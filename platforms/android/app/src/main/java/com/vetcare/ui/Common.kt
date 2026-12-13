@@ -119,7 +119,7 @@ fun Selector(
     var expanded by remember { mutableStateOf(false) }
     Column {
         Text(label, style = MaterialTheme.typography.labelMedium)
-        Button(onClick = { expanded = true }) {
+        PrimaryButton(onClick = { expanded = true }) {
             Text(options.getOrElse(selectedIndex) { options.firstOrNull() ?: "—" })
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -179,3 +179,48 @@ fun blankVisit(id: String, patientId: String, openedAt: String): JSONObject =
 // Referenced for future locale-aware rendering; ISO_INSTANT formatting is used via Instant.
 @Suppress("unused")
 private val ISO_FORMATTER: DateTimeFormatter = DateTimeFormatter.ISO_INSTANT
+
+/** Web-style card section (ADR-0034 tokens): white surface, hairline
+ * border, 8dp radius, titled — mirrors the web app's Panel/Card. */
+@Composable
+fun SectionCard(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    androidx.compose.material3.Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+        ),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outline,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            )
+            content()
+        }
+    }
+}
+
+/** Web-style primary button: solid token green, 6dp radius (the web
+ * app's Button), instead of Material 3's pill shape. */
+@Composable
+fun PrimaryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    androidx.compose.material3.Button(
+        onClick = onClick,
+        modifier = modifier,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+        content = content,
+    )
+}

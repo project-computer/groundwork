@@ -26,11 +26,14 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         CFBundleDisplayName: VetCare
+        UIAppFonts:
+          - Fonts/LINESeedSansTH_Rg.ttf
+          - Fonts/LINESeedSansTH_Bd.ttf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.vetclinic.ios
-        MARKETING_VERSION: "0.6.0"
-        CURRENT_PROJECT_VERSION: "6"
+        MARKETING_VERSION: "0.6.2"
+        CURRENT_PROJECT_VERSION: "7"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic

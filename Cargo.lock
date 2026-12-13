@@ -2500,14 +2500,14 @@ checksum = "03c2856837ef78f57382f06b2b8563a2f512f7185d732608fd9176cb3b8edf0e"
 
 [[package]]
 name = "vetcare-codegen"
-version = "0.6.0"
+version = "0.6.2"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "vetcare-domain"
-version = "0.6.0"
+version = "0.6.2"
 dependencies = [
  "chrono",
  "serde",
@@ -2517,7 +2517,7 @@ dependencies = [
 
 [[package]]
 name = "vetcare-ffi"
-version = "0.6.0"
+version = "0.6.2"
 dependencies = [
  "chrono",
  "serde",
@@ -2531,7 +2531,7 @@ dependencies = [
 
 [[package]]
 name = "vetcare-linux"
-version = "0.6.0"
+version = "0.6.2"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -2544,7 +2544,7 @@ dependencies = [
 
 [[package]]
 name = "vetcare-storage"
-version = "0.6.0"
+version = "0.6.2"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -2564,7 +2564,7 @@ dependencies = [
 
 [[package]]
 name = "vetcare-sync"
-version = "0.6.0"
+version = "0.6.2"
 dependencies = [
  "axum",
  "chrono",
@@ -2586,7 +2586,7 @@ dependencies = [
 
 [[package]]
 name = "vetcare-wasm"
-version = "0.6.0"
+version = "0.6.2"
 dependencies = [
  "serde_json",
  "vetcare-domain",

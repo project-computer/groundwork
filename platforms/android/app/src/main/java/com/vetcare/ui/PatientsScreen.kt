@@ -1,4 +1,7 @@
 package com.vetcare.ui
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -161,13 +164,12 @@ fun PatientsScreen(
                 }
                 Text(
                     "$patientName · $mrn · ${patient.optString("species")} ${patient.optString("breed")} · $owner",
-                    modifier = Modifier.fillMaxWidth().clickable { selectedPatientId = patient.optString("id") }.padding(vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth().clickable { selectedPatientId = patient.optString("id") }.background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium).border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), MaterialTheme.shapes.medium).padding(12.dp),
                 )
             }
         }
         val selected = selectedPatient()
-        if (selected != null) {
-            Text("Patient profile", fontWeight = FontWeight.Bold)
+        if (selected != null) { SectionCard("Patient profile") {
             var ownerJson = JSONObject()
             for (j in 0 until owners.length()) {
                 val candidate = owners.getJSONObject(j)
@@ -233,8 +235,8 @@ fun PatientsScreen(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(onClick = { attachLauncher.launch("*/*") }) { Text("Attach file") }
-                Button(onClick = {
+                PrimaryButton(onClick = { attachLauncher.launch("*/*") }) { Text("Attach file") }
+                PrimaryButton(onClick = {
                     val action = JSONObject()
                         .put("type", "visit.start")
                         .put("patientId", selected.optString("id"))
@@ -253,8 +255,9 @@ fun PatientsScreen(
                     )
                 }) { Text(stringResource(R.string.start_visit)) }
             }
+            }
         }
-        Text("Register a patient", fontWeight = FontWeight.Bold)
+        SectionCard("Register a patient") {
         Field(name, { name = it }, "Patient name")
         Selector(species, speciesIndex, { speciesIndex = it }, "Species")
         Field(breed, { breed = it }, "Breed")
@@ -262,10 +265,10 @@ fun PatientsScreen(
         Field(birthDate, { birthDate = it }, "Birth date (YYYY-MM-DD, optional)")
         Field(ownerName, { ownerName = it }, "Owner name")
         Field(ownerPhone, { ownerPhone = it }, "Owner phone")
-        Button(onClick = {
+        PrimaryButton(onClick = {
             if (name.isBlank() || ownerPhone.isBlank()) {
                 onStatus("⚠ Patient name and owner phone are required.")
-                return@Button
+                return@PrimaryButton
             }
             val year = Calendar.getInstance().get(Calendar.YEAR)
             val action = JSONObject()
@@ -298,6 +301,7 @@ fun PatientsScreen(
             )
         }) {
             Text(stringResource(R.string.register_patient))
+        }
         }
         val bitmap = previewImage
         if (bitmap != null) {

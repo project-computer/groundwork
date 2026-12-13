@@ -47,9 +47,40 @@ Legend: ✓ present · ◐ present in simpler form · ✗ absent in natives
 | Settings: import VetCare file (merge) | ✓ | ✗ (restore covers replace) | ✗ | ✗ | ✗ |
 | Languages EN/TH | ✓ full (Lingui) | ✗ EN labels | ◐ TH chrome + main actions, form labels EN | ✗ EN labels | ✗ EN labels |
 | Theme: light/dark | ✓ toggle | ✓ system (GTK) | ✓ system | ✓ system | ✓ system |
-| Design tokens (colors/type/radii) | ✓ source | ✓ generated mapping | ✓ hex tokens | ✓ (system colors via tokens) | ✓ (Fluent via tokens) |
+| Design tokens (colors/type/radii) | ✓ source | ✓ generated GTK CSS + LINE Seed | ✓ hex tokens + LINE Seed | ✓ dynamic token colors + LINE Seed | ✓ ThemeDictionaries brushes + LINE Seed |
+| Web visual restyle (cards/sidebar/type) | source of truth | ◐ sidebar + token CSS | ◐ rail + SectionCards | ◐ SectionCards + chrome | ◐ card Borders + brushes |
 | Offline PWA install | ✓ web only | — | — | — | — |
 | Daily snapshots (7) | desktop/none web | ✓ core (no list UI) | ✓ core | ✓ core | ✓ core |
+
+## Web visual restyle (Dec 13, 2026 — v0.6.2)
+
+Native shells now mirror the web app's look instead of each
+platform's defaults, driven by the same `shared/design/tokens.json`
+and LINE Seed Sans TH fonts (TTFs converted from the canonical
+woff2 in `shared/design/fonts/`, copied by `tools/vetcare-codegen`):
+
+- **Android:** LINE Seed typography, token color scheme (light +
+  dark verified on emulator), 6dp buttons / 8dp cards, left
+  navigation rail with accent selection (web sidebar), `SectionCard`
+  form sections and card list rows on every screen.
+- **Linux:** generated GTK stylesheet (`@define-color` tokens,
+  `.sidebar` / `.nav-button.active` accent pill in the sidebar,
+  card list rows, 6px controls), LINE Seed installed from the
+  binary into the user fonts dir at startup and bundled in the
+  AppImage (`usr/share/fonts/vetcare` + `XDG_DATA_DIRS`).
+- **iOS/macOS:** dynamic light/dark token colors, LINE Seed via
+  `UIAppFonts`, green tint for prominent buttons, `SectionCard`
+  form sections and card rows in the shared `VetCareAppleKit`
+  views, token background at both app roots.
+- **Windows:** ThemeDictionaries brushes from the generated
+  `Tokens.xaml`, token-colored primary buttons, card `Border`s
+  around every form section, LINE Seed registered privately at
+  startup (`AddFontResourceEx`) from `Assets/Fonts`.
+
+Functional gaps below (calendar grid, POS cart/reports, visit
+review dialog, full TH form labels outside Android) are unchanged
+by the restyle — presentation now matches; those surfaces remain
+simpler list/form versions of the web screens.
 
 ## What "same build" means here
 

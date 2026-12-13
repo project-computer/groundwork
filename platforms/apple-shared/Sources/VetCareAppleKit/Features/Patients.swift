@@ -20,7 +20,7 @@ public struct PatientsView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Patients").font(.title2).bold()
+                Text("Patients").font(.custom(VetCareFont.bold, size: 22, relativeTo: .title2))
                 TextField("Search by name or MRN", text: $query)
                 let patients = records(store.clinic, "patients").filter {
                     query.isEmpty || stringField($0, "name").localizedCaseInsensitiveContains(query) || stringField($0, "mrn").localizedCaseInsensitiveContains(query)
@@ -29,11 +29,10 @@ public struct PatientsView: View {
                     let ownerId = stringField(patient, "ownerId")
                     let owner = records(store.clinic, "owners").first { stringField($0, "id") == ownerId }
                     Text("\(stringField(patient, "name")) · \(stringField(patient, "mrn")) · \(stringField(patient, "species")) \(stringField(patient, "breed")) · \(owner.map { stringField($0, "name") } ?? "")")
-                        .onTapGesture { selectedPatientId = stringField(patient, "id") }
+                        .vetCardRow().onTapGesture { selectedPatientId = stringField(patient, "id") }
                 }
                 if let selected = records(store.clinic, "patients").first(where: { stringField($0, "id") == (selectedPatientId ?? "") }) {
-                    Divider()
-                    Text("Patient profile").bold()
+                    SectionCard("Patient profile") {
                     let owner = records(store.clinic, "owners").first { stringField($0, "id") == stringField(selected, "ownerId") }
                     Text("\(stringField(selected, "name")) · \(stringField(selected, "mrn")) · \(stringField(selected, "species")) \(stringField(selected, "breed"))")
                     Text("Sex \(stringField(selected, "sex")) · Born \(stringField(selected, "birthDate")) · Weight \(stringField(selected, "weightKg")) · Chip \(stringField(selected, "microchip"))")
@@ -69,9 +68,9 @@ public struct PatientsView: View {
                             .padding()
                         }
                     }
+                    }
                 }
-                Divider()
-                Text("Register a patient").bold()
+                SectionCard("Register a patient") {
                 TextField("Patient name", text: $name)
                 Picker("Species", selection: $speciesIndex) {
                     ForEach(speciesOptions.indices, id: \.self) { Text(speciesOptions[$0]).tag($0) }
@@ -85,6 +84,7 @@ public struct PatientsView: View {
                 TextField("Owner phone", text: $ownerPhone)
                 Button("Register patient", action: register)
                     .buttonStyle(.borderedProminent)
+                }
             }
             .padding()
         }

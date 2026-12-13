@@ -8,6 +8,22 @@
                 <ResourceDictionary Source="Styles/Tokens.xaml" />
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
+            <!-- Web typeface (registered from Assets/Fonts at startup). -->
+            <FontFamily x:Key="VetCareFontFamily">LINE Seed Sans TH</FontFamily>
+            <!-- Template-less control: implicit style is safe here.
+                 Buttons/inputs set FontFamily explicitly per element. -->
+            <Style TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource VetCareFontFamily}" />
+            </Style>
+            <!-- Web primary button: solid token green (#55785a light/dark)
+                 instead of the system accent color. -->
+            <Style x:Key="VetCarePrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+                <Setter Property="Background" Value="{ThemeResource PrimaryBrush}" />
+                <Setter Property="Foreground" Value="{ThemeResource OnPrimaryBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource PrimaryBrush}" />
+                <Setter Property="FontFamily" Value="{StaticResource VetCareFontFamily}" />
+                <Setter Property="CornerRadius" Value="6" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -1,4 +1,7 @@
 package com.vetcare.ui
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -128,23 +131,23 @@ fun PharmacyScreen(
             Text(
                 "${product.optString("name")} · SKU ${product.optString("sku")} · stock $stock ${product.optString("unit")}" +
                     if (lowStock) " · low stock" else "",
-                modifier = Modifier.padding(vertical = 2.dp),
+                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium).border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), MaterialTheme.shapes.medium).padding(12.dp),
             )
         }
-        Text("Add product", fontWeight = FontWeight.Bold)
+        SectionCard("Add product") {
         Field(productName, { productName = it }, "Product name")
         Field(sku, { sku = it }, "SKU")
         Field(unit, { unit = it }, "Unit (bottle, tablet, …)")
         Field(buyText, { buyText = it }, "Purchase price (THB)")
         Field(sellText, { sellText = it }, "Selling price (THB)")
-        Button(onClick = {
+        PrimaryButton(onClick = {
             val buy = bahtToMinor(buyText).getOrElse {
                 onStatus("⚠ ${it.message}")
-                return@Button
+                return@PrimaryButton
             }
             val sell = bahtToMinor(sellText).getOrElse {
                 onStatus("⚠ ${it.message}")
-                return@Button
+                return@PrimaryButton
             }
             val action = JSONObject()
                 .put("type", "product.create")
@@ -168,7 +171,8 @@ fun PharmacyScreen(
             Text("Add product")
         }
 
-        Text("Receive stock (batch + ledger movement)", fontWeight = FontWeight.Bold)
+        }
+        SectionCard("Receive stock") {
         if (productNames.isNotEmpty()) {
             Selector(productNames, receiveIndex, { receiveIndex = it }, "Product")
         }
@@ -177,20 +181,20 @@ fun PharmacyScreen(
         Field(expiry, { expiry = it }, "Expiry (YYYY-MM, optional)")
         Field(receiveQty, { receiveQty = it }, "Quantity")
         Field(unitCostText, { unitCostText = it }, "Unit cost (THB)")
-        Button(onClick = {
+        PrimaryButton(onClick = {
             val product = products.optJSONObject(receiveIndex)
             if (product == null) {
                 onStatus("⚠ Add a product first.")
-                return@Button
+                return@PrimaryButton
             }
             val quantity = receiveQty.trim().toDoubleOrNull()?.takeIf { it > 0.0 }
             if (quantity == null) {
                 onStatus("⚠ Quantity must be a positive number.")
-                return@Button
+                return@PrimaryButton
             }
             val unitCost = bahtToMinor(unitCostText).getOrElse {
                 onStatus("⚠ ${it.message}")
-                return@Button
+                return@PrimaryButton
             }
             val line = JSONObject()
                 .put("productId", product.optString("id"))
@@ -213,22 +217,23 @@ fun PharmacyScreen(
             Text("Receive stock")
         }
 
-        Text("Sell / dispense (FEFO)", fontWeight = FontWeight.Bold)
+        }
+        SectionCard("Sell / dispense") {
         if (productNames.isNotEmpty()) {
             Selector(productNames, sellIndex, { sellIndex = it }, "Product")
         }
         Selector(listOf("Retail sale", "Clinical dispensing"), sellKindIndex, { sellKindIndex = it }, "Kind")
         Field(sellQty, { sellQty = it }, "Quantity")
-        Button(onClick = {
+        PrimaryButton(onClick = {
             val product = products.optJSONObject(sellIndex)
             if (product == null) {
                 onStatus("⚠ Add a product first.")
-                return@Button
+                return@PrimaryButton
             }
             val quantity = sellQty.trim().toDoubleOrNull()?.takeIf { it > 0.0 }
             if (quantity == null) {
                 onStatus("⚠ Quantity must be a positive number.")
-                return@Button
+                return@PrimaryButton
             }
             val action = JSONObject()
                 .put("type", "sale.dispense")
@@ -245,22 +250,23 @@ fun PharmacyScreen(
         }) {
             Text(stringResource(R.string.sell_dispense))
         }
-        Text("Adjust stock", fontWeight = FontWeight.Bold)
+        }
+        SectionCard("Adjust stock") {
         if (batchLabels.isNotEmpty()) {
             Selector(batchLabels, adjIndex, { adjIndex = it }, "Batch")
         }
         Field(adjDelta, { adjDelta = it }, "Quantity delta (e.g. -2 or 5)")
         Field(adjReason, { adjReason = it }, "Reason")
-        Button(onClick = {
+        PrimaryButton(onClick = {
             val batchId = batchIds.getOrNull(adjIndex)
             if (batchId == null) {
                 onStatus("⚠ Receive stock into a batch first.")
-                return@Button
+                return@PrimaryButton
             }
             val delta = adjDelta.trim().toDoubleOrNull()
             if (delta == null) {
                 onStatus("⚠ Delta must be a number.")
-                return@Button
+                return@PrimaryButton
             }
             val action = JSONObject()
                 .put("type", "stock.adjust")
@@ -276,6 +282,7 @@ fun PharmacyScreen(
             )
         }) {
             Text(stringResource(R.string.adjust_stock))
+        }
         }
     }
 }

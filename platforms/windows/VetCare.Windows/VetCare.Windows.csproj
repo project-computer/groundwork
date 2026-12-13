@@ -25,4 +25,13 @@
     <None Include="vetcare_ffi.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('vetcare_ffi.dll')" />
   </ItemGroup>
 
+  <!-- LINE Seed Sans TH (web font, shared/design/fonts via codegen):
+       copied next to the exe and registered with AddFontResourceEx
+       at startup (Core/FontRegistration.cs), so the whole shell
+       renders in the same family as the web app. -->
+  <ItemGroup>
+    <None Include="Assets\Fonts\LINESeedSansTH_Rg.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Assets\Fonts\LINESeedSansTH_Bd.ttf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

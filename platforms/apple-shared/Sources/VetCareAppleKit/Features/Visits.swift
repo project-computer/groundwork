@@ -28,19 +28,19 @@ public struct VisitsView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Visits").font(.title2).bold()
+                Text("Visits").font(.custom(VetCareFont.bold, size: 22, relativeTo: .title2))
                 ForEach(records(store.clinic, "visits"), id: \.idHash) { visit in
                     HStack {
                         Text("\(patientName(store.clinic, patientId: stringField(visit, "patientId"))) · \(stringField(visit, "openedAt")) — \(stringField(visit, "cc"))")
                         Spacer()
                         Button("Open") { open(visit) }
-                    }
+                    }.vetCardRow()
                 }
-                Divider()
+                SectionCard("Start visit") {
                 TextField("Patient MRN or name", text: $patientQuery)
                 Button("Start visit for patient", action: startVisit).buttonStyle(.borderedProminent)
-                Divider()
-                Text("Encounter").bold()
+                }
+                SectionCard("Encounter — CC · Hx · PE · Assessment · TX · RX · Plan") {
                 editor(title: "CC — chief complaint", text: $cc)
                 editor(title: "Hx — history", text: $hx)
                 HStack {
@@ -77,6 +77,7 @@ public struct VisitsView: View {
                 }
                 editor(title: "Plan", text: $plan)
                 Button("Save encounter", action: saveEncounter).buttonStyle(.borderedProminent)
+                }
             }
             .padding()
         }

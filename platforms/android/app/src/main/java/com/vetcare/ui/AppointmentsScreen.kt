@@ -1,4 +1,7 @@
 package com.vetcare.ui
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -110,7 +113,7 @@ fun AppointmentsScreen(
         Text("Waiting queue: $waiting checked in")
         LazyColumn(modifier = Modifier.weight(1f)) {
             itemsIndexed(appointments) { _, appointment ->
-                Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium).border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), MaterialTheme.shapes.medium).padding(12.dp)) {
                     Text(
                         "${appointment.optString("startsAt")} · ${patientLabel(doc, appointment.optString("patientId"))} · " +
                             "${appointment.optString("status")} · ${appointment.optString("vetName")} — ${appointment.optString("reason")}",
@@ -130,22 +133,22 @@ fun AppointmentsScreen(
                 }
             }
         }
-        Text("Book appointment", fontWeight = FontWeight.Bold)
+        SectionCard("Book appointment") {
         Field(patientQuery, { patientQuery = it }, "Patient MRN or name")
         Field(whenText, { whenText = it }, "Date/time (YYYY-MM-DD HH:MM, UTC)")
         Field(durationText, { durationText = it }, "Duration (minutes)")
         Field(vetName, { vetName = it }, "Veterinarian name")
         Field(reason, { reason = it }, "Reason")
         if (clashWarning.isNotEmpty()) Text(clashWarning)
-        Button(onClick = {
+        PrimaryButton(onClick = {
             val patient = findPatient(doc, patientQuery)
             if (patient == null) {
                 onStatus("⚠ No patient matches that MRN or name.")
-                return@Button
+                return@PrimaryButton
             }
             val startsAt = parseFormTime(whenText).getOrElse {
                 onStatus("⚠ ${it.message}")
-                return@Button
+                return@PrimaryButton
             }
             val action = JSONObject()
                 .put("type", "appointment.book")
@@ -175,14 +178,15 @@ fun AppointmentsScreen(
         }) {
             Text(stringResource(R.string.book_appointment))
         }
-        Text("Walk-in (checked in now)", fontWeight = FontWeight.Bold)
+        }
+        SectionCard("Walk-in") {
         Field(walkPatient, { walkPatient = it }, "Patient MRN or name")
         Field(walkReason, { walkReason = it }, "Reason")
-        Button(onClick = {
+        PrimaryButton(onClick = {
             val patient = findPatient(doc, walkPatient)
             if (patient == null) {
                 onStatus("⚠ No patient matches that MRN or name.")
-                return@Button
+                return@PrimaryButton
             }
             val action = JSONObject()
                 .put("type", "appointment.walkIn")
@@ -198,6 +202,7 @@ fun AppointmentsScreen(
             )
         }) {
             Text(stringResource(R.string.walk_in))
+        }
         }
         Text(
             "Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits).",

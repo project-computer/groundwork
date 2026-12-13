@@ -44,6 +44,7 @@ private struct RootView: View {
                 OnboardingView(store: store)
             }
         }
+        .vetCareChrome()
         .overlay(alignment: .bottom) {
             if !store.status.isEmpty {
                 Text(store.status)

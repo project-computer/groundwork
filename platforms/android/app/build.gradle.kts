@@ -12,8 +12,8 @@ android {
         applicationId = "com.vetclinic.desktop"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 7
+        versionName = "0.6.2"
         ndk {
             // The Rust core (core/vetcare-ffi) built for these ABIs by
             // `make android` (cargo + NDK clang) lands in jniLibs/.
@@ -48,6 +48,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
     // UniFFI Kotlin bindings load the Rust core through JNA.
     implementation("net.java.dev.jna:jna:5.19.1@aar")

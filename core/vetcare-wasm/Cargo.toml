@@ -1,6 +1,6 @@
 [package]
 name = "vetcare-wasm"
-version = "0.6.0"
+version = "0.6.2"
 description = "VetCare WebAssembly bridge to the shared Rust core for the web app (ADR-0034)"
 edition.workspace = true
 license = "MIT"

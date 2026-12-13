@@ -22,13 +22,16 @@ targets:
       path: Resources/Info.plist
       properties:
         CFBundleDisplayName: VetCare
+        UIAppFonts:
+          - Fonts/LINESeedSansTH_Rg.ttf
+          - Fonts/LINESeedSansTH_Bd.ttf
         LSMinimumSystemVersion: "14.0"
         NSHighResolutionCapable: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.vetclinic.desktop
-        MARKETING_VERSION: "0.6.0"
-        CURRENT_PROJECT_VERSION: "6"
+        MARKETING_VERSION: "0.6.2"
+        CURRENT_PROJECT_VERSION: "7"
         SWIFT_VERSION: "5.0"
         MACOSX_DEPLOYMENT_TARGET: "15.0"
         CODE_SIGN_STYLE: Automatic
