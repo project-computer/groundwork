@@ -46,7 +46,7 @@ extension Color {
                 blue: CGFloat(resolved.blue), alpha: CGFloat(resolved.opacity))
         }))
         #else
-        return Color(NSColor(dynamicProvider: { appearance in
+        return Color(NSColor(name: nil, dynamicProvider: { appearance in
             let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
             let resolved = isDark ? darkResolved : lightResolved
             return NSColor(
@@ -114,7 +114,7 @@ extension View {
     /// Apply once at each app root: LINE Seed Sans TH everywhere,
     /// token-green tint (borderedProminent buttons go web-green),
     /// token background behind the content.
-    func vetCareChrome() -> some View {
+    public func vetCareChrome() -> some View {
         modifier(VetCareChromeModifier())
     }
 
