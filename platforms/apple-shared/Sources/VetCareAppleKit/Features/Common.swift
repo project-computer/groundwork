@@ -32,23 +32,27 @@ struct PhotoImageView: View {
 extension Color {
     /// Dynamic light/dark color built from generated token colors.
     static func vetcare(light: Color, dark: Color) -> Color {
-        let lightResolved = light.resolve(in: .light)
-        let darkResolved = dark.resolve(in: .dark)
+        var lightEnv = EnvironmentValues()
+        lightEnv.colorScheme = .light
+        var darkEnv = EnvironmentValues()
+        darkEnv.colorScheme = .dark
+        let lightResolved = light.resolve(in: lightEnv)
+        let darkResolved = dark.resolve(in: darkEnv)
         #if os(iOS)
-        return Color(UIColor { traits in
+        return Color(UIColor(dynamicProvider: { traits in
             let resolved = traits.userInterfaceStyle == .dark ? darkResolved : lightResolved
             return UIColor(
                 red: CGFloat(resolved.red), green: CGFloat(resolved.green),
                 blue: CGFloat(resolved.blue), alpha: CGFloat(resolved.opacity))
-        })
+        }))
         #else
-        return Color(NSColor { appearance in
+        return Color(NSColor(dynamicProvider: { appearance in
             let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
             let resolved = isDark ? darkResolved : lightResolved
             return NSColor(
                 red: CGFloat(resolved.red), green: CGFloat(resolved.green),
                 blue: CGFloat(resolved.blue), alpha: CGFloat(resolved.opacity))
-        })
+        }))
         #endif
     }
 

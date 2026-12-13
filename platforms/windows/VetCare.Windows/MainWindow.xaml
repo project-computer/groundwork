@@ -9,7 +9,6 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <NavigationView x:Name="Nav" Grid.Row="0" IsBackButtonVisible="Collapsed"
-                        PaneBackground="{ThemeResource CardBackgroundBrush}"
                         SelectionChanged="Nav_SelectionChanged">
             <NavigationView.MenuItems>
                 <NavigationViewItem x:Name="NavPatients" FontFamily="{StaticResource VetCareFontFamily}" Content="Patients" Tag="Patients" />
