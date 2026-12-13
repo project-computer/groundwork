@@ -209,7 +209,7 @@
     <string name="import_records">Import records</string>
     <string name="import_hint">CSV, spreadsheet (.xlsx), or a VetCare export (.json).</string>
     <string name="choose_file">Choose a file…</string>
-    <string name="import">Import</string>
+    <string name="import_action">Import</string>
     <string name="rows_ready">rows ready to import.</string>
     <string name="close">Close</string>
     <string name="kind">Kind</string>
@@ -222,7 +222,6 @@
     <string name="csv_file_path">CSV file path</string>
     <string name="charge_record_sale">Charge (record sale)</string>
     <string name="compliance_expiring_low_stock">Compliance — expiring &amp; low stock</string>
-    <string name="create_clinic">Create clinic</string>
     <string name="delete_selected_attachment">Delete selected attachment</string>
     <string name="cc_chief_complaint">CC — chief complaint</string>
     <string name="hx_history">Hx — history</string>
@@ -232,7 +231,6 @@
     <string name="merge_document_hint">Merge another clinic document (.json exported from VetCare) into this one. Existing records are kept; new records are added; duplicate MRNs are renumbered.</string>
     <string name="merge_file">Merge file</string>
     <string name="clinic_name_hint">Name your clinic to create the local store. Everything stays on this device.</string>
-    <string name="pharmacy_name">Pharmacy name</string>
     <string name="attach_file_path">Photo/document file path to attach</string>
     <string name="product">Product</string>
     <string name="pull_apply_server_copy">Pull &amp; apply server copy</string>

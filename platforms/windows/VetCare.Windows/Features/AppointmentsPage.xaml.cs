@@ -20,7 +20,6 @@ public sealed partial class AppointmentsPage : Page
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
-        PageTitle.Text = ResourceLoader.GetForCurrentView().GetString("nav_appointments");
         _store = (Store)e.Parameter;
         if (_selectedDay.Length == 0)
         {

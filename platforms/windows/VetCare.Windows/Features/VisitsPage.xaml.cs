@@ -19,7 +19,6 @@ public sealed partial class VisitsPage : Page
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
-        PageTitle.Text = ResourceLoader.GetForCurrentView().GetString("nav_visits");
         _store = (Store)e.Parameter;
         RefreshList();
         if (_store.PendingVisitId is { } pendingId)

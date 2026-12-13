@@ -23,7 +23,6 @@ public sealed partial class PatientsPage : Page
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
-        PageTitle.Text = ResourceLoader.GetForCurrentView().GetString("nav_patients");
         _store = (Store)e.Parameter;
         RefreshList();
     }

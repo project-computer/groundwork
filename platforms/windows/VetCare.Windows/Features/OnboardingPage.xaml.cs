@@ -12,7 +12,6 @@ public sealed partial class OnboardingPage : Page
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
-        PageTitle.Text = ResourceLoader.GetForCurrentView().GetString("welcome_title");
         _store = (Store)e.Parameter;
     }
 

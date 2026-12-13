@@ -14,7 +14,6 @@ public sealed partial class SettingsPage : Page
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
-        PageTitle.Text = ResourceLoader.GetForCurrentView().GetString("nav_settings");
         _store = (Store)e.Parameter;
         RefreshFields();
     }

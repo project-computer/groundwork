@@ -209,7 +209,7 @@
     <string name="import_records">นำเข้าข้อมูล</string>
     <string name="import_hint">ไฟล์ CSV สเปรดชีต (.xlsx) หรือไฟล์ส่งออก VetCare (.json)</string>
     <string name="choose_file">เลือกไฟล์…</string>
-    <string name="import">นำเข้า</string>
+    <string name="import_action">นำเข้า</string>
     <string name="rows_ready">รายการพร้อมนำเข้า</string>
     <string name="close">ปิด</string>
     <string name="kind">ประเภท</string>
@@ -222,7 +222,6 @@
     <string name="csv_file_path">ที่ตั้งไฟล์ CSV</string>
     <string name="charge_record_sale">คิดเงิน (บันทึกการขาย)</string>
     <string name="compliance_expiring_low_stock">การปฏิบัติตามกฎ — ใกล้หมดอายุและเหลือน้อย</string>
-    <string name="create_clinic">สร้างคลินิก</string>
     <string name="delete_selected_attachment">ลบไฟล์แนบที่เลือก</string>
     <string name="cc_chief_complaint">CC — อาการหลักที่มาพบ</string>
     <string name="hx_history">Hx — ประวัติ</string>
@@ -232,7 +231,6 @@
     <string name="merge_document_hint">รวมเอกสารคลินิกอื่น (.json ที่ส่งออกจาก VetCare) เข้ากับเอกสารนี้ ข้อมูลเดิมจะยังคงอยู่ ข้อมูลใหม่จะถูกเพิ่ม และเลข MRN ที่ซ้ำจะถูกเปลี่ยนเลขใหม่</string>
     <string name="merge_file">รวมไฟล์</string>
     <string name="clinic_name_hint">ตั้งชื่อคลินิกเพื่อสร้างที่เก็บข้อมูลในเครื่อง ข้อมูลทั้งหมดอยู่ในอุปกรณ์นี้</string>
-    <string name="pharmacy_name">ชื่อร้านยา</string>
     <string name="attach_file_path">ที่ตั้งไฟล์รูปภาพ/เอกสารที่แนบ</string>
     <string name="product">สินค้า</string>
     <string name="pull_apply_server_copy">ดึงข้อมูลจากเซิร์ฟเวอร์มาใช้</string>

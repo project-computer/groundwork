@@ -16,12 +16,6 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         _store.Changed += () =>
         {
-            var resources = ResourceLoader.GetForCurrentView();
-        NavPatients.Content = resources.GetString("nav_patients");
-        NavAppointments.Content = resources.GetString("nav_appointments");
-        NavVisits.Content = resources.GetString("nav_visits");
-        NavPharmacy.Content = resources.GetString("nav_pharmacy");
-        NavSettings.Content = resources.GetString("nav_settings");
         _store.VisitRequested += _ =>
         {
             Nav.SelectedItem = Nav.MenuItems[2];

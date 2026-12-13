@@ -298,18 +298,11 @@ pub fn translate(key: &str, thai: bool) -> &str {
         ("Compliance — expiring & low stock", true) => {
             "การปฏ\u{e34}บ\u{e31}ต\u{e34}ตามกฎ — ใกล\u{e49}หมดอาย\u{e38}และเหล\u{e37}อน\u{e49}อย"
         }
-        ("Create clinic", true) => "สร\u{e49}างคล\u{e34}น\u{e34}ก",
         ("Delete selected attachment", true) => "ลบไฟล\u{e4c}แนบท\u{e35}\u{e48}เล\u{e37}อก",
         ("CC — chief complaint", true) => "CC — อาการหล\u{e31}กท\u{e35}\u{e48}มาพบ",
         ("Hx — history", true) => "Hx — ประว\u{e31}ต\u{e34}",
         ("Import VetCare file (merge)", true) => {
             "นำเข\u{e49}าไฟล\u{e4c} VetCare (รวมข\u{e49}อม\u{e39}ล)"
-        }
-        (
-            "Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits).",
-            true,
-        ) => {
-            "ข\u{e31}\u{e49}นตอน: booked → checked_in → in_consult → completed (cancelled/no_show ออกจากค\u{e34}ว)"
         }
         ("Medication (RX)", true) => "ยา (RX)",
         (
@@ -319,17 +312,10 @@ pub fn translate(key: &str, thai: bool) -> &str {
             "รวมเอกสารคล\u{e34}น\u{e34}กอ\u{e37}\u{e48}น (.json ท\u{e35}\u{e48}ส\u{e48}งออกจาก VetCare) เข\u{e49}าก\u{e31}บเอกสารน\u{e35}\u{e49} ข\u{e49}อม\u{e39}ลเด\u{e34}มจะย\u{e31}งคงอย\u{e39}\u{e48} ข\u{e49}อม\u{e39}ลใหม\u{e48}จะถ\u{e39}กเพ\u{e34}\u{e48}ม และเลข MRN ท\u{e35}\u{e48}ซ\u{e49}ำจะถ\u{e39}กเปล\u{e35}\u{e48}ยนเลขใหม\u{e48}"
         }
         ("Merge file", true) => "รวมไฟล\u{e4c}",
-        ("Name your clinic to create the local store. Everything stays on this device.", true) => {
-            "ต\u{e31}\u{e49}งช\u{e37}\u{e48}อคล\u{e34}น\u{e34}กเพ\u{e37}\u{e48}อสร\u{e49}างท\u{e35}\u{e48}เก\u{e47}บข\u{e49}อม\u{e39}ลในเคร\u{e37}\u{e48}อง ข\u{e49}อม\u{e39}ลท\u{e31}\u{e49}งหมดอย\u{e39}\u{e48}ในอ\u{e38}ปกรณ\u{e4c}น\u{e35}\u{e49}"
-        }
-        ("Pharmacy name", true) => "ช\u{e37}\u{e48}อร\u{e49}านยา",
         ("Photo/document file path to attach", true) => {
             "ท\u{e35}\u{e48}ต\u{e31}\u{e49}งไฟล\u{e4c}ร\u{e39}ปภาพ/เอกสารท\u{e35}\u{e48}แนบ"
         }
         ("Product", true) => "ส\u{e34}นค\u{e49}า",
-        ("Pull & apply server copy", true) => {
-            "ด\u{e36}งข\u{e49}อม\u{e39}ลจากเซ\u{e34}ร\u{e4c}ฟเวอร\u{e4c}มาใช\u{e49}"
-        }
         ("Receive stock (batch + ledger movement)", true) => {
             "ร\u{e31}บเข\u{e49}าส\u{e34}นค\u{e49}า (แบทช\u{e4c} + รายการบ\u{e31}ญช\u{e35}ส\u{e34}นค\u{e49}า)"
         }
