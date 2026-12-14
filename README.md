@@ -35,13 +35,16 @@ behind the scope reset is in [`docs/HISTORY.md`](docs/HISTORY.md).
 
 ## Layout
 
+One top-level folder per kind of thing (ADR-0045): `apps/` holds only
+what ships to a user.
+
 | Path | Purpose |
 |---|---|
-| `apps/desktop` | VetCare — Web app — React PWA (ADR-0034 Phase 1) |
-| `apps/core/` | Shared Rust core: `vetcare-domain`, `vetcare-storage` (SQLite + photos + backup), `vetcare-ffi`, `vetcare-wasm` |
+| `apps/` | The three apps: `desktop` (web + Tauri), `android`, `ios` |
+| `crates/vetcare/` | Shared Rust core: `domain`, `storage` (SQLite + photos + backup), `ffi`, `wasm` |
 | `server/` | The one sync server (Axum over SQLite or PostgreSQL) |
-| `groundwork-*/` | The three apps: `apps/desktop` (web + Tauri), `apps/android`, `apps/ios`; native desktop shells deleted Dec 14 (ADR-0036, see `docs/platforms.md`) |
-| `apps/shared/` | Canonical design tokens and locales for every platform |
+| `contracts/` | What every platform agrees on: document-shape fixtures, design tokens, fonts, EN/TH catalogs |
+| `tools/` | Build-time only: the codegen that turns `contracts/` into each app's files |
 | `docs/` | Plan, history, architecture, data model, ADRs, design system |
 
 ## Prerequisites
@@ -52,7 +55,7 @@ behind the scope reset is in [`docs/HISTORY.md`](docs/HISTORY.md).
 
 Per-OS extras (Tauri/WebKit deps on Linux, Xcode on macOS, MSVC
 toolchain + WebView2 on Windows, JDK 17 + Android SDK/NDK for Android;
-Windows has a one-shot installer at `apps/tools/setup-windows.ps1`):
+Windows has a one-shot installer at `tools/setup-windows.ps1`):
 see [`docs/RUN.md`](docs/RUN.md).
 
 ## Commands
@@ -102,7 +105,7 @@ per-platform instructions: [`docs/RUN.md`](docs/RUN.md).
 The UI ships in English (`en`, source) and Thai (`th`) via
 [Lingui](https://lingui.dev). Strings live in the components as
 `<Trans>…</Trans>` / `t` macros; catalogs are PO files under
-`apps/desktop/src/locales/{en,th}/messages.po`. English renders from the source
+`contracts/locales/{en,th}.po`. English renders from the source
 strings; the Thai catalog is lazy-loaded on first use. The language toggle is
 in the top bar and Settings, and the choice persists per device
 (`vet.locale`, defaults to the OS language).
@@ -114,7 +117,7 @@ make i18n-compile   # validate ICU syntax of the catalogs (strict)
 
 To add a UI string: write the English source string inside a `Trans`/`t`
 macro, run `make i18n-extract`, then fill `msgstr` in
-`apps/desktop/src/locales/th/messages.po`. Untranslated Thai entries fall
+`contracts/locales/th.po`. Untranslated Thai entries fall
 back to English.
 
 ## Where local data is stored

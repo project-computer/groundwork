@@ -48,12 +48,8 @@ apps/android/.gradle/
 apps/android/**/jniLibs/**/*.so
 apps/ios/.build/
 apps/ios/Pods/
-platforms/macos/.build/
-platforms/windows/**/bin/
-platforms/windows/**/obj/
-platforms/*/Frameworks/*.xcframework/
+apps/ios/apple-shared/Frameworks/*.xcframework/
 apps/ios/*.xcodeproj/
-platforms/macos/*.xcodeproj/
 
 # Local release bundle (make release-local)
 dist-release/

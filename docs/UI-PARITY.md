@@ -1,14 +1,14 @@
 # UI & requirement parity — native apps vs the original web app
 
 Audit requested before release (Dec 12, 2026): do the native apps in
-`platforms/` match the UI and requirements of the original VetCare web
+`apps/` match the UI and requirements of the original VetCare web
 app (`apps/desktop`, the former `apps/clinic`)?
 
 > **Dec 14 update (ADR-0036):** the native desktop shells (Linux,
 > Windows, macOS columns below) were deleted — desktop is now the
 > web UI in a Tauri shell, so desktop/web parity is exact by
 > construction. Android/iOS columns remain the live parity surface;
-> app folders were renamed `platforms/*` → `groundwork-*`.
+> app folders are `apps/*` (ADR-0045).
 
 **Short answer:** the P0 workflows are functionally present in every
 native app — same domain rules (shared Rust core), same on-device
@@ -63,9 +63,9 @@ Legend: ✓ present · ◐ present in simpler form · ✗ absent in natives
 ## Web visual restyle (Dec 13, 2026 — v0.6.2)
 
 Native shells now mirror the web app's look instead of each
-platform's defaults, driven by the same `apps/shared/design/tokens.json`
+platform's defaults, driven by the same `contracts/design/tokens.json`
 and LINE Seed Sans TH fonts (TTFs converted from the canonical
-woff2 in `apps/shared/design/fonts/`, copied by `apps/tools/vetcare-codegen`):
+woff2 in `contracts/design/fonts/`, copied by `tools/vetcare-codegen`):
 
 - **Android:** LINE Seed typography, token color scheme (light +
   dark verified on emulator), 6dp buttons / 8dp cards, left
@@ -153,7 +153,7 @@ platforms unchanged by this pass):
   push) or use the server copy (forced pull).
 - **Languages:** all Android form labels, section titles and
   buttons now go through `stringResource` (`values-th` from
-  the shared catalog via `apps/tools/vetcare-codegen` KEYS), so
+  the shared catalog via `tools/vetcare-codegen` KEYS), so
   Thai covers the forms, not just chrome. Status/error
   sentences remain English, as on other natives.
 - **Responsive shell + onboarding (web look):** wide screens
@@ -198,13 +198,13 @@ platforms unchanged by this pass):
 ## What "same build" means here
 
 - **Data:** identical. All natives open the same SQLite document +
-  `photos/` layout through `apps/core/vetcare-storage`; a clinic's data
+  `photos/` layout through `crates/vetcare/storage`; a clinic's data
   moves between web/desktop/mobile unchanged (web backup ZIPs restore
   on natives and vice versa — same container format).
 - **Rules:** identical where it matters — document guards, MRN
   sequencing, appointment transitions + clash warnings, FEFO stock
   allocation, ledger-derived quantities, CSV import semantics all
-  come from `apps/core/vetcare-domain` / the storage engine validators.
+  come from `crates/vetcare/domain` / the storage engine validators.
 - **Screens:** same six features everywhere (onboarding, patients,
   visits, appointments, pharmacy, settings) with the same fields and
   lifecycle rules; presentation follows each platform's idioms

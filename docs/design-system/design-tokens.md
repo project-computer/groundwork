@@ -1,7 +1,7 @@
 # Design Tokens
 
 The visual language is defined once, as CSS custom properties, in
-`apps/clinic/src/shared/styles/index.css`. Components never hardcode colors:
+`apps/desktop/src/shared/styles/index.css`. Components never hardcode colors:
 they consume tokens through Tailwind utilities or `var(--token)`. This file
 explains how the token system is built and how to extend it without breaking a
 theme.
@@ -46,7 +46,7 @@ layer deleted. Canonical names are the only names:
 | `--danger` | `--destructive` |
 | `--navy` | *(deleted — had no consumers)* |
 
-Regression gate: `grep -rE -- '--teal|--ink:|--paper|--surface|--canvas|--line:|--danger|--navy' apps/clinic/src`
+Regression gate: `grep -rE -- '--teal|--ink:|--paper|--surface|--canvas|--line:|--danger|--navy' apps/desktop/src`
 must return nothing.
 
 ## Color tokens — light theme
@@ -129,7 +129,7 @@ everywhere.
 ## Typography
 
 **One stack**: LINE Seed Sans TH — Thai + Latin in one family, **self-hosted**
-in `apps/clinic/src/assets/fonts/` (no runtime CDN; the clinic app must render
+in `contracts/design/fonts/` (no runtime CDN; the clinic app must render
 offline). `@font-face` in the stylesheet maps `font-medium` (500) → Regular and
 `font-semibold` (600) → Bold via weight-range descriptors, so there is no
 synthetic bolding. `--font-mono` is the plain system mono stack.

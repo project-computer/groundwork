@@ -1,11 +1,11 @@
 ---
 name: component-testing
-description: Component and screenshot testing for the React app with Vitest Browser Mode (Playwright/Chromium). Use when writing component tests, adding visual regression tests, updating snapshots, or debugging failing tests in apps/clinic.
+description: Component and screenshot testing for the React app with Vitest Browser Mode (Playwright/Chromium). Use when writing component tests, adding visual regression tests, updating snapshots, or debugging failing tests in apps/desktop.
 ---
 
-# Component & Screenshot Testing (apps/clinic)
+# Component & Screenshot Testing (apps/desktop)
 
-Two Vitest projects live in `apps/clinic/vitest.config.ts`:
+Two Vitest projects live in `apps/desktop/vitest.config.ts`:
 
 | Project | Environment | File patterns | Purpose |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ pins appearance to PNG baselines. Both run in Chromium.
 ## Running tests
 
 ```bash
-cd apps/clinic
+cd apps/desktop
 
 pnpm test                     # everything (unit + component + screenshot)
 pnpm test:unit                # jsdom only, fast feedback

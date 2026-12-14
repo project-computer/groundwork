@@ -3,7 +3,7 @@
 ## Where code lives
 
 ```
-apps/clinic/                  Tauri 2 + React + TS desktop app
+apps/desktop/                 React + TS web app, hosted by the Tauri 2 shell
 ├── src/
 │   ├── app/                    composition
 │   │   ├── App.tsx             root: providers + layout
@@ -35,29 +35,33 @@ apps/clinic/                  Tauri 2 + React + TS desktop app
 │   │       │                   SaveErrorBanner, FilesPanel
 │   │       ├── __tests__/      component tests
 │   │       └── __componentTests__/  screenshot tests + baselines
-│   ├── assets/fonts/           self-hosted LINE Seed Sans TH
-│   ├── locales/                lingui catalogs (en source, th translated)
 │   ├── test/setup.ts
 │   ├── lingui.d.ts · vite-env.d.ts
 │   └── main.tsx                entry: init i18n, import styles, mount App
 ├── e2e/pages/                  Playwright page tests
-├── src-tauri/                  Rust local backend
-│   ├── src/                    lib.rs (commands), db.rs (SQLite + migrations),
-│   │                           clinic.rs (document load/save + validate_state),
-│   │                           photos.rs (attachment files)
-│   ├── migrations/             append-only, registered in db.rs
-│   └── tests/clinic_state.rs   fixture-pinned document + photo roundtrip
+├── src-tauri/                  Tauri 2 shell: thin commands over crates/vetcare/storage
+│   └── src/                    lib.rs (commands), main.rs
 └── .oxlintrc.json              lint + layering enforcement
 ```
+
+Fonts and catalogs are not in the app: the stylesheet imports
+`contracts/design/fonts/` and the catalogs live in `contracts/locales/`.
 
 Tests sit beside their module: `__tests__/` for behaviour (unit or component),
 `__componentTests__/` for screenshots (baselines in `__screenshots__/` beside
 them), page tests under `e2e/pages/`.
 
-The fixture lives at the repo root and documentation under `docs/`:
+Around the app — one top-level folder per kind of thing (ADR-0045):
+`apps/` holds only what ships to a user.
 
 ```
-fixtures/clinic-document.json  the document-shape single source
+crates/vetcare/               shared Rust core: domain, storage, ffi, wasm
+server/                       the one sync server
+contracts/                    what every platform agrees on, no code
+├── fixtures/clinic-document.json   the document-shape single source
+├── design/                   tokens.json, fonts/, icons/
+└── locales/                  en.po, th.po (+ compiled .mjs)
+tools/                        vetcare-codegen, setup-windows.ps1 — build-time only
 docs/
 ├── README.md                 docs map: plan / living reference / decisions / history
 ├── PLAN.md                   the active P0 plan (goal, scope, progress, next)
@@ -76,8 +80,8 @@ docs/
 | `shared/api/persistence.ts` | document I/O: `state_load_command`/`state_save_command` (desktop) or localStorage (web), parse guards |
 | `shared/api/photos.ts` | attachment bytes: `photo_*_command` (desktop) or IndexedDB (web), downscale, content hash |
 | `shared/domain/types.ts` | clinic document types, `CLINIC_STATE_COLLECTIONS`, `isClinicState` |
-| `src-tauri/src/clinic.rs` | SQLite document store, `validate_state` (collection list derived from the fixture) |
-| `src-tauri/src/photos.rs` | attachment files under `<app data>/photos/`, path-traversal guards |
+| `crates/vetcare/storage/src/clinic.rs` | SQLite document store, `validate_state` (collection list derived from the fixture) |
+| `crates/vetcare/storage/src/photos.rs` | attachment files under `<app data>/photos/`, path-traversal guards |
 
 ## Views
 

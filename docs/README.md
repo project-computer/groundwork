@@ -40,9 +40,16 @@ historical identifiers and are **not** renumbered — see
 
 ## Where things live
 
+One top-level folder per kind of thing (ADR-0045); the full table and
+the placement rule are in [`../AGENT.md`](../AGENT.md).
+
 | Path | Contents |
 |---|---|
-| `apps/clinic` | The app: React UI, Rust local backend, tests, locales |
+| `apps/desktop` | The web app: React UI, Tauri shell (`src-tauri/`), tests |
+| `apps/android`, `apps/ios` | The native mobile apps |
+| `crates/vetcare/` | Shared Rust core: `domain`, `storage`, `ffi`, `wasm` |
+| `server/` | The one sync server |
+| `contracts/` | What every platform agrees on: `fixtures/` (document shapes), `design/`, `locales/` |
+| `tools/` | Build-time only: `vetcare-codegen`, `setup-windows.ps1` |
 | `docs/` | Plan, history, architecture, data model, decisions, design system |
-| `apps/core/fixtures/clinic-document.json` | Pinned clinic-document shape (single source) |
 | `.agents/skills/` | Repo-specific agent skills (structure, code style, tests) |

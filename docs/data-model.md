@@ -3,7 +3,7 @@
 Source of truth: the **clinic document** — one JSON blob in the `clinic_state`
 table (migration 0003), validated by the Rust `validate_state` guard and
 written atomically on every committed change. The TypeScript model lives in
-`apps/clinic/src/shared/domain/types.ts`; domain vocabulary lives in `CONTEXT.md`.
+`apps/desktop/src/shared/domain/types.ts`; domain vocabulary lives in `CONTEXT.md`.
 
 ## Tables
 
@@ -15,7 +15,7 @@ written atomically on every committed change. The TypeScript model lives in
   document. Attachment *bytes* live beside the document — files under
   `<app data>/photos/` (desktop) or IndexedDB (web) — keyed by attachment id.
 - **schema_migrations** — applied migration versions, written by the runner
-  in `src-tauri/src/db.rs`.
+  in `crates/vetcare/storage/src/db.rs`.
 
 Legacy tables from 0001/0002 and the sidecar's `sync_meta` were dropped by
 migrations 0005 and 0006; the document store is the only store.

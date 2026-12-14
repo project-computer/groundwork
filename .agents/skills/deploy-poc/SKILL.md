@@ -13,7 +13,7 @@ the shell, so the deployed site reopens offline.
 
 ## Background
 
-- Frontend: `apps/clinic` (Vite + React SPA). Views are state-driven (no
+- Frontend: `apps/desktop` (Vite + React SPA). Views are state-driven (no
   router): navigation is the sidebar, not URLs.
 - The app is browser-safe: every Tauri/IPC call is guarded by `isTauri()`,
   falling back to IndexedDB (the document and the attachment bytes).
@@ -37,11 +37,11 @@ the shell, so the deployed site reopens offline.
    make deploy                   # = build-clinic + wrangler pages deploy
    ```
 
-   `make deploy-clinic` uploads the already-built `apps/clinic/dist`. The
+   `make deploy-clinic` uploads the already-built `apps/desktop/dist`. The
    Makefile pins `--branch=main`, so each upload refreshes the production URL
    instead of spawning previews; wrangler prints the URL.
 
-3. The SPA fallback (`apps/clinic/public/_redirects` → `/* /index.html 200`)
+3. The SPA fallback (`apps/desktop/public/_redirects` → `/* /index.html 200`)
    ships in the build output, so any path serves the app.
 
 ## Notes

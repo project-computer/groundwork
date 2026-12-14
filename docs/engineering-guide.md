@@ -62,7 +62,7 @@ makes the app testable: the reducer is pure, so most tests need no browser.
 ## 4. The three directories
 
 ```
-apps/clinic/src/
+apps/desktop/src/
 ├── app/        composition: App.tsx, the shell (layouts/), the store
 ├── features/   one folder per View (patients, visits, appointments, settings, onboarding)
 └── shared/     reusable across features:
@@ -136,8 +136,8 @@ token in a feature section.
 | Unit (jsdom) | beside modules under `__tests__/` | pure logic + full-app DOM |
 | Component (Chromium) | `<feature>/__tests__/*.component.test.tsx` | real interaction |
 | Screenshot | `__componentTests__/` | appearance did not drift |
-| Page (Playwright) | `apps/clinic/e2e/pages/` | shell wiring only |
-| Rust | `src-tauri/tests/` | document validation + photo roundtrip |
+| Page (Playwright) | `apps/desktop/e2e/pages/` | shell wiring only |
+| Rust | `crates/vetcare/storage/tests/`, `server/tests/` | document validation + photo roundtrip |
 
 Prefer the real reducer and real adapters. Mock only what leaves the process
 (the Tauri bridge, the network). A test that needs many mocks is telling you

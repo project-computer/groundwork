@@ -48,7 +48,7 @@ above. That is what keeps the UI swappable and the adapters testable.
 
 - Persistence is **one JSON document** in SQLite `clinic_state` (ADR 0012),
   typed by `src/shared/domain/types.ts`. There is no per-table CRUD layer.
-- The document shape has **one home**: `fixtures/clinic-document.json`. Its
+- The document shape has **one home**: `contracts/fixtures/clinic-document.json`. Its
   top-level arrays are the collection list, and every guard derives it from
   there: `isClinicState` (TS, pinned to the fixture's exact key set by a
   test), `validate_state` (Rust) and the sync server's validator (both
@@ -63,9 +63,9 @@ above. That is what keeps the UI swappable and the adapters testable.
 
 ## Migrations
 
-- Append new versions under `src-tauri/migrations/` (`00NN_*.sql`); never
+- Append new versions under `crates/vetcare/storage/migrations/` (`00NN_*.sql`); never
   rewrite applied ones. Register each in the `MIGRATIONS` list in
-  `src-tauri/src/db.rs`.
+  `crates/vetcare/storage/src/db.rs`.
 - Update the migration history in `docs/architecture.md` and `docs/data-model.md`.
 
 ## Invariants belong in the reducer
@@ -109,8 +109,8 @@ Don't add a one-off dialog or table wrapper; extend the primitive.
 | Unit (jsdom / Node) | beside the module: `src/**/__tests__/*.test.{ts,tsx}` |
 | Components | `<feature\|component>/__tests__/*.component.test.tsx` |
 | Visual | `<folder>/__componentTests__/*.screenshot.test.tsx` (Vitest browser; `__screenshots__/` baselines beside them) |
-| Pages | `apps/clinic/e2e/pages/` (Playwright) |
-| Rust | `src-tauri/tests/` |
+| Pages | `apps/desktop/e2e/pages/` (Playwright) |
+| Rust | beside the crate: `crates/vetcare/storage/tests/`, `server/tests/`, inline `#[cfg(test)]` modules |
 
 Prefer the real reducer and real adapters; mock only what leaves the process.
 Many mocks are a signal the seam is in the wrong place.
@@ -119,9 +119,9 @@ Many mocks are a signal the seam is in the wrong place.
 
 - Functions are arrow function expressions — see the `code-standard` skill.
 - Root tasks live in the Makefile (`make lint-ts` = oxlint + knip); CI calls
-  make targets. pnpm is for JS inside `apps/clinic` only: the repo root has
+  make targets. pnpm is for JS inside `apps/desktop` only: the repo root has
   no package.json, lockfile, or workspace file.
-- `pnpm -C apps/clinic lint:strict` (oxlint `--deny-warnings`) is the strict
+- `pnpm -C apps/desktop lint:strict` (oxlint `--deny-warnings`) is the strict
   gate; run it when cleaning a file so warnings don't accumulate.
 
 ## Pre-flight checklist

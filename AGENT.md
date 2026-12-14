@@ -3,7 +3,7 @@
 You are working in the VetCare repo: a local-first veterinary clinic
 management app (`apps/desktop` — React + TypeScript UI, also hosted
 by the Tauri desktop shell per ADR-0036; storage lives in the shared
-core, `apps/core/vetcare-storage`). The scope is the P0 validation build:
+core, `crates/vetcare/storage`). The scope is the P0 validation build:
 **Patients, Visits (clinical encounter), Appointments, Settings**.
 Polyglot: TypeScript + Rust, orchestrated by GNU make at the root. The Go
 sidecar/server modules were retired in the scope reset. Tauri desktop
@@ -46,16 +46,16 @@ source, the source wins — this file must not drift from it.
    an action it records `session.lastRejection` with a stable `code`
    (ADR-0015) — never add a silent-return guard.
 6. **Single-source fixture — one list, derived everywhere.** The clinic
-   document shape has one home: `apps/core/fixtures/clinic-document.json`. Its
+   document shape has one home: `contracts/fixtures/clinic-document.json`. Its
    top-level arrays are the collection list: the Rust guards (`validate_state`
    and the sync server) derive it from the fixture at compile time via
    `include_str!`, and `CLINIC_STATE_COLLECTIONS` in `types.ts` is pinned to
    the fixture's exact key set by a test. A collection added to the fixture
    and `types.ts` is picked up by every guard; one missing anywhere fails CI.
 7. **Migrations are append-only.** Never rewrite an applied migration; add a
-   new `00NN_*.sql` under `src-tauri/migrations/` and register it in the
-   `MIGRATIONS` list in `src-tauri/src/db.rs`. Update the migration history
-   in `docs/architecture.md` and `docs/data-model.md`.
+   new `00NN_*.sql` under `crates/vetcare/storage/migrations/` and register it
+   in the `MIGRATIONS` list in `crates/vetcare/storage/src/db.rs`. Update the
+   migration history in `docs/architecture.md` and `docs/data-model.md`.
 8. **One shell per UI shape.** Dialogs, tables, and panels go through
    `src/shared/ui/patterns/` (`Modal`, `DataTable`, `Field`/`Panel`/`Pill`) —
    no one-off wrappers, no hand-rolled modal/table markup. Keep the existing
@@ -63,9 +63,9 @@ source, the source wins — this file must not drift from it.
    tests target them. Feature styles live in `src/shared/styles/index.css`
    against its token variables; never redefine tokens there.
 9. **i18n**: English source strings live inside `<Trans>`/`t` macros; run
-   `make i18n-extract`, then fill `msgstr` in
-   `apps/desktop/src/locales/th/messages.po`. Untranslated Thai falls back to
-   English. Never hardcode user-facing strings outside a macro.
+   `make i18n-extract`, then fill `msgstr` in `contracts/locales/th.po`.
+   Untranslated Thai falls back to English. Never hardcode user-facing
+   strings outside a macro.
 10. **Tests go through the interface and live in the reserved spots:**
 
     | Area | Location |
@@ -74,22 +74,25 @@ source, the source wins — this file must not drift from it.
     | Components | `<feature or component>/__tests__/*.component.test.tsx` |
     | Visual | `<folder>/__componentTests__/*.screenshot.test.tsx` |
     | Pages | `apps/desktop/e2e/pages/` (Playwright) |
-    | Rust | `src-tauri/tests/` |
+    | Rust | beside the crate: `crates/vetcare/storage/tests/`, `server/tests/`, inline `#[cfg(test)]` modules |
 
     Prefer the real reducer and real adapters; mock only what leaves the
     process. Many mocks = wrong seam.
 
 ## Where code lives
 
-Root layout:
+One top-level folder per kind of thing (ADR-0045). `apps/` holds only
+what ships to a user; nothing new goes at the root, and nothing that
+does not ship goes in `apps/`, without an ADR.
 
 | Path | Purpose |
 |---|---|
-| `apps/desktop` | Web app — React PWA (ADR-0034 Phase 1) |
-| `apps/core/` | Shared Rust core: domain, storage, FFI/WASM bridges |
+| `apps/desktop` | Web app — React PWA, also hosted by the Tauri shell (`src-tauri/`) |
+| `apps/android`, `apps/ios` | Native mobile UIs on the Rust core |
+| `crates/vetcare/` | Shared Rust core: `domain`, `storage`, `ffi`, `wasm` (crates `vetcare-<name>`) |
 | `server/` | The one Rust sync server (Axum) |
-| `groundwork-*` | The three apps: `apps/desktop` (web + Tauri), `apps/android`, `apps/ios` (renamed from `platforms/*` Dec 14) |
-| `fixtures` | Pinned single-source: clinic document shape |
+| `contracts/` | What every platform agrees on, no code: `fixtures/` (document shapes), `design/` (tokens, fonts, icons), `locales/` (EN/TH catalogs) |
+| `tools/` | Build-time only: `vetcare-codegen`, `setup-windows.ps1` |
 | `docs` | Plan, history, architecture, data model, ADRs, design system |
 
 New frontend Views live in `apps/desktop/src/features/<view>/` — one folder

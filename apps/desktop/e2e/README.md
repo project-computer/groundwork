@@ -10,15 +10,15 @@ small: if a test needs more than "goto → click nav → assert heading", it
 probably belongs in a component test.
 
 
-- Config: `apps/clinic/playwright.config.ts` (starts the dev server on port
+- Config: `apps/desktop/playwright.config.ts` (starts the dev server on port
   1420 automatically, reuses an already-running one locally)
-- Tests: `apps/clinic/e2e/pages/*.spec.ts`
+- Tests: `apps/desktop/e2e/pages/*.spec.ts`
 
 Run them:
 
 ```sh
 make test-pages                # from repo root
-pnpm test:pages                # or from apps/clinic
+pnpm test:pages                # or from apps/desktop
 pnpm exec playwright test --ui   # interactive UI mode
 pnpm exec playwright test --headed e2e/pages/clinic-shell.spec.ts  # single file, visible browser
 ```
@@ -48,6 +48,6 @@ Intended Tauri E2E workflow test (Phase 2):
 Unit/integration layers that already exist:
 
 - `src/**/__tests__/*.test.ts` and `<view>/__tests__/*.component.test.tsx`
-  — run with `pnpm -C apps/clinic test:ci`.
-- `src-tauri/tests/*.rs` — run with
-  `cargo test --manifest-path apps/clinic/src-tauri/Cargo.toml`.
+  — run with `pnpm -C apps/desktop test:ci`.
+- `crates/vetcare/storage/tests/*.rs` and `server/tests/*.rs` — run with
+  `make test-rust`.

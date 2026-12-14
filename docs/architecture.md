@@ -18,22 +18,22 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
    |    save with honest status: saving / saved at time / failed; a page
    |    hide flushes the pending write so drafts are recoverable)
    |
-   +---> document: apps/shared/api/persistence.ts
+   +---> document: shared/api/persistence.ts
    |         +---> Tauri desktop/mobile: invoke() -> Rust commands
-   |         |         (apps/core/vetcare-storage/src/clinic.rs -> SQLite clinic_state, WAL)
+   |         |         (crates/vetcare/storage/src/clinic.rs -> SQLite clinic_state, WAL)
    |         +---> Web: IndexedDB (the legacy localStorage key is migrated once)
    |
-   +---> attachment bytes: apps/shared/api/photos.ts
+   +---> attachment bytes: shared/api/photos.ts
    |         +---> Tauri: invoke() -> Rust photo_* commands
-   |         |         (apps/core/vetcare-storage/src/photos.rs -> <app data>/photos/ files)
+   |         |         (crates/vetcare/storage/src/photos.rs -> <app data>/photos/ files)
    |         +---> Web: IndexedDB
    |
-   +---> backup / restore / snapshots: apps/shared/api/backup.ts
+   +---> backup / restore / snapshots: shared/api/backup.ts
    |         +---> Tauri: invoke() -> Rust backup_* commands
-   |         |         (apps/core/vetcare-storage/src/backup.rs -> one ZIP: document + photos)
+   |         |         (crates/vetcare/storage/src/backup.rs -> one ZIP: document + photos)
    |         +---> Web: the same ZIP built with fflate, photos in IndexedDB
    |
-   +---> sync: apps/shared/api/sync.ts (whole document, never a partial merge)
+   +---> sync: shared/api/sync.ts (whole document, never a partial merge)
              +---> server/ (Axum): versioned authoritative copies,
                        revisions, device tokens (SQLite; PostgreSQL for a
                        shared self-hosted server; ADR-0034 — the one Rust
@@ -53,7 +53,7 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
   sections (CC, Hx, PE vitals, assessment, TX rows, RX rows, plan) live
   inside each Visit. Attachment *metadata* lives in the document; the bytes
   live beside it (files / IndexedDB) keyed by attachment id.
-- Document shape has one home: `apps/core/fixtures/clinic-document.json`. The guards
+- Document shape has one home: `contracts/fixtures/clinic-document.json`. The guards
   `isClinicState` (TS) and `validate_state` (Rust) are pinned to it by
   tests — add a collection to `CLINIC_STATE_COLLECTIONS`, the fixture and
   the Rust list in the same change or CI fails.
@@ -67,16 +67,16 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
   only saved once explicitly overridden. An empty veterinarian name never
   conflicts.
 - `src/shared/lib/platform/` detects Tauri vs browser (`isTauri`);
-  `apps/shared/api/persistence.ts`, `apps/shared/api/photos.ts`,
-  `apps/shared/api/backup.ts` and `apps/shared/api/sync.ts` are the only
+  `shared/api/persistence.ts`, `shared/api/photos.ts`,
+  `shared/api/backup.ts` and `shared/api/sync.ts` are the only
   transport-aware modules.
 - Backup and restore are one audited reducer transition (`restore`): the
   file is verified (hashes, document guard, version) before anything is
   replaced, and the desktop keeps the replaced data as a rollback backup.
   Daily snapshots are taken at startup (last seven kept) and a corrupt
   database is moved aside, never deleted, so the clinic is never locked out.
-- Schema: migrations are append-only under `src-tauri/migrations/` and
-  registered explicitly in `src-tauri/src/db.rs`. 0001–0005 are history
+- Schema: migrations are append-only under `crates/vetcare/storage/migrations/` and
+  registered explicitly in `crates/vetcare/storage/src/db.rs`. 0001–0005 are history
   (0003 introduced the document store); 0006 dropped the retired normalized
   tables, leaving `clinic_state` + `schema_migrations`. The connection is
   opened with WAL and `synchronous=FULL` for durability.
@@ -96,7 +96,7 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
 - `server/` is the one sync backend (Axum over SQLite or PostgreSQL).
   The Cloudflare Worker port that duplicated it was removed undeployed
   (ADR-0034 supersedes ADR-0033); a hosted deployment is this same Rust
-  binary. The native-platforms layout (shared `apps/core/`, `platforms/<os>/`)
+  binary. The native-platforms layout (shared `crates/vetcare/`, `apps/<platform>/`)
   is planned in [`platforms.md`](platforms.md).
   A push body is capped well above what a growing document needs
   (`SYNC_MAX_BODY_BYTES`, default 64 MiB): the document grows monotonically

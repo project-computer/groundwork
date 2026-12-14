@@ -12,9 +12,9 @@ deeper — forms, tables, search, mutations, per-view interactions — belongs i
 If a proposed page test needs more than `goto('/') → click nav → assert
 heading`, stop and suggest a component test instead.
 
-Page tests live in `apps/clinic/e2e/pages/*.spec.ts` and run with
+Page tests live in `apps/desktop/e2e/pages/*.spec.ts` and run with
 `@playwright/test` against the Vite dev server (config:
-`apps/clinic/playwright.config.ts`). The Tauri shell itself is covered by
+`apps/desktop/playwright.config.ts`). The Tauri shell itself is covered by
 cargo tests.
 
 ## Before writing
@@ -43,7 +43,7 @@ Conventions:
 
 - Keep all nav/view coverage in `clinic-shell.spec.ts` unless the user asks
   for a separate file.
-- Nav labels come from the `nav` array in `apps/clinic/src/app/layouts/index.tsx`
+- Nav labels come from the `nav` array in `apps/desktop/src/app/layouts/index.tsx`
   (Patients, Visits, Appointments, Settings); view headings come from each
   view's `PageHeader`.
 - Use `exact: true` when a nav label and a heading share a name
@@ -59,7 +59,7 @@ Conventions:
 
 ```sh
 make test-pages                             # all page tests (repo root)
-pnpm -C apps/clinic exec playwright test e2e/pages/<file>.spec.ts   # just the new file
+pnpm -C apps/desktop exec playwright test e2e/pages/<file>.spec.ts   # just the new file
 ```
 
 All tests must pass before finishing. If the dev server port 1420 is busy,
@@ -67,5 +67,5 @@ Playwright reuses the running instance.
 
 ## Reference
 
-- How to run + notes: `apps/clinic/e2e/README.md`
-- Config: `apps/clinic/playwright.config.ts`
+- How to run + notes: `apps/desktop/e2e/README.md`
+- Config: `apps/desktop/playwright.config.ts`

@@ -31,11 +31,11 @@ for the backend: the parts that store, protect and move a clinic's data.
 
 | Piece | Where | What it does |
 |---|---|---|
-| Document store | `src-tauri/src/clinic.rs` | Saves the whole clinic document as one JSON row in `clinic_state`. Rejects a document that lacks a required collection. |
-| Database | `src-tauri/src/db.rs` | Opens `clinic.db` in WAL mode and runs the append-only migrations (1, 2, 3, 5, 6). |
-| Attachment files | `src-tauri/src/photos.rs` | One file per Attachment under `<app data>/photos/`, written atomically. Rejects path traversal. |
+| Document store | `crates/vetcare/storage/src/clinic.rs` | Saves the whole clinic document as one JSON row in `clinic_state`. Rejects a document that lacks a required collection. |
+| Database | `crates/vetcare/storage/src/db.rs` | Opens `clinic.db` in WAL mode and runs the append-only migrations (1, 2, 3, 5, 6). |
+| Attachment files | `crates/vetcare/storage/src/photos.rs` | One file per Attachment under `<app data>/photos/`, written atomically. Rejects path traversal. |
 | Commands | `src-tauri/src/lib.rs` | `state_load`, `state_save`, `photo_save`, `photo_load`, `photo_delete`. |
-| Browser build | `apps/shared/api/persistence.ts`, `apps/shared/api/photos.ts` | The same interface over localStorage (document) and IndexedDB (attachment bytes). No Rust. |
+| Browser build | `shared/api/persistence.ts`, `shared/api/photos.ts` | The same interface over localStorage (document) and IndexedDB (attachment bytes). No Rust. |
 | Export | `features/settings/index.tsx` | Downloads the document as `vetcare-export` v1 JSON. One-way. No attachment files. |
 
 It is under 400 lines of Rust, and it is deliberately simple: the reducer in
@@ -160,7 +160,7 @@ the audit trail and resets open views.
 | ZIP and hashes | `zip` crate with entries stored, not compressed (photos are already JPEG); `sha2` crate |
 | Web build | The same file written and read in TypeScript, with a small ZIP writer (for example `fflate`) |
 | Transport seam | New `src/shared/api/backup.ts` beside `persistence.ts`. Add it to the `no-restricted-imports` override so Views cannot import it. The store owns the flow; this module only talks to the storage. |
-| Shared fixture | `fixtures/backup/` holding a small valid backup that Rust and TypeScript tests both read, the way both read `apps/core/fixtures/clinic-document.json` |
+| Shared fixture | `fixtures/backup/` holding a small valid backup that Rust and TypeScript tests both read, the way both read `contracts/fixtures/clinic-document.json` |
 | UI | Settings → Data, built from the existing `Modal` and `Field` primitives. Strings go through `Trans` and the Thai catalog. |
 
 **Done when**
@@ -420,7 +420,7 @@ once.
   them. A retry never duplicates a record.
 
 **Local work in the same release:** a device id, the change clock and
-tombstones, a new `apps/shared/api/sync.ts`, an upload queue for attachments, and
+tombstones, a new `shared/api/sync.ts`, an upload queue for attachments, and
 Settings → Cloud.
 
 **Privacy.** Owner names, phone numbers and addresses are personal data.
@@ -480,10 +480,10 @@ stays as the static PoC deploy (`make deploy`). Three phases, in order.
 Today the deployed web build is a plain SPA: no service worker, no manifest,
 and nothing stops two tabs from writing the document.
 
-- **PWA shell.** `apps/clinic/public/manifest.webmanifest` (icons generated
+- **PWA shell.** `apps/desktop/public/manifest.webmanifest` (icons generated
   from the existing 512 px `public/icon.png`), linked from `index.html` with
   the apple-touch-icon and standalone meta tags.
-- **Service worker.** `apps/clinic/pwa.config.ts` is a Vite plugin that emits
+- **Service worker.** `apps/desktop/pwa.config.ts` is a Vite plugin that emits
   `sw.js` with a content-derived build id. The shell is small (one app JS
   chunk, one CSS file, two fonts, two locale chunks), so install precaches all
   of it. Navigations fall back to the cached `index.html`; `/api/` and `/v1/`
@@ -509,7 +509,7 @@ root stays Make-only.
   ASSETS binding) and the API. Worker-first for `/`, `/v1/*` and `/health`; SPA
   fallback for the rest.
 - **Headers.** nosniff, frame deny, referrer policy and a CSP without
-  `unsafe-inline`; the inline theme bootstrap in `apps/clinic/index.html` moves
+  `unsafe-inline`; the inline theme bootstrap in `apps/desktop/index.html` moves
   to a file.
 - **Config and tasks.** `wrangler.toml` (D1 binding, vars, observability),
   `make cloud-init` (create the D1 database), `make worker-dev` (Worker + Vite
@@ -533,7 +533,7 @@ Ported from Inkstone: bounded streaming body reads (413 before parsing),
 attempt-budget throttling for bad tokens, and a cron trigger that trims old
 revisions under a lease lock.
 
-The client already speaks the contract (`apps/shared/api/sync.ts`); on the hosted
+The client already speaks the contract (`shared/api/sync.ts`); on the hosted
 site the sync panel prefills the Worker's own URL.
 
 First a half-day spike against a real D1 database: a realistic document's push
