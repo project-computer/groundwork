@@ -1,0 +1,22 @@
+[package]
+name = "vetcare-ffi"
+version = "0.6.4"
+description = "VetCare C-ABI bridge to the shared Rust core for the native apps (ADR-0034)"
+edition.workspace = true
+license = "MIT"
+
+[lib]
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dependencies]
+chrono = "0.4"
+thiserror = "2"
+uniffi = { version = "0.33", features = ["cli"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+vetcare-domain = { path = "../domain" }
+vetcare-storage = { path = "../storage" }
+
+
+[dev-dependencies]
+tempfile = "3"

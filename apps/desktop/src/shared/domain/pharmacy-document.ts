@@ -302,7 +302,7 @@ export interface PharmacyState {
 
 /**
  * Every collection the pharmacy document must carry. Mirrors
- * `apps/core/fixtures/pharmacy-document.json`, pinned by the TS guard and the Rust
+ * `contracts/fixtures/pharmacy-document.json`, pinned by the TS guard and the Rust
  * `validate_pharmacy_state`.
  */
 export const PHARMACY_STATE_COLLECTIONS = [

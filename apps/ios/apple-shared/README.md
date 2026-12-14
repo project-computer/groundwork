@@ -7,7 +7,7 @@ per ADR-0036; desktop is Tauri now. iOS is its only consumer.)
 
 - `Sources/VetCareAppleKit/Core/` — engine wrapper over the Rust FFI
   (`VetCareStore`), generated token colors (`GeneratedTokens.swift`,
-  from `apps/shared/design/tokens.json` via `make generate`).
+  from `contracts/design/tokens.json` via `make generate`).
 - `Sources/VetCareAppleKit/Features/` — one SwiftUI screen group per
   feature (onboarding, patients, visits, appointments, pharmacy,
   settings), mirroring the web app's modules.

@@ -15,7 +15,7 @@
    collide with by name (.table-row is also a display utility). Unlayered CSS
    beats every @layer, exactly as the old split files did. Keep @imports first. */
 
-/* LINE Seed Sans TH — self-hosted (shared/design/fonts), no runtime CDN: the
+/* LINE Seed Sans TH — self-hosted (contracts/design/fonts), no runtime CDN: the
    clinic app must render correctly offline. © LINE 2020-2022, distributed
    under the Dalton Maag EULA (free use).
    Two woff2 files cover the UI weight range: `font-weight` range descriptors
@@ -25,7 +25,7 @@
    dropped (~46 KB → ~21 KB per weight). */
 @font-face {
     font-family: 'LINE Seed Sans TH';
-    src: url('../../../../shared/design/fonts/LINESeedSansTH_Rg.woff2') format('woff2');
+    src: url('../../../../../contracts/design/fonts/LINESeedSansTH_Rg.woff2') format('woff2');
     font-weight: 400 500;
     font-style: normal;
     font-display: swap;
@@ -33,7 +33,7 @@
 
 @font-face {
     font-family: 'LINE Seed Sans TH';
-    src: url('../../../../shared/design/fonts/LINESeedSansTH_Bd.woff2') format('woff2');
+    src: url('../../../../../contracts/design/fonts/LINESeedSansTH_Bd.woff2') format('woff2');
     font-weight: 600 700;
     font-style: normal;
     font-display: swap;

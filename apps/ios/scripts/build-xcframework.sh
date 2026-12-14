@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds VetCareFFI.xcframework (iOS device+simulator, macOS) from
-# core/vetcare-ffi into apps/ios/apple-shared/Frameworks, and refreshes
+# crates/vetcare/ffi into apps/ios/apple-shared/Frameworks, and refreshes
 # the generated UniFFI Swift bindings in apple-shared.
 # Usage: build-xcframework.sh [ios-only|macos-only|all]
 set -euo pipefail

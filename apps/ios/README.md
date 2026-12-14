@@ -1,7 +1,7 @@
 # VetCare — iOS (Phase 3)
 
 **Stack:** Swift + SwiftUI — the mainstream native iOS stack.
-**Core binding:** `apps/core/vetcare-ffi`, packaged as an XCFramework and
+**Core binding:** `crates/vetcare/ffi`, packaged as an XCFramework and
 wrapped in Swift (`Core/` folder).
 **Local storage:** the shared Rust store (`vetcare-storage`) in the App
 Sandbox container — identical database and `photos/` layout to desktop.
@@ -14,7 +14,7 @@ Layout: `Sources/App` is the thin app host; the implementation is the
 `apple-shared/` Swift package (see its README) — onboarding, patients,
 visits, appointments, pharmacy, settings. `Resources/` holds the
 generated `Localizable.xcstrings` (EN/TH) and bundled fonts. Theme
-from `apps/shared/design/tokens.json`, strings from `apps/shared/locales/`.
+from `contracts/design/tokens.json`, strings from `contracts/locales/`.
 Run/build: see `docs/RUN.md` (macOS + Xcode only).
 
 UI/requirement parity vs the web app: see `docs/UI-PARITY.md`.

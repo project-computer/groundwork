@@ -17,7 +17,7 @@ const IDB_KEY = 'state'
 
 /**
  * Strict structural guard: the pharmacy identity plus every collection.
- * Pinned to `apps/core/fixtures/pharmacy-document.json`, alongside the Rust
+ * Pinned to `contracts/fixtures/pharmacy-document.json`, alongside the Rust
  * `validate_pharmacy_state`.
  */
 const isPharmacyState = (value: unknown): value is PharmacyState => {

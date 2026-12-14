@@ -115,9 +115,9 @@ ios-build: xcframework-ios ## build iOS simulator app, unsigned (macOS only; Xco
 ios-ipa: xcframework-ios ## build iOS release app, unsigned (macOS only; XcodeGen required)
 	cd apps/ios && xcodegen generate && xcodebuild build -scheme VetCare -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
 
-# ---------- codegen (Milestone 2: apps/shared/ -> all platforms) ----------
+# ---------- codegen (Milestone 2: contracts/ -> all platforms) ----------
 
-generate: ## regenerate platform locale/token files from apps/shared/ sources + UniFFI bindings
+generate: ## regenerate platform locale/token files from contracts/ sources + UniFFI bindings
 	cargo run -p vetcare-codegen
 	cargo build -p vetcare-ffi
 	cargo run -q -p vetcare-ffi --bin uniffi-bindgen -- generate --library target/debug/libvetcare_ffi.so --language kotlin --out-dir apps/android/app/src/main/java --no-format
@@ -127,7 +127,7 @@ generate: ## regenerate platform locale/token files from apps/shared/ sources + 
 	cp /tmp/vetcare-swiftgen/vetcare_ffi.swift apps/ios/apple-shared/Sources/VetCareAppleKit/Generated/vetcare_ffi.swift
 	cargo fmt --all
 
-generate-check: ## fail if generated outputs drift from apps/shared/ sources
+generate-check: ## fail if generated outputs drift from contracts/ sources
 	$(MAKE) generate
 	@drift="$$(git status --porcelain -- apps/android/app/src/main/res apps/android/app/src/main/java/com/vetcare/design apps/desktop/src/shared/styles/tokens.generated.css apps/ios/Resources/Localizable.xcstrings apps/ios/apple-shared/Sources/VetCareAppleKit/Core/GeneratedTokens.swift apps/android/app/src/main/java/uniffi apps/ios/apple-shared/Sources/VetCareAppleKit/Generated)"; \
 	if [ -n "$$drift" ]; then echo "generated outputs drift:"; echo "$$drift"; exit 1; fi; \

@@ -2,7 +2,7 @@
 
 **Stack:** Kotlin + Jetpack Compose (Material 3) — the mainstream native
 Android stack.
-**Core binding:** `apps/core/vetcare-ffi` (UniFFI-generated Kotlin
+**Core binding:** `crates/vetcare/ffi` (UniFFI-generated Kotlin
 bindings; `.so` built per ABI with the NDK clang into `jniLibs/` by
 `make android-lib`).
 **Local storage:** the shared Rust store (`vetcare-storage`) opening
@@ -13,8 +13,8 @@ and in CI (`assembleDebug`); the release workflow builds/signs the release APK.
 
 Layout: `app/src/main/java/com/vetcare/{core,ui}` (Engine wrapper +
 one screen file per feature), `res/values` (EN) + `res/values-th` (TH)
-generated from `apps/shared/locales/`, Material 3 theme generated from
-`apps/shared/design/tokens.json`. Run/build: see `docs/RUN.md`.
+generated from `contracts/locales/`, Material 3 theme generated from
+`contracts/design/tokens.json`. Run/build: see `docs/RUN.md`.
 
 UI/requirement parity vs the web app: see `docs/UI-PARITY.md`.
 

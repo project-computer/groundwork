@@ -187,7 +187,7 @@ export interface ClinicState {
 
 /**
  * The collection keys every clinic document must carry. The fixture
- * (`apps/core/fixtures/clinic-document.json`) is the single source: the Rust guards
+ * (`contracts/fixtures/clinic-document.json`) is the single source: the Rust guards
  * (`validate_state`, the sync server) derive their lists from its top-level
  * arrays, and tests pin this list to the fixture in both directions — a
  * collection added here without the fixture, or there without here, fails CI.

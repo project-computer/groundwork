@@ -15,7 +15,7 @@ android {
         versionCode = 9
         versionName = "0.6.4"
         ndk {
-            // The Rust core (core/vetcare-ffi) built for these ABIs by
+            // The Rust core (crates/vetcare/ffi) built for these ABIs by
             // `make android` (cargo + NDK clang) lands in jniLibs/.
             abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64"))
         }

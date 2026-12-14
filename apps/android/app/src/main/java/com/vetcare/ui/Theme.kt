@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.vetcare.R
 import com.vetcare.design.VetCareTokens
 
-// Colors come from the generated VetCareTokens (shared/design/tokens.json
+// Colors come from the generated VetCareTokens (contracts/design/tokens.json
 // via tools/vetcare-codegen) — never hand-copy hex values here.
 // Every slot is token-driven (web parity): unspecified Material slots
 // would otherwise fall back to the purple-tinted baseline scheme.
@@ -73,7 +73,7 @@ private val DarkColors = darkColorScheme(
     outlineVariant = VetCareTokens.OutlineDark,
 )
 
-// LINE Seed Sans TH (bundled TTFs from shared/design/fonts via codegen):
+// LINE Seed Sans TH (bundled TTFs from contracts/design/fonts via codegen):
 // Regular carries 400/500, Bold carries 600/700 — matching the web fonts.
 private val LineSeed = FontFamily(
     Font(R.font.line_seed_regular, FontWeight.Normal),

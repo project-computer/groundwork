@@ -1,0 +1,20 @@
+# vetcare-codegen — contracts/ → per-app generated files
+
+Run: `make generate` (repo root). Drift check: `make generate-check`
+(CI fails if outputs differ from sources).
+
+Inputs: `contracts/design/tokens.json`, `contracts/locales/{en,th}.po`,
+`contracts/design/fonts/*.ttf`.
+
+Outputs:
+
+| App | Files |
+|---|---|
+| Web/desktop | `apps/desktop/src/shared/styles/tokens.generated.css` |
+| Android | `apps/android/app/src/main/res/values{,-th}/strings.xml`, `…/java/com/vetcare/design/Tokens.kt`, font TTFs in `res/font/` |
+| iOS | `apps/ios/Resources/Localizable.xcstrings`, `apps/ios/apple-shared/…/Core/GeneratedTokens.swift`, font TTFs in `Resources/Fonts/` |
+
+`make generate` additionally rebuilds the UniFFI bindings
+(Kotlin/Swift) from `crates/vetcare/ffi` — that part lives in the
+Makefile, not here. Never hand-edit generated outputs; change the
+source in `contracts/` (or a token/string in code) and regenerate.

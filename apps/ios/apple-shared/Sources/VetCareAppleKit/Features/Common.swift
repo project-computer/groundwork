@@ -25,7 +25,7 @@ struct PhotoImageView: View {
     }
 }
 
-/// Web-parity chrome (tokens from shared/design/tokens.json via the
+/// Web-parity chrome (tokens from contracts/design/tokens.json via the
 /// generated VetCareTokens): dynamic light/dark token colors, the
 /// bundled LINE Seed Sans TH family, and the muted-green tint the
 /// web app uses for its primary actions.
@@ -65,7 +65,7 @@ extension Color {
 }
 
 /// PostScript names of the bundled LINE Seed Sans TH TTFs
-/// (shared/design/fonts, registered via UIAppFonts in each app).
+/// (contracts/design/fonts, registered via UIAppFonts in each app).
 enum VetCareFont {
     static let regular = "LINESeedSansTH-Regular"
     static let bold = "LINESeedSansTH-Bold"

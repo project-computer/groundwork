@@ -42,6 +42,7 @@ This file is the index; each ADR is a separate file.
 | [0042](0042-local-database-and-synchronization.md) | Local DB & sync: document store joins protocol v1 unchanged | plan record (see 0034) |
 | [0043](0043-state-management-reducers.md) | State: reducers + sync session, no new libraries | plan record |
 | [0044](0044-native-modules-platform-adapters.md) | Native modules behind platform ports | plan record |
+| [0045](0045-repo-layout-one-folder-per-kind.md) | Repository layout: one top-level folder per kind of thing (`apps/`, `crates/`, `server/`, `contracts/`, `tools/`, `docs/`) | active (amends 0034/0035 — folder paths only) |
 
 ## Retired in the P0 reset
 

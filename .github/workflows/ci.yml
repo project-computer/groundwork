@@ -10,7 +10,7 @@
 #   ios              XCFramework + simulator build (macOS runner)
 #   sync-e2e         live web client <-> Rust sync server (protocol drift)
 #
-# Touching apps/android/** runs only `android`; touching apps/core/**
+# Touching apps/android/** runs only `android`; touching crates/**
 # fans out to every platform job. Manual runs force every stack.
 #
 # `pull_request` is deliberately off: with this repo's public MIT posture, a
@@ -56,48 +56,48 @@ jobs:
         with:
           filters: |
             core:
-              - 'apps/core/**'
+              - 'crates/**'
               - 'server/**'
-              - 'fixtures/**'
+              - 'contracts/fixtures/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'Makefile'
               - '.github/workflows/ci.yml'
             codegen:
-              - 'apps/shared/**'
-              - 'apps/tools/**'
-              - 'apps/core/vetcare-ffi/**'
+              - 'contracts/**'
+              - 'tools/**'
+              - 'crates/vetcare/ffi/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'Makefile'
               - '.github/workflows/ci.yml'
             web:
               - 'apps/desktop/**'
-              - 'apps/shared/locales/**'
-              - 'fixtures/**'
+              - 'contracts/locales/**'
+              - 'contracts/fixtures/**'
               - 'Makefile'
               - '.github/workflows/ci.yml'
             android:
               - 'apps/android/**'
-              - 'apps/core/**'
-              - 'apps/shared/**'
+              - 'crates/**'
+              - 'contracts/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'Makefile'
               - '.github/workflows/ci.yml'
             ios:
               - 'apps/ios/**'
-              - 'apps/core/**'
-              - 'apps/shared/**'
+              - 'crates/**'
+              - 'contracts/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'Makefile'
               - '.github/workflows/ci.yml'
             sync:
-              - 'apps/core/**'
+              - 'crates/**'
               - 'server/**'
               - 'apps/desktop/**'
-              - 'fixtures/**'
+              - 'contracts/fixtures/**'
               - 'Makefile'
               - '.github/workflows/ci.yml'
 

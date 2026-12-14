@@ -8,7 +8,7 @@ One React app, two hosts (ADR-0036):
 | Tauri desktop | `make tauri` (dev) / `make tauri-build` (release) | Rust engine via Tauri commands (`src-tauri/`) |
 
 **Stack:** React 19 + TypeScript + Vite; Tauri 2 shell in `src-tauri/`
-(thin commands over `apps/core/vetcare-storage`: clinic/pharmacy document,
+(thin commands over `crates/vetcare/storage`: clinic/pharmacy document,
 photos, missing-file check, DB status). The adapters in
 `src/shared/api/` branch on `isTauriRuntime()` — UI and store never
 know which host they're in. The store reducers are TypeScript here;
@@ -16,10 +16,10 @@ the native mobile apps implement the same actions over the core API.
 
 Features: onboarding, patients, visits, appointments, pharmacy,
 settings — English + Thai (Lingui; canonical catalogs in
-`../../shared/locales/`, see `../../shared/README.md`). Theme tokens
-in `../../shared/design/tokens.json` via
+`../../contracts/locales/`, see `../../contracts/README.md`). Theme tokens
+in `../../contracts/design/tokens.json` via
 `src/shared/styles/index.css`; fonts bundled from
-`../../shared/design/fonts/`.
+`../../contracts/design/fonts/`.
 
 Layout: `src/features/<view>/` per screen, `src/shared/ui/` +
 `src/shared/api/` + `src/shared/domain/`, `src/app/` (store/layouts),

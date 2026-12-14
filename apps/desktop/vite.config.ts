@@ -18,10 +18,10 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 1420,
     strictPort: true,
-    // Fonts live in the repo-root shared/design/fonts (ADR-0034); the dev
+    // Fonts live in `contracts/design/fonts` (ADR-0034); the dev
     // server must be allowed to serve them from outside the app root.
     fs: {
-      allow: [path.resolve(import.meta.dirname, "..")],
+      allow: [path.resolve(import.meta.dirname, "../..")],
     },
   },
   clearScreen: false,

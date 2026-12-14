@@ -2,7 +2,7 @@
 
 Three apps (ADR-0036): **apps/desktop** (web + Tauri desktop),
 **apps/android**, **apps/ios** — plus the shared Rust core
-(`apps/core/`) and sync server (`server/`). All commands run from the repo
+(`crates/vetcare/`) and sync server (`server/`). All commands run from the repo
 root; `make help` lists every target.
 
 | App | Run | Needs |
@@ -51,8 +51,8 @@ Node LTS, Rust MSVC, Visual Studio Build Tools, WebView2, MSYS2 for
 bash+make, and verifies everything):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File apps\tools\setup-windows.ps1
-powershell -ExecutionPolicy Bypass -File apps\tools\setup-windows.ps1 -Android  # + JDK 17 & Android targets
+powershell -ExecutionPolicy Bypass -File tools\setup-windows.ps1
+powershell -ExecutionPolicy Bypass -File tools\setup-windows.ps1 -Android  # + JDK 17 & Android targets
 ```
 
 Or manually with winget:

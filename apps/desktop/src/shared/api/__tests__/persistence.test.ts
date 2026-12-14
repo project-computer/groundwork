@@ -9,7 +9,7 @@ import { CLINIC_STATE_COLLECTIONS, createEmptyClinicState, type ClinicState } fr
 /** fixtures/clinic-document.json is the canonical document the Rust guard is
  * pinned to as well; read it directly — it lives outside the Vite root. */
 const fixtureDocument = (): ClinicState =>
-  JSON.parse(readFileSync(resolve(process.cwd(), '../../apps/core/fixtures/clinic-document.json'), 'utf-8'))
+  JSON.parse(readFileSync(resolve(process.cwd(), '../../contracts/fixtures/clinic-document.json'), 'utf-8'))
 
 const document = (overrides: Partial<ClinicState> = {}): ClinicState => ({
   ...createEmptyClinicState(),

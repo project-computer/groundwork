@@ -17,7 +17,7 @@ import uniffi.vetcare_ffi.coreVersion
  * failed call is never turned into a fabricated value.
  */
 class Engine(context: Context) : AutoCloseable {
-    // Keep in step with core/vetcare-ffi VERSION (the version handshake).
+    // Keep in step with crates/vetcare/ffi VERSION (the version handshake).
     private val expectedVersion = "0.6.0"
 
     private val uni: UniEngine = run {

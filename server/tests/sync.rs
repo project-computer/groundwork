@@ -7,9 +7,9 @@ use tower::ServiceExt;
 use vetcare_sync::store::Store;
 use vetcare_sync::{DEFAULT_MAX_BODY_BYTES, app, document_collections};
 
-/// apps/core/fixtures/clinic-document.json is the canonical document every guard
+/// contracts/fixtures/clinic-document.json is the canonical document every guard
 /// (TS `isClinicState`, Tauri `validate_state`, this server) is pinned to.
-const FIXTURE_STATE: &str = include_str!("../../apps/core/fixtures/clinic-document.json");
+const FIXTURE_STATE: &str = include_str!("../../contracts/fixtures/clinic-document.json");
 
 fn client() -> axum::Router {
     app(
