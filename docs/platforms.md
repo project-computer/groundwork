@@ -34,7 +34,7 @@ offline-first on the same on-device store.
 ## Layout (actual, Phase 0)
 
 ```text
-Cargo.toml                      # root workspace: apps/core/*, server, tools/vetcare-codegen
+Cargo.toml                      # root workspace: apps/core/*, server, apps/tools/vetcare-codegen
 apps/core/
   vetcare-domain/               # pure Rust domain: fixture-derived guards, pure rules
   vetcare-storage/              # SQLite document + photos + ZIP backup/snapshots + migrations/
@@ -45,10 +45,10 @@ server/                         # the one Rust sync server (Axum; was apps/sync-
 apps/desktop/             # React web app (PWA) + src-tauri desktop shell (ADR-0036)
 apps/android/             # Kotlin/Compose app on vetcare-ffi
 apps/ios/                 # SwiftUI app + apple-shared/ (VetCareAppleKit package)
-shared/
+apps/shared/
   design/tokens.json            # canonical theme tokens (light+dark) for every platform
   locales/                      # canonical EN/TH catalogs (move in Phase 1, see README there)
-tools/vetcare-codegen/        # shared/ -> platform locale/token generation
+apps/tools/vetcare-codegen/        # apps/shared/ -> platform locale/token generation
 docs/platforms.md               # this plan
 ```
 
@@ -100,7 +100,7 @@ its TypeScript reducer until that port lands in `vetcare-domain`.
   `clippy -D warnings` green; ADR-0034.
 - **Phase 1 — web (done).** Migrated to `apps/desktop`, browser-only
   adapters (IndexedDB), Tauri shell + deps deleted, `apps/` deleted,
-  fonts in `shared/design/fonts`. **Deferred:** porting the TS reducers
+  fonts in `apps/shared/design/fonts`. **Deferred:** porting the TS reducers
   into `vetcare-domain` (web keeps its proven TS store; native apps
   implement actions over the core storage/engine API).
 - **Phase 2 — Android (done).** Kotlin/Compose app on `vetcare-ffi`
@@ -127,7 +127,7 @@ runners.
 **Milestones 1–2 (done):** all mutations are core actions with typed
 `DomainError`s; sync state lives in the engine; validators deduped;
 read projections in core. `make generate` produces every platform's
-strings/tokens (and UniFFI bindings) from `shared/`.
+strings/tokens (and UniFFI bindings) from `apps/shared/`.
 **Milestone 4 (done):** `apps/ios/apple-shared/` serves iOS+macOS
 from one Swift implementation; Linux/Android/Apple shells split into
 mirrored feature modules; ADR-0035 records the architecture.

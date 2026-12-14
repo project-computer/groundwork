@@ -1,10 +1,10 @@
-# vetcare-codegen — shared/ → per-app generated files
+# vetcare-codegen — apps/shared/ → per-app generated files
 
 Run: `make generate` (repo root). Drift check: `make generate-check`
 (CI fails if outputs differ from sources).
 
-Inputs: `shared/design/tokens.json`, `shared/locales/{en,th}.po`,
-`shared/design/fonts/*.ttf`.
+Inputs: `apps/shared/design/tokens.json`, `apps/shared/locales/{en,th}.po`,
+`apps/shared/design/fonts/*.ttf`.
 
 Outputs:
 
@@ -17,4 +17,4 @@ Outputs:
 `make generate` additionally rebuilds the UniFFI bindings
 (Kotlin/Swift) from `apps/core/vetcare-ffi` — that part lives in the
 Makefile, not here. Never hand-edit generated outputs; change the
-source in `shared/` (or a token/string in code) and regenerate.
+source in `apps/shared/` (or a token/string in code) and regenerate.

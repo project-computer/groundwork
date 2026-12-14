@@ -64,8 +64,8 @@ jobs:
               - 'Makefile'
               - '.github/workflows/ci.yml'
             codegen:
-              - 'shared/**'
-              - 'tools/**'
+              - 'apps/shared/**'
+              - 'apps/tools/**'
               - 'apps/core/vetcare-ffi/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
@@ -73,14 +73,14 @@ jobs:
               - '.github/workflows/ci.yml'
             web:
               - 'apps/desktop/**'
-              - 'shared/locales/**'
+              - 'apps/shared/locales/**'
               - 'fixtures/**'
               - 'Makefile'
               - '.github/workflows/ci.yml'
             android:
               - 'apps/android/**'
               - 'apps/core/**'
-              - 'shared/**'
+              - 'apps/shared/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'Makefile'
@@ -88,7 +88,7 @@ jobs:
             ios:
               - 'apps/ios/**'
               - 'apps/core/**'
-              - 'shared/**'
+              - 'apps/shared/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'Makefile'

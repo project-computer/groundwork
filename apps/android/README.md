@@ -13,8 +13,8 @@ and in CI (`assembleDebug`); the release workflow builds/signs the release APK.
 
 Layout: `app/src/main/java/com/vetcare/{core,ui}` (Engine wrapper +
 one screen file per feature), `res/values` (EN) + `res/values-th` (TH)
-generated from `shared/locales/`, Material 3 theme generated from
-`shared/design/tokens.json`. Run/build: see `docs/RUN.md`.
+generated from `apps/shared/locales/`, Material 3 theme generated from
+`apps/shared/design/tokens.json`. Run/build: see `docs/RUN.md`.
 
 UI/requirement parity vs the web app: see `docs/UI-PARITY.md`.
 

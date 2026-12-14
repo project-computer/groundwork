@@ -11,7 +11,7 @@ const config: LinguiConfig = {
     {
       // Canonical catalogs live in shared/locales (Milestone 2 codegen
       // source); Lingui reads/writes them there directly.
-      path: '../../shared/locales/{locale}',
+      path: '../shared/locales/{locale}',
       include: ['src'],
       exclude: ['**/*.test.*', '**/*.spec.*', '**/*.d.ts'],
     },

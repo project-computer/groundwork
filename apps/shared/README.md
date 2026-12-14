@@ -1,4 +1,4 @@
-# shared/ — single-source look & language (not code)
+# apps/shared/ — single-source look & language (not code)
 
 Non-code inputs every app is generated from. Editing here + running
 `make generate` updates all apps at once; editing a generated copy
@@ -11,7 +11,7 @@ in an app will be overwritten (and fails `make generate-check`).
 | `design/icons/` | App icon source |
 | `locales/en.po`, `locales/th.po` | All UI strings (English source, Thai translation) |
 
-Generated outputs (by `tools/vetcare-codegen`): web
+Generated outputs (by `apps/tools/vetcare-codegen`): web
 `tokens.generated.css`, Android `strings.xml` + `Tokens.kt`, iOS
 `Localizable.xcstrings` + `GeneratedTokens.swift`, plus UniFFI
 bindings. See `design/README.md` and `locales/README.md` for the

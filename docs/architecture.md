@@ -18,22 +18,22 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
    |    save with honest status: saving / saved at time / failed; a page
    |    hide flushes the pending write so drafts are recoverable)
    |
-   +---> document: shared/api/persistence.ts
+   +---> document: apps/shared/api/persistence.ts
    |         +---> Tauri desktop/mobile: invoke() -> Rust commands
    |         |         (apps/core/vetcare-storage/src/clinic.rs -> SQLite clinic_state, WAL)
    |         +---> Web: IndexedDB (the legacy localStorage key is migrated once)
    |
-   +---> attachment bytes: shared/api/photos.ts
+   +---> attachment bytes: apps/shared/api/photos.ts
    |         +---> Tauri: invoke() -> Rust photo_* commands
    |         |         (apps/core/vetcare-storage/src/photos.rs -> <app data>/photos/ files)
    |         +---> Web: IndexedDB
    |
-   +---> backup / restore / snapshots: shared/api/backup.ts
+   +---> backup / restore / snapshots: apps/shared/api/backup.ts
    |         +---> Tauri: invoke() -> Rust backup_* commands
    |         |         (apps/core/vetcare-storage/src/backup.rs -> one ZIP: document + photos)
    |         +---> Web: the same ZIP built with fflate, photos in IndexedDB
    |
-   +---> sync: shared/api/sync.ts (whole document, never a partial merge)
+   +---> sync: apps/shared/api/sync.ts (whole document, never a partial merge)
              +---> server/ (Axum): versioned authoritative copies,
                        revisions, device tokens (SQLite; PostgreSQL for a
                        shared self-hosted server; ADR-0034 — the one Rust
@@ -67,8 +67,8 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
   only saved once explicitly overridden. An empty veterinarian name never
   conflicts.
 - `src/shared/lib/platform/` detects Tauri vs browser (`isTauri`);
-  `shared/api/persistence.ts`, `shared/api/photos.ts`,
-  `shared/api/backup.ts` and `shared/api/sync.ts` are the only
+  `apps/shared/api/persistence.ts`, `apps/shared/api/photos.ts`,
+  `apps/shared/api/backup.ts` and `apps/shared/api/sync.ts` are the only
   transport-aware modules.
 - Backup and restore are one audited reducer transition (`restore`): the
   file is verified (hashes, document guard, version) before anything is

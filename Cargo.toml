@@ -12,7 +12,7 @@ members = [
     "apps/core/vetcare-ffi",
     "apps/core/vetcare-wasm",
     "server",
-    "tools/vetcare-codegen",
+    "apps/tools/vetcare-codegen",
 ]
 
 [workspace.package]

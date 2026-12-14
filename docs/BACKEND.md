@@ -35,7 +35,7 @@ for the backend: the parts that store, protect and move a clinic's data.
 | Database | `src-tauri/src/db.rs` | Opens `clinic.db` in WAL mode and runs the append-only migrations (1, 2, 3, 5, 6). |
 | Attachment files | `src-tauri/src/photos.rs` | One file per Attachment under `<app data>/photos/`, written atomically. Rejects path traversal. |
 | Commands | `src-tauri/src/lib.rs` | `state_load`, `state_save`, `photo_save`, `photo_load`, `photo_delete`. |
-| Browser build | `shared/api/persistence.ts`, `shared/api/photos.ts` | The same interface over localStorage (document) and IndexedDB (attachment bytes). No Rust. |
+| Browser build | `apps/shared/api/persistence.ts`, `apps/shared/api/photos.ts` | The same interface over localStorage (document) and IndexedDB (attachment bytes). No Rust. |
 | Export | `features/settings/index.tsx` | Downloads the document as `vetcare-export` v1 JSON. One-way. No attachment files. |
 
 It is under 400 lines of Rust, and it is deliberately simple: the reducer in
@@ -420,7 +420,7 @@ once.
   them. A retry never duplicates a record.
 
 **Local work in the same release:** a device id, the change clock and
-tombstones, a new `shared/api/sync.ts`, an upload queue for attachments, and
+tombstones, a new `apps/shared/api/sync.ts`, an upload queue for attachments, and
 Settings → Cloud.
 
 **Privacy.** Owner names, phone numbers and addresses are personal data.
@@ -533,7 +533,7 @@ Ported from Inkstone: bounded streaming body reads (413 before parsing),
 attempt-budget throttling for bad tokens, and a cron trigger that trims old
 revisions under a lease lock.
 
-The client already speaks the contract (`shared/api/sync.ts`); on the hosted
+The client already speaks the contract (`apps/shared/api/sync.ts`); on the hosted
 site the sync panel prefills the Worker's own URL.
 
 First a half-day spike against a real D1 database: a realistic document's push

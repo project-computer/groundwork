@@ -63,9 +63,9 @@ Legend: ✓ present · ◐ present in simpler form · ✗ absent in natives
 ## Web visual restyle (Dec 13, 2026 — v0.6.2)
 
 Native shells now mirror the web app's look instead of each
-platform's defaults, driven by the same `shared/design/tokens.json`
+platform's defaults, driven by the same `apps/shared/design/tokens.json`
 and LINE Seed Sans TH fonts (TTFs converted from the canonical
-woff2 in `shared/design/fonts/`, copied by `tools/vetcare-codegen`):
+woff2 in `apps/shared/design/fonts/`, copied by `apps/tools/vetcare-codegen`):
 
 - **Android:** LINE Seed typography, token color scheme (light +
   dark verified on emulator), 6dp buttons / 8dp cards, left
@@ -153,7 +153,7 @@ platforms unchanged by this pass):
   push) or use the server copy (forced pull).
 - **Languages:** all Android form labels, section titles and
   buttons now go through `stringResource` (`values-th` from
-  the shared catalog via `tools/vetcare-codegen` KEYS), so
+  the shared catalog via `apps/tools/vetcare-codegen` KEYS), so
   Thai covers the forms, not just chrome. Status/error
   sentences remain English, as on other natives.
 - **Responsive shell + onboarding (web look):** wide screens

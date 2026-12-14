@@ -14,7 +14,7 @@ Layout: `Sources/App` is the thin app host; the implementation is the
 `apple-shared/` Swift package (see its README) — onboarding, patients,
 visits, appointments, pharmacy, settings. `Resources/` holds the
 generated `Localizable.xcstrings` (EN/TH) and bundled fonts. Theme
-from `shared/design/tokens.json`, strings from `shared/locales/`.
+from `apps/shared/design/tokens.json`, strings from `apps/shared/locales/`.
 Run/build: see `docs/RUN.md` (macOS + Xcode only).
 
 UI/requirement parity vs the web app: see `docs/UI-PARITY.md`.
