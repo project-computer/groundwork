@@ -1,18 +1,34 @@
-# VetCare — Web (Phase 1, done)
+# VetCare — Desktop & Web (`apps/desktop`)
 
-**Stack:** React 19 + TypeScript + Vite, installable PWA.
-**Storage:** IndexedDB (clinic + pharmacy documents, attachment bytes),
-`fflate` ZIP backup. The Tauri shell and `@tauri-apps/*` deps are removed;
-the adapters in `src/shared/api/` are browser-only. The shared Rust core's
-document guards are mirrored by `core/vetcare-wasm` for validation; the
-store reducers remain TypeScript here (they move to `vetcare-domain` in a
-later refactor — the native apps implement their actions over the core
-storage API).
+One React app, two hosts (ADR-0036):
 
-Features: onboarding, patients, visits, appointments, pharmacy, settings —
-English + Thai (Lingui catalogs in `src/locales/`; `shared/locales/` is
-where native phases generate their catalogs from). Theme tokens come from
-`shared/design/tokens.json` via `src/shared/styles/index.css`; fonts are
-bundled from `shared/design/fonts/`.
+| Host | Run | Storage adapter |
+|---|---|---|
+| Browser PWA | `make dev` → http://127.0.0.1:1420 | IndexedDB (`src/shared/api/`, localStorage fallback) |
+| Tauri desktop | `make tauri` (dev) / `make tauri-build` (release) | Rust engine via Tauri commands (`src-tauri/`) |
 
-Run: `make dev` · Build: `make build` · Tests: `make test-ts`, `make test-pages`, `make test-pwa`.
+**Stack:** React 19 + TypeScript + Vite; Tauri 2 shell in `src-tauri/`
+(thin commands over `core/vetcare-storage`: clinic/pharmacy document,
+photos, missing-file check, DB status). The adapters in
+`src/shared/api/` branch on `isTauriRuntime()` — UI and store never
+know which host they're in. The store reducers are TypeScript here;
+the native mobile apps implement the same actions over the core API.
+
+Features: onboarding, patients, visits, appointments, pharmacy,
+settings — English + Thai (Lingui; canonical catalogs in
+`../../shared/locales/`, see `../../shared/README.md`). Theme tokens
+in `../../shared/design/tokens.json` via
+`src/shared/styles/index.css`; fonts bundled from
+`../../shared/design/fonts/`.
+
+Layout: `src/features/<view>/` per screen, `src/shared/ui/` +
+`src/shared/api/` + `src/shared/domain/`, `src/app/` (store/layouts),
+`e2e/` Playwright page tests, `src-tauri/` desktop shell (own
+lockfile, not a root-workspace member).
+
+Run: `make dev` · `make tauri` · Build: `make build` ·
+Tests: `make test-ts`, `make test-pages`, `make test-pwa`.
+Side-by-side with the mobile apps: `docs/UI-PARITY.md`.
+Known issue: Tauri *release* mode renders blank on Linux
+WebKitGTK 2.54 (upstream wry issue; dev mode works) — see
+`docs/RUN.md`.
