@@ -50,9 +50,10 @@ behind the scope reset is in [`docs/HISTORY.md`](docs/HISTORY.md).
 - Rust stable
 - GNU make (the task runner across all languages)
 
-Per-platform extras (GTK4 for Linux, JDK 17 + Android SDK/NDK for Android,
-Xcode for iOS/macOS, .NET 10 + MSBuild for Windows): see
-[`docs/RUN.md`](docs/RUN.md).
+Per-OS extras (Tauri/WebKit deps on Linux, Xcode on macOS, MSVC
+toolchain + WebView2 on Windows, JDK 17 + Android SDK/NDK for Android;
+Windows has a one-shot installer at `apps/tools/setup-windows.ps1`):
+see [`docs/RUN.md`](docs/RUN.md).
 
 ## Commands
 

@@ -8,8 +8,8 @@ root; `make help` lists every target.
 | App | Run | Needs |
 |---|---|---|
 | Desktop/web | `make install`, then `make dev` → <http://localhost:1420> | Node 20+, pnpm |
-| Desktop window | `make tauri` (starts Vite + Tauri) | Rust, GTK/WebKit dev libs on Linux |
-| Android | `make android`, then install the APK | Linux, JDK 17, Android SDK/NDK |
+| Desktop window | `make tauri` (starts Vite + Tauri) | Rust + per-OS desktop deps below |
+| Android | `make android`, then install the APK | JDK 17, Android SDK/NDK (any dev OS) |
 | iOS | Open in Xcode, press Run | **macOS only:** Xcode, XcodeGen |
 
 Common first step (needed once, for the web/desktop app):
@@ -20,6 +20,67 @@ make install   # pnpm install inside apps/desktop
 
 You also need Rust stable and GNU `make`. iOS cannot be built on
 Linux/Windows — that step runs on a Mac (or in CI).
+
+## Prerequisites by OS
+
+Common to all: **Node 20+**, **pnpm** (`corepack enable`), **Rust
+stable** (rustup), **GNU make** running under a **bash** shell
+(the Makefile sets `SHELL := bash`).
+
+### Linux (Ubuntu/Debian)
+
+```bash
+sudo apt install build-essential pkg-config curl
+# Tauri desktop build deps:
+sudo apt install libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev librsvg2-dev
+# Android only: JDK 17 + Android SDK/NDK 27.2.12479018 (see Android section)
+```
+
+### macOS
+
+```bash
+brew install node pnpm rustup make   # GNU make: brew's is newer than Apple's
+# Desktop (Tauri) needs Xcode Command Line Tools: xcode-select --install
+# iOS only: Xcode.app + brew install xcodegen
+```
+
+### Windows
+
+Easiest: run the bundled setup script from PowerShell (installs Git,
+Node LTS, Rust MSVC, Visual Studio Build Tools, WebView2, MSYS2 for
+bash+make, and verifies everything):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File apps\tools\setup-windows.ps1
+powershell -ExecutionPolicy Bypass -File apps\tools\setup-windows.ps1 -Android  # + JDK 17 & Android targets
+```
+
+Or manually with winget:
+
+```powershell
+winget install --id Git.Git -e
+winget install --id OpenJS.NodeJS.LTS -e
+winget install --id Rustlang.Rustup -e        # then: rustup default stable
+winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+winget install --id Microsoft.EdgeWebView2Runtime -e   # Tauri desktop (preinstalled on Win11)
+winget install --id MSYS2.MSYS2 -e            # then in MSYS2 bash: pacman -Sy make zip
+corepack enable                               # pnpm
+```
+
+Windows notes:
+
+- Run `make` from **Git Bash or MSYS2 bash**, not cmd/PowerShell
+  directly — the Makefile invokes `bash` and uses Unix tools
+  (`curl`, `seq`, `zip`).
+- Clone into a **short path** (e.g. `C:\dev\groundwork`) and/or enable
+  long paths — Rust `target/` paths can exceed 260 characters.
+- Android: set `JAVA_HOME` (Temurin 17 or Android Studio's bundled
+  JBR) and `ANDROID_HOME` (your SDK dir, typically
+  `%LOCALAPPDATA%\Android\Sdk`); install NDK `27.2.12479018` via
+  Android Studio's SDK Manager or `sdkmanager`. The Makefile picks
+  the `windows-x86_64` NDK prebuilt automatically (MSYS/Cygwin/Win
+  detection).
+- iOS: impossible on Windows (needs macOS + Xcode) — use CI or a Mac.
 
 ## Desktop / web — apps/desktop
 
@@ -51,7 +112,7 @@ in place.
 > spike app; dev mode via `make tauri` works). Windows/macOS use
 > different WebViews and are unaffected in principle — verify there.
 
-## Android — apps/android (build on Linux)
+## Android — apps/android (any dev OS; see Prerequisites)
 
 Needs JDK 17, the Android SDK with NDK `27.2.12479018`, and the Rust
 Android targets. If needed, export `ANDROID_HOME` and `JAVA_HOME`

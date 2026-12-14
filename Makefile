@@ -50,7 +50,7 @@ sync-server: ## run the sync server locally (SYNC_DB, SYNC_TOKEN, SYNC_ADDR)
 tauri: ## run desktop shell (Vite dev on :1420 + Tauri window; Ctrl-C stops both)
 	@pnpm -C $(CLINIC) dev > /tmp/vetcare-vite.log 2>&1 & echo $$! > /tmp/vetcare-vite.pid; \
 	trap 'kill $$(cat /tmp/vetcare-vite.pid) 2>/dev/null; true' EXIT; \
-	for i in $$(seq 1 30); do curl -sf http://localhost:1420 >/dev/null && break; sleep 1; done; \
+	for i in $$(seq 1 30); do curl -sf http://127.0.0.1:1420 >/dev/null && break; sleep 1; done; \
 	cargo run --manifest-path $(CLINIC)/src-tauri/Cargo.toml
 
 tauri-build: build ## production desktop binary with embedded web dist (release)
@@ -59,13 +59,29 @@ tauri-build: build ## production desktop binary with embedded web dist (release)
 # ---------- desktop (Tauri, ADR-0036) + Android/iOS ----------
 #
 # Android needs the SDK + NDK 27.2.12479018 (ANDROID_HOME) and JDK 17
-# (JAVA_HOME, defaulting to ~/.jdks/temurin-17 on this machine). The Rust
-# core is built per ABI with the NDK clang and copied into jniLibs/.
+# (JAVA_HOME). The Rust core is built per ABI with the NDK clang and
+# copied into jniLibs/. Host-OS aware so the same targets work on
+# Linux, macOS and Windows (Git Bash/MSYS2): the NDK prebuilt dir and
+# the JAVA_HOME default both depend on the host.
+HOST_OS := $(shell uname -s 2>/dev/null)
+ifneq (,$(findstring Windows,$(HOST_OS))$(findstring MSYS,$(HOST_OS))$(findstring CYGWIN,$(HOST_OS))$(findstring MINGW,$(HOST_OS)))
+NDK_PREBUILT := windows-x86_64
+else ifeq ($(HOST_OS),Darwin)
+NDK_PREBUILT := darwin-x86_64
+else
+NDK_PREBUILT := linux-x86_64
+endif
 ANDROID_SDK   ?= $(or $(ANDROID_HOME),$(ANDROID_SDK_ROOT),$(HOME)/Android/Sdk)
 ANDROID_NDK   ?= $(or $(NDK_HOME),$(lastword $(sort $(wildcard $(ANDROID_SDK)/ndk/*))))
-NDK_LLVM      := $(ANDROID_NDK)/toolchains/llvm/prebuilt/linux-x86_64/bin
+NDK_LLVM      := $(ANDROID_NDK)/toolchains/llvm/prebuilt/$(NDK_PREBUILT)/bin
+# Default JAVA_HOME only where that Temurin install exists (Linux dev box);
+# on Windows/macOS it must come from the environment (JDK/Android Studio).
+ifeq ($(wildcard $(HOME)/.jdks/temurin-17),$(HOME)/.jdks/temurin-17)
 JAVA_HOME     ?= $(HOME)/.jdks/temurin-17
+endif
+ifdef JAVA_HOME
 export JAVA_HOME
+endif
 export ANDROID_HOME := $(ANDROID_SDK)
 
 android-lib: ## build libvetcare_ffi.so for arm64 + x86_64 into jniLibs/

@@ -1,8 +1,11 @@
 # tools/ — build-time generators
 
-Currently one tool:
+Currently:
 
-- `vetcare-codegen/` — reads `../shared/` (tokens + locales) and
+- `setup-windows.ps1` — Windows developer-machine installer
+  (Git, Node, Rust MSVC, VS Build Tools, WebView2, MSYS2 make;
+  `-Android` adds JDK 17 + Android Rust targets). See `docs/RUN.md`.
+- `vetcare-codegen/` — reads `apps/shared/` (tokens + locales) and
   writes every app's generated strings/tokens/fonts. Run via
   `make generate`; `make generate-check` fails CI on drift.
   See its README for the input→output map.
