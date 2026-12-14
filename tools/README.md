@@ -9,4 +9,4 @@ Currently one tool:
 
 Rule of thumb: if something must be *re-derived* from a canonical
 source, it belongs here (or in `make`); if it's source a human edits
-directly, it belongs in `shared/`, `core/`, or an app folder.
+directly, it belongs in `shared/`, `apps/core/`, or an app folder.

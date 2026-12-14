@@ -16,7 +16,7 @@ use uuid::Uuid;
 use vetcare_sync::store::Store;
 use vetcare_sync::{DEFAULT_MAX_BODY_BYTES, app};
 
-const FIXTURE_STATE: &str = include_str!("../../fixtures/clinic-document.json");
+const FIXTURE_STATE: &str = include_str!("../../apps/core/fixtures/clinic-document.json");
 const ADMIN: &str = "admin-token";
 
 fn database_url() -> Option<String> {

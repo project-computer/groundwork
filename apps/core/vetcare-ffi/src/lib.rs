@@ -939,7 +939,7 @@ mod tests {
     }
     #[test]
     fn dispatch_runs_the_contract_workflow() {
-        // Golden workflow (fixtures/contract-tests/workflow.json) via dispatch.
+        // Golden workflow (apps/core/vetcare-storage/tests/contract-tests/workflow.json) via dispatch.
         let engine = Engine::open_in_memory().unwrap();
         let created = dispatch(
             &engine,

@@ -2,7 +2,7 @@
 
 Three apps (ADR-0036): **apps/desktop** (web + Tauri desktop),
 **apps/android**, **apps/ios** — plus the shared Rust core
-(`core/`) and sync server (`server/`). All commands run from the repo
+(`apps/core/`) and sync server (`server/`). All commands run from the repo
 root; `make help` lists every target.
 
 | App | Run | Needs |

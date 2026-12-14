@@ -26,9 +26,9 @@ fn sample_state() -> serde_json::Value {
     })
 }
 
-/// fixtures/clinic-document.json is the canonical document the TS
+/// apps/core/fixtures/clinic-document.json is the canonical document the TS
 /// isClinicState guard is pinned to as well.
-const FIXTURE_STATE: &str = include_str!("../../../fixtures/clinic-document.json");
+const FIXTURE_STATE: &str = include_str!("../../fixtures/clinic-document.json");
 
 #[test]
 fn save_accepts_shared_fixture_document() {

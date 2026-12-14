@@ -44,5 +44,5 @@ historical identifiers and are **not** renumbered — see
 |---|---|
 | `apps/clinic` | The app: React UI, Rust local backend, tests, locales |
 | `docs/` | Plan, history, architecture, data model, decisions, design system |
-| `fixtures/clinic-document.json` | Pinned clinic-document shape (single source) |
+| `apps/core/fixtures/clinic-document.json` | Pinned clinic-document shape (single source) |
 | `.agents/skills/` | Repo-specific agent skills (structure, code style, tests) |

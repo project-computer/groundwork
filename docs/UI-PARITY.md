@@ -198,13 +198,13 @@ platforms unchanged by this pass):
 ## What "same build" means here
 
 - **Data:** identical. All natives open the same SQLite document +
-  `photos/` layout through `core/vetcare-storage`; a clinic's data
+  `photos/` layout through `apps/core/vetcare-storage`; a clinic's data
   moves between web/desktop/mobile unchanged (web backup ZIPs restore
   on natives and vice versa — same container format).
 - **Rules:** identical where it matters — document guards, MRN
   sequencing, appointment transitions + clash warnings, FEFO stock
   allocation, ledger-derived quantities, CSV import semantics all
-  come from `core/vetcare-domain` / the storage engine validators.
+  come from `apps/core/vetcare-domain` / the storage engine validators.
 - **Screens:** same six features everywhere (onboarding, patients,
   visits, appointments, pharmacy, settings) with the same fields and
   lifecycle rules; presentation follows each platform's idioms

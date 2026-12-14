@@ -1,7 +1,7 @@
 # VetCare — iOS (Phase 3)
 
 **Stack:** Swift + SwiftUI — the mainstream native iOS stack.
-**Core binding:** `core/vetcare-ffi`, packaged as an XCFramework and
+**Core binding:** `apps/core/vetcare-ffi`, packaged as an XCFramework and
 wrapped in Swift (`Core/` folder).
 **Local storage:** the shared Rust store (`vetcare-storage`) in the App
 Sandbox container — identical database and `photos/` layout to desktop.

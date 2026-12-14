@@ -4,7 +4,7 @@ No I/O, no database: given a clinic/pharmacy document (JSON), decide
 what is valid and what an action does.
 
 - `src/lib.rs` — document guards. The required collection lists are
-  derived at compile time from `../../fixtures/*.json` (single
+  derived at compile time from `../../../fixtures/*.json` (single
   source, pinned to the TypeScript types by tests on both sides).
 - `src/actions.rs` — typed clinic/pharmacy actions as data
   (`patient.register`, `appointment.book`, `visit.start`,

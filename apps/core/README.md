@@ -6,7 +6,7 @@ rules live here exactly once (ADR-0034/0035/0036).
 
 | Crate | Role |
 |---|---|
-| `vetcare-domain/` | Pure domain logic: document guards derived from `../fixtures/`, typed actions (`patient.register`, `sale.create`, …), read projections (search, day board, pharmacy overview). No I/O. |
+| `vetcare-domain/` | Pure domain logic: document guards derived from `fixtures/`, typed actions (`patient.register`, `sale.create`, …), read projections (search, day board, pharmacy overview). No I/O. |
 | `vetcare-storage/` | The on-device store: SQLite clinic + pharmacy documents, photo files, ZIP backup/snapshots, append-only migrations, sync client, and the `Engine` handle everyone calls. |
 | `vetcare-ffi/` | UniFFI bridge (`UniEngine`) that generates the Kotlin/Swift bindings Android and iOS use. Version handshake + panic guards at the boundary. |
 | `vetcare-wasm/` | wasm-bindgen mirror of the document guards for the web app. |

@@ -26,7 +26,7 @@ const backfillPatient = (patient: Patient, index: number): Patient => ({
  * Strict structural guard so a corrupt or foreign payload never reaches the
  * reducer. The required-collection list is `CLINIC_STATE_COLLECTIONS`; the
  * Rust `validate_state` enforces the same list and is pinned to
- * `fixtures/clinic-document.json` by tests.
+ * `apps/core/fixtures/clinic-document.json` by tests.
  */
 export const isClinicState = (value: unknown): value is ClinicState => {
   if (!value || typeof value !== 'object') return false

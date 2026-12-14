@@ -6,8 +6,8 @@
 //! reducer/invariants port; until then the legacy web/Tauri app keeps its
 //! TypeScript reducer and this crate is the Rust home they converge on.
 //!
-//! The document shape has one home: `fixtures/clinic-document.json` and
-//! `fixtures/pharmacy-document.json`. Their top-level arrays are the
+//! The document shape has one home: `apps/core/fixtures/clinic-document.json` and
+//! `apps/core/fixtures/pharmacy-document.json`. Their top-level arrays are the
 //! collection lists every guard derives (AGENT.md rule 6).
 
 use std::sync::OnceLock;
@@ -122,8 +122,8 @@ pub type DomainResult<T> = Result<T, DomainError>;
 /// shells at startup (the FFI handshake serves the same value as text).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-const CLINIC_FIXTURE_DOCUMENT: &str = include_str!("../../../fixtures/clinic-document.json");
-const PHARMACY_FIXTURE_DOCUMENT: &str = include_str!("../../../fixtures/pharmacy-document.json");
+const CLINIC_FIXTURE_DOCUMENT: &str = include_str!("../../fixtures/clinic-document.json");
+const PHARMACY_FIXTURE_DOCUMENT: &str = include_str!("../../fixtures/pharmacy-document.json");
 
 /// Extracts a fixture document's collection keys (its top-level arrays),
 /// sorted. Shared by every runtime guard and pinned against the fixtures
@@ -142,14 +142,14 @@ fn fixture_collections(document: &str) -> Vec<String> {
 }
 
 /// The clinic document's collection keys, derived from
-/// `fixtures/clinic-document.json`.
+/// `apps/core/fixtures/clinic-document.json`.
 pub fn clinic_document_collections() -> &'static [String] {
     static COLLECTIONS: OnceLock<Vec<String>> = OnceLock::new();
     COLLECTIONS.get_or_init(|| fixture_collections(CLINIC_FIXTURE_DOCUMENT))
 }
 
 /// The pharmacy document's collection keys, derived from
-/// `fixtures/pharmacy-document.json`.
+/// `apps/core/fixtures/pharmacy-document.json`.
 pub fn pharmacy_document_collections() -> &'static [String] {
     static COLLECTIONS: OnceLock<Vec<String>> = OnceLock::new();
     COLLECTIONS.get_or_init(|| fixture_collections(PHARMACY_FIXTURE_DOCUMENT))

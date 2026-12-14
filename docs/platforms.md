@@ -15,7 +15,7 @@ offline-first on the same on-device store.
 
 - **Desktop (Windows/macOS/Linux): Tauri 2 shell hosting
   `apps/desktop`** — identical UI to the browser build; a thin
-  Rust command layer over `core/vetcare-storage` (same SQLite
+  Rust command layer over `apps/core/vetcare-storage` (same SQLite
   document, photos, snapshots, and `com.vetclinic.desktop` data
   directory as the retired native shells, so installs migrate in
   place). Restored Dec 14 (`apps/desktop/src-tauri`, `make
@@ -34,12 +34,13 @@ offline-first on the same on-device store.
 ## Layout (actual, Phase 0)
 
 ```text
-Cargo.toml                      # root workspace: core/*, server, tools/vetcare-codegen
-core/
+Cargo.toml                      # root workspace: apps/core/*, server, tools/vetcare-codegen
+apps/core/
   vetcare-domain/               # pure Rust domain: fixture-derived guards, pure rules
   vetcare-storage/              # SQLite document + photos + ZIP backup/snapshots + migrations/
   vetcare-ffi/                  # C-ABI bridge (Android, iOS; desktop via Tauri commands)
   vetcare-wasm/                 # wasm-bindgen bridge (web)
+  fixtures/                     # single-source document shapes (clinic/pharmacy JSON)
 server/                         # the one Rust sync server (Axum; was apps/sync-server)
 apps/desktop/             # React web app (PWA) + src-tauri desktop shell (ADR-0036)
 apps/android/             # Kotlin/Compose app on vetcare-ffi
@@ -47,7 +48,6 @@ apps/ios/                 # SwiftUI app + apple-shared/ (VetCareAppleKit package
 shared/
   design/tokens.json            # canonical theme tokens (light+dark) for every platform
   locales/                      # canonical EN/TH catalogs (move in Phase 1, see README there)
-fixtures/                       # single-source document shapes (unchanged)
 tools/vetcare-codegen/        # shared/ -> platform locale/token generation
 docs/platforms.md               # this plan
 ```
@@ -92,7 +92,7 @@ its TypeScript reducer until that port lands in `vetcare-domain`.
 ## Phases
 
 - **Phase 0 — structure + core (done).** Cloud removed; sync server
-  moved to `server/`; storage extracted to `core/vetcare-storage`
+  moved to `server/`; storage extracted to `apps/core/vetcare-storage`
   (legacy Tauri shell re-exports it — its tests pass unchanged);
   `vetcare-domain` (guards, blank visit, MRN rules + tests),
   `vetcare-ffi`, `vetcare-wasm` scaffolds; `platforms/linux` shell

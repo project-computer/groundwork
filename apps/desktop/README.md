@@ -8,7 +8,7 @@ One React app, two hosts (ADR-0036):
 | Tauri desktop | `make tauri` (dev) / `make tauri-build` (release) | Rust engine via Tauri commands (`src-tauri/`) |
 
 **Stack:** React 19 + TypeScript + Vite; Tauri 2 shell in `src-tauri/`
-(thin commands over `core/vetcare-storage`: clinic/pharmacy document,
+(thin commands over `apps/core/vetcare-storage`: clinic/pharmacy document,
 photos, missing-file check, DB status). The adapters in
 `src/shared/api/` branch on `isTauriRuntime()` — UI and store never
 know which host they're in. The store reducers are TypeScript here;

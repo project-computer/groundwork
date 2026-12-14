@@ -3,10 +3,10 @@
 | Folder | App | UI stack | Talks to the Rust core via |
 |---|---|---|---|
 | `desktop/` | Web PWA **and** Tauri desktop window (same React UI) | React 19 + TypeScript + Vite | Browser: IndexedDB · Desktop: Tauri commands (`src-tauri/`) |
-| `android/` | Android phone app | Kotlin + Jetpack Compose | `core/vetcare-ffi` → `.so` (UniFFI bindings) |
-| `ios/` | iPhone/iPad app | Swift + SwiftUI | `core/vetcare-ffi` → XCFramework (`apple-shared/` package inside) |
+| `android/` | Android phone app | Kotlin + Jetpack Compose | `apps/core/vetcare-ffi` → `.so` (UniFFI bindings) |
+| `ios/` | iPhone/iPad app | Swift + SwiftUI | `apps/core/vetcare-ffi` → XCFramework (`apple-shared/` package inside) |
 
-All three share: the Rust core (`../core/`), design tokens and locales
+All three share: the Rust core (`../apps/core/`), design tokens and locales
 (`../shared/`, turned into per-app files by `make generate`), and the
 same on-device store layout (SQLite document + `photos/`).
 

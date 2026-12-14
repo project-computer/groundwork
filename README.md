@@ -38,7 +38,7 @@ behind the scope reset is in [`docs/HISTORY.md`](docs/HISTORY.md).
 | Path | Purpose |
 |---|---|
 | `apps/desktop` | VetCare — Web app — React PWA (ADR-0034 Phase 1) |
-| `core/` | Shared Rust core: `vetcare-domain`, `vetcare-storage` (SQLite + photos + backup), `vetcare-ffi`, `vetcare-wasm` |
+| `apps/core/` | Shared Rust core: `vetcare-domain`, `vetcare-storage` (SQLite + photos + backup), `vetcare-ffi`, `vetcare-wasm` |
 | `server/` | The one sync server (Axum over SQLite or PostgreSQL) |
 | `groundwork-*/` | The three apps: `apps/desktop` (web + Tauri), `apps/android`, `apps/ios`; native desktop shells deleted Dec 14 (ADR-0036, see `docs/platforms.md`) |
 | `shared/` | Canonical design tokens and locales for every platform |

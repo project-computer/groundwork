@@ -7,10 +7,10 @@
 [workspace]
 resolver = "2"
 members = [
-    "core/vetcare-domain",
-    "core/vetcare-storage",
-    "core/vetcare-ffi",
-    "core/vetcare-wasm",
+    "apps/core/vetcare-domain",
+    "apps/core/vetcare-storage",
+    "apps/core/vetcare-ffi",
+    "apps/core/vetcare-wasm",
     "server",
     "tools/vetcare-codegen",
 ]

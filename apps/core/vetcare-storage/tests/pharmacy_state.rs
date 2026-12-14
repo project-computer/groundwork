@@ -8,9 +8,9 @@ fn open_temp() -> db::Db {
     db::open(&path).expect("init failed")
 }
 
-/// fixtures/pharmacy-document.json is the canonical pharmacy document the TS
+/// apps/core/fixtures/pharmacy-document.json is the canonical pharmacy document the TS
 /// isPharmacyState guard is pinned to as well.
-const FIXTURE_STATE: &str = include_str!("../../../fixtures/pharmacy-document.json");
+const FIXTURE_STATE: &str = include_str!("../../fixtures/pharmacy-document.json");
 
 #[test]
 fn save_accepts_shared_fixture_document() {
@@ -27,7 +27,7 @@ fn the_two_documents_are_stored_independently() {
     let pharmacy_document: serde_json::Value =
         serde_json::from_str(FIXTURE_STATE).expect("fixture parses");
     let clinic_document: serde_json::Value =
-        serde_json::from_str(include_str!("../../../fixtures/clinic-document.json"))
+        serde_json::from_str(include_str!("../../fixtures/clinic-document.json"))
             .expect("fixture parses");
 
     pharmacy::state_save(&database, &pharmacy_document).unwrap();

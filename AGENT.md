@@ -3,7 +3,7 @@
 You are working in the VetCare repo: a local-first veterinary clinic
 management app (`apps/desktop` — React + TypeScript UI, also hosted
 by the Tauri desktop shell per ADR-0036; storage lives in the shared
-core, `core/vetcare-storage`). The scope is the P0 validation build:
+core, `apps/core/vetcare-storage`). The scope is the P0 validation build:
 **Patients, Visits (clinical encounter), Appointments, Settings**.
 Polyglot: TypeScript + Rust, orchestrated by GNU make at the root. The Go
 sidecar/server modules were retired in the scope reset. Tauri desktop
@@ -46,7 +46,7 @@ source, the source wins — this file must not drift from it.
    an action it records `session.lastRejection` with a stable `code`
    (ADR-0015) — never add a silent-return guard.
 6. **Single-source fixture — one list, derived everywhere.** The clinic
-   document shape has one home: `fixtures/clinic-document.json`. Its
+   document shape has one home: `apps/core/fixtures/clinic-document.json`. Its
    top-level arrays are the collection list: the Rust guards (`validate_state`
    and the sync server) derive it from the fixture at compile time via
    `include_str!`, and `CLINIC_STATE_COLLECTIONS` in `types.ts` is pinned to
@@ -86,7 +86,7 @@ Root layout:
 | Path | Purpose |
 |---|---|
 | `apps/desktop` | Web app — React PWA (ADR-0034 Phase 1) |
-| `core/` | Shared Rust core: domain, storage, FFI/WASM bridges |
+| `apps/core/` | Shared Rust core: domain, storage, FFI/WASM bridges |
 | `server/` | The one Rust sync server (Axum) |
 | `groundwork-*` | The three apps: `apps/desktop` (web + Tauri), `apps/android`, `apps/ios` (renamed from `platforms/*` Dec 14) |
 | `fixtures` | Pinned single-source: clinic document shape |

@@ -21,4 +21,4 @@ ureq = { version = "2.12", default-features = false, features = ["tls", "json"] 
 tempfile = "3"
 tokio = { version = "1", features = ["rt-multi-thread", "net"] }
 axum = "0.8"
-vetcare-sync = { path = "../../server" }
+vetcare-sync = { path = "../../../server" }

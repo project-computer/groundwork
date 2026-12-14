@@ -1,5 +1,5 @@
 //! Golden cross-platform contract workflow (Milestone 5,
-//! `fixtures/contract-tests/workflow.json`): the full clinic journey
+//! `apps/core/vetcare-storage/tests/contract-tests/workflow.json`): the full clinic journey
 //! against the storage engine — actions, projections, backup/restore,
 //! and a live sync conflict against a real `vetcare-sync` server.
 

@@ -15,6 +15,6 @@ Outputs:
 | iOS | `apps/ios/Resources/Localizable.xcstrings`, `apps/ios/apple-shared/…/Core/GeneratedTokens.swift`, font TTFs in `Resources/Fonts/` |
 
 `make generate` additionally rebuilds the UniFFI bindings
-(Kotlin/Swift) from `core/vetcare-ffi` — that part lives in the
+(Kotlin/Swift) from `apps/core/vetcare-ffi` — that part lives in the
 Makefile, not here. Never hand-edit generated outputs; change the
 source in `shared/` (or a token/string in code) and regenerate.

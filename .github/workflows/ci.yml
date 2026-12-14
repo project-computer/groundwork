@@ -10,7 +10,7 @@
 #   ios              XCFramework + simulator build (macOS runner)
 #   sync-e2e         live web client <-> Rust sync server (protocol drift)
 #
-# Touching apps/android/** runs only `android`; touching core/**
+# Touching apps/android/** runs only `android`; touching apps/core/**
 # fans out to every platform job. Manual runs force every stack.
 #
 # `pull_request` is deliberately off: with this repo's public MIT posture, a
@@ -56,7 +56,7 @@ jobs:
         with:
           filters: |
             core:
-              - 'core/**'
+              - 'apps/core/**'
               - 'server/**'
               - 'fixtures/**'
               - 'Cargo.toml'
@@ -66,7 +66,7 @@ jobs:
             codegen:
               - 'shared/**'
               - 'tools/**'
-              - 'core/vetcare-ffi/**'
+              - 'apps/core/vetcare-ffi/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'Makefile'
@@ -79,7 +79,7 @@ jobs:
               - '.github/workflows/ci.yml'
             android:
               - 'apps/android/**'
-              - 'core/**'
+              - 'apps/core/**'
               - 'shared/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
@@ -87,14 +87,14 @@ jobs:
               - '.github/workflows/ci.yml'
             ios:
               - 'apps/ios/**'
-              - 'core/**'
+              - 'apps/core/**'
               - 'shared/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'Makefile'
               - '.github/workflows/ci.yml'
             sync:
-              - 'core/**'
+              - 'apps/core/**'
               - 'server/**'
               - 'apps/desktop/**'
               - 'fixtures/**'

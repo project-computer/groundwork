@@ -2,7 +2,7 @@
 
 **Stack:** Kotlin + Jetpack Compose (Material 3) — the mainstream native
 Android stack.
-**Core binding:** `core/vetcare-ffi` (UniFFI-generated Kotlin
+**Core binding:** `apps/core/vetcare-ffi` (UniFFI-generated Kotlin
 bindings; `.so` built per ABI with the NDK clang into `jniLibs/` by
 `make android-lib`).
 **Local storage:** the shared Rust store (`vetcare-storage`) opening

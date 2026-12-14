@@ -16,5 +16,5 @@ Generated outputs (by `tools/vetcare-codegen`): web
 `Localizable.xcstrings` + `GeneratedTokens.swift`, plus UniFFI
 bindings. See `design/README.md` and `locales/README.md` for the
 per-folder editing rules. This folder is *not* part of the Rust
-`core/` workspace — it's data that codegen turns into each app's
+`apps/core/` workspace — it's data that codegen turns into each app's
 native resources.

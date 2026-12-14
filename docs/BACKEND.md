@@ -160,7 +160,7 @@ the audit trail and resets open views.
 | ZIP and hashes | `zip` crate with entries stored, not compressed (photos are already JPEG); `sha2` crate |
 | Web build | The same file written and read in TypeScript, with a small ZIP writer (for example `fflate`) |
 | Transport seam | New `src/shared/api/backup.ts` beside `persistence.ts`. Add it to the `no-restricted-imports` override so Views cannot import it. The store owns the flow; this module only talks to the storage. |
-| Shared fixture | `fixtures/backup/` holding a small valid backup that Rust and TypeScript tests both read, the way both read `fixtures/clinic-document.json` |
+| Shared fixture | `fixtures/backup/` holding a small valid backup that Rust and TypeScript tests both read, the way both read `apps/core/fixtures/clinic-document.json` |
 | UI | Settings → Data, built from the existing `Modal` and `Field` primitives. Strings go through `Trans` and the Thai catalog. |
 
 **Done when**

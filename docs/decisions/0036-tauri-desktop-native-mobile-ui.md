@@ -43,7 +43,7 @@ few end users, but it is the development desktop, so this mattered.
 
 - **Desktop (Windows, macOS, Linux): Tauri 2 shell hosting the
   existing `apps/desktop` React app.** A thin Rust command layer
-  over `core/vetcare-storage` (the code extracted from the original
+  over `apps/core/vetcare-storage` (the code extracted from the original
   Tauri shell in ADR-0034 — same database, same
   `com.vetclinic.desktop` data directory, installs migrate in
   place). The browser/PWA build is unchanged. No new desktop UI
@@ -63,7 +63,7 @@ few end users, but it is the development desktop, so this mattered.
   the install/upgrade/backup-restore trial on all three OSes, then
   the shell directories and their CI jobs are deleted.
   `apps/ios/apple-shared` continues serving iOS only.
-- **Unchanged:** the shared Rust core (`core/`), the one Rust sync
+- **Unchanged:** the shared Rust core (`apps/core/`), the one Rust sync
   server (`server/`, ADR-0032 contract), design tokens and codegen
   (`shared/`, `make generate`), and all on-device data formats.
 - UI surfaces going forward: **three** — React (web + Tauri
@@ -88,7 +88,7 @@ few end users, but it is the development desktop, so this mattered.
 
 ## Follow-ups
 
-1. Restore the Tauri shell (`src-tauri` over `core/vetcare-storage`)
+1. Restore the Tauri shell (`src-tauri` over `apps/core/vetcare-storage`)
    and a `make tauri` target; prove install/upgrade/backup-restore
    on Windows/macOS/Linux against the frozen native shells' data.
 2. Manual Wayland check on the dev machine: Thai typing in the
