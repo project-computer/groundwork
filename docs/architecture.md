@@ -1,7 +1,7 @@
 # Architecture
 
 Two Rust-backed apps share one repository and one document shape:
-`platforms/web` is the web PWA (React + TypeScript UI;
+`groundwork-desktop` is the web PWA (React + TypeScript UI;
 its storage lives in the shared core model, ADR-0034), and `server/` is the
 optional authoritative sync service (Axum over SQLite, or PostgreSQL
 for a shared self-hosted server). The local database stays the
@@ -90,7 +90,7 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
   fingerprint, and a stale push becomes a visible conflict the user resolves
   (keep this device / use the other device). Device tokens scope a device to
   its clinic; the sync server never accepts another clinic's id from a device.
-- The web build is an installable PWA (`platforms/web/pwa.config.ts` emits
+- The web build is an installable PWA (`groundwork-desktop/pwa.config.ts` emits
   `sw.js`): the shell is precached, `/api/` and `/v1/` are never cached, and
   one tab writes at a time (Web Locks; a second tab is read-only).
 - `server/` is the one sync backend (Axum over SQLite or PostgreSQL).

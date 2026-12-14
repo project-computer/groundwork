@@ -578,6 +578,35 @@ impl Engine {
             "document": server_document,
         }))
     }
+
+    /// Resolves a recorded conflict in favour of this device (the web
+    /// banner's "Keep this device's version"): rebases the next push on
+    /// the server version the conflict was recorded against, so the
+    /// following `sync_push` deliberately overwrites the server copy.
+    /// Nothing is pushed by this call itself.
+    pub fn sync_resolve_keep_local(&self) -> DomainResult<Value> {
+        let _serialized = self
+            .sync_lock
+            .lock()
+            .map_err(|_| DomainError::Storage("sync lock poisoned".to_string()))?;
+        let mut state = self
+            .sync_state
+            .lock()
+            .map_err(|_| DomainError::Storage("sync state lock poisoned".to_string()))?;
+        let server_version = state
+            .conflict
+            .as_ref()
+            .and_then(|conflict| conflict.get("serverVersion"))
+            .and_then(Value::as_i64)
+            .ok_or_else(|| {
+                DomainError::InvalidRequest("there is no sync conflict to resolve".to_string())
+            })?;
+        state.base_version = server_version;
+        state.pending = None;
+        state.conflict = None;
+        self.persist_sync(&state);
+        Ok(json!({ "baseVersion": server_version }))
+    }
 }
 
 #[cfg(test)]
@@ -635,5 +664,31 @@ mod tests {
             persisted.config.expect("config persists").base_url,
             "http://127.0.0.1:8800"
         );
+    }
+
+    #[test]
+    fn sync_resolve_keep_local_rebases_next_push_on_the_conflict_version() {
+        let engine = Engine::open_in_memory().unwrap();
+        // No conflict recorded yet: resolving is an error, not a rebase.
+        assert!(engine.sync_resolve_keep_local().is_err());
+        {
+            let mut state = engine.sync_state.lock().unwrap();
+            state.base_version = 7;
+            state.pending = Some(PendingPush {
+                request_id: "req-1".to_string(),
+                base_version: 7,
+                document_hash: "hash-a".to_string(),
+            });
+            state.conflict = Some(json!({ "serverVersion": 9 }));
+        }
+        let resolved = engine.sync_resolve_keep_local().unwrap();
+        assert_eq!(resolved["baseVersion"], 9);
+        let state = engine.sync_state();
+        assert_eq!(state["baseVersion"], 9, "{state}");
+        assert_eq!(state["hasPending"], false, "{state}");
+        assert_eq!(state["conflict"], Value::Null, "{state}");
+        // The rebase is persisted, so the next push starts from v9 even
+        // after a restart.
+        assert_eq!(load_sync_state(&engine.sync_file).base_version, 9);
     }
 }

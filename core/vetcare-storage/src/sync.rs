@@ -1,5 +1,5 @@
 //! Whole-document sync client (ADR-0032): the same `/v1/sync/*` HTTP
-//! contract the TypeScript client (`platforms/web`) and `server/` speak,
+//! contract the TypeScript client (`groundwork-desktop`) and `server/` speak,
 //! so every native shell syncs identically. The document is the sync
 //! unit — never a partial merge; a stale `baseVersion` is a visible
 //! conflict the caller surfaces, exactly as the web app does.

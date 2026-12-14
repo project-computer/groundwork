@@ -1,6 +1,6 @@
 # VetCare — First Version (P0) Plan
 
-> **Status:** Active · **Updated:** Dec 8, 2026
+> **Status:** Active · **Updated:** Dec 14, 2026
 
 ## 1. Goal
 
@@ -30,7 +30,7 @@ Register pet → Book appointment → Check in → Record exam & photos → Find
 * **In Progress (M3):** Design polish, Dark Mode, and testing two note-taking layouts.
 * **Up Next (M4):** App installers, importing old clinic records, and running the 1-week clinic trial.
 * **Backend (B1–B3, see [BACKEND.md](BACKEND.md)):** full backup/restore with daily snapshots, the browser document moved to IndexedDB, and the spreadsheet/VetCare importer are built. The cloud (B4) waits for the trial.
-* **Native platforms (decided Dec 12, ADR-0034):** one shared Rust core (`core/`), one Rust sync server (`server/` — the undeployed Cloudflare Worker port was removed), and a native app per platform under `platforms/`. Phase 0 (structure + core extraction) is done; see [`platforms.md`](platforms.md). The web build remains an installable PWA with one writing tab until Phase 1 moves it onto `core/vetcare-wasm`.
+* **Native platforms (decided Dec 12, ADR-0034; amended Dec 14, ADR-0036):** one shared Rust core (`core/`), one Rust sync server (`server/` — the undeployed Cloudflare Worker port was removed). Since Dec 14 the shape is hybrid: **desktop (Windows/macOS/Linux) returns to a Tauri shell hosting the web UI** so desktop-local and web stay identical, while **Android/iOS keep native UIs** on the core FFI (camera, barcode, background sync, reminders). The native desktop shells (Linux GTK, Windows WinUI, macOS Swift) were frozen on Dec 14 and deleted the same day once the Tauri shell was restored and dev-verified. Phase 0 (structure + core extraction) is done; see [`platforms.md`](platforms.md). The web build remains an installable PWA with one writing tab until Phase 1 moves it onto `core/vetcare-wasm`.
 * **Future (M5):** Optional paid cloud services — automatic cloud backup first, then multi-device sync.
 
 ---
@@ -38,7 +38,7 @@ Register pet → Book appointment → Check in → Record exam & photos → Find
 ## 4. Next Steps
 
 1. **Pick a note layout:** Choose between the `Boxed` or `Sheet` exam layout.
-2. **Package the app:** Build easy-to-install desktop and Android versions.
+2. **Package the app:** Build easy-to-install desktop (Tauri shell over the web UI, ADR-0036) and Android versions; native desktop shells deleted Dec 14 (ADR-0036).
 3. **Build a data importer:** Let clinics easily move their existing pet records into VetCare.
 4. **Run the trial:** Watch 1–2 clinics use it for a week to spot any friction.
 5. **Plan the cloud:** Cloud backup first, then sync — only after the offline trial succeeds.

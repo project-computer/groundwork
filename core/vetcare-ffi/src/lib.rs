@@ -301,6 +301,7 @@ fn dispatch_inner(engine: &Engine, method: &str, payload: &Value) -> Value {
             from_result_domain(engine.sync_pull(force))
         }
         "syncState" => ok(engine.sync_state()),
+        "syncResolveKeepLocal" => from_result_domain(engine.sync_resolve_keep_local()),
         "searchPatients" => {
             let query = payload.get("query").and_then(Value::as_str).unwrap_or("");
             from_result_domain(engine.search_patients(query))
@@ -620,6 +621,13 @@ impl UniEngine {
 
     pub fn sync_state(&self) -> String {
         self.inner.sync_state().to_string()
+    }
+
+    /// Rebases the next push on the recorded conflict's server version
+    /// (the conflict banner's "keep this device's version"); pair with a
+    /// following `sync_push` to overwrite the server copy deliberately.
+    pub fn sync_resolve_keep_local(&self) -> Result<String, CoreError> {
+        Ok(self.inner.sync_resolve_keep_local()?.to_string())
     }
 
     pub fn snapshots_json(&self) -> Result<String, CoreError> {

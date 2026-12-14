@@ -1,5 +1,5 @@
 //! VetCare WebAssembly bridge (ADR-0034): the surface the web app
-//! (`platforms/web`, Phase 1) calls into. Phase 0 ships the document
+//! (`groundwork-desktop`, Phase 1) calls into. Phase 0 ships the document
 //! guard; Phase 1 extends this with the store engine (dispatch a clinic
 //! or pharmacy action, read the document snapshot) as the web reducer
 //! moves from TypeScript to this crate.

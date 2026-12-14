@@ -1,17 +1,14 @@
-# Release builds for the native apps (ADR-0034) — one job per platform,
-# each on a native runner:
+# Release builds (ADR-0034, simplified by ADR-0036) — one job per artifact:
 #
 #   web      (ubuntu-latest)    vetcare-web.zip          PWA static build
 #   server   (ubuntu-latest)    vetcare-server-linux-x64.zip  Rust sync server
-#   linux    (ubuntu-24.04)     vetcare-linux-x86_64.tar.gz   GTK4 app + .desktop
+#   desktop  (ubuntu-latest)    vetcare-desktop-linux-x64.tar.gz  Tauri binary
+#                               (embedded web dist; Win/macOS bundling later)
 #   android  (ubuntu-latest)    VetCare_<v>_arm64.apk     Compose + Rust core;
 #                               signed when ANDROID_KEYSTORE_* secrets exist
-#   windows  (windows-latest)   vetcare-windows-x64.zip  WinUI 3 (self-contained)
-#   macos    (macos-latest)     vetcare-macos.zip        unsigned .app
 #   ios      (macos-latest)     vetcare-ios-unsigned.ipa unsigned Payload/VetCare.app
 #
-# The Tauri bundle matrix is gone (ADR-0034 Phase 1+): desktop/Android
-# artifacts are the native apps now. Desktop bundles are unsigned —
+# Desktop is the Tauri shell again (ADR-0036); bundles are unsigned —
 # Android is signed with the stable release keystore held in GitHub
 # secrets (ANDROID_KEYSTORE_*); the local copy lives at
 # ~/.vetcare/vetcare-release.keystore on the dev machine. Lose that
@@ -86,14 +83,14 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: platforms/web/pnpm-lock.yaml
+          cache-dependency-path: groundwork-desktop/pnpm-lock.yaml
       - name: Install JS deps
-        run: pnpm -C platforms/web install --frozen-lockfile
+        run: pnpm -C groundwork-desktop install --frozen-lockfile
       - name: Build web app
         run: make build
       - name: Package web build
         run: |
-          cd platforms/web/dist && zip -qr "$RUNNER_TEMP/vetcare-web.zip" .
+          cd groundwork-desktop/dist && zip -qr "$RUNNER_TEMP/vetcare-web.zip" .
       - name: Upload to the draft release
         if: startsWith(github.ref, 'refs/tags/')
         env:
@@ -145,92 +142,58 @@ jobs:
           path: ${{ runner.temp }}/vetcare-server-linux-x64.zip
           if-no-files-found: error
 
-  linux:
-    name: build (Linux GTK4, x64)
+  desktop:
+    name: build (desktop, Tauri binary for Linux x64)
     if: always()
     needs: create-release
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: .
-          key: linux-release
-      - name: Install GTK4 build dependencies
+          workspaces: groundwork-desktop/src-tauri
+          key: desktop-release
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - name: Install Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: groundwork-desktop/pnpm-lock.yaml
+      - name: Install JS deps
+        run: pnpm -C groundwork-desktop install --frozen-lockfile
+      - name: Install Tauri Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-4-dev build-essential
-      - name: Build Linux app
-        run: cargo build --release -p vetcare-linux
-      - name: Package Linux bundle
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev build-essential pkg-config librsvg2-dev
+      - name: Build web dist (embedded by Tauri)
+        run: make build
+      - name: Build desktop binary
+        run: cargo build --release --manifest-path groundwork-desktop/src-tauri/Cargo.toml
+      - name: Package desktop binary
         run: |
-          mkdir -p "$RUNNER_TEMP/linux-pkg"
-          cp target/release/vetcare-linux "$RUNNER_TEMP/linux-pkg/"
-          cp platforms/linux/data/com.vetclinic.desktop.desktop "$RUNNER_TEMP/linux-pkg/"
-          cp shared/design/icons/icon.png "$RUNNER_TEMP/linux-pkg/com.vetclinic.desktop.png" 2>/dev/null || true
-          tar -czf "$RUNNER_TEMP/vetcare-linux-x86_64.tar.gz" -C "$RUNNER_TEMP/linux-pkg" .
-      - name: Build AppImage
-        run: |
-          mkdir -p /tmp/vetcare-appimage-tools
-          curl -L -o /tmp/vetcare-appimage-tools/linuxdeploy-x86_64.AppImage \
-            https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
-          curl -L -o /tmp/vetcare-appimage-tools/appimagetool-x86_64.AppImage \
-            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
-          chmod +x /tmp/vetcare-appimage-tools/*.AppImage
-          rm -rf /tmp/vetcare-appdir
-          mkdir -p /tmp/vetcare-appdir/usr/bin /tmp/vetcare-appdir/usr/share/applications \
-            /tmp/vetcare-appdir/usr/share/icons/hicolor/512x512/apps \
-            /tmp/vetcare-appdir/usr/share/glib-2.0/schemas \
-            /tmp/vetcare-appdir/usr/share/fonts/vetcare
-          cp target/release/vetcare-linux /tmp/vetcare-appdir/usr/bin/
-          cp platforms/linux/data/com.vetclinic.desktop.desktop /tmp/vetcare-appdir/
-          cp platforms/linux/data/com.vetclinic.desktop.desktop /tmp/vetcare-appdir/usr/share/applications/
-          cp shared/design/icons/icon.png /tmp/vetcare-appdir/com.vetclinic.desktop.png
-          cp shared/design/icons/icon.png /tmp/vetcare-appdir/usr/share/icons/hicolor/512x512/apps/
-          cp shared/design/fonts/LINESeedSansTH_Rg.ttf shared/design/fonts/LINESeedSansTH_Bd.ttf /tmp/vetcare-appdir/usr/share/fonts/vetcare/
-          APPIMAGE_EXTRACT_AND_RUN=1 /tmp/vetcare-appimage-tools/linuxdeploy-x86_64.AppImage \
-            --appimage-extract-and-run --appdir=/tmp/vetcare-appdir \
-            --executable=/tmp/vetcare-appdir/usr/bin/vetcare-linux \
-            --desktop-file=/tmp/vetcare-appdir/com.vetclinic.desktop.desktop \
-            --icon-file=/tmp/vetcare-appdir/com.vetclinic.desktop.png
-          cp /usr/share/glib-2.0/schemas/*.gschema.xml /tmp/vetcare-appdir/usr/share/glib-2.0/schemas/ 2>/dev/null || true
-          command -v glib-compile-schemas >/dev/null && glib-compile-schemas /tmp/vetcare-appdir/usr/share/glib-2.0/schemas || true
-          loaders="$(pkg-config --variable=libdir gdk-pixbuf-2.0)/gdk-pixbuf-2.0/2.10.0/loaders"; \
-            mkdir -p /tmp/vetcare-appdir/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders; \
-            cp -a "$loaders"/. /tmp/vetcare-appdir/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/ 2>/dev/null || true; \
-            rm -f /tmp/vetcare-appdir/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/loaders.cache
-          cp -a /usr/share/icons/Adwaita /tmp/vetcare-appdir/usr/share/icons/ 2>/dev/null || true
-          rm -f /tmp/vetcare-appdir/AppRun
-          printf '%s\n' '#!/bin/sh' \
-            'APPDIR="$(dirname "$(readlink -f "$0")")"' \
-            'export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"' \
-            'export XDG_DATA_DIRS="$APPDIR/usr/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"' \
-            'export GSETTINGS_SCHEMA_DIR="$APPDIR/usr/share/glib-2.0/schemas${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}"' \
-            'export GDK_PIXBUF_MODULEDIR="$APPDIR/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders"' \
-            'exec "$APPDIR/usr/bin/vetcare-linux" "$@"' > /tmp/vetcare-appdir/AppRun
-          chmod +x /tmp/vetcare-appdir/AppRun
-          ARCH=x86_64 /tmp/vetcare-appimage-tools/appimagetool-x86_64.AppImage --appimage-extract-and-run /tmp/vetcare-appdir VetCare-x86_64.AppImage
-          mv VetCare-x86_64.AppImage "$RUNNER_TEMP/vetcare-linux-x86_64.AppImage"
+          mkdir -p "$RUNNER_TEMP/desktop-pkg"
+          cp groundwork-desktop/src-tauri/target/release/vetcare-desktop "$RUNNER_TEMP/desktop-pkg/"
+          tar -czf "$RUNNER_TEMP/vetcare-desktop-linux-x64.tar.gz" -C "$RUNNER_TEMP/desktop-pkg" .
       - name: Upload to the draft release
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/vetcare-linux-x86_64.tar.gz" "$RUNNER_TEMP/vetcare-linux-x86_64.AppImage" --clobber
+        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/vetcare-desktop-linux-x64.tar.gz" --clobber
       - name: Upload build artifacts
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: actions/upload-artifact@v7
         with:
-          name: vetcare-linux-x86_64
-          path: |
-            ${{ runner.temp }}/vetcare-linux-x86_64.tar.gz
-            ${{ runner.temp }}/vetcare-linux-x86_64.AppImage
+          name: vetcare-desktop-linux-x64
+          path: ${{ runner.temp }}/vetcare-desktop-linux-x64.tar.gz
           if-no-files-found: error
 
   android:
@@ -264,7 +227,7 @@ jobs:
       - name: Build release APK (unsigned)
         run: |
           make android-lib
-          cd platforms/android && ./gradlew assembleRelease --no-daemon
+          cd groundwork-android && ./gradlew assembleRelease --no-daemon
       - name: Sign APK when a keystore is configured
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -273,12 +236,12 @@ jobs:
         run: |
           set -euo pipefail
           tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          version="$(grep -o 'versionName = "[^"]*"' platforms/android/app/build.gradle.kts | head -1 | cut -d'"' -f2)"
+          version="$(grep -o 'versionName = "[^"]*"' groundwork-android/app/build.gradle.kts | head -1 | cut -d'"' -f2)"
           version="${version:-0.6.4}"
           name="VetCare_${version}_arm64.apk"
           out="$RUNNER_TEMP/android-signed"
           mkdir -p "$out"
-          apk="$(find platforms/android/app/build/outputs/apk/release -name '*.apk' | sort | head -1)"
+          apk="$(find groundwork-android/app/build/outputs/apk/release -name '*.apk' | sort | head -1)"
           test -n "$apk" || { echo 'no APK produced by the Gradle build'; exit 1; }
           # Lean phone APK (v0.6.4 shipped a 294 MB unsigned fat APK that
           # phones refuse to install): arm64-only, native libs stripped
@@ -322,104 +285,6 @@ jobs:
           path: ${{ runner.temp }}/android-signed/*.apk
           if-no-files-found: error
 
-  windows:
-    name: build (Windows WinUI 3, x64)
-    if: always()
-    needs: create-release
-    runs-on: windows-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install Rust + MSVC target
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-pc-windows-msvc
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: .
-          key: windows-release
-      - name: Install .NET 10 SDK (for MSBuild targeting)
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.0.x'
-      - name: Setup MSBuild (Visual Studio, ships the Appx PRI tasks)
-        uses: microsoft/setup-msbuild@v3
-      - name: Build core DLL
-        shell: bash
-        run: |
-          cargo build -p vetcare-ffi --release --target x86_64-pc-windows-msvc
-          cp target/x86_64-pc-windows-msvc/release/vetcare_ffi.dll platforms/windows/VetCare.Windows/
-      - name: Publish WinUI app (self-contained win-x64)
-        shell: pwsh
-        working-directory: platforms/windows
-        run: |
-          msbuild VetCare.Windows/VetCare.Windows.csproj `
-            /restore /p:Configuration=Release /p:Platform=x64 `
-            /p:RuntimeIdentifier=win-x64 /p:WindowsAppSDKSelfContained=true `
-            /t:Publish "/p:PublishDir=$env:RUNNER_TEMP/windows-out/"
-      - name: Package Windows build
-        shell: pwsh
-        run: |
-          Compress-Archive -Path "$env:RUNNER_TEMP/windows-out/*" -DestinationPath "$env:RUNNER_TEMP/vetcare-windows-x64.zip" -Force
-      - name: Upload to the draft release
-        if: startsWith(github.ref, 'refs/tags/')
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/vetcare-windows-x64.zip" --clobber
-      - name: Upload build artifacts
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: vetcare-windows-x64
-          path: ${{ runner.temp }}/vetcare-windows-x64.zip
-          if-no-files-found: error
-
-  macos:
-    name: build (macOS, unsigned)
-    if: always()
-    needs: create-release
-    runs-on: macos-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install Rust + macOS targets
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: .
-          key: macos-release
-      - name: Install XcodeGen
-        run: brew install xcodegen
-      - name: Build XCFramework + app
-        working-directory: platforms/macos
-        run: |
-          make -C "$GITHUB_WORKSPACE" xcframework-macos
-          xcodegen generate
-          xcodebuild build -scheme VetCare -configuration Release \
-            -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
-          APP="$(find ~/Library/Developer/Xcode/DerivedData -name 'VetCare.app' -path '*Release*' | head -1)"
-          test -n "$APP" || { echo 'VetCare.app not produced'; exit 1; }
-          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/vetcare-macos.zip"
-      - name: Upload to the draft release
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/vetcare-macos.zip" --clobber
-      - name: Upload build artifacts
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: vetcare-macos
-          path: ${{ runner.temp }}/vetcare-macos.zip
-          if-no-files-found: error
-
   ios:
     name: build (iOS, unsigned .ipa)
     if: always()
@@ -440,7 +305,7 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Build XCFramework + unsigned .ipa payload
-        working-directory: platforms/ios
+        working-directory: groundwork-ios
         run: |
           make -C "$GITHUB_WORKSPACE" xcframework-ios
           xcodegen generate

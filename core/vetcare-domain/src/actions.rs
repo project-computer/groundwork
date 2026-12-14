@@ -8,7 +8,8 @@
 //!
 //! Supported actions (JSON):
 //! - `patient.register` {ownerName, ownerPhone, ownerEmail?, ownerAddress?,
-//!   patient:{name,species,breed,sex,birthDate,weightKg?,microchip?}, year?}
+//!   patient:{name,species,breed,sex,birthDate,weightKg?,microchip?,
+//!   allergies?,medicalAlerts?}, year?}
 //!   → `{patientId, ownerId, mrn}` (owner found by phone or created)
 //! - `appointment.book` {patientId, startsAt, durationMin?, reason,
 //!   vetName, allowClash?} → `{appointmentId}` (`appointment_clash` error)
@@ -105,7 +106,7 @@ pub enum ClinicAction {
         owner_email: Option<String>,
         #[serde(rename = "ownerAddress", default)]
         owner_address: Option<String>,
-        patient: PatientInput,
+        patient: Box<PatientInput>,
         #[serde(default)]
         year: Option<i32>,
     },
@@ -176,6 +177,20 @@ pub enum ClinicAction {
         #[serde(default)]
         year: Option<i32>,
     },
+    /// Merges a VetCare clinic export (.json) into the local document by
+    /// record id (port of the web store's `importDocument`): records that
+    /// already exist locally are kept as they are, the clinic identity is
+    /// never overwritten, and duplicate MRNs are renumbered.
+    #[serde(rename = "import.merge")]
+    ImportMerge {
+        // Boxed: a whole clinic document dwarfed every other variant
+        // (clippy::large_enum_variant); serde sees through Box<Value>.
+        document: Box<Value>,
+        #[serde(default)]
+        source: Option<String>,
+        #[serde(default)]
+        year: Option<i32>,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -194,6 +209,10 @@ pub struct PatientInput {
     pub weight_kg: Option<String>,
     #[serde(default)]
     pub microchip: Option<String>,
+    #[serde(default)]
+    pub allergies: Option<Vec<String>>,
+    #[serde(rename = "medicalAlerts", default)]
+    pub medical_alerts: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -373,6 +392,7 @@ const CLINIC_ACTION_TYPES: &[&str] = &[
     "attachment.add",
     "attachment.remove",
     "import.apply",
+    "import.merge",
 ];
 
 const PHARMACY_ACTION_TYPES: &[&str] = &[
@@ -506,8 +526,11 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Domai
                 "breed": str_field(patient_in, "breed"),
                 "sex": sex,
                 "birthDate": str_field(patient_in, "birthDate"),
-                "allergies": [],
-                "medicalAlerts": [],
+                "allergies": patient_in.get("allergies").cloned().unwrap_or_else(|| json!([])),
+                "medicalAlerts": patient_in
+                    .get("medicalAlerts")
+                    .cloned()
+                    .unwrap_or_else(|| json!([])),
                 "version": 1,
             });
             if !str_field(patient_in, "weightKg").is_empty() {
@@ -949,6 +972,107 @@ pub fn apply_clinic_action(document: &Value, action: &Value, now: &str) -> Domai
             let applied = crate::import::apply_import_rows(&doc, rows, year, source)?;
             doc = applied["document"].clone();
             applied["report"].clone()
+        }
+        "import.merge" => {
+            let incoming = action
+                .get("document")
+                .ok_or_else(|| DomainError::InvalidRequest("document is required".to_string()))?;
+            crate::validate_clinic_document(incoming).map_err(|error| {
+                rejected(
+                    "import.invalid_document",
+                    format!("That file is not a VetCare clinic document. ({error})"),
+                )
+            })?;
+            let source = str_field(action, "source");
+            let source = if source.trim().is_empty() {
+                "a file"
+            } else {
+                source.trim()
+            };
+            let year = year_of(action, now);
+            // Merge by id over every collection, so a new collection
+            // imports without touching this code: anything that exists
+            // locally stays as it is, and the clinic identity above is
+            // never overwritten by the file.
+            let mut kept: i64 = 0;
+            let mut owners_added: i64 = 0;
+            let mut patients_added: i64 = 0;
+            let mut visits_added: i64 = 0;
+            for key in crate::clinic_document_collections() {
+                let local = doc[key].as_array().cloned().unwrap_or_default();
+                let remote = incoming[key].as_array().cloned().unwrap_or_default();
+                let ids: std::collections::HashSet<String> = local
+                    .iter()
+                    .filter_map(|record| record.get("id").and_then(Value::as_str))
+                    .map(str::to_string)
+                    .collect();
+                let mut merged = local;
+                let mut added: i64 = 0;
+                for record in &remote {
+                    let id = record.get("id").and_then(Value::as_str).unwrap_or("");
+                    if !id.is_empty() && !ids.contains(id) {
+                        merged.push(record.clone());
+                        added += 1;
+                    }
+                }
+                kept += remote.len() as i64 - added;
+                match key.as_str() {
+                    "owners" => owners_added = added,
+                    "patients" => patients_added = added,
+                    "visits" => visits_added = added,
+                    _ => {}
+                }
+                doc[key] = json!(merged);
+            }
+            // MRNs stay unique: an added patient whose MRN already exists
+            // is renumbered past the highest current-year sequence.
+            let patients = doc["patients"].as_array().cloned().unwrap_or_default();
+            let mut sequence = crate::max_mrn_sequence(
+                patients
+                    .iter()
+                    .filter_map(|p| p.get("mrn").and_then(Value::as_str)),
+                year,
+            );
+            let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+            let renumbered: Vec<Value> = patients
+                .into_iter()
+                .map(|mut patient| {
+                    let mrn = patient
+                        .get("mrn")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string();
+                    if mrn.is_empty() || seen.insert(mrn.clone()) {
+                        return patient;
+                    }
+                    sequence += 1;
+                    let fresh = crate::format_mrn(sequence, year);
+                    seen.insert(fresh.clone());
+                    patient["mrn"] = json!(fresh);
+                    patient
+                })
+                .collect();
+            doc["patients"] = json!(renumbered);
+            let clinic_id = doc["clinic"]["id"].as_str().unwrap_or("").to_string();
+            push_audit(
+                &mut doc,
+                now,
+                "clinic.import",
+                "clinic",
+                &clinic_id,
+                &format!(
+                    "Merged {patients_added} patients and {visits_added} visits from {source}; {kept} records already existed and were kept."
+                ),
+            );
+            json!({
+                "ownersAdded": owners_added,
+                "patientsAdded": patients_added,
+                "patientsSkipped": 0,
+                "visitsAdded": visits_added,
+                "visitsSkipped": 0,
+                "recordsKept": kept,
+                "skipped": [],
+            })
         }
         other => return Err(DomainError::UnknownAction(other.to_string())),
     };
@@ -2221,6 +2345,78 @@ mod tests {
             .unwrap();
         assert_eq!(patient["species"], "Bird");
         assert_eq!(patient["sex"], "Female");
+    }
+
+    #[test]
+    fn patient_register_keeps_allergies_and_medical_alerts() {
+        let out = apply_clinic_action(
+            &seeded(),
+            &json!({
+                "type": "patient.register", "ownerName": "Nok", "ownerPhone": "090",
+                "patient": {
+                    "name": "Tu", "species": "Dog", "sex": "Male",
+                    "allergies": ["penicillin"], "medicalAlerts": ["heart murmur"],
+                },
+            }),
+            NOW,
+        )
+        .unwrap();
+        let patient = out["document"]["patients"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap();
+        assert_eq!(patient["allergies"], json!(["penicillin"]));
+        assert_eq!(patient["medicalAlerts"], json!(["heart murmur"]));
+    }
+
+    #[test]
+    fn import_merge_adds_new_records_keeps_existing_and_renumbers_mrns() {
+        let mut incoming = seeded();
+        // Same patient id as local but edited there: local copy wins.
+        incoming["patients"][0]["name"] = json!("Mocha Edited");
+        // A second patient with a colliding MRN must be renumbered.
+        incoming["patients"].as_array_mut().unwrap().push(json!({
+            "id": "p-2", "ownerId": "o-1", "mrn": "PT-2026-0007", "name": "Milo",
+            "species": "Cat", "breed": "", "sex": "Female", "birthDate": "",
+            "allergies": [], "medicalAlerts": [], "version": 1
+        }));
+        incoming["visits"] = json!([{
+            "id": "v-1", "patientId": "p-2", "openedAt": "2026-12-01T09:00:00+07:00",
+            "cc": "Check-up", "hx": "",
+            "pe": { "weightKg": "", "tempC": "", "heartRate": "", "respRate": "", "notes": "" },
+            "assessment": { "notes": "", "diagnoses": [] },
+            "tx": { "items": [] }, "rx": { "items": [] },
+            "plan": { "text": "" }, "version": 1
+        }]);
+        incoming["clinic"]["id"] = json!("clinic-99");
+        let out = apply_clinic_action(
+            &seeded(),
+            &json!({ "type": "import.merge", "document": incoming, "source": "export.json", "year": 2026 }),
+            NOW,
+        )
+        .unwrap();
+        let doc = &out["document"];
+        // Clinic identity is never overwritten by the file.
+        assert_eq!(doc["clinic"]["id"], "clinic-01");
+        let patients = doc["patients"].as_array().unwrap();
+        assert_eq!(patients.len(), 2);
+        assert_eq!(patients[0]["name"], "Mocha");
+        assert_eq!(patients[1]["mrn"], "PT-2026-0008");
+        assert_eq!(doc["visits"].as_array().unwrap().len(), 1);
+        assert_eq!(out["result"]["patientsAdded"], 1);
+        assert_eq!(out["result"]["visitsAdded"], 1);
+        assert_eq!(out["result"]["ownersAdded"], 0);
+        // Kept: the shared owner, patient, appointment and audit records.
+        assert!(out["result"]["recordsKept"].as_i64().unwrap() >= 3);
+        // An invalid document is refused with the stable code.
+        let error = apply_clinic_action(
+            &seeded(),
+            &json!({ "type": "import.merge", "document": { "clinic": {}, "patients": "nope" } }),
+            NOW,
+        )
+        .unwrap_err();
+        assert_eq!(error.code(), "import.invalid_document", "{error}");
     }
 
     #[test]

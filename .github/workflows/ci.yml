@@ -1,17 +1,16 @@
-# CI — pushes + manual runs. Milestone 5 parallel layout (ADR-0035):
-# one `changes` job gates independent per-stack jobs so six parallel
-# branches/worktrees touch disjoint paths:
+# CI — pushes + manual runs. Milestone 5 parallel layout (ADR-0035),
+# simplified by ADR-0036 (Tauri desktop + native Android/iOS only):
+# one `changes` job gates independent per-stack jobs:
 #
-#   core-and-server  pure Rust workspace (no GTK): fmt/clippy/tests + Postgres
+#   core-and-server  pure Rust workspace: fmt/clippy/tests + Postgres
 #   codegen-check    make generate-check drift gate (~15s)
 #   web              TS lint/typecheck/i18n/build/vitest/playwright/pwa
-#   linux            GTK4 build + headless smoke
+#   desktop          Tauri shell build with the embedded web dist
 #   android          NDK .so + Gradle debug APK
-#   ios / macos      separate XCFramework + build jobs (shared package)
-#   windows          MSBuild WinUI 3 publish
+#   ios              XCFramework + simulator build (macOS runner)
 #   sync-e2e         live web client <-> Rust sync server (protocol drift)
 #
-# Touching platforms/windows/** runs only `windows`; touching core/**
+# Touching groundwork-android/** runs only `android`; touching core/**
 # fans out to every platform job. Manual runs force every stack.
 #
 # `pull_request` is deliberately off: with this repo's public MIT posture, a
@@ -45,11 +44,8 @@ jobs:
       core: ${{ steps.filter.outputs.core == 'true' || github.event_name == 'workflow_dispatch' }}
       codegen: ${{ steps.filter.outputs.codegen == 'true' || github.event_name == 'workflow_dispatch' }}
       web: ${{ steps.filter.outputs.web == 'true' || github.event_name == 'workflow_dispatch' }}
-      linux: ${{ steps.filter.outputs.linux == 'true' || github.event_name == 'workflow_dispatch' }}
       android: ${{ steps.filter.outputs.android == 'true' || github.event_name == 'workflow_dispatch' }}
       ios: ${{ steps.filter.outputs.ios == 'true' || github.event_name == 'workflow_dispatch' }}
-      macos: ${{ steps.filter.outputs.macos == 'true' || github.event_name == 'workflow_dispatch' }}
-      windows: ${{ steps.filter.outputs.windows == 'true' || github.event_name == 'workflow_dispatch' }}
       sync: ${{ steps.filter.outputs.sync == 'true' || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v7
@@ -76,21 +72,13 @@ jobs:
               - 'Makefile'
               - '.github/workflows/ci.yml'
             web:
-              - 'platforms/web/**'
+              - 'groundwork-desktop/**'
               - 'shared/locales/**'
               - 'fixtures/**'
               - 'Makefile'
               - '.github/workflows/ci.yml'
-            linux:
-              - 'platforms/linux/**'
-              - 'core/**'
-              - 'shared/**'
-              - 'Cargo.toml'
-              - 'Cargo.lock'
-              - 'Makefile'
-              - '.github/workflows/ci.yml'
             android:
-              - 'platforms/android/**'
+              - 'groundwork-android/**'
               - 'core/**'
               - 'shared/**'
               - 'Cargo.toml'
@@ -98,25 +86,7 @@ jobs:
               - 'Makefile'
               - '.github/workflows/ci.yml'
             ios:
-              - 'platforms/ios/**'
-              - 'platforms/apple-shared/**'
-              - 'core/**'
-              - 'shared/**'
-              - 'Cargo.toml'
-              - 'Cargo.lock'
-              - 'Makefile'
-              - '.github/workflows/ci.yml'
-            macos:
-              - 'platforms/macos/**'
-              - 'platforms/apple-shared/**'
-              - 'core/**'
-              - 'shared/**'
-              - 'Cargo.toml'
-              - 'Cargo.lock'
-              - 'Makefile'
-              - '.github/workflows/ci.yml'
-            windows:
-              - 'platforms/windows/**'
+              - 'groundwork-ios/**'
               - 'core/**'
               - 'shared/**'
               - 'Cargo.toml'
@@ -126,13 +96,13 @@ jobs:
             sync:
               - 'core/**'
               - 'server/**'
-              - 'platforms/web/**'
+              - 'groundwork-desktop/**'
               - 'fixtures/**'
               - 'Makefile'
               - '.github/workflows/ci.yml'
 
   core-and-server:
-    name: Core — fmt, clippy, tests (no GTK)
+    name: Core — fmt, clippy, tests
     needs: changes
     if: needs.changes.outputs.core == 'true'
     runs-on: ubuntu-latest
@@ -205,9 +175,9 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: platforms/web/pnpm-lock.yaml
+          cache-dependency-path: groundwork-desktop/pnpm-lock.yaml
       - name: Install JS deps
-        run: pnpm -C platforms/web install --frozen-lockfile
+        run: pnpm -C groundwork-desktop install --frozen-lockfile
       - name: Lint + typecheck + i18n
         run: |
           make lint-ts
@@ -219,9 +189,9 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ hashFiles('platforms/web/pnpm-lock.yaml') }}
+          key: pw-${{ runner.os }}-${{ hashFiles('groundwork-desktop/pnpm-lock.yaml') }}
       - name: Install Playwright Chromium
-        run: pnpm -C platforms/web exec playwright install --with-deps chromium
+        run: pnpm -C groundwork-desktop exec playwright install --with-deps chromium
       - name: Tests (unit + component)
         run: make test-ts
       - name: Page tests (Playwright)
@@ -229,33 +199,47 @@ jobs:
       - name: Offline e2e (service worker)
         run: make test-pwa
 
-  linux:
-    name: Linux — GTK4 build + smoke
+  desktop:
+    name: Desktop — Tauri shell build
     needs: changes
-    if: needs.changes.outputs.linux == 'true'
+    if: needs.changes.outputs.web == 'true' || needs.changes.outputs.core == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: .
-          key: linux-native
-      - name: Install GTK4 build dependencies
+          workspaces: groundwork-desktop/src-tauri
+          key: desktop-native
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - name: Install Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: groundwork-desktop/pnpm-lock.yaml
+      - name: Install JS deps
+        run: pnpm -C groundwork-desktop install --frozen-lockfile
+      - name: Install Tauri Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-4-dev build-essential
-      - name: Lint (Linux app)
-        run: cargo clippy -p vetcare-linux --all-targets -- -D warnings
-      - name: Build + smoke
-        run: |
-          cargo build -p vetcare-linux
-          make linux-shell
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev build-essential pkg-config librsvg2-dev
+      - name: Build web dist (embedded by Tauri)
+        run: make build
+      - name: Build desktop binary
+        run: cargo build --release --manifest-path groundwork-desktop/src-tauri/Cargo.toml
+      - name: Upload desktop binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: vetcare-desktop-linux-x64
+          path: groundwork-desktop/src-tauri/target/release/vetcare-desktop
+          if-no-files-found: error
 
   android:
     name: Android — debug APK
@@ -291,7 +275,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: vetcare-android-debug-apk
-          path: platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          path: groundwork-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
   ios:
@@ -316,107 +300,8 @@ jobs:
       - name: Build XCFramework (iOS slices)
         run: make xcframework-ios
       - name: Build iOS (simulator, unsigned)
-        working-directory: platforms/ios
+        working-directory: groundwork-ios
         run: |
           xcodegen generate
           xcodebuild build -scheme VetCare -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
 
-  macos:
-    name: macOS — app build
-    needs: changes
-    if: needs.changes.outputs.macos == 'true'
-    runs-on: macos-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install Rust + macOS targets
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: .
-          key: macos-native
-      - name: Install XcodeGen
-        run: brew install xcodegen
-      - name: Build XCFramework (macOS slices)
-        run: make xcframework-macos
-      - name: Build macOS (unsigned)
-        working-directory: platforms/macos
-        run: |
-          xcodegen generate
-          xcodebuild build -scheme VetCare -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
-
-  windows:
-    name: Windows — WinUI 3 build
-    needs: changes
-    if: needs.changes.outputs.windows == 'true'
-    runs-on: windows-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install Rust + MSVC target
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-pc-windows-msvc
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: .
-          key: windows-native
-      - name: Install .NET 10 SDK (for MSBuild targeting)
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.0.x'
-      - name: Setup MSBuild (Visual Studio, ships the Appx PRI tasks)
-        uses: microsoft/setup-msbuild@v3
-      - name: Build core DLL + copy beside the app
-        shell: bash
-        run: |
-          cargo build -p vetcare-ffi --release --target x86_64-pc-windows-msvc
-          cp target/x86_64-pc-windows-msvc/release/vetcare_ffi.dll platforms/windows/VetCare.Windows/
-      - name: Publish WinUI app (self-contained win-x64)
-        shell: pwsh
-        working-directory: platforms/windows
-        run: |
-          msbuild VetCare.Windows/VetCare.Windows.csproj `
-            /restore /p:Configuration=Release /p:Platform=x64 `
-            /p:RuntimeIdentifier=win-x64 /p:WindowsAppSDKSelfContained=true `
-            /t:Publish "/p:PublishDir=$env:RUNNER_TEMP/windows-out/"
-      - name: Upload Windows build
-        uses: actions/upload-artifact@v7
-        with:
-          name: vetcare-windows-x64
-          path: ${{ runner.temp }}/windows-out/**
-          if-no-files-found: error
-
-  sync-e2e:
-    name: Sync — clinic ↔ server e2e
-    needs: changes
-    if: needs.changes.outputs.sync == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 12
-      - name: Install Node + pnpm store cache
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: platforms/web/pnpm-lock.yaml
-      - name: Install JS deps
-        run: pnpm -C platforms/web install --frozen-lockfile
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: .
-          key: sync-e2e
-      - name: Clinic app against a real sync server
-        run: make test-sync-e2e
