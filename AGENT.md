@@ -113,7 +113,7 @@ make fmt        # rustfmt
 make test       # TS + Rust suites
 make test-pages # Playwright page tests
 make i18n-extract / i18n-compile
-make ci         # exactly what CI runs — run before handing back
+make ci         # all local checks in sequence (CI runs the same make targets as parallel per-stack jobs)
 ```
 
 - pnpm is used only inside `apps/desktop` via `pnpm -C apps/desktop …`. The

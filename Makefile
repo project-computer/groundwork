@@ -25,7 +25,7 @@ SHELL := bash
 .PHONY: lint lint-ts lint-rust
 .PHONY: fmt fmt-rust
 .PHONY: test test-ts test-rust test-sync-e2e test-pages test-pwa test-screenshots
-.PHONY: tauri tauri-build android-lib android xcframework-ios release-local generate generate-check
+.PHONY: tauri tauri-build server-build android-lib android android-release xcframework-ios ios-build ios-ipa release-local generate generate-check
 .PHONY: pages-init deploy deploy-clinic
 .PHONY: i18n-extract i18n-compile typecheck ci
 
@@ -100,8 +100,20 @@ android-lib: ## build libvetcare_ffi.so for arm64 + x86_64 into jniLibs/
 android: android-lib ## build the Android debug APK (Compose app + Rust core)
 	cd apps/android && ./gradlew assembleDebug --no-daemon
 
+android-release: android-lib ## build unsigned release APK (CI signs it)
+	cd apps/android && ./gradlew assembleRelease --no-daemon
+
+server-build: ## build sync server release binary
+	cargo build --release -p vetcare-sync
+
 xcframework-ios: ## build VetCareFFI.xcframework for iOS (macOS only)
 	bash apps/ios/scripts/build-xcframework.sh ios-only
+
+ios-build: xcframework-ios ## build iOS simulator app, unsigned (macOS only; XcodeGen required)
+	cd apps/ios && xcodegen generate && xcodebuild build -scheme VetCare -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+
+ios-ipa: xcframework-ios ## build iOS release app, unsigned (macOS only; XcodeGen required)
+	cd apps/ios && xcodegen generate && xcodebuild build -scheme VetCare -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
 
 # ---------- codegen (Milestone 2: apps/shared/ -> all platforms) ----------
 
