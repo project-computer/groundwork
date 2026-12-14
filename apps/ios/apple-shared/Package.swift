@@ -5,7 +5,7 @@ import PackageDescription
 // for iOS and macOS — core wrapper, store, generated UniFFI bindings,
 // tokens, locales, and all six feature views. The app targets keep only
 // their entrypoints/shell chrome. The binary VetCareFFI.xcframework is
-// built by groundwork-ios/scripts/build-xcframework.sh (UniFFI header +
+// built by apps/ios/scripts/build-xcframework.sh (UniFFI header +
 // modulemap generated from the Rust core).
 let package = Package(
     name: "VetCareAppleKit",

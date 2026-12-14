@@ -1,7 +1,7 @@
 # How to run each platform
 
-Three apps (ADR-0036): **groundwork-desktop** (web + Tauri desktop),
-**groundwork-android**, **groundwork-ios** — plus the shared Rust core
+Three apps (ADR-0036): **apps/desktop** (web + Tauri desktop),
+**apps/android**, **apps/ios** — plus the shared Rust core
 (`core/`) and sync server (`server/`). All commands run from the repo
 root; `make help` lists every target.
 
@@ -15,20 +15,20 @@ root; `make help` lists every target.
 Common first step (needed once, for the web/desktop app):
 
 ```bash
-make install   # pnpm install inside groundwork-desktop
+make install   # pnpm install inside apps/desktop
 ```
 
 You also need Rust stable and GNU `make`. iOS cannot be built on
 Linux/Windows — that step runs on a Mac (or in CI).
 
-## Desktop / web — groundwork-desktop
+## Desktop / web — apps/desktop
 
 Browser (data in IndexedDB):
 
 ```bash
 make install   # once
 make dev       # http://127.0.0.1:1420
-make build     # production build -> groundwork-desktop/dist
+make build     # production build -> apps/desktop/dist
 ```
 
 Tauri desktop window (same UI, data in SQLite + photo files via the
@@ -51,7 +51,7 @@ in place.
 > spike app; dev mode via `make tauri` works). Windows/macOS use
 > different WebViews and are unaffected in principle — verify there.
 
-## Android — groundwork-android (build on Linux)
+## Android — apps/android (build on Linux)
 
 Needs JDK 17, the Android SDK with NDK `27.2.12479018`, and the Rust
 Android targets. If needed, export `ANDROID_HOME` and `JAVA_HOME`
@@ -60,21 +60,21 @@ Android targets. If needed, export `ANDROID_HOME` and `JAVA_HOME`
 ```bash
 rustup target add aarch64-linux-android x86_64-linux-android
 make android    # builds the Rust core (.so, both ABIs) + debug APK
-adb install -r groundwork-android/app/build/outputs/apk/debug/app-debug.apk
+adb install -r apps/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Connect a phone (USB debugging on) or start an emulator before the
-`adb install` step. Or open `groundwork-android/` in Android Studio
+`adb install` step. Or open `apps/android/` in Android Studio
 and press Run. Minimum Android 8 (API 26).
 
-## iOS — groundwork-ios (macOS only)
+## iOS — apps/ios (macOS only)
 
 Needs macOS with Xcode, plus XcodeGen (`brew install xcodegen`).
 
 ```bash
 rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios aarch64-apple-darwin
 make xcframework-ios
-cd groundwork-ios && xcodegen generate && open VetCare.xcodeproj
+cd apps/ios && xcodegen generate && open VetCare.xcodeproj
 ```
 
 In Xcode: pick a simulator, press **Run** (⌘R).
@@ -82,7 +82,7 @@ In Xcode: pick a simulator, press **Run** (⌘R).
 Build only (same command CI uses):
 
 ```bash
-cd groundwork-ios
+cd apps/ios
 xcodebuild build -scheme VetCare -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
 ```
 

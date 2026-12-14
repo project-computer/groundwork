@@ -1,4 +1,4 @@
-# Tauri desktop shell (ADR-0036): hosts the groundwork-desktop React app and
+# Tauri desktop shell (ADR-0036): hosts the apps/desktop React app and
 # exposes the shared Rust storage engine as commands. Deliberately NOT a
 # root-workspace member — it keeps its own lockfile, like the original
 # Tauri shell did, so desktop builds stay independent of the core CI jobs.
@@ -20,4 +20,4 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 serde_json = "1"
-vetcare-storage = { path = "../../core/vetcare-storage" }
+vetcare-storage = { path = "../../../core/vetcare-storage" }

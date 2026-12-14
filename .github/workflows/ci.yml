@@ -10,7 +10,7 @@
 #   ios              XCFramework + simulator build (macOS runner)
 #   sync-e2e         live web client <-> Rust sync server (protocol drift)
 #
-# Touching groundwork-android/** runs only `android`; touching core/**
+# Touching apps/android/** runs only `android`; touching core/**
 # fans out to every platform job. Manual runs force every stack.
 #
 # `pull_request` is deliberately off: with this repo's public MIT posture, a
@@ -72,13 +72,13 @@ jobs:
               - 'Makefile'
               - '.github/workflows/ci.yml'
             web:
-              - 'groundwork-desktop/**'
+              - 'apps/desktop/**'
               - 'shared/locales/**'
               - 'fixtures/**'
               - 'Makefile'
               - '.github/workflows/ci.yml'
             android:
-              - 'groundwork-android/**'
+              - 'apps/android/**'
               - 'core/**'
               - 'shared/**'
               - 'Cargo.toml'
@@ -86,7 +86,7 @@ jobs:
               - 'Makefile'
               - '.github/workflows/ci.yml'
             ios:
-              - 'groundwork-ios/**'
+              - 'apps/ios/**'
               - 'core/**'
               - 'shared/**'
               - 'Cargo.toml'
@@ -96,7 +96,7 @@ jobs:
             sync:
               - 'core/**'
               - 'server/**'
-              - 'groundwork-desktop/**'
+              - 'apps/desktop/**'
               - 'fixtures/**'
               - 'Makefile'
               - '.github/workflows/ci.yml'
@@ -175,9 +175,9 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: groundwork-desktop/pnpm-lock.yaml
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
       - name: Install JS deps
-        run: pnpm -C groundwork-desktop install --frozen-lockfile
+        run: pnpm -C apps/desktop install --frozen-lockfile
       - name: Lint + typecheck + i18n
         run: |
           make lint-ts
@@ -189,9 +189,9 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ hashFiles('groundwork-desktop/pnpm-lock.yaml') }}
+          key: pw-${{ runner.os }}-${{ hashFiles('apps/desktop/pnpm-lock.yaml') }}
       - name: Install Playwright Chromium
-        run: pnpm -C groundwork-desktop exec playwright install --with-deps chromium
+        run: pnpm -C apps/desktop exec playwright install --with-deps chromium
       - name: Tests (unit + component)
         run: make test-ts
       - name: Page tests (Playwright)
@@ -212,7 +212,7 @@ jobs:
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: groundwork-desktop/src-tauri
+          workspaces: apps/desktop/src-tauri
           key: desktop-native
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -223,9 +223,9 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: groundwork-desktop/pnpm-lock.yaml
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
       - name: Install JS deps
-        run: pnpm -C groundwork-desktop install --frozen-lockfile
+        run: pnpm -C apps/desktop install --frozen-lockfile
       - name: Install Tauri Linux build dependencies
         run: |
           sudo apt-get update
@@ -233,12 +233,12 @@ jobs:
       - name: Build web dist (embedded by Tauri)
         run: make build
       - name: Build desktop binary
-        run: cargo build --release --manifest-path groundwork-desktop/src-tauri/Cargo.toml
+        run: cargo build --release --manifest-path apps/desktop/src-tauri/Cargo.toml
       - name: Upload desktop binary
         uses: actions/upload-artifact@v7
         with:
           name: vetcare-desktop-linux-x64
-          path: groundwork-desktop/src-tauri/target/release/vetcare-desktop
+          path: apps/desktop/src-tauri/target/release/vetcare-desktop
           if-no-files-found: error
 
   android:
@@ -275,7 +275,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: vetcare-android-debug-apk
-          path: groundwork-android/app/build/outputs/apk/debug/app-debug.apk
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
   ios:
@@ -300,7 +300,7 @@ jobs:
       - name: Build XCFramework (iOS slices)
         run: make xcframework-ios
       - name: Build iOS (simulator, unsigned)
-        working-directory: groundwork-ios
+        working-directory: apps/ios
         run: |
           xcodegen generate
           xcodebuild build -scheme VetCare -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO

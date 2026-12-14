@@ -2,7 +2,7 @@
 node_modules/
 
 # Build output
-groundwork-desktop/dist/
+apps/desktop/dist/
 
 # Environment files
 .env
@@ -42,17 +42,17 @@ __screenshots__/**/*-failed-*.png
 target/
 
 # Native platform build artifacts (ADR-0034)
-groundwork-android/**/build/
-groundwork-android/local.properties
-groundwork-android/.gradle/
-groundwork-android/**/jniLibs/**/*.so
-groundwork-ios/.build/
-groundwork-ios/Pods/
+apps/android/**/build/
+apps/android/local.properties
+apps/android/.gradle/
+apps/android/**/jniLibs/**/*.so
+apps/ios/.build/
+apps/ios/Pods/
 platforms/macos/.build/
 platforms/windows/**/bin/
 platforms/windows/**/obj/
 platforms/*/Frameworks/*.xcframework/
-groundwork-ios/*.xcodeproj/
+apps/ios/*.xcodeproj/
 platforms/macos/*.xcodeproj/
 
 # Local release bundle (make release-local)

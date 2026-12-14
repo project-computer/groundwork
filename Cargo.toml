@@ -1,6 +1,6 @@
 # Root Rust workspace (ADR-0034/0036): the shared core Android/iOS shell
 # onto, the one Rust sync server, and the codegen tool.
-# `groundwork-desktop/src-tauri` is deliberately NOT a member: the Tauri
+# `apps/desktop/src-tauri` is deliberately NOT a member: the Tauri
 # desktop shell depends on `vetcare-storage` by path and keeps its own
 # lockfile so desktop builds stay independent of the core CI jobs.
 

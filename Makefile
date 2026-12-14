@@ -1,11 +1,11 @@
 # Root task runner for the polyglot repo (TypeScript + Rust).
 #
-# All JS tooling (pnpm, lockfile, node_modules) lives inside groundwork-desktop;
+# All JS tooling (pnpm, lockfile, node_modules) lives inside apps/desktop;
 # Make is the one orchestrator that reaches across languages. `make help`
 # lists everything; targets with a language suffix (`lint-rust`, `test-ts`)
 # are the building blocks, the bare verbs (`lint`, `test`, `ci`) run them all.
 
-CLINIC := groundwork-desktop
+CLINIC := apps/desktop
 SYNC   := server
 
 # The throwaway server `test-sync-e2e` starts. Its database lives in the
@@ -34,7 +34,7 @@ help: ## list targets and what they do
 
 # ---------- day-to-day ----------
 
-install: ## install JS deps (pnpm, inside groundwork-desktop)
+install: ## install JS deps (pnpm, inside apps/desktop)
 	pnpm -C $(CLINIC) install
 
 dev: ## Vite dev server (browser, IndexedDB adapter)
@@ -69,7 +69,7 @@ export JAVA_HOME
 export ANDROID_HOME := $(ANDROID_SDK)
 
 android-lib: ## build libvetcare_ffi.so for arm64 + x86_64 into jniLibs/
-	@mkdir -p groundwork-android/app/src/main/jniLibs/arm64-v8a groundwork-android/app/src/main/jniLibs/x86_64
+	@mkdir -p apps/android/app/src/main/jniLibs/arm64-v8a apps/android/app/src/main/jniLibs/x86_64
 	CC_aarch64_linux_android=$(NDK_LLVM)/aarch64-linux-android21-clang \
 	AR_aarch64_linux_android=$(NDK_LLVM)/llvm-ar \
 	CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$(NDK_LLVM)/aarch64-linux-android21-clang \
@@ -78,30 +78,30 @@ android-lib: ## build libvetcare_ffi.so for arm64 + x86_64 into jniLibs/
 	AR_x86_64_linux_android=$(NDK_LLVM)/llvm-ar \
 	CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER=$(NDK_LLVM)/x86_64-linux-android21-clang \
 		cargo build -p vetcare-ffi --target x86_64-linux-android
-	cp target/aarch64-linux-android/debug/libvetcare_ffi.so groundwork-android/app/src/main/jniLibs/arm64-v8a/
-	cp target/x86_64-linux-android/debug/libvetcare_ffi.so groundwork-android/app/src/main/jniLibs/x86_64/
+	cp target/aarch64-linux-android/debug/libvetcare_ffi.so apps/android/app/src/main/jniLibs/arm64-v8a/
+	cp target/x86_64-linux-android/debug/libvetcare_ffi.so apps/android/app/src/main/jniLibs/x86_64/
 
 android: android-lib ## build the Android debug APK (Compose app + Rust core)
-	cd groundwork-android && ./gradlew assembleDebug --no-daemon
+	cd apps/android && ./gradlew assembleDebug --no-daemon
 
 xcframework-ios: ## build VetCareFFI.xcframework for iOS (macOS only)
-	bash groundwork-ios/scripts/build-xcframework.sh ios-only
+	bash apps/ios/scripts/build-xcframework.sh ios-only
 
 # ---------- codegen (Milestone 2: shared/ -> all platforms) ----------
 
 generate: ## regenerate platform locale/token files from shared/ sources + UniFFI bindings
 	cargo run -p vetcare-codegen
 	cargo build -p vetcare-ffi
-	cargo run -q -p vetcare-ffi --bin uniffi-bindgen -- generate --library target/debug/libvetcare_ffi.so --language kotlin --out-dir groundwork-android/app/src/main/java --no-format
+	cargo run -q -p vetcare-ffi --bin uniffi-bindgen -- generate --library target/debug/libvetcare_ffi.so --language kotlin --out-dir apps/android/app/src/main/java --no-format
 	mkdir -p /tmp/vetcare-swiftgen
 	cargo run -q -p vetcare-ffi --bin uniffi-bindgen -- generate --library target/debug/libvetcare_ffi.so --language swift --out-dir /tmp/vetcare-swiftgen --no-format
-	mkdir -p groundwork-ios/apple-shared/Sources/VetCareAppleKit/Generated
-	cp /tmp/vetcare-swiftgen/vetcare_ffi.swift groundwork-ios/apple-shared/Sources/VetCareAppleKit/Generated/vetcare_ffi.swift
+	mkdir -p apps/ios/apple-shared/Sources/VetCareAppleKit/Generated
+	cp /tmp/vetcare-swiftgen/vetcare_ffi.swift apps/ios/apple-shared/Sources/VetCareAppleKit/Generated/vetcare_ffi.swift
 	cargo fmt --all
 
 generate-check: ## fail if generated outputs drift from shared/ sources
 	$(MAKE) generate
-	@drift="$$(git status --porcelain -- groundwork-android/app/src/main/res groundwork-android/app/src/main/java/com/vetcare/design groundwork-desktop/src/shared/styles/tokens.generated.css groundwork-ios/Resources/Localizable.xcstrings groundwork-ios/apple-shared/Sources/VetCareAppleKit/Core/GeneratedTokens.swift groundwork-android/app/src/main/java/uniffi groundwork-ios/apple-shared/Sources/VetCareAppleKit/Generated)"; \
+	@drift="$$(git status --porcelain -- apps/android/app/src/main/res apps/android/app/src/main/java/com/vetcare/design apps/desktop/src/shared/styles/tokens.generated.css apps/ios/Resources/Localizable.xcstrings apps/ios/apple-shared/Sources/VetCareAppleKit/Core/GeneratedTokens.swift apps/android/app/src/main/java/uniffi apps/ios/apple-shared/Sources/VetCareAppleKit/Generated)"; \
 	if [ -n "$$drift" ]; then echo "generated outputs drift:"; echo "$$drift"; exit 1; fi; \
 	echo "generated outputs in sync"
 
@@ -114,14 +114,14 @@ release-local: build tauri-build ## build local release artifacts into dist-rele
 	cp target/release/vetcare-sync dist-release/
 	cp $(CLINIC)/src-tauri/target/release/vetcare-desktop dist-release/
 	cd $(CLINIC)/dist && zip -qr $(abspath dist-release)/vetcare-web.zip .
-	cp groundwork-android/app/build/outputs/apk/debug/app-debug.apk dist-release/vetcare-android-debug.apk
+	cp apps/android/app/build/outputs/apk/debug/app-debug.apk dist-release/vetcare-android-debug.apk
 	cd dist-release && sha256sum * > SHA256SUMS && ls -lh
 
 # ---------- linting & formatting ----------
 
 lint: lint-ts lint-rust ## every linter (TS, Rust)
 
-lint-ts: ## oxlint (deny warnings) in groundwork-desktop + knip (unused files/exports)
+lint-ts: ## oxlint (deny warnings) in apps/desktop + knip (unused files/exports)
 	pnpm -C $(CLINIC) lint:strict
 	pnpm -C $(CLINIC) exec knip
 
@@ -142,7 +142,7 @@ test: test-ts test-rust ## every test suite
 
 # Screenshot baselines are pixel-exact against the dev machine's fonts, so
 # they only pass where they were generated — keep them out of CI.
-test-ts: ## vitest in groundwork-desktop (unit + component; screenshots are local-only)
+test-ts: ## vitest in apps/desktop (unit + component; screenshots are local-only)
 	pnpm -C $(CLINIC) test:ci
 
 test-screenshots: ## visual baselines — dev machine only (pnpm test:screenshot:update to re-pin)

@@ -1,7 +1,7 @@
 # AGENT.md — repo standard for agents (and humans)
 
 You are working in the VetCare repo: a local-first veterinary clinic
-management app (`groundwork-desktop` — React + TypeScript UI, also hosted
+management app (`apps/desktop` — React + TypeScript UI, also hosted
 by the Tauri desktop shell per ADR-0036; storage lives in the shared
 core, `core/vetcare-storage`). The scope is the P0 validation build:
 **Patients, Visits (clinical encounter), Appointments, Settings**.
@@ -64,7 +64,7 @@ source, the source wins — this file must not drift from it.
    against its token variables; never redefine tokens there.
 9. **i18n**: English source strings live inside `<Trans>`/`t` macros; run
    `make i18n-extract`, then fill `msgstr` in
-   `groundwork-desktop/src/locales/th/messages.po`. Untranslated Thai falls back to
+   `apps/desktop/src/locales/th/messages.po`. Untranslated Thai falls back to
    English. Never hardcode user-facing strings outside a macro.
 10. **Tests go through the interface and live in the reserved spots:**
 
@@ -73,7 +73,7 @@ source, the source wins — this file must not drift from it.
     | Pure logic | beside the module: `src/shared/**/__tests__/*.test.ts`, `src/app/store/__tests__/*.test.ts` |
     | Components | `<feature or component>/__tests__/*.component.test.tsx` |
     | Visual | `<folder>/__componentTests__/*.screenshot.test.tsx` |
-    | Pages | `groundwork-desktop/e2e/pages/` (Playwright) |
+    | Pages | `apps/desktop/e2e/pages/` (Playwright) |
     | Rust | `src-tauri/tests/` |
 
     Prefer the real reducer and real adapters; mock only what leaves the
@@ -85,14 +85,14 @@ Root layout:
 
 | Path | Purpose |
 |---|---|
-| `groundwork-desktop` | Web app — React PWA (ADR-0034 Phase 1) |
+| `apps/desktop` | Web app — React PWA (ADR-0034 Phase 1) |
 | `core/` | Shared Rust core: domain, storage, FFI/WASM bridges |
 | `server/` | The one Rust sync server (Axum) |
-| `groundwork-*` | The three apps: `groundwork-desktop` (web + Tauri), `groundwork-android`, `groundwork-ios` (renamed from `platforms/*` Dec 14) |
+| `groundwork-*` | The three apps: `apps/desktop` (web + Tauri), `apps/android`, `apps/ios` (renamed from `platforms/*` Dec 14) |
 | `fixtures` | Pinned single-source: clinic document shape |
 | `docs` | Plan, history, architecture, data model, ADRs, design system |
 
-New frontend Views live in `groundwork-desktop/src/features/<view>/` — one folder
+New frontend Views live in `apps/desktop/src/features/<view>/` — one folder
 per View, `index.tsx` exports only the View, parts in `<view>/components/`
 (or sibling files like `profile.tsx`). Shared code lives under
 `src/shared/` (`ui/`, `api/`, `lib/`, `domain/`, `styles/`); app composition
@@ -105,7 +105,7 @@ through its public barrel. Full folder map and placement rules:
 `make help` lists everything. The ones that matter day to day:
 
 ```bash
-make install    # pnpm install (groundwork-desktop)
+make install    # pnpm install (apps/desktop)
 make dev        # Vite dev server (browser, IndexedDB adapter)
 make tauri      # Tauri desktop shell (ADR-0036 — lands with the src-tauri restore)
 make lint       # every linter (TS + Rust)
@@ -116,7 +116,7 @@ make i18n-extract / i18n-compile
 make ci         # exactly what CI runs — run before handing back
 ```
 
-- pnpm is used only inside `groundwork-desktop` via `pnpm -C groundwork-desktop …`. The
+- pnpm is used only inside `apps/desktop` via `pnpm -C apps/desktop …`. The
   repo root has **no** package.json, lockfile, or workspace file — never add
   one; Make is the only root task surface.
 - Before declaring work done: `make lint` and the relevant `make test-*` must
@@ -148,7 +148,7 @@ Read the matching skill before its kind of work:
 |---|---|
 | `repo-structure` | Adding/moving files, migrations, store, persistence |
 | `code-standard` | Writing/reviewing any TS/JS |
-| `component-testing` | Component or screenshot tests in `groundwork-desktop` |
+| `component-testing` | Component or screenshot tests in `apps/desktop` |
 | `add-page-test` | Playwright page tests |
 | `deploy-poc` | Cloudflare Pages PoC deploys |
 | `web-design-guidelines` | UI review |

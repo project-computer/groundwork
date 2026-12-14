@@ -3861,305 +3861,305 @@ msgstr "Your records live on this computer. Export keeps them portable."
 msgid "ข.ย.3 license profile"
 msgstr "ข.ย.3 license profile"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Timezone"
 msgstr "Timezone"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Pharmacy name (optional)"
 msgstr "Pharmacy name (optional)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Birth date (YYYY-MM-DD, optional)"
 msgstr "Birth date (YYYY-MM-DD, optional)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Weight kg"
 msgstr "Weight kg"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Search by name or MRN"
 msgstr "Search by name or MRN"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Patient MRN or name"
 msgstr "Patient MRN or name"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Patient profile"
 msgstr "Patient profile"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "View"
 msgstr "View"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Delete"
 msgstr "Delete"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Attach file"
 msgstr "Attach file"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Open encounter"
 msgstr "Open encounter"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Temp °C"
 msgstr "Temp °C"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Resp. rate"
 msgstr "Resp. rate"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "PE — examination notes"
 msgstr "PE — examination notes"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Assessment notes"
 msgstr "Assessment notes"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Diagnosis text"
 msgstr "Diagnosis text"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Confirmed"
 msgstr "Confirmed"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Treatment performed (TX)"
 msgstr "Treatment performed (TX)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Review summary"
 msgstr "Review summary"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Visit summary"
 msgstr "Visit summary"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Share summary"
 msgstr "Share summary"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Share"
 msgstr "Share"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Encounter"
 msgstr "Encounter"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Prev"
 msgstr "Prev"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Next"
 msgstr "Next"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Calendar"
 msgstr "Calendar"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Date/time (YYYY-MM-DD HH:MM, UTC)"
 msgstr "Date/time (YYYY-MM-DD HH:MM, UTC)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Duration (minutes)"
 msgstr "Duration (minutes)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Veterinarian name"
 msgstr "Veterinarian name"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits)."
 msgstr "Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits)."
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Purchase price (THB)"
 msgstr "Purchase price (THB)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Selling price (THB)"
 msgstr "Selling price (THB)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Invoice number"
 msgstr "Invoice number"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Batch / lot number"
 msgstr "Batch / lot number"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Expiry (YYYY-MM)"
 msgstr "Expiry (YYYY-MM)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Unit cost (THB)"
 msgstr "Unit cost (THB)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "POS — cart"
 msgstr "POS — cart"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Add to cart"
 msgstr "Add to cart"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Discount (THB, optional)"
 msgstr "Discount (THB, optional)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Charge sale"
 msgstr "Charge sale"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "No sales yet."
 msgstr "No sales yet."
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Receipt"
 msgstr "Receipt"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Nothing flagged."
 msgstr "Nothing flagged."
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Expiring within 90 days"
 msgstr "Expiring within 90 days"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Backup"
 msgstr "Backup"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Backup file path"
 msgstr "Backup file path"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Refresh snapshots"
 msgstr "Refresh snapshots"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Server URL"
 msgstr "Server URL"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Token (administrator or device)"
 msgstr "Token (administrator or device)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Clinic ID"
 msgstr "Clinic ID"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Device ID"
 msgstr "Device ID"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Save sync settings"
 msgstr "Save sync settings"
 
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Walk in"
 msgstr "Walk in"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Save encounter"
 msgstr "Save encounter"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Sell / dispense"
 msgstr "Sell / dispense"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Add treatment"
 msgstr "Add treatment"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Add prescription"
 msgstr "Add prescription"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Save settings"
 msgstr "Save settings"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Create backup"
 msgstr "Create backup"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Restore backup"
 msgstr "Restore backup"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Export clinic records as JSON"
 msgstr "Export clinic records as JSON"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Import CSV"
 msgstr "Import CSV"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Push now"
 msgstr "Push now"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Pull & apply server copy"
 msgstr "Pull & apply server copy"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Name your clinic to create the local store. Everything stays on this device."
 msgstr "Name your clinic to create the local store. Everything stays on this device."
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "patients"
 msgstr "patients"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "visits"
 msgstr "visits"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "attachments"
 msgstr "attachments"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Stock value at cost"
 msgstr "Stock value at cost"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Average sale"
 msgstr "Average sale"
 
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Quantity delta (e.g. -2 or 5)"
 msgstr "Quantity delta (e.g. -2 or 5)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "products have no regulatory classification"
 msgstr "products have no regulatory classification"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "expired batches still hold stock"
 msgstr "expired batches still hold stock"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "rows ready to import."
 msgstr "rows ready to import."
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "CSV, spreadsheet (.xlsx), or a VetCare export (.json)."
 msgstr "CSV, spreadsheet (.xlsx), or a VetCare export (.json)."
 

@@ -659,7 +659,7 @@ fn main() {
     // Web token CSS (the desktop shell serves the same stylesheet).
     let css = css_tokens(&tokens);
     write(
-        &root.join("groundwork-desktop/src/shared/styles/tokens.generated.css"),
+        &root.join("apps/desktop/src/shared/styles/tokens.generated.css"),
         &css,
     );
 
@@ -668,26 +668,26 @@ fn main() {
     copy_font(
         &root,
         "shared/design/fonts/LINESeedSansTH_Rg.ttf",
-        "groundwork-android/app/src/main/res/font/line_seed_regular.ttf",
+        "apps/android/app/src/main/res/font/line_seed_regular.ttf",
     );
     copy_font(
         &root,
         "shared/design/fonts/LINESeedSansTH_Bd.ttf",
-        "groundwork-android/app/src/main/res/font/line_seed_bold.ttf",
+        "apps/android/app/src/main/res/font/line_seed_bold.ttf",
     );
     copy_font(
         &root,
         "shared/design/fonts/LINESeedSansTH_Rg.ttf",
-        "groundwork-ios/Resources/Fonts/LINESeedSansTH_Rg.ttf",
+        "apps/ios/Resources/Fonts/LINESeedSansTH_Rg.ttf",
     );
     copy_font(
         &root,
         "shared/design/fonts/LINESeedSansTH_Bd.ttf",
-        "groundwork-ios/Resources/Fonts/LINESeedSansTH_Bd.ttf",
+        "apps/ios/Resources/Fonts/LINESeedSansTH_Bd.ttf",
     );
 
     // Android strings + tokens.
-    let android_res = root.join("groundwork-android/app/src/main/res");
+    let android_res = root.join("apps/android/app/src/main/res");
     write(
         &android_res.join("values/strings.xml"),
         &android_strings(&en_map, &th_map, false),
@@ -697,20 +697,16 @@ fn main() {
         &android_strings(&en_map, &th_map, true),
     );
     write(
-        &root.join("groundwork-android/app/src/main/java/com/vetcare/design/Tokens.kt"),
+        &root.join("apps/android/app/src/main/java/com/vetcare/design/Tokens.kt"),
         &android_tokens(&tokens),
     );
 
     // iOS catalog + tokens.
     let xc = xcstrings(&en_entries, &th_map);
-    write(
-        &root.join("groundwork-ios/Resources/Localizable.xcstrings"),
-        &xc,
-    );
+    write(&root.join("apps/ios/Resources/Localizable.xcstrings"), &xc);
     let swift_tokens = apple_tokens(&tokens);
     write(
-        &root
-            .join("groundwork-ios/apple-shared/Sources/VetCareAppleKit/Core/GeneratedTokens.swift"),
+        &root.join("apps/ios/apple-shared/Sources/VetCareAppleKit/Core/GeneratedTokens.swift"),
         &swift_tokens,
     );
 

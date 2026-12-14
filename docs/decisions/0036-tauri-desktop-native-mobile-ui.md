@@ -42,7 +42,7 @@ few end users, but it is the development desktop, so this mattered.
 ## Decision
 
 - **Desktop (Windows, macOS, Linux): Tauri 2 shell hosting the
-  existing `groundwork-desktop` React app.** A thin Rust command layer
+  existing `apps/desktop` React app.** A thin Rust command layer
   over `core/vetcare-storage` (the code extracted from the original
   Tauri shell in ADR-0034 — same database, same
   `com.vetclinic.desktop` data directory, installs migrate in
@@ -62,7 +62,7 @@ few end users, but it is the development desktop, so this mattered.
   no new features. They keep building until the Tauri desktop passes
   the install/upgrade/backup-restore trial on all three OSes, then
   the shell directories and their CI jobs are deleted.
-  `groundwork-ios/apple-shared` continues serving iOS only.
+  `apps/ios/apple-shared` continues serving iOS only.
 - **Unchanged:** the shared Rust core (`core/`), the one Rust sync
   server (`server/`, ADR-0032 contract), design tokens and codegen
   (`shared/`, `make generate`), and all on-device data formats.
@@ -100,7 +100,7 @@ few end users, but it is the development desktop, so this mattered.
 ## Status update (Dec 14, same day)
 
 - Follow-up 1 done: Tauri shell restored at
-  `groundwork-desktop/src-tauri` (thin commands over the storage
+  `apps/desktop/src-tauri` (thin commands over the storage
   engine; TS adapters branch on `isTauriRuntime()`), `make tauri` /
   `make tauri-build` added. Dev-mode verified (window renders the
   web UI, SQLite store created in the shared data dir). Release
@@ -110,7 +110,7 @@ few end users, but it is the development desktop, so this mattered.
 - Follow-up 3 done early: native desktop shells and their
   CI/Makefile/codegen outputs deleted Dec 14 (uncommitted WIP
   snapshotted to a patch outside the repo first). Apps renamed to
-  `groundwork-desktop` / `groundwork-android` / `groundwork-ios`
+  `apps/desktop` / `apps/android` / `apps/ios`
   in this one repo; a true multi-repo split can follow via subtree
   once the layout settles.
 - Follow-up 2 (Wayland Thai typing) still open — 2-minute manual

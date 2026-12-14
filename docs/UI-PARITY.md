@@ -2,7 +2,7 @@
 
 Audit requested before release (Dec 12, 2026): do the native apps in
 `platforms/` match the UI and requirements of the original VetCare web
-app (`groundwork-desktop`, the former `apps/clinic`)?
+app (`apps/desktop`, the former `apps/clinic`)?
 
 > **Dec 14 update (ADR-0036):** the native desktop shells (Linux,
 > Windows, macOS columns below) were deleted — desktop is now the

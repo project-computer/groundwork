@@ -83,14 +83,14 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: groundwork-desktop/pnpm-lock.yaml
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
       - name: Install JS deps
-        run: pnpm -C groundwork-desktop install --frozen-lockfile
+        run: pnpm -C apps/desktop install --frozen-lockfile
       - name: Build web app
         run: make build
       - name: Package web build
         run: |
-          cd groundwork-desktop/dist && zip -qr "$RUNNER_TEMP/vetcare-web.zip" .
+          cd apps/desktop/dist && zip -qr "$RUNNER_TEMP/vetcare-web.zip" .
       - name: Upload to the draft release
         if: startsWith(github.ref, 'refs/tags/')
         env:
@@ -155,7 +155,7 @@ jobs:
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: groundwork-desktop/src-tauri
+          workspaces: apps/desktop/src-tauri
           key: desktop-release
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -166,9 +166,9 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: groundwork-desktop/pnpm-lock.yaml
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
       - name: Install JS deps
-        run: pnpm -C groundwork-desktop install --frozen-lockfile
+        run: pnpm -C apps/desktop install --frozen-lockfile
       - name: Install Tauri Linux build dependencies
         run: |
           sudo apt-get update
@@ -176,11 +176,11 @@ jobs:
       - name: Build web dist (embedded by Tauri)
         run: make build
       - name: Build desktop binary
-        run: cargo build --release --manifest-path groundwork-desktop/src-tauri/Cargo.toml
+        run: cargo build --release --manifest-path apps/desktop/src-tauri/Cargo.toml
       - name: Package desktop binary
         run: |
           mkdir -p "$RUNNER_TEMP/desktop-pkg"
-          cp groundwork-desktop/src-tauri/target/release/vetcare-desktop "$RUNNER_TEMP/desktop-pkg/"
+          cp apps/desktop/src-tauri/target/release/vetcare-desktop "$RUNNER_TEMP/desktop-pkg/"
           tar -czf "$RUNNER_TEMP/vetcare-desktop-linux-x64.tar.gz" -C "$RUNNER_TEMP/desktop-pkg" .
       - name: Upload to the draft release
         if: startsWith(github.ref, 'refs/tags/')
@@ -227,7 +227,7 @@ jobs:
       - name: Build release APK (unsigned)
         run: |
           make android-lib
-          cd groundwork-android && ./gradlew assembleRelease --no-daemon
+          cd apps/android && ./gradlew assembleRelease --no-daemon
       - name: Sign APK when a keystore is configured
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -236,12 +236,12 @@ jobs:
         run: |
           set -euo pipefail
           tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          version="$(grep -o 'versionName = "[^"]*"' groundwork-android/app/build.gradle.kts | head -1 | cut -d'"' -f2)"
+          version="$(grep -o 'versionName = "[^"]*"' apps/android/app/build.gradle.kts | head -1 | cut -d'"' -f2)"
           version="${version:-0.6.4}"
           name="VetCare_${version}_arm64.apk"
           out="$RUNNER_TEMP/android-signed"
           mkdir -p "$out"
-          apk="$(find groundwork-android/app/build/outputs/apk/release -name '*.apk' | sort | head -1)"
+          apk="$(find apps/android/app/build/outputs/apk/release -name '*.apk' | sort | head -1)"
           test -n "$apk" || { echo 'no APK produced by the Gradle build'; exit 1; }
           # Lean phone APK (v0.6.4 shipped a 294 MB unsigned fat APK that
           # phones refuse to install): arm64-only, native libs stripped
@@ -305,7 +305,7 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Build XCFramework + unsigned .ipa payload
-        working-directory: groundwork-ios
+        working-directory: apps/ios
         run: |
           make -C "$GITHUB_WORKSPACE" xcframework-ios
           xcodegen generate

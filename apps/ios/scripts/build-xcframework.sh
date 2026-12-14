@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds VetCareFFI.xcframework (iOS device+simulator, macOS) from
-# core/vetcare-ffi into groundwork-ios/apple-shared/Frameworks, and refreshes
+# core/vetcare-ffi into apps/ios/apple-shared/Frameworks, and refreshes
 # the generated UniFFI Swift bindings in apple-shared.
 # Usage: build-xcframework.sh [ios-only|macos-only|all]
 set -euo pipefail
@@ -24,8 +24,8 @@ prepare_swift_bindings() {
   mkdir -p "$outdir"
   cargo run -q -p vetcare-ffi --bin uniffi-bindgen -- generate \
     --library "$maclib" --language swift --out-dir "$outdir" --no-format
-  mkdir -p groundwork-ios/apple-shared/Sources/VetCareAppleKit/Generated
-  cp "$outdir/vetcare_ffi.swift" groundwork-ios/apple-shared/Sources/VetCareAppleKit/Generated/vetcare_ffi.swift
+  mkdir -p apps/ios/apple-shared/Sources/VetCareAppleKit/Generated
+  cp "$outdir/vetcare_ffi.swift" apps/ios/apple-shared/Sources/VetCareAppleKit/Generated/vetcare_ffi.swift
   # xcodebuild only honors a modulemap literally named module.modulemap.
   cp "$outdir/vetcare_ffiFFI.modulemap" "$outdir/module.modulemap"
 }
@@ -56,9 +56,9 @@ fi
 # ios-only builds one above just for bindgen; macos flavors reuse theirs.
 prepare_swift_bindings "$BINDTMP" /tmp/vetcare-swiftgen
 
-OUT="groundwork-ios/apple-shared/Frameworks/VetCareFFI.xcframework"
+OUT="apps/ios/apple-shared/Frameworks/VetCareFFI.xcframework"
 rm -rf "$OUT"
-mkdir -p groundwork-ios/apple-shared/Frameworks
+mkdir -p apps/ios/apple-shared/Frameworks
 ARGS=()
 for lib in "${LIBS[@]}"; do
   ARGS+=(-library "$lib" -headers /tmp/vetcare-swiftgen)

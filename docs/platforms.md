@@ -14,11 +14,11 @@ offline-first on the same on-device store.
 ## Desktop/mobile split (ADR-0036, Dec 14)
 
 - **Desktop (Windows/macOS/Linux): Tauri 2 shell hosting
-  `groundwork-desktop`** — identical UI to the browser build; a thin
+  `apps/desktop`** — identical UI to the browser build; a thin
   Rust command layer over `core/vetcare-storage` (same SQLite
   document, photos, snapshots, and `com.vetclinic.desktop` data
   directory as the retired native shells, so installs migrate in
-  place). Restored Dec 14 (`groundwork-desktop/src-tauri`, `make
+  place). Restored Dec 14 (`apps/desktop/src-tauri`, `make
   tauri`); known issue: release-mode asset serving is blank on
   Linux WebKitGTK 2.54 + wry 0.58 (see RUN.md).
 - **Mobile (Android, iOS): native UI continues** on `vetcare-ffi`
@@ -29,7 +29,7 @@ offline-first on the same on-device store.
   GTK, Windows WinUI, macOS Swift apps) and their CI jobs were
   removed once Tauri was restored and verified in dev mode; their
   uncommitted work was snapshotted to a patch before deletion.
-  `groundwork-ios/apple-shared` continues for iOS only.
+  `apps/ios/apple-shared` continues for iOS only.
 
 ## Layout (actual, Phase 0)
 
@@ -41,9 +41,9 @@ core/
   vetcare-ffi/                  # C-ABI bridge (Android, iOS; desktop via Tauri commands)
   vetcare-wasm/                 # wasm-bindgen bridge (web)
 server/                         # the one Rust sync server (Axum; was apps/sync-server)
-groundwork-desktop/             # React web app (PWA) + src-tauri desktop shell (ADR-0036)
-groundwork-android/             # Kotlin/Compose app on vetcare-ffi
-groundwork-ios/                 # SwiftUI app + apple-shared/ (VetCareAppleKit package)
+apps/desktop/             # React web app (PWA) + src-tauri desktop shell (ADR-0036)
+apps/android/             # Kotlin/Compose app on vetcare-ffi
+apps/ios/                 # SwiftUI app + apple-shared/ (VetCareAppleKit package)
 shared/
   design/tokens.json            # canonical theme tokens (light+dark) for every platform
   locales/                      # canonical EN/TH catalogs (move in Phase 1, see README there)
@@ -98,7 +98,7 @@ its TypeScript reducer until that port lands in `vetcare-domain`.
   `vetcare-ffi`, `vetcare-wasm` scaffolds; `platforms/linux` shell
   binary proves the core links natively; workspace `cargo test`/
   `clippy -D warnings` green; ADR-0034.
-- **Phase 1 — web (done).** Migrated to `groundwork-desktop`, browser-only
+- **Phase 1 — web (done).** Migrated to `apps/desktop`, browser-only
   adapters (IndexedDB), Tauri shell + deps deleted, `apps/` deleted,
   fonts in `shared/design/fonts`. **Deferred:** porting the TS reducers
   into `vetcare-domain` (web keeps its proven TS store; native apps
@@ -128,7 +128,7 @@ runners.
 `DomainError`s; sync state lives in the engine; validators deduped;
 read projections in core. `make generate` produces every platform's
 strings/tokens (and UniFFI bindings) from `shared/`.
-**Milestone 4 (done):** `groundwork-ios/apple-shared/` serves iOS+macOS
+**Milestone 4 (done):** `apps/ios/apple-shared/` serves iOS+macOS
 from one Swift implementation; Linux/Android/Apple shells split into
 mirrored feature modules; ADR-0035 records the architecture.
 
@@ -136,7 +136,7 @@ mirrored feature modules; ADR-0035 records the architecture.
 
 ```bash
 cargo test -p vetcare-domain -p vetcare-storage -p vetcare-ffi -p vetcare-wasm -p vetcare-sync
-cargo build --manifest-path groundwork-desktop/src-tauri/Cargo.toml  # Tauri desktop shell
+cargo build --manifest-path apps/desktop/src-tauri/Cargo.toml  # Tauri desktop shell
 make test-sync-e2e                                            # web app ↔ server/ live sync
 make lint-rust                                                # fmt + clippy over all crates
 ```

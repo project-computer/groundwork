@@ -1,4 +1,4 @@
-//! Tauri desktop shell (ADR-0036): hosts the `groundwork-desktop` React app
+//! Tauri desktop shell (ADR-0036): hosts the `apps/desktop` React app
 //! and exposes the shared Rust storage engine (`vetcare-storage`) as
 //! commands. The webview talks only to these commands — SQLite via the
 //! engine is the operational store, photo files live beside it, and the

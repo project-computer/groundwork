@@ -3861,305 +3861,305 @@ msgstr "ข้อมูลของคุณอยู่บนคอมพิว
 msgid "ข.ย.3 license profile"
 msgstr ""
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Timezone"
 msgstr "เขตเวลา"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Pharmacy name (optional)"
 msgstr "ชื่อร้านขายยา (ไม่บังคับ)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Birth date (YYYY-MM-DD, optional)"
 msgstr "วันเกิด (YYYY-MM-DD ไม่บังคับ)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Weight kg"
 msgstr "น้ำหนัก (กก.)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Search by name or MRN"
 msgstr "ค้นหาด้วยชื่อหรือเลข MRN"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Patient MRN or name"
 msgstr "เลข MRN หรือชื่อผู้ป่วย"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Patient profile"
 msgstr "ข้อมูลผู้ป่วย"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "View"
 msgstr "ดู"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Delete"
 msgstr "ลบ"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Attach file"
 msgstr "แนบไฟล์"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Open encounter"
 msgstr "เปิดบันทึกการรักษา"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Temp °C"
 msgstr "อุณหภูมิ °C"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Resp. rate"
 msgstr "อัตราการหายใจ"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "PE — examination notes"
 msgstr "PE — บันทึกการตรวจร่างกาย"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Assessment notes"
 msgstr "บันทึกการประเมิน"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Diagnosis text"
 msgstr "ข้อความการวินิจฉัย"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Confirmed"
 msgstr "ยืนยันแล้ว"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Treatment performed (TX)"
 msgstr "การรักษาที่ทำ (TX)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Review summary"
 msgstr "ตรวจสอบสรุป"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Visit summary"
 msgstr "สรุปการรักษา"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Share summary"
 msgstr "แชร์สรุป"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Share"
 msgstr "แชร์"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Encounter"
 msgstr "บันทึกการรักษา"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Prev"
 msgstr "ก่อนหน้า"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Next"
 msgstr "ถัดไป"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Calendar"
 msgstr "ปฏิทิน"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Date/time (YYYY-MM-DD HH:MM, UTC)"
 msgstr "วันที่/เวลา (YYYY-MM-DD HH:MM, UTC)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Duration (minutes)"
 msgstr "ระยะเวลา (นาที)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Veterinarian name"
 msgstr "ชื่อสัตวแพทย์"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits)."
 msgstr "ขั้นตอน: booked → checked_in → in_consult → completed (cancelled/no_show ออกจากคิว)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Purchase price (THB)"
 msgstr "ราคาซื้อ (THB)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Selling price (THB)"
 msgstr "ราคาขาย (THB)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Invoice number"
 msgstr "เลขที่ใบแจ้งหนี้"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Batch / lot number"
 msgstr "เลขล็อต (Batch)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Expiry (YYYY-MM)"
 msgstr "เดือนหมดอายุ (YYYY-MM)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Unit cost (THB)"
 msgstr "ต้นทุนต่อหน่วย (THB)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "POS — cart"
 msgstr "POS — ตะกร้าสินค้า"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Add to cart"
 msgstr "เพิ่มลงตะกร้า"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Discount (THB, optional)"
 msgstr "ส่วนลด (THB ไม่บังคับ)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Charge sale"
 msgstr "คิดเงิน"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "No sales yet."
 msgstr "ยังไม่มีการขาย"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Receipt"
 msgstr "ใบเสร็จ"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Nothing flagged."
 msgstr "ไม่มีรายการที่ต้องแจ้งเตือน"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Expiring within 90 days"
 msgstr "ใกล้หมดอายุภายใน 90 วัน"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Backup"
 msgstr "ข้อมูลสำรอง"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Backup file path"
 msgstr "พาธไฟล์ข้อมูลสำรอง"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Refresh snapshots"
 msgstr "รีเฟรชสแนปชอต"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Server URL"
 msgstr "ที่อยู่เซิร์ฟเวอร์"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Token (administrator or device)"
 msgstr "โทเคน (ผู้ดูแลหรืออุปกรณ์)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Clinic ID"
 msgstr "รหัสคลินิก"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Device ID"
 msgstr "รหัสอุปกรณ์"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Save sync settings"
 msgstr "บันทึกการตั้งค่าซิงค์"
 
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Walk in"
 msgstr "วอล์กอิน"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Save encounter"
 msgstr "บันทึกการรักษา"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Sell / dispense"
 msgstr "ขาย / จ่ายยา"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Add treatment"
 msgstr "เพิ่มการรักษา"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Add prescription"
 msgstr "เพิ่มใบสั่งยา"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Save settings"
 msgstr "บันทึกการตั้งค่า"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Create backup"
 msgstr "สร้างข้อมูลสำรอง"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Restore backup"
 msgstr "กู้คืนข้อมูลสำรอง"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Export clinic records as JSON"
 msgstr "ส่งออกข้อมูลคลินิกเป็น JSON"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Import CSV"
 msgstr "นำเข้า CSV"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Push now"
 msgstr "ซิงค์ขึ้นเซิร์ฟเวอร์ตอนนี้"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Pull & apply server copy"
 msgstr "ดึงข้อมูลจากเซิร์ฟเวอร์มาใช้"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Name your clinic to create the local store. Everything stays on this device."
 msgstr "ตั้งชื่อคลินิกเพื่อสร้างที่เก็บข้อมูลในเครื่อง ข้อมูลทั้งหมดอยู่ในอุปกรณ์นี้"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "patients"
 msgstr "ผู้ป่วย"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "visits"
 msgstr "การรักษา"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "attachments"
 msgstr "ไฟล์แนบ"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Stock value at cost"
 msgstr "มูลค่าสินค้าคงเหลือตามต้นทุน"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Average sale"
 msgstr "มูลค่าเฉลี่ยต่อบิล"
 
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "Quantity delta (e.g. -2 or 5)"
 msgstr "ส่วนต่างจำนวน (เช่น -2 หรือ 5)"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "products have no regulatory classification"
 msgstr "สินค้าที่ยังไม่มีการจัดประเภทตามกฎระเบียบ"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "expired batches still hold stock"
 msgstr "ล็อตที่หมดอายุแล้วยังมีสินค้าคงเหลือ"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "rows ready to import."
 msgstr "รายการพร้อมนำเข้า"
 
-#: groundwork-android (form labels)
+#: apps/android (form labels)
 msgid "CSV, spreadsheet (.xlsx), or a VetCare export (.json)."
 msgstr "ไฟล์ CSV สเปรดชีต (.xlsx) หรือไฟล์ส่งออก VetCare (.json)"
 

@@ -2,7 +2,7 @@
 
 Groundwork is a local-first foundation for business software that small
 businesses run on their own machines. `groundwork` is the repository codename.
-The first application built on it is **VetCare** (`groundwork-desktop`): management
+The first application built on it is **VetCare** (`apps/desktop`): management
 software for veterinary clinics — patients, clinical visits, appointments,
 documents and photos, pharmacy, and settings. New industry applications are
 added only when a real use case justifies it.
@@ -37,16 +37,16 @@ behind the scope reset is in [`docs/HISTORY.md`](docs/HISTORY.md).
 
 | Path | Purpose |
 |---|---|
-| `groundwork-desktop` | VetCare — Web app — React PWA (ADR-0034 Phase 1) |
+| `apps/desktop` | VetCare — Web app — React PWA (ADR-0034 Phase 1) |
 | `core/` | Shared Rust core: `vetcare-domain`, `vetcare-storage` (SQLite + photos + backup), `vetcare-ffi`, `vetcare-wasm` |
 | `server/` | The one sync server (Axum over SQLite or PostgreSQL) |
-| `groundwork-*/` | The three apps: `groundwork-desktop` (web + Tauri), `groundwork-android`, `groundwork-ios`; native desktop shells deleted Dec 14 (ADR-0036, see `docs/platforms.md`) |
+| `groundwork-*/` | The three apps: `apps/desktop` (web + Tauri), `apps/android`, `apps/ios`; native desktop shells deleted Dec 14 (ADR-0036, see `docs/platforms.md`) |
 | `shared/` | Canonical design tokens and locales for every platform |
 | `docs/` | Plan, history, architecture, data model, ADRs, design system |
 
 ## Prerequisites
 
-- Node 20+ and pnpm (used inside `groundwork-desktop`)
+- Node 20+ and pnpm (used inside `apps/desktop`)
 - Rust stable
 - GNU make (the task runner across all languages)
 
@@ -64,9 +64,9 @@ Xcode for iOS/macOS, .NET 10 + MSBuild for Windows): see
 Android, iOS, macOS, Windows, and the sync server, one command each.
 
 ```bash
-make install       # pnpm install (groundwork-desktop) — once
+make install       # pnpm install (apps/desktop) — once
 make dev           # web app → http://localhost:1420
-make build         # web production build (groundwork-desktop/dist)
+make build         # web production build (apps/desktop/dist)
 make build-linux   # native Linux build (target/debug/vetcare-linux)
 make android       # Android debug APK (+ Rust core for arm64 + x86_64)
 make sync-server   # local Rust sync server (server/, port 8787)
@@ -89,11 +89,11 @@ targets `aarch64-linux-android` + `x86_64-linux-android`):
 
 ```bash
 make android    # Rust core (.so, both ABIs) + debug APK
-adb install -r groundwork-android/app/build/outputs/apk/debug/app-debug.apk
+adb install -r apps/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Signed release APKs and the release keystore: see
-[`groundwork-android/README.md`](groundwork-android/README.md). Full
+[`apps/android/README.md`](apps/android/README.md). Full
 per-platform instructions: [`docs/RUN.md`](docs/RUN.md).
 
 ## Languages (English / Thai)
@@ -101,7 +101,7 @@ per-platform instructions: [`docs/RUN.md`](docs/RUN.md).
 The UI ships in English (`en`, source) and Thai (`th`) via
 [Lingui](https://lingui.dev). Strings live in the components as
 `<Trans>…</Trans>` / `t` macros; catalogs are PO files under
-`groundwork-desktop/src/locales/{en,th}/messages.po`. English renders from the source
+`apps/desktop/src/locales/{en,th}/messages.po`. English renders from the source
 strings; the Thai catalog is lazy-loaded on first use. The language toggle is
 in the top bar and Settings, and the choice persists per device
 (`vet.locale`, defaults to the OS language).
@@ -113,7 +113,7 @@ make i18n-compile   # validate ICU syntax of the catalogs (strict)
 
 To add a UI string: write the English source string inside a `Trans`/`t`
 macro, run `make i18n-extract`, then fill `msgstr` in
-`groundwork-desktop/src/locales/th/messages.po`. Untranslated Thai entries fall
+`apps/desktop/src/locales/th/messages.po`. Untranslated Thai entries fall
 back to English.
 
 ## Where local data is stored
