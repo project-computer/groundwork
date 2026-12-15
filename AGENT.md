@@ -151,7 +151,6 @@ Read the matching skill before its kind of work:
 
 | Skill | When |
 |---|---|
-| `pick-up-issue` | Claiming a board issue: Todo → worktree → PR → CI watch |
 | `pick-up-issue` | Claiming a board issue (Todo) and delivering it: worktree → PR → CI |
 | `repo-structure` | Adding/moving files, migrations, store, persistence |
 | `code-standard` | Writing/reviewing any TS/JS |
