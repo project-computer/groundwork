@@ -10,6 +10,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
+      "@clinic-core": path.resolve(import.meta.dirname, "../shared/clinic-core/src"),
     },
   },
   server: {

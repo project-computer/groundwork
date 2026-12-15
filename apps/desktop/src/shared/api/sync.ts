@@ -9,54 +9,14 @@
  * document: it describes this computer, not the clinic.
  */
 
-export interface SyncConfig {
-  /** Base URL of the sync server, e.g. https://sync.example.com */
-  url: string
-  token?: string
-  /** Shown to administrators in the device list. */
-  deviceName: string
-  /**
-   * Which clinic on the server to join. Optional: a server that holds one
-   * clinic is discovered automatically. Required when it holds several,
-   * because the server refuses to guess between them.
-   */
-  clinicId?: string
-}
+import type { SyncConfig, SyncMeta, PushResult, PullResult, SyncDevice, PullFailure, RegisterResult } from '@clinic-core/sync/transport'
 
-export interface SyncMeta {
-  /** Stable id for this installation, generated once. */
-  deviceId: string
-  /** Last server version this device matched. */
-  serverVersion: number
-  /** A local change has not been acknowledged by the server yet. Survives a
-   * restart so a crash between editing and syncing never strands the edit. */
-  dirty: boolean
-}
+export type { SyncConfig, SyncMeta, PushResult, PullResult, SyncDevice, PullFailure, RegisterResult } from '@clinic-core/sync/transport'
 
-const emptySyncMeta = (): SyncMeta => ({ deviceId: crypto.randomUUID(), serverVersion: 0, dirty: false })
-
-export type PushResult =
-  | { ok: true; version: number; duplicate: boolean }
-  | { ok: false; reason: 'conflict'; version: number }
-  | { ok: false; reason: 'revoked' }
-  | { ok: false; reason: 'invalid'; message: string }
-  | { ok: false; reason: 'network' }
-
-export interface PullResult {
-  version: number
-  /** Null when the device is already current. */
-  document: unknown | null
-  updatedAt: string | null
-  /** The clinic the document belongs to; null when the server holds none. */
-  clinicId: string | null
-}
-
-export interface SyncDevice {
-  deviceId: string
-  name: string
-  registeredAt: string
-  lastSeenAt: string
-  revoked: boolean
+interface TransportResponse {
+  ok: true
+  status: number
+  body: Record<string, unknown>
 }
 
 interface NetworkFailure {
@@ -64,16 +24,7 @@ interface NetworkFailure {
   reason: 'network'
 }
 
-export type PullFailure =
-  | NetworkFailure
-  | { ok: false; reason: 'revoked' }
-  | { ok: false; reason: 'invalid'; message: string }
-
-interface TransportResponse {
-  ok: true
-  status: number
-  body: Record<string, unknown>
-}
+const emptySyncMeta = (): SyncMeta => ({ deviceId: crypto.randomUUID(), serverVersion: 0, dirty: false })
 
 const CONFIG_KEY = 'vetcare:sync:config:v1'
 const META_KEY = 'vetcare:sync:meta:v1'
@@ -228,16 +179,6 @@ export const revokeDevice = async (config: SyncConfig, clinicId: string, deviceI
   })
   return response.ok && response.status === 200
 }
-
-interface DeviceRegistration {
-  deviceId: string
-  name: string
-  token: string
-}
-
-export type RegisterResult =
-  | { ok: true; registration: DeviceRegistration }
-  | { ok: false; reason: 'network' | 'forbidden' | 'invalid'; message?: string }
 
 /**
  * Provisions this device (or rotates its token) with the administrator token

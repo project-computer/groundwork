@@ -1,0 +1,136 @@
+import type {
+  PullFailure,
+  PullResult,
+  PushResult,
+  RegisterResult,
+  SyncConfig,
+  SyncDevice,
+  SyncMeta,
+  SyncTransport,
+} from '@clinic-core/sync/transport'
+
+/**
+ * Mobile sync transport: the same HTTP contract as the desktop client
+ * (`POST /v1/sync/push`, `GET /v1/sync/pull`, device register/list/revoke),
+ * implemented over fetch. Tokens come from the caller's config (the mobile
+ * store keeps them in SecureStore, never in SQLite/plaintext).
+ */
+
+interface TransportResponse {
+  ok: true
+  status: number
+  body: Record<string, unknown>
+}
+
+type NetworkFailure = { ok: false; reason: 'network' }
+
+const REQUEST_TIMEOUT_MS = 30_000
+
+const baseUrl = (config: SyncConfig): string => config.url.replace(/\/+$/, '')
+
+const headers = (config: SyncConfig): Record<string, string> => {
+  const result: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (config.token) result.Authorization = `Bearer ${config.token}`
+  return result
+}
+
+const request = async (config: SyncConfig, path: string, init: RequestInit): Promise<TransportResponse | NetworkFailure> => {
+  try {
+    const response = await fetch(`${baseUrl(config)}/v1/sync${path}`, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+    const body = (await response.json().catch(() => ({}))) as Record<string, unknown>
+    return { ok: true, status: response.status, body }
+  } catch {
+    return { ok: false, reason: 'network' }
+  }
+}
+
+export const pushDocument = async (config: SyncConfig, meta: SyncMeta, requestId: string, document: unknown): Promise<PushResult> => {
+  const response = await request(config, '/push', {
+    method: 'POST',
+    headers: headers(config),
+    body: JSON.stringify({
+      clinicId: (document as { clinic: { id: string } }).clinic.id,
+      deviceId: meta.deviceId,
+      deviceName: config.deviceName,
+      baseVersion: meta.serverVersion,
+      requestId,
+      document,
+    }),
+  })
+  if (response.ok === false) return response
+  if (response.status === 200) return { ok: true, version: Number(response.body.version), duplicate: response.body.duplicate === true }
+  if (response.status === 409) return { ok: false, reason: 'conflict', version: Number(response.body.version) }
+  if (response.status === 403) {
+    if (response.body.error === 'device_revoked') return { ok: false, reason: 'revoked' }
+    return { ok: false, reason: 'invalid', message: String(response.body.message ?? 'The server refused this device (403).') }
+  }
+  if (response.status === 401) {
+    return { ok: false, reason: 'invalid', message: 'The sync server refused the device token (401). Check the token in Settings and sync again.' }
+  }
+  if (response.status === 413) {
+    return { ok: false, reason: 'invalid', message: 'The clinic document is larger than the sync server accepts. Raise the server’s SYNC_MAX_BODY_BYTES limit and sync again.' }
+  }
+  return { ok: false, reason: 'invalid', message: String(response.body.message ?? `The server refused the document (${response.status}).`) }
+}
+
+export const pullDocument = async (config: SyncConfig, clinicId: string | null, since: number): Promise<PullResult | PullFailure> => {
+  const query = clinicId === null ? `?since=${since}` : `?clinicId=${encodeURIComponent(clinicId)}&since=${since}`
+  const response = await request(config, `/pull${query}`, { method: 'GET', headers: headers(config) })
+  if (!response.ok) return response
+  if (response.status === 401) {
+    return { ok: false, reason: 'invalid', message: 'The sync server refused the device token (401). Check the token in Settings and sync again.' }
+  }
+  if (response.status === 403) {
+    if (response.body.error === 'device_revoked') return { ok: false, reason: 'revoked' }
+    return { ok: false, reason: 'invalid', message: String(response.body.message ?? 'The server refused this device (403).') }
+  }
+  if (response.status !== 200) {
+    return { ok: false, reason: 'invalid', message: String(response.body.message ?? `The server answered ${response.status}.`) }
+  }
+  return {
+    version: Number(response.body.version),
+    document: response.body.document ?? null,
+    updatedAt: (response.body.updatedAt as string | null) ?? null,
+    clinicId: (response.body.clinicId as string | null) ?? null,
+  }
+}
+
+export const registerDevice = async (config: SyncConfig, clinicId: string, deviceId: string, name: string): Promise<RegisterResult> => {
+  const response = await request(config, '/devices', {
+    method: 'POST',
+    headers: headers(config),
+    body: JSON.stringify({ clinicId, deviceId, name }),
+  })
+  if (response.ok === false) return response
+  if (response.status === 200) {
+    return {
+      ok: true,
+      registration: {
+        deviceId: String(response.body.deviceId),
+        name: String(response.body.name),
+        token: String(response.body.token),
+      },
+    }
+  }
+  if (response.status === 403) {
+    return { ok: false, reason: 'forbidden', message: String(response.body.message ?? 'Only the administrator token can register devices.') }
+  }
+  return { ok: false, reason: 'invalid', message: String(response.body.message ?? `The server refused registration (${response.status}).`) }
+}
+
+export const listDevices = async (config: SyncConfig, clinicId: string): Promise<SyncDevice[] | null> => {
+  const response = await request(config, `/devices?clinicId=${encodeURIComponent(clinicId)}`, { method: 'GET', headers: headers(config) })
+  return !response.ok || response.status !== 200 ? null : ((response.body.devices as SyncDevice[]) ?? [])
+}
+
+export const revokeDevice = async (config: SyncConfig, clinicId: string, deviceId: string): Promise<boolean> => {
+  const response = await request(config, `/devices/${encodeURIComponent(deviceId)}/revoke`, {
+    method: 'POST',
+    headers: headers(config),
+    body: JSON.stringify({ clinicId }),
+  })
+  return response.ok && response.status === 200
+}
+
+/** The clinic-core sync port, wired to the mobile fetch transport. */
+export const transport: SyncTransport = { push: pushDocument, pull: pullDocument }

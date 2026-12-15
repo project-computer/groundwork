@@ -1,5 +1,8 @@
-import { PHARMACY_STATE_COLLECTIONS, createEmptyPharmacyState, type PharmacyState } from '@/shared/domain/pharmacy-document'
+import { createEmptyPharmacyState, type PharmacyState } from '@/shared/domain/pharmacy-document'
 import { isTauriRuntime } from '@/shared/lib/platform'
+import { parsePharmacyState } from '@clinic-core/validation/parse'
+
+export { parsePharmacyState }
 import { withStore } from './idb'
 import { invokeTauri } from './tauri'
 
@@ -14,29 +17,6 @@ const LEGACY_STORAGE_KEY = 'vetcare:pharmacy-state:v1'
 const IDB_NAME = 'vetcare-pharmacy-document'
 const IDB_STORE = 'document'
 const IDB_KEY = 'state'
-
-/**
- * Strict structural guard: the pharmacy identity plus every collection.
- * Pinned to `apps/core/fixtures/pharmacy-document.json`, alongside the Rust
- * `validate_pharmacy_state`.
- */
-const isPharmacyState = (value: unknown): value is PharmacyState => {
-  if (!value || typeof value !== 'object') return false
-  const candidate = value as Record<string, unknown>
-  return !!candidate.pharmacy && PHARMACY_STATE_COLLECTIONS.every((key) => Array.isArray(candidate[key]))
-}
-
-/** Backfills collections added after an older pharmacy document was saved. */
-export const parsePharmacyState = (raw: unknown): PharmacyState | null => {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
-  const candidate = raw as Record<string, unknown>
-  if (!candidate.pharmacy || typeof candidate.pharmacy !== 'object') return null
-  const filled: Record<string, unknown> = { ...candidate }
-  for (const key of PHARMACY_STATE_COLLECTIONS) {
-    if (filled[key] === undefined) filled[key] = []
-  }
-  return isPharmacyState(filled) ? (filled as PharmacyState) : null
-}
 
 /** The document to boot with when nothing valid is persisted. */
 export const initialPharmacyDocument = createEmptyPharmacyState

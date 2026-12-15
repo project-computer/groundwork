@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "VetCare",
+    "slug": "vetcare-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "vetcare",
+    "runtimeVersion": { "policy": "appVersion" },
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router", "expo-sqlite", "expo-secure-store"],
+    "android": { "package": "com.vetcare.mobile" },
+    "ios": { "bundleIdentifier": "com.vetcare.mobile" }
+  }
+}

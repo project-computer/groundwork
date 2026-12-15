@@ -1,0 +1,11 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      "@/*": ["./src/*"],
+      "@clinic-core/*": ["../shared/clinic-core/src/*"]
+    }
+  },
+  "include": ["app", "src", "babel.config.js", "metro.config.js", "lingui.config.ts"]
+}

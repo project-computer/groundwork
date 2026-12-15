@@ -1,9 +1,23 @@
 # VetCare multi-platform plan
 
-- Status: **Plan — not implemented.** Produced 2026-12-15 from a read-only
+- Status: **Approved and revived 2026-12-15** (user decision after merge: the
+  Expo plan ADR-0037–0044 is the direction to implement, adapted to the merged
+  `main` layout). Originally produced 2026-12-15 from a read-only
   investigation of this repository. Nothing in this folder changes existing
   code or documents. Decisions marked “Proposed” need your approval before any
   implementation task starts.
+- **Implementation status (2026-12-15):** Phase 1 extraction
+  (`apps/shared/clinic-core`), Phase 2 mobile scaffold (enroll/read-only
+  sync), Phase 3 clinical writes, Phase 4 pharmacy workspace, and the
+  mobile-local parts of Phase 5 (local photos, backup export) + Phase 6
+  (local reminders, OTA runtime pin) are implemented and pushed on
+  `feature/work`. Deferred explicitly: T5.2 pharmacy-in-backup (cross-platform
+  format task), T5.3 photo-bytes sync endpoints (server work), and all
+  device/EAS runtime verification (needs emulator/device + Expo account).
+  Phase 7 decision: native shells per ADR-0036 remain the primary mobile
+  direction; the Expo companion runs in parallel until usage data justifies
+  revisiting Tauri-Android/native retirement or record-level sync.
+- Phase 0 spikes are recorded in [`00-phase0-spike-notes.md`](00-phase0-spike-notes.md).
 - Branch at investigation time: `feature/work` (based on `main`, plus the
   earlier microchip-search change and uncommitted working-tree state — none of
   that is modified by this plan).
@@ -12,6 +26,15 @@
   This plan’s ADRs were renumbered to 0037–0044 on merge and are kept as the
   record of the Expo-based proposal from the `feature/work` branch; the
   as-built direction is 0034–0036 unless this plan is explicitly revived.
+- **Revival adaptation (2026-12-15, user-approved):** the Expo plan is revived
+  on the merged layout. Path mapping: `apps/clinic` → `apps/desktop`;
+  `fixtures/` → `apps/core/fixtures/`; shared locales/tokens →
+  `apps/shared/`; the TS shared core lives at **`apps/shared/clinic-core/src`**
+  (source-only, no root pnpm workspace — Make stays the orchestrator per
+  ADR-0038 as renumbered; desktop consumes it via the `@clinic-core/*` path
+  alias, mobile via the same alias + Metro `watchFolders`). Phase 1 extraction
+  is done (commit `55c3434`); Phase 0 spike verdicts in
+  [`00-phase0-spike-notes.md`](00-phase0-spike-notes.md) gate Phase 2.
 
 ## Documents
 

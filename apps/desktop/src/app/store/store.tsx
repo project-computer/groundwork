@@ -15,7 +15,7 @@ import {
   type RestoreOutcome,
   type SnapshotSummary,
 } from '@/shared/api/backup'
-import { listDevices, loadSyncConfig, loadSyncMeta, registerDevice, revokeDevice, saveSyncConfig, saveSyncMeta, type SyncDevice, type SyncMeta } from '@/shared/api/sync'
+import { pushDocument, pullDocument, listDevices, loadSyncConfig, loadSyncMeta, registerDevice, revokeDevice, saveSyncConfig, saveSyncMeta, type SyncDevice, type SyncMeta } from '@/shared/api/sync'
 import { CLINIC_STATE_COLLECTIONS, type ClinicState } from '@/shared/domain/types'
 import { sha256Hex } from '@/shared/lib/hash'
 import { decodeText } from '@/shared/lib/import/decode'
@@ -209,7 +209,7 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     const dirty = latest.current.session.syncDirty || meta.dirty
     syncRunning.current = true
     dispatch({ type: 'session', patch: { syncStatus: 'syncing' } })
-    void runSync({ config, meta, document: sent, dirty, online: navigator.onLine, resolution: session.syncResolution, adapter: clinicSyncAdapter }).then((result) => {
+    void runSync({ transport: { push: pushDocument, pull: pullDocument }, config, meta, document: sent, dirty, online: navigator.onLine, resolution: session.syncResolution, adapter: clinicSyncAdapter }).then((result) => {
       syncRunning.current = false
       // The server's newer copy is never adopted over an edit made while it
       // was being fetched: the bookkeeping stays as it was, so the pending

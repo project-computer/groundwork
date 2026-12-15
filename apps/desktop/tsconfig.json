@@ -16,7 +16,8 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@clinic-core/*": ["../shared/clinic-core/src/*"]
     }
   },
   "include": ["src", "vite.config.ts", "vitest.config.ts", "pwa.config.ts"],
