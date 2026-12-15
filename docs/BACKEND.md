@@ -368,12 +368,12 @@ operating system's credential store, and the recovery code.
 **When.** When clinics ask for more than restore: several devices, one set
 of records.
 
-**Stack and placement.** The hosted tier is a Cloudflare Worker at
-`apps/cloud` (Hono + D1, ADR-0033) serving the web app and the sync API; the
-Rust + Axum server remains the self-hosted option. The Worker gets
-`make lint-worker`, `make test-worker` and a CI job. The document validator
+**Stack and placement.** The hosted Worker tier (`apps/cloud`, ADR-0033)
+was removed undeployed (see §11's superseded note); today the one sync
+server is the self-hosted Rust + Axum server in `server/`, speaking protocol
+v1 to clinic, pharmacy and (Phase 2+) mobile devices. The document validator
 stays pinned across every copy: `isClinicState` (TS), `validate_state` (Rust)
-and the Worker's port, all against the fixture.
+and the server's guard, all against the fixture.
 
 **Tenancy.** `clinic.id` is the tenant key. The server takes the clinic from
 the signed-in device and never from the payload. Every row carries

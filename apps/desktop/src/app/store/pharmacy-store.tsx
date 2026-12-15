@@ -74,7 +74,7 @@ const PHARMACY_DRAFT_STAGING_KEY = 'vetcare-pharmacy-draft-staging'
 const SYNC_POLL_MS = 60_000
 
 export const PharmacyProvider = ({ children }: { children: ReactNode }) => {
-  const [store, dispatch] = useReducer(pharmacyReducer, { data: initialPharmacyDocument(), session: initialPharmacySession })
+  const [store, dispatch] = useReducer((state, action) => pharmacyReducer(state, action), { data: initialPharmacyDocument(), session: initialPharmacySession })
   const { session } = store
   const [hydrated, setHydrated] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)

@@ -2,18 +2,23 @@
 
 Source of truth: the **clinic document** — one JSON blob in the `clinic_state`
 table (migration 0003), validated by the Rust `validate_state` guard and
-written atomically on every committed change. The TypeScript model lives in
-`apps/desktop/src/shared/domain/types.ts`; domain vocabulary lives in `CONTEXT.md`.
+written atomically on every committed change. The pharmacy has its own
+document in `pharmacy_state` (migration 0007), synced as a separate tenant.
+The TypeScript model lives in `packages/clinic-core/src/domain/types.ts`
+(+ `pharmacy-document.ts`); domain vocabulary lives in `CONTEXT.md`.
 
 ## Tables
 
 - **clinic_state** — single row (`id = 1`), `content` JSON is the whole clinic
   document: `clinic`, `owners`, `patients`, `appointments`, `visits`,
-  `attachments` (metadata only), `products`, `suppliers`, `purchases`,
-  `batches`, `stockMovements`, `dispensings`, `sales`, `refunds`, `audit`. The
+  `attachments` (metadata only), `audit`. The
   frontend reducer owns the domain logic; storage just persists the committed
   document. Attachment *bytes* live beside the document — files under
   `<app data>/photos/` (desktop) or IndexedDB (web) — keyed by attachment id.
+- **pharmacy_state** — single row, `content` JSON is the whole pharmacy
+  document: `pharmacy`, `customers`, `prescriptions`, `products`, `suppliers`,
+  `purchases`, `batches`, `stockMovements`, `dispensings`, `sales`, `refunds`,
+  `audit`. Same reducer-owned discipline, synced as its own tenant.
 - **schema_migrations** — applied migration versions, written by the runner
   in `crates/vetcare/storage/src/db.rs`.
 

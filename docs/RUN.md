@@ -15,7 +15,7 @@ root; `make help` lists every target.
 Common first step (needed once, for the web/desktop app):
 
 ```bash
-make install   # pnpm install inside apps/desktop
+make install   # pnpm install (root workspace)
 ```
 
 You also need Rust stable and GNU `make`. iOS cannot be built on

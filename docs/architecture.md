@@ -80,8 +80,9 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
   (0003 introduced the document store); 0006 dropped the retired normalized
   tables, leaving `clinic_state` + `schema_migrations`. The connection is
   opened with WAL and `synchronous=FULL` for durability.
-- Pharmacy records are part of the same document: stock is the sum of
-  append-only movements per Batch, money is integer minor units, and every
+- Pharmacy records live in their own document (`pharmacy_state`, migration
+  0007), synced as a separate tenant with the same protocol: stock is the sum
+  of append-only movements per Batch, money is integer minor units, and every
   sale, dispensing and refund is a reducer transition with its audit event.
   A dispensing and a sale are separate records; billing a dispensing is
   guarded so it can happen once.

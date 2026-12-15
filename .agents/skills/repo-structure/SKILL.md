@@ -119,8 +119,9 @@ Many mocks are a signal the seam is in the wrong place.
 
 - Functions are arrow function expressions — see the `code-standard` skill.
 - Root tasks live in the Makefile (`make lint-ts` = oxlint + knip); CI calls
-  make targets. pnpm is for JS inside `apps/desktop` only: the repo root has
-  no package.json, lockfile, or workspace file.
+  make targets. JS packages form the root pnpm workspace (`apps/desktop`,
+  `packages/clinic-core`, `packages/design-tokens` per ADR-0039) with the
+  lockfile at the repo root; run package commands via `pnpm -C <pkg> …`.
 - `pnpm -C apps/desktop lint:strict` (oxlint `--deny-warnings`) is the strict
   gate; run it when cleaning a file so warnings don't accumulate.
 

@@ -49,7 +49,7 @@ what ships to a user.
 
 ## Prerequisites
 
-- Node 20+ and pnpm (used inside `apps/desktop`)
+- Node 20+ and pnpm (root workspace)
 - Rust stable
 - GNU make (the task runner across all languages)
 
@@ -61,8 +61,9 @@ see [`docs/RUN.md`](docs/RUN.md).
 ## Commands
 
 `make` is the entrypoint for everything that crosses language boundaries;
-`make help` prints the current list. The JS app owns its own tooling
-(`package.json`, lockfile, `node_modules`) — the repository root has no JS.
+`make help` prints the current list. JS lives in the root pnpm workspace
+(`apps/desktop` plus `packages/clinic-core` and `packages/design-tokens`,
+ADR-0039); the lockfile is at the repository root.
 
 **How to run each platform: [`docs/RUN.md`](docs/RUN.md)** — web, Linux,
 Android, iOS, macOS, Windows, and the sync server, one command each.

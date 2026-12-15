@@ -108,7 +108,7 @@ through its public barrel. Full folder map and placement rules:
 `make help` lists everything. The ones that matter day to day:
 
 ```bash
-make install    # pnpm install (apps/desktop)
+make install    # pnpm install (root workspace)
 make dev        # Vite dev server (browser, IndexedDB adapter)
 make tauri      # Tauri desktop shell (ADR-0036 — lands with the src-tauri restore)
 make lint       # every linter (TS + Rust)
@@ -119,9 +119,11 @@ make i18n-extract / i18n-compile
 make ci         # all local checks in sequence (CI runs the same make targets as parallel per-stack jobs)
 ```
 
-- pnpm is used only inside `apps/desktop` via `pnpm -C apps/desktop …`. The
-  repo root has **no** package.json, lockfile, or workspace file — never add
-  one; Make is the only root task surface.
+- JS workspaces: the root `pnpm-workspace.yaml` covers `apps/desktop` and
+  `packages/*` (ADR-0039 — exactly two shared packages: `clinic-core`,
+  `design-tokens`); the lockfile lives at the root. Day-to-day commands run
+  inside a package (`pnpm -C apps/desktop …`), but Make remains the only
+  root task surface and CI calls make targets (ADR-0038).
 - Before declaring work done: `make lint` and the relevant `make test-*` must
   pass. Store/model-scale changes: run `make ci`.
 

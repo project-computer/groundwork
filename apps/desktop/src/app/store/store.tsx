@@ -82,7 +82,7 @@ const DRAFT_STAGING_KEY = 'vetcare-clinic-draft-staging'
 const SYNC_POLL_MS = 60_000
 
 export const ClinicProvider = ({ children }: { children: ReactNode }) => {
-  const [store, dispatch] = useReducer(reducer, { data: initialDocument(), session: initialSession })
+  const [store, dispatch] = useReducer((state, action) => reducer(state, action), { data: initialDocument(), session: initialSession })
   const { session } = store
   const [hydrated, setHydrated] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)

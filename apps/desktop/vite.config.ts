@@ -8,9 +8,20 @@ import { clinicPwa } from "./pwa.config";
 export default defineConfig({
   plugins: [react(), lingui({ macroTransform: true }), tailwindcss(), clinicPwa()],
   resolve: {
-    alias: {
-      "@": path.resolve(import.meta.dirname, "./src"),
-    },
+    alias: [
+      {
+        find: /^@groundwork\/clinic-core\/(.*)$/,
+        replacement: path.resolve(import.meta.dirname, "../../packages/clinic-core/src/$1"),
+      },
+      {
+        find: /^@groundwork\/clinic-core$/,
+        replacement: path.resolve(import.meta.dirname, "../../packages/clinic-core/src/index.ts"),
+      },
+      {
+        find: "@",
+        replacement: path.resolve(import.meta.dirname, "./src"),
+      },
+    ],
   },
   server: {
     // Pin IPv4: on this machine `localhost` otherwise binds ::1 only,

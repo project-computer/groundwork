@@ -173,9 +173,9 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - name: Install JS deps
-        run: pnpm -C apps/desktop install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
       - name: Lint + typecheck + i18n
         run: |
           make lint-ts
@@ -187,7 +187,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ hashFiles('apps/desktop/pnpm-lock.yaml') }}
+          key: pw-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Playwright Chromium
         run: pnpm -C apps/desktop exec playwright install --with-deps chromium
       - name: Tests (unit + component)
@@ -221,9 +221,9 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - name: Install JS deps
-        run: pnpm -C apps/desktop install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
       - name: Install Tauri Linux build dependencies
         run: |
           sudo apt-get update

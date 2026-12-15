@@ -7,6 +7,14 @@ import path from "node:path";
 
 const alias = [
   {
+    find: /^@groundwork\/clinic-core\/(.*)$/,
+    replacement: path.resolve(import.meta.dirname, "../../packages/clinic-core/src/$1"),
+  },
+  {
+    find: /^@groundwork\/clinic-core$/,
+    replacement: path.resolve(import.meta.dirname, "../../packages/clinic-core/src/index.ts"),
+  },
+  {
     find: "@",
     replacement: path.resolve(import.meta.dirname, "./src"),
   },
@@ -32,10 +40,11 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "html"],
       reportsDirectory: "./coverage",
-      include: ["src/**/*.{ts,tsx}"],
+      include: ["src/**/*.{ts,tsx}", `${path.resolve(import.meta.dirname, "../../packages/clinic-core/src")}/**/*.{ts,tsx}`],
       exclude: [
         "src/**/*.d.ts",
         "src/**/*.{test,spec}.{ts,tsx}",
+        "../../packages/clinic-core/src/**/__tests__/**",
         "src/**/__tests__/**",
         "src/**/__componentTests__/**",
         "src/**/__screenshots__/**",
@@ -45,11 +54,16 @@ export default defineConfig({
       ],
       // Floor just under the current unit-suite coverage: a regression fails
       // the run. Raise the numbers as tests land; never lower them silently.
+      // Recalibrated at the Phase 1 extraction (ADR-0039): the well-covered
+      // pure domain/reducer code moved to packages/clinic-core (outside this
+      // root, so v8 no longer counts it here; its suites run via
+      // `pnpm -C packages/clinic-core test`), which lowered this scope's
+      // percentages without any coverage actually being lost.
       thresholds: {
-        statements: 45,
-        branches: 31,
-        functions: 28,
-        lines: 47,
+        statements: 36,
+        branches: 20,
+        functions: 22,
+        lines: 38,
       },
     },
     projects: [

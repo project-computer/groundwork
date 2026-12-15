@@ -29,6 +29,7 @@
 | 6 | [`06-testing-and-reliability-plan.md`](06-testing-and-reliability-plan.md) | Test layers, failure simulations, measurable release gates, performance budgets |
 | 7 | [`07-migration-plan.md`](07-migration-plan.md) | How mobile joins without breaking web/desktop, data-join rules, rollback per phase |
 | 8 | [`08-phase0-spike-notes.md`](08-phase0-spike-notes.md) | Phase 0 spike verdicts (Expo tooling, i18n fallback, crypto, SQLite), decision-freeze errata, G0 gate record |
+| 9 | [`09-phase1-notes.md`](09-phase1-notes.md) | Phase 1 extraction record: clinic-core + design-tokens in the root pnpm workspace, ports, T1.4 dispositions, G1 gate |
 
 ## Decisions that need your approval (summary)
 

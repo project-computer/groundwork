@@ -16,9 +16,9 @@ import type { Attachment, ClinicState } from '@/shared/domain/types'
  * serializes exactly these camelCase fields, and a fixture pins both sides.
  */
 
-/** Kept in step with package.json / Cargo.toml; only the browser build
- * compares versions itself (the desktop compares in Rust). */
-const APP_VERSION = '0.6.0'
+/** Kept in step with the release version (Cargo workspace / tauri.conf);
+ * only the browser build compares versions itself (desktop compares in Rust). */
+const APP_VERSION = '0.6.4'
 
 const BACKUP_FORMAT = 'vetcare-backup'
 const BACKUP_FORMAT_VERSION = 1

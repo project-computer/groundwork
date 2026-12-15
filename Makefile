@@ -1,11 +1,13 @@
 # Root task runner for the polyglot repo (TypeScript + Rust).
 #
-# All JS tooling (pnpm, lockfile, node_modules) lives inside apps/desktop;
+# JS lives in the root pnpm workspace (apps/desktop + packages/*, ADR-0039);
 # Make is the one orchestrator that reaches across languages. `make help`
 # lists everything; targets with a language suffix (`lint-rust`, `test-ts`)
 # are the building blocks, the bare verbs (`lint`, `test`, `ci`) run them all.
 
 CLINIC := apps/desktop
+CORE   := packages/clinic-core
+TOKENS := packages/design-tokens
 SYNC   := server
 
 # The throwaway server `test-sync-e2e` starts. Its database lives in the
@@ -34,8 +36,8 @@ help: ## list targets and what they do
 
 # ---------- day-to-day ----------
 
-install: ## install JS deps (pnpm, inside apps/desktop)
-	pnpm -C $(CLINIC) install
+install: ## install JS deps (pnpm workspace, root lockfile)
+	pnpm install
 
 dev: ## Vite dev server (browser, IndexedDB adapter)
 	pnpm -C $(CLINIC) dev
@@ -149,12 +151,16 @@ release-local: build tauri-build ## build local release artifacts into dist-rele
 
 lint: lint-ts lint-rust ## every linter (TS, Rust)
 
-lint-ts: ## oxlint (deny warnings) in apps/desktop + knip (unused files/exports)
+lint-ts: ## oxlint (deny warnings) in apps/desktop + clinic-core, + knip (unused files/exports)
 	pnpm -C $(CLINIC) lint:strict
+	pnpm -C $(CORE) lint:strict
+	pnpm -C $(TOKENS) lint:strict
 	pnpm -C $(CLINIC) exec knip
 
-typecheck: ## TypeScript typecheck of the clinic app (tsc --noEmit)
+typecheck: ## TypeScript typecheck of the clinic app + shared packages (tsc --noEmit)
 	pnpm -C $(CLINIC) typecheck
+	pnpm -C $(CORE) typecheck
+	pnpm -C $(TOKENS) typecheck
 
 lint-rust: ## Rust crates (root workspace: core + server + codegen): fmt --check + clippy -D warnings
 	cargo fmt --all --check --manifest-path Cargo.toml
@@ -170,8 +176,10 @@ test: test-ts test-rust ## every test suite
 
 # Screenshot baselines are pixel-exact against the dev machine's fonts, so
 # they only pass where they were generated — keep them out of CI.
-test-ts: ## vitest in apps/desktop (unit + component; screenshots are local-only)
+test-ts: ## vitest in apps/desktop (unit + component) + clinic-core port-contract tests
 	pnpm -C $(CLINIC) test:ci
+	pnpm -C $(CORE) test
+	pnpm -C $(TOKENS) test
 
 test-screenshots: ## visual baselines — dev machine only (pnpm test:screenshot:update to re-pin)
 	pnpm -C $(CLINIC) test:screenshot

@@ -1,7 +1,10 @@
 # Design Tokens
 
-The visual language is defined once, as CSS custom properties, in
-`apps/desktop/src/shared/styles/index.css`. Components never hardcode colors:
+The visual language is defined once, in `contracts/design/tokens.json`;
+`tools/vetcare-codegen` generates the CSS custom properties in
+`apps/desktop/src/shared/styles/tokens.generated.css` (and the native
+Android/iOS token files) from it. The `@groundwork/design-tokens` package
+wraps the same JSON for TS/RN consumers, pinned by a parity test. Components never hardcode colors:
 they consume tokens through Tailwind utilities or `var(--token)`. This file
 explains how the token system is built and how to extend it without breaking a
 theme.
@@ -64,10 +67,10 @@ must return nothing.
 | `--primary-foreground` | `#FFFFFF` | Text on primary |
 | `--secondary` / `--muted` | `#F0F2F0` | Neutral fills |
 | `--muted-foreground` | `#69736C` | Secondary text |
-| `--faint` | `#9AA29C` | Meta text |
+| `--faint` | `#6A746D` | Meta text |
 | `--accent` | `#EDF4ED` | Primary-subtle (active nav, selected) |
 | `--accent-foreground` | `#33503A` | Text on accent |
-| `--destructive` | `#C46B6B` | Restrained red |
+| `--destructive` | `#A84A4A` | Restrained red |
 | `--warning` | `#C18B45` | Restrained amber |
 | `--warning-foreground` | `#3D2F15` | Text on warning |
 | `--border` / `--input` | `#E5E9E5` | Thin neutral separators |

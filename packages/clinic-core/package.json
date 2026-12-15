@@ -1,0 +1,33 @@
+{
+  "name": "@groundwork/clinic-core",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./src/index.ts", "default": "./src/index.ts" },
+    "./domain/types": { "types": "./src/domain/types.ts", "default": "./src/domain/types.ts" },
+    "./domain/pharmacy-document": { "types": "./src/domain/pharmacy-document.ts", "default": "./src/domain/pharmacy-document.ts" },
+    "./domain/pharmacy": { "types": "./src/domain/pharmacy.ts", "default": "./src/domain/pharmacy.ts" },
+    "./domain/billing": { "types": "./src/domain/billing.ts", "default": "./src/domain/billing.ts" },
+    "./domain/import": { "types": "./src/domain/import.ts", "default": "./src/domain/import.ts" },
+    "./domain/guards": { "types": "./src/domain/guards.ts", "default": "./src/domain/guards.ts" },
+    "./lib/format": { "types": "./src/lib/format.ts", "default": "./src/lib/format.ts" },
+    "./lib/schedule": { "types": "./src/lib/schedule.ts", "default": "./src/lib/schedule.ts" },
+    "./store/clinic-reducer": { "types": "./src/store/clinic-reducer.ts", "default": "./src/store/clinic-reducer.ts" },
+    "./store/pharmacy-reducer": { "types": "./src/store/pharmacy-reducer.ts", "default": "./src/store/pharmacy-reducer.ts" },
+    "./sync/engine": { "types": "./src/sync/engine.ts", "default": "./src/sync/engine.ts" },
+    "./sync/types": { "types": "./src/sync/types.ts", "default": "./src/sync/types.ts" },
+    "./ports": { "types": "./src/ports.ts", "default": "./src/ports.ts" }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src",
+    "lint:strict": "oxlint --deny-warnings src",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "oxlint": "^1.97.0",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

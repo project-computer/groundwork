@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "import", "unicorn", "oxc"],
+  "ignorePatterns": ["node_modules"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
+  },
+  "rules": {
+    "func-style": ["error", "expression"],
+    "prefer-arrow-callback": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": [
+              "react",
+              "react-dom",
+              "react-native",
+              "@tauri-apps/*",
+              "expo",
+              "expo-*",
+              "@expo/*",
+              "node:*",
+              "@/shared/*",
+              "../apps/*"
+            ],
+            "message": "clinic-core is framework-free (ADR-0039/0044): platform access enters only through the ports in src/ports.ts."
+          }
+        ]
+      }
+    ]
+  }
+}

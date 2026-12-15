@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "import", "unicorn", "oxc"],
+  "ignorePatterns": ["node_modules"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
+  },
+  "overrides": [
+    {
+      "files": ["src/**/__tests__/**"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ],
+  "rules": {
+    "func-style": ["error", "expression"],
+    "prefer-arrow-callback": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": [
+              "react",
+              "react-dom",
+              "react-native",
+              "@tauri-apps/*",
+              "expo",
+              "expo-*",
+              "@expo/*",
+              "node:*",
+              "@/shared/*",
+              "../apps/*"
+            ],
+            "message": "design-tokens is platform-free values only (ADR-0039/0041): no framework, platform, or Node imports in src/ (tests excepted)."
+          }
+        ]
+      }
+    ]
+  }
+}

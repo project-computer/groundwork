@@ -83,9 +83,9 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - name: Install JS deps
-        run: pnpm -C apps/desktop install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
       - name: Build web app
         run: make build
       - name: Package web build
@@ -166,9 +166,9 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - name: Install JS deps
-        run: pnpm -C apps/desktop install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
       - name: Install Tauri Linux build dependencies
         run: |
           sudo apt-get update
