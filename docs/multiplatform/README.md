@@ -1,9 +1,12 @@
 # VetCare multi-platform plan
 
-- Status: **Plan — not implemented.** Produced 2026-12-15 from a read-only
+- Status: **Approved and revived 2026-12-15** (user decision after merge: the
+  Expo plan ADR-0037–0044 is the direction to implement, adapted to the merged
+  `main` layout). Originally produced 2026-12-15 from a read-only
   investigation of this repository. Nothing in this folder changes existing
   code or documents. Decisions marked “Proposed” need your approval before any
   implementation task starts.
+- Phase 0 spikes are recorded in [`00-phase0-spike-notes.md`](00-phase0-spike-notes.md).
 - Branch at investigation time: `feature/work` (based on `main`, plus the
   earlier microchip-search change and uncommitted working-tree state — none of
   that is modified by this plan).
