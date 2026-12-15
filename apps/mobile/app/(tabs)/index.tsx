@@ -6,6 +6,7 @@ import { formatClinicTime, todayKey } from '@clinic-core/lib/format'
 import { apptDay } from '@clinic-core/lib/schedule'
 import type { Appointment } from '@clinic-core/domain/types'
 import { useMobileStore } from '../../src/store/mobile-store'
+import { scheduleAppointmentReminders } from '../../src/platform/notifications'
 import { Card, Screen, SectionTitle, themeStyles } from '../../src/components/ui'
 import { useTheme } from '../../src/theme'
 
@@ -32,6 +33,19 @@ export default function TodayScreen() {
       router.push(`/visits/${session.visitId}`)
     }
   }, [session.visitId, router])
+
+  // Keep 1-hour local reminders in step with the appointment list
+  // (no-ops silently until notification permission is granted in Settings).
+  useEffect(() => {
+    void scheduleAppointmentReminders(
+      data.appointments.map((a) => ({
+        id: a.id,
+        startsAt: a.startsAt,
+        patientName: data.patients.find((p) => p.id === a.patientId)?.name ?? a.reason,
+        reason: a.reason,
+      })),
+    )
+  }, [data.appointments, data.patients])
 
   const start = (a: Appointment) => {
     pendingStart.current = true
