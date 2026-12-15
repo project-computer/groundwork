@@ -9,7 +9,7 @@ import { DatePicker } from '@/shared/ui/patterns/date-picker'
 import { Field } from '@/shared/ui/patterns/fields'
 import { Modal } from '@/shared/ui/patterns/modal'
 import { useClinic } from '@/app/store/store'
-import { formatDate, formatTime, initials, speciesLabel } from '@/shared/lib/format'
+import { formatDate, formatClinicTime, initials, speciesLabel } from '@/shared/lib/format'
 import { applyEncounterText, serializeEncounterText } from '@/shared/lib/encounter-text'
 import { readEncounterLayout, saveEncounterLayout, type EncounterLayout } from '@/shared/lib/encounter-layout'
 import type { Diagnosis, Patient, Visit } from '@/shared/domain/types'
@@ -214,7 +214,7 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
                   {' · '}
                   <span className="encounter-appointment">
                     <CalendarIcon size={11} aria-hidden />
-                    {formatTime(linkedAppointment.startsAt)}
+                    {formatClinicTime(linkedAppointment.startsAt)}
                     {linkedAppointment.vetName ? ` · ${linkedAppointment.vetName}` : ` · ${t`Unassigned`}`}
                   </span>
                 </>

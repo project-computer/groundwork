@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareTime, formatAge, formatBytes, formatMrn, statusLabel, statusTone, todayKey } from '../format'
+import { compareTime, formatAge, formatBytes, formatClinicDate, formatClinicTime, formatMrn, statusLabel, statusTone, todayKey } from '../format'
 
 describe('formatMrn', () => {
   it('pads the sequence to four digits for the given year', () => {
@@ -47,6 +47,16 @@ describe('statusLabel / statusTone', () => {
     expect(statusLabel('checked_in')).toBe('checked in')
     expect(statusLabel('no_show')).toBe('no show')
     expect(statusLabel('mystery')).toBe('mystery')
+  })
+})
+
+describe('formatClinicTime / formatClinicDate', () => {
+  it('shows the wall time/date as written in a clinic-offset timestamp, in any device timezone', () => {
+    // 10:00 at +07:00 is 03:00Z — the rendered label must stay 10:00 (CI runs in UTC).
+    expect(formatClinicTime('2026-12-07T10:00:00+07:00')).toBe('10:00')
+    expect(formatClinicTime('2026-12-07T09:05:00+07:00')).toBe('09:05')
+    expect(formatClinicDate('2026-12-07T10:00:00+07:00')).toBe('7 Dec 2026')
+    expect(formatClinicDate('2026-01-01T00:30:00+07:00')).toBe('1 Jan 2026')
   })
 })
 

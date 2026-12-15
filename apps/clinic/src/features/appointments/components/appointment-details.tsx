@@ -7,7 +7,7 @@ import { StethoscopeIcon } from '@solar-icons/react/linear/stethoscope'
 import { UserCrossIcon } from '@solar-icons/react/linear/user-cross'
 import { Pill } from '@/shared/ui/patterns/fields'
 import { useClinic } from '@/app/store/store'
-import { formatDate, formatTime, statusLabel, statusTone } from '@/shared/lib/format'
+import { formatClinicTime, formatClinicDate, statusLabel, statusTone } from '@/shared/lib/format'
 import { minutesIntoDay, minutesLabel } from '@/shared/lib/schedule'
 import type { Appointment, Owner, Patient } from '@/shared/domain/types'
 import { Button } from '@/shared/ui/button'
@@ -60,7 +60,7 @@ export const AppointmentDetails = ({
         <div>
           <dt>{t`When`}</dt>
           <dd>
-            {formatDate(a.startsAt)} · {formatTime(a.startsAt)} – {minutesLabel(Math.min(24 * 60 - 1, startMin + a.durationMin))} ·{' '}
+            {formatClinicDate(a.startsAt)} · {formatClinicTime(a.startsAt)} – {minutesLabel(Math.min(24 * 60 - 1, startMin + a.durationMin))} ·{' '}
             <Trans>{a.durationMin} min</Trans>
           </dd>
         </div>

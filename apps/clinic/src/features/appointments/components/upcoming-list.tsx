@@ -1,7 +1,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Panel } from '@/shared/ui/patterns/fields'
 import { useClinic } from '@/app/store/store'
-import { formatDate, formatTime, initials } from '@/shared/lib/format'
+import { formatClinicDate, formatClinicTime, initials } from '@/shared/lib/format'
 import type { Appointment } from '@/shared/domain/types'
 
 /**
@@ -26,7 +26,7 @@ export const UpcomingList = ({ upcoming, onReschedule }: { upcoming: Appointment
                 <strong>{patient?.name}</strong>
                 <span>
                   <time dateTime={a.startsAt}>
-                    {formatDate(a.startsAt)} · {formatTime(a.startsAt)}
+                    {formatClinicDate(a.startsAt)} · {formatClinicTime(a.startsAt)}
                   </time>{' '}
                   · {a.reason}
                 </span>

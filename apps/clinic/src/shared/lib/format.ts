@@ -64,6 +64,22 @@ const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', 
 export const formatTime = (iso: string) => time.format(new Date(iso))
 export const formatDate = (iso: string) => date.format(new Date(iso))
 
+const clinicDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+
+/**
+ * Wall-clock time of a clinic-offset timestamp (Appointment startsAt values
+ * carry the clinic offset, e.g. `+07:00`): the HH:MM as written, whatever the
+ * device timezone is. Instant timestamps (saved/synced/paid) keep
+ * {@link formatTime} — this helper is only for clinic-offset values.
+ */
+export const formatClinicTime = (iso: string): string => {
+  const match = iso.match(/T(\d{2}):(\d{2})/)
+  return match ? `${match[1]}:${match[2]}` : formatTime(iso)
+}
+
+/** Wall-clock date of a clinic-offset timestamp; see {@link formatClinicTime}. */
+export const formatClinicDate = (iso: string): string => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? clinicDate.format(new Date(`${iso.slice(0, 10)}T12:00:00Z`)) : formatDate(iso))
+
 /** Chronological comparison for ISO timestamps — never `localeCompare`. */
 export const compareTime = (a: string, b: string) => Date.parse(a) - Date.parse(b)
 

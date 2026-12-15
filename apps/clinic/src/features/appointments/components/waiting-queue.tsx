@@ -4,7 +4,7 @@ import { Login2Icon } from '@solar-icons/react/linear/login-2'
 import { StethoscopeIcon } from '@solar-icons/react/linear/stethoscope'
 import { Panel, Pill } from '@/shared/ui/patterns/fields'
 import { useClinic } from '@/app/store/store'
-import { formatTime, initials } from '@/shared/lib/format'
+import { formatClinicTime, initials } from '@/shared/lib/format'
 import type { Appointment } from '@/shared/domain/types'
 import { WalkInForm } from './walk-in-form'
 import { Button } from '@/shared/ui/button'
@@ -41,7 +41,7 @@ export const WaitingQueue = ({ waiting }: { waiting: Appointment[] }) => {
               </div>
               <div className="appointment-main">
                 <strong>{patient?.name}</strong>
-                <span><Trans>Since {formatTime(a.startsAt)}</Trans></span>
+                <span><Trans>Since {formatClinicTime(a.startsAt)}</Trans></span>
               </div>
               <button type="button" className="small-button" onClick={() => dispatch({ type: 'startEncounter', appointmentId: a.id })}>
                 <StethoscopeIcon size={13} aria-hidden /> <Trans>Start</Trans>
