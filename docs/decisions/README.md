@@ -34,14 +34,14 @@ This file is the index; each ADR is a separate file.
 | [0034](0034-native-platforms-shared-rust-core.md) | Native apps per platform on one shared Rust core; one Rust sync server | active (supersedes 0033; amends 0001/0002) |
 | [0035](0035-parallel-monorepo-typed-core-contract.md) | Parallel monorepo: frozen core contract, generated bindings, mirrored shells | active (amends 0034) |
 | [0036](0036-tauri-desktop-native-mobile-ui.md) | Tauri desktop (web UI) + native Android/iOS UI on the shared Rust core; native desktop shells frozen | active (amends 0034) |
-| [0037](0037-mobile-platform-expo-companion-app.md) | Mobile: Expo companion app; existing shells stay | plan record from feature/work branch (as-built direction: 0034–0036) |
-| [0038](0038-monorepo-make-no-nx.md) | Monorepo: keep Make + GitHub Actions, no Nx | plan record (see 0035) |
-| [0039](0039-shared-packages-clinic-core-design-tokens.md) | Shared packages: extract clinic-core + design-tokens (supersedes 0002) | plan record (see 0034/0035) |
-| [0040](0040-mobile-navigation-expo-router.md) | Mobile navigation: Expo Router, enrollment gate, tabs | plan record |
-| [0041](0041-ui-strategy-native-web-primitives.md) | UI strategy: native RN primitives; web stays Base UI | plan record (see 0036) |
-| [0042](0042-local-database-and-synchronization.md) | Local DB & sync: document store joins protocol v1 unchanged | plan record (see 0034) |
-| [0043](0043-state-management-reducers.md) | State: reducers + sync session, no new libraries | plan record |
-| [0044](0044-native-modules-platform-adapters.md) | Native modules behind platform ports | plan record |
+| [0037](0037-mobile-platform-expo-companion-app.md) | Mobile: Expo companion app; existing shells stay | active (revived 2026-12-15) |
+| [0038](0038-monorepo-make-no-nx.md) | Monorepo: keep Make + GitHub Actions, no Nx | active (revived 2026-12-15) |
+| [0039](0039-shared-packages-clinic-core-design-tokens.md) | Shared packages: extract clinic-core + design-tokens (supersedes 0002) | active (revived 2026-12-15; supersedes 0002) |
+| [0040](0040-mobile-navigation-expo-router.md) | Mobile navigation: Expo Router, enrollment gate, tabs | active (revived 2026-12-15) |
+| [0041](0041-ui-strategy-native-web-primitives.md) | UI strategy: native RN primitives; web stays Base UI | active (revived 2026-12-15; extends 0008) |
+| [0042](0042-local-database-and-synchronization.md) | Local DB & sync: document store joins protocol v1 unchanged | active (revived 2026-12-15) |
+| [0043](0043-state-management-reducers.md) | State: reducers + sync session, no new libraries | active (revived 2026-12-15) |
+| [0044](0044-native-modules-platform-adapters.md) | Native modules behind platform ports | active (revived 2026-12-15) |
 | [0045](0045-repo-layout-one-folder-per-kind.md) | Repository layout: one top-level folder per kind of thing (`apps/`, `crates/`, `server/`, `contracts/`, `tools/`, `docs/`) | active (amends 0034/0035 — folder paths only) |
 
 ## Retired in the P0 reset

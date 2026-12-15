@@ -1,17 +1,21 @@
 # VetCare multi-platform plan
 
-- Status: **Plan — not implemented.** Produced 2026-12-15 from a read-only
-  investigation of this repository. Nothing in this folder changes existing
-  code or documents. Decisions marked “Proposed” need your approval before any
-  implementation task starts.
+- Status: **Revived — implementation started.** Produced 2026-12-15 from a
+  read-only investigation of this repository. The owner explicitly revived
+  the plan on 2026-12-15 (“start Phase 0–7; this is a migration”), so the
+  Expo companion direction (ADR-0037…0044, marked active in
+  `docs/decisions/README.md`) now proceeds alongside the as-built
+  ADR-0034…0036 native shells, which stay supported unchanged. Phase 0
+  spike verdicts and the decision freeze are recorded in
+  [`08-phase0-spike-notes.md`](08-phase0-spike-notes.md) (G0).
 - Branch at investigation time: `feature/work` (based on `main`, plus the
   earlier microchip-search change and uncommitted working-tree state — none of
   that is modified by this plan).
 - **Merge note (2026-12-15):** `main` has since implemented its own
   multi-platform direction (ADR-0034…0036: native apps on a shared Rust core).
-  This plan’s ADRs were renumbered to 0037–0044 on merge and are kept as the
-  record of the Expo-based proposal from the `feature/work` branch; the
-  as-built direction is 0034–0036 unless this plan is explicitly revived.
+  This plan’s ADRs were renumbered to 0037–0044 on merge and were kept as the
+  record of the Expo-based proposal from the `feature/work` branch until the
+  revival above.
 
 ## Documents
 
@@ -24,6 +28,7 @@
 | 5 | [`05-implementation-roadmap.md`](05-implementation-roadmap.md) | Phases 0–7 with per-task objective, files, dependencies, approach, tests, acceptance criteria, risks |
 | 6 | [`06-testing-and-reliability-plan.md`](06-testing-and-reliability-plan.md) | Test layers, failure simulations, measurable release gates, performance budgets |
 | 7 | [`07-migration-plan.md`](07-migration-plan.md) | How mobile joins without breaking web/desktop, data-join rules, rollback per phase |
+| 8 | [`08-phase0-spike-notes.md`](08-phase0-spike-notes.md) | Phase 0 spike verdicts (Expo tooling, i18n fallback, crypto, SQLite), decision-freeze errata, G0 gate record |
 
 ## Decisions that need your approval (summary)
 
