@@ -1,10 +1,7 @@
 # 2 — Proposed Architecture Decision Records
 
-Status: **Proposed** (0034–0041). On approval, each section is split into its
-own file under `docs/decisions/` with the next free numbers (currently 0034+),
-the index in `docs/decisions/README.md` updated in the same change, and the
-superseded decision cited. Until then this file is the single record — do not
-renumber later; append.
+Status: **Filed 2026-12-15 as ADR-0034…0041 in `docs/decisions/`** (this file
+is kept as the combined record; the individual ADR files are canonical).
 
 Format follows existing ADRs: Status / Date / Context / Decision /
 Alternatives considered / Consequences.

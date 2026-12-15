@@ -19,7 +19,7 @@ This file is the index; each ADR is a separate file.
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-tauri-local-first.md) | Tauri 2 local-first app | active |
-| [0002](0002-single-app-no-packages.md) | Single app, no workspace packages | active |
+| [0002](0002-single-app-no-packages.md) | Single app, no workspace packages | superseded by 0036 (its second-consumer rule triggered) |
 | [0003](0003-sqlite-via-rust.md) | SQLite in Rust behind Tauri commands | active |
 | [0005](0005-money-and-time.md) | Integer minor-unit money, UTC timestamps, UUID ids | active |
 | [0007](0007-migrations.md) | Hand-rolled versioned SQL migrations | active |
@@ -31,6 +31,14 @@ This file is the index; each ADR is a separate file.
 | [0031](0031-pharmacy-stock-ledger.md) | Pharmacy stock is an append-only batch ledger | active |
 | [0032](0032-whole-document-sync.md) | Whole-document sync with explicit conflicts | active |
 | [0033](0033-cloud-on-workers.md) | The cloud tier is hosted on Cloudflare Workers | active |
+| [0034](0034-mobile-platform-expo-companion-app.md) | Mobile: Expo companion app; existing shells stay | accepted |
+| [0035](0035-monorepo-make-no-nx.md) | Monorepo: keep Make + GitHub Actions, no Nx | accepted |
+| [0036](0036-shared-packages-clinic-core-design-tokens.md) | Shared packages: extract clinic-core + design-tokens (supersedes 0002) | accepted |
+| [0037](0037-mobile-navigation-expo-router.md) | Mobile navigation: Expo Router, enrollment gate, tabs | accepted |
+| [0038](0038-ui-strategy-native-web-primitives.md) | UI strategy: native RN primitives; web stays Base UI | accepted |
+| [0039](0039-local-database-and-synchronization.md) | Local DB & sync: document store joins protocol v1 unchanged | accepted |
+| [0040](0040-state-management-reducers.md) | State: reducers + sync session, no new libraries | accepted |
+| [0041](0041-native-modules-platform-adapters.md) | Native modules behind platform ports | accepted |
 
 ## Retired in the P0 reset
 
