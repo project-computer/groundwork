@@ -93,14 +93,35 @@ CI triggers on push (the workflow deliberately does not run on PRs), so checks
 appear on the branch/PR. If red: read the failing job log (`gh run view <id> --log-failed`),
 fix, push again, re-watch. Do not report done while CI is red or pending.
 
+When the prompt authorizes it ("merge when green"), merge as soon as CI is
+fully green — do not merge on optimism:
+
+```bash
+gh pr merge <pr> --squash --delete-branch
+gh issue view <n> --json state,title   # Closes #<n> should have closed it; verify
+```
+
+Then move the board item to **Done**. Without merge authorization, stop at a
+green PR and hand it back for review instead.
+
+When CI is green **and** the prompt/task authorizes merging ("merge when green"),
+merge it yourself and finish the loop:
+
+```bash
+gh pr merge <pr> --squash --delete-branch   # then confirm the issue closed and board = Done
+```
+
+Without that authorization, leave the PR open for review with CI green — never
+merge a red or pending PR, and never merge HITL work with unverified manual steps.
+
 ## 7. Hand back
 
 - PR body must state: what changed and why, acceptance criteria checklist with
   evidence (commands run + results, CI run link), and anything unverified
   (especially HITL/manual steps still owed).
 - Leave the board item **In Progress** until the PR merges; after merge, move to
-  **Done**. If you stop early, move it back (clear Status = backlog) and comment
-  exactly where you stopped.
+  **Done** (the `Closes #<n>` link closes the issue; verify, don't assume). If you
+  stop early, move it back (clear Status = backlog) and comment exactly where you stopped.
 - HITL issues (`ready-for-human`): deliver code + a step-by-step manual checklist
   in the PR; mark device/Mac steps as *unverified* for the human.
 
