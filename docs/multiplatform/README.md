@@ -15,6 +15,15 @@
   This plan’s ADRs were renumbered to 0037–0044 on merge and are kept as the
   record of the Expo-based proposal from the `feature/work` branch; the
   as-built direction is 0034–0036 unless this plan is explicitly revived.
+- **Revival adaptation (2026-12-15, user-approved):** the Expo plan is revived
+  on the merged layout. Path mapping: `apps/clinic` → `apps/desktop`;
+  `fixtures/` → `apps/core/fixtures/`; shared locales/tokens →
+  `apps/shared/`; the TS shared core lives at **`apps/shared/clinic-core/src`**
+  (source-only, no root pnpm workspace — Make stays the orchestrator per
+  ADR-0038 as renumbered; desktop consumes it via the `@clinic-core/*` path
+  alias, mobile via the same alias + Metro `watchFolders`). Phase 1 extraction
+  is done (commit `55c3434`); Phase 0 spike verdicts in
+  [`00-phase0-spike-notes.md`](00-phase0-spike-notes.md) gate Phase 2.
 
 ## Documents
 
