@@ -167,7 +167,7 @@ const BackupPanelBody = () => {
         )}
         {missingFiles.length > 0 && (
           <span className="form-hint is-bad">
-            {t`${missingFiles.length} attachment files are missing from this computer. Restore a backup to bring them back.`}
+            {t`${missingFiles.length} attachment files are missing from this computer. Restore a backup to bring them back.`} {missingFiles.join(', ')}
           </span>
         )}
       </div>

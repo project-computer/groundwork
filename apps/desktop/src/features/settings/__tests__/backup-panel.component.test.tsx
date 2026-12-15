@@ -10,6 +10,8 @@ import { BackupPanel } from '../backup-panel'
  * build never creates (BUG-17). The data-tools seam is stubbed: only the
  * file picker / transport is mocked, the panel itself is real.
  */
+const statusState = vi.hoisted(() => ({ value: { database: null, missingFiles: [] as string[] } }))
+
 vi.mock('@/app/store/store', () => ({
   useClinic: () => ({ data: { clinic: { name: 'Mock Clinic' } } }),
   useDataTools: () => ({
@@ -34,13 +36,14 @@ vi.mock('@/app/store/store', () => ({
       throw new Error('not used in this test')
     },
     snapshots: async () => [],
-    status: async () => ({ database: null, missingFiles: [] }),
+    status: async () => statusState.value,
   }),
 }))
 
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  statusState.value = { database: null, missingFiles: [] }
 })
 
 it('warns that restoring replaces the current data and keeps no browser rollback', async () => {
@@ -55,4 +58,17 @@ it('warns that restoring replaces the current data and keeps no browser rollback
   await expect.poll(() => document.body.textContent ?? '').toContain('Export a backup first')
   await expect.poll(() => document.body.textContent ?? '').toContain('in the browser no rollback is kept')
   expect(document.body.textContent ?? '').not.toContain('a restore is always reversible')
+})
+
+it('shows database health and names the missing attachment files', async () => {
+  statusState.value = { database: { ok: true, recoveredFrom: null }, missingFiles: ['att-1.jpg'] }
+  await page.viewport(1280, 900)
+  await render(
+    <LocaleProvider>
+      <BackupPanel />
+    </LocaleProvider>,
+  )
+  await expect.poll(() => document.body.textContent ?? '').toContain('Local database: OK')
+  await expect.poll(() => document.body.textContent ?? '').toContain('1 attachment files are missing')
+  expect(document.body.textContent ?? '').toContain('att-1.jpg')
 })

@@ -3,6 +3,7 @@ import { sha256Hex } from '@/shared/lib/hash'
 import { isTauriRuntime } from '@/shared/lib/platform'
 import { parseClinicState } from './persistence'
 import { loadPhotoBlob, putPhotoBytes } from './photos'
+import { invokeTauri } from './tauri'
 import type { Attachment, ClinicState } from '@/shared/domain/types'
 
 /**
@@ -275,8 +276,25 @@ export interface DatabaseStatus {
   recoveredFrom: string | null
 }
 
-/** Local database health (native apps only; the browser has no database). */
-export const databaseStatus = async (): Promise<DatabaseStatus | null> => null
+/** Local database health: the Rust engine under Tauri (ADR-0036); the
+ * browser has no database, so it stays null there and the panel hides it. */
+export const databaseStatus = async (): Promise<DatabaseStatus | null> => {
+  if (!isTauriRuntime()) return null
+  try {
+    const raw = await invokeTauri<{ ok?: unknown; recoveredFrom?: unknown }>('database_status_command')
+    return { ok: raw.ok === true, recoveredFrom: typeof raw.recoveredFrom === 'string' ? raw.recoveredFrom : null }
+  } catch {
+    return null
+  }
+}
 
-/** Attachment files that have disappeared (native apps only). */
-export const missingAttachmentFiles = async (): Promise<string[]> => []
+/** Attachment files that have disappeared: storage keys from the Rust
+ * engine under Tauri; the browser keeps bytes in IndexedDB, so none. */
+export const missingAttachmentFiles = async (): Promise<string[]> => {
+  if (!isTauriRuntime()) return []
+  try {
+    return await invokeTauri<string[]>('photos_missing_command')
+  } catch {
+    return []
+  }
+}
