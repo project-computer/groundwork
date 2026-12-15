@@ -102,17 +102,8 @@ gh issue view <n> --json state,title   # Closes #<n> should have closed it; veri
 ```
 
 Then move the board item to **Done**. Without merge authorization, stop at a
-green PR and hand it back for review instead.
-
-When CI is green **and** the prompt/task authorizes merging ("merge when green"),
-merge it yourself and finish the loop:
-
-```bash
-gh pr merge <pr> --squash --delete-branch   # then confirm the issue closed and board = Done
-```
-
-Without that authorization, leave the PR open for review with CI green — never
-merge a red or pending PR, and never merge HITL work with unverified manual steps.
+green PR and hand it back for review instead — never merge a red or pending PR,
+or HITL work with unverified manual steps.
 
 ## 7. Hand back
 
