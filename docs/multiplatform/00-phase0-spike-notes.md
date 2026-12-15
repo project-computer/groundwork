@@ -123,3 +123,27 @@ Still NOT VERIFIED (unchanged from Gate G0 list): Hermes Intl/crypto/SQLite
 runtime on a device, EAS preview build, iOS simulator build. Phase 3
 (clinical writes) should start only after a device/emulator pass or with
 those items explicitly accepted as carried risk.
+
+## Phases 3–6 verification (2026-12-15)
+
+Implemented on `feature/work` and verified locally (tsc + Jest + Metro
+Android export; no device/emulator available):
+
+- Phase 3 clinical writes: register Patient/Owner, Today check-in/start/
+  complete/cancel/no-show, encounter editor (CC/Hx/PE vitals/Assessment/
+  TX/RX lines/Plan + discard), barcode MRN/microchip scan, sync-conflict
+  banner with collection diffs — all mutations via clinic-core reducers.
+- Phase 4 pharmacy: separate store/tenant (envelope adapter round-trip
+  tested), product search + derived stock, held-bill drafts offline,
+  cash settle/cancel through the reducer gate (`requireSyncAuthority`).
+- Phase 5 mobile-local: camera/library capture into document attachments
+  with byte-exact SHA-256 `contentHash` (pure-TS SHA-256, standard test
+  vectors pass); `vetcare-backup` v1 ZIP export (manifest hash-verified in
+  tests) + share sheet. Deferred: T5.2 pharmacy in backup (format change
+  across desktop/Rust/mobile) and T5.3 photo-bytes sync endpoints.
+- Phase 6: local 1-hour appointment reminders (permission-gated, no-op
+  until granted), `runtimeVersion: appVersion` OTA pin, EAS profiles.
+  Performance budgets and store submission remain device/account work.
+- Totals at this point: desktop unit 237 + component 70 pass (post-merge),
+  mobile Jest 18 pass, both typechecks/lints clean, Metro Android export
+  succeeds for desktop web build and mobile bundle.

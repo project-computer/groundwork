@@ -6,6 +6,17 @@
   investigation of this repository. Nothing in this folder changes existing
   code or documents. Decisions marked “Proposed” need your approval before any
   implementation task starts.
+- **Implementation status (2026-12-15):** Phase 1 extraction
+  (`apps/shared/clinic-core`), Phase 2 mobile scaffold (enroll/read-only
+  sync), Phase 3 clinical writes, Phase 4 pharmacy workspace, and the
+  mobile-local parts of Phase 5 (local photos, backup export) + Phase 6
+  (local reminders, OTA runtime pin) are implemented and pushed on
+  `feature/work`. Deferred explicitly: T5.2 pharmacy-in-backup (cross-platform
+  format task), T5.3 photo-bytes sync endpoints (server work), and all
+  device/EAS runtime verification (needs emulator/device + Expo account).
+  Phase 7 decision: native shells per ADR-0036 remain the primary mobile
+  direction; the Expo companion runs in parallel until usage data justifies
+  revisiting Tauri-Android/native retirement or record-level sync.
 - Phase 0 spikes are recorded in [`00-phase0-spike-notes.md`](00-phase0-spike-notes.md).
 - Branch at investigation time: `feature/work` (based on `main`, plus the
   earlier microchip-search change and uncommitted working-tree state — none of
