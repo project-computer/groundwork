@@ -46,7 +46,7 @@ const pullCopy = (copy: ClinicState, version: number, clinicId: string | null = 
   mockedPull.mockResolvedValueOnce({ version, document: JSON.parse(JSON.stringify(copy)) as unknown, updatedAt: null, clinicId })
 
 const run = (overrides: Partial<SyncInput<ClinicState>> = {}) =>
-  runSync({ config, meta: metaAt(3), document: document(), dirty: false, online: true, adapter: clinicSyncAdapter, ...overrides })
+  runSync({ transport: { push: pushDocument, pull: pullDocument }, config, meta: metaAt(3), document: document(), dirty: false, online: true, adapter: clinicSyncAdapter, ...overrides })
 
 const pushedCall = (index: number) => mockedPush.mock.calls[index]
 
@@ -220,7 +220,7 @@ const syncedStore = (store: Store): Store => ({ data: store.data, session: { ...
 const foreignClinic = (): ClinicState => ({ ...createEmptyClinicState(), clinic: { ...createEmptyClinicState().clinic, id: 'clinic-other', name: 'Baan Sathorn Animal Clinic', setupComplete: true }, owners: [owner] })
 
 const firstTime = (overrides: Partial<SyncInput<ClinicState>> = {}) =>
-  runSync({ config, meta: metaAt(0), document: local, dirty: true, online: true, adapter: clinicSyncAdapter, ...overrides })
+  runSync({ transport: { push: pushDocument, pull: pullDocument }, config, meta: metaAt(0), document: local, dirty: true, online: true, adapter: clinicSyncAdapter, ...overrides })
 
 /** The first call a new device makes: "which clinic does this server hold?" */
 const askedWhichClinic = () => expect(mockedPull.mock.calls[0].slice(1)).toEqual([null, 0])
@@ -287,7 +287,7 @@ describe('runSync — a device meeting the server for the first time', () => {
   it('reads an explicitly named clinic before touching it', async () => {
     const other: ClinicState = { ...serverCopy(), clinic: { ...local.clinic, id: 'clinic-other' } }
     pullCopy(other, 5, 'clinic-other')
-    const result = await runSync({ config: { ...config, clinicId: 'clinic-other' }, meta: metaAt(0), document: local, dirty: true, online: true, adapter: clinicSyncAdapter })
+    const result = await runSync({ transport: { push: pushDocument, pull: pullDocument }, config: { ...config, clinicId: 'clinic-other' }, meta: metaAt(0), document: local, dirty: true, online: true, adapter: clinicSyncAdapter })
 
     expect(mockedPull).toHaveBeenCalledWith({ ...config, clinicId: 'clinic-other' }, 'clinic-other', 0)
     expect(result.outcome).toMatchObject({ type: 'pulled', version: 5 })

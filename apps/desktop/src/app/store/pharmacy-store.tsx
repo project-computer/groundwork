@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { initialPharmacyDocument, loadPharmacyState, parsePharmacyState, savePharmacyState } from '@/shared/api/pharmacy-persistence'
-import { loadSyncConfig, loadSyncMeta, pharmacySyncKeys, saveSyncConfig, saveSyncMeta, type SyncMeta } from '@/shared/api/sync'
+import { pushDocument, pullDocument, loadSyncConfig, loadSyncMeta, pharmacySyncKeys, saveSyncConfig, saveSyncMeta, type SyncMeta } from '@/shared/api/sync'
 import { parseClinicState } from '@/shared/api/persistence'
 import { PHARMACY_STATE_COLLECTIONS, type PharmacyState } from '@/shared/domain/pharmacy-document'
 import type { ClinicState } from '@/shared/domain/types'
@@ -182,7 +182,7 @@ export const PharmacyProvider = ({ children }: { children: ReactNode }) => {
     const dirty = latest.current.session.syncDirty || meta.dirty
     syncRunning.current = true
     dispatch({ type: 'session', patch: { syncStatus: 'syncing' } })
-    void runSync({ config, meta, document: sent, dirty, online: navigator.onLine, resolution: session.syncResolution, adapter: pharmacySyncAdapter }).then((result) => {
+    void runSync({ transport: { push: pushDocument, pull: pullDocument }, config, meta, document: sent, dirty, online: navigator.onLine, resolution: session.syncResolution, adapter: pharmacySyncAdapter }).then((result) => {
       syncRunning.current = false
       // A newer copy is never adopted over an edit made while it was being
       // fetched: the pending push meets that copy as a visible conflict.

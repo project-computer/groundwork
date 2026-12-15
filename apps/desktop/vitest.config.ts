@@ -10,6 +10,10 @@ const alias = [
     find: "@",
     replacement: path.resolve(import.meta.dirname, "./src"),
   },
+  {
+    find: "@clinic-core",
+    replacement: path.resolve(import.meta.dirname, "../shared/clinic-core/src"),
+  },
 ];
 
 export default defineConfig({
