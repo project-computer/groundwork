@@ -1,0 +1,19 @@
+VetCare changelog
+=================
+
+Plain-text log of delivered changes. Newest entry first. One block per version;
+never rewrite an older block.
+
+0.3.1 - 2026-12-11
+------------------
+- Patients: microchip numbers are searchable. A partial chip filters the
+  registry; typing or scanning the full chip opens the patient profile
+  immediately and clears the search field.
+- Tests: the patients page component test covers microchip filtering and the
+  quick-open behaviour.
+- Docs: customer booking site mockup added at
+  docs/design-system/mockups/booking-site.html - appointment booking with
+  30-minute slots, an owner/pet form, on-screen confirmation, a walk-in queue
+  display, and an English/Thai toggle.
+- Note: the app version fields (apps/clinic/src-tauri/tauri.conf.json and
+  Cargo.toml) still read 0.3.0; this entry records 0.3.1 without editing them.
