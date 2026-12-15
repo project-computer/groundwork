@@ -98,3 +98,28 @@ these carried into Phase 2 acceptance criteria so they cannot be forgotten:
 Also carried: plan-doc path adaptation (`apps/clinic` → `apps/desktop`,
 `fixtures/` → `apps/core` equivalents, Make targets on merged `main`) is
 the first documentation task before T1.2 code moves.
+
+## Phase 2 scaffold verification (2026-12-15, `feature/work`)
+
+`apps/mobile` scaffolded from the spike (Expo Router tabs: Today, Patients
+(+ `[id]` profile), Appointments, Pharmacy read-only summary, Settings;
+enroll screen with admin-token device registration; SecureStore
+bookkeeping; Expo SQLite whole-document persistence; fetch transport
+implementing the clinic-core `SyncTransport` port; mobile store wiring the
+core clinic reducer + `runSync` with stale-edit settlement).
+
+Verified on this Windows machine (no emulator/device):
+
+- `tsc --noEmit` clean (strict), Jest 3 suites / 9 tests pass
+  (transport contract mapping, patient filter/microchip, PatientRow render).
+- `expo export --platform android` succeeds with Router + clinic-core +
+  Lingui macro + worklets plugin (`.hbc` bundle).
+- Install requires `npm install --legacy-peer-deps` (react 19.3.0 pin vs
+  transitive react-dom peer patch; also pulls the peers legacy mode skips:
+  `jest@^30`, `@react-native/jest-preset`, `test-renderer`,
+  `react-native-worklets`, `expo-linking` are now direct deps).
+
+Still NOT VERIFIED (unchanged from Gate G0 list): Hermes Intl/crypto/SQLite
+runtime on a device, EAS preview build, iOS simulator build. Phase 3
+(clinical writes) should start only after a device/emulator pass or with
+those items explicitly accepted as carried risk.
