@@ -1,13 +1,14 @@
 # Architecture
 
 Two Rust-backed apps share one repository and one document shape:
-`apps/clinic` is the local-first Tauri 2 desktop/mobile shell (React +
-TypeScript UI, Rust local backend), and `apps/sync-server` is the optional
-authoritative sync service (Axum over SQLite, or PostgreSQL for a shared
-self-hosted server). The local database stays the operational database: the app
-works with no server, and sync only shares the same whole document between
-devices. The hosted cloud tier is planned as a Cloudflare Worker at
-`apps/cloud` serving the web app and the same sync contract (ADR-0033).
+`apps/desktop` is the web PWA (React + TypeScript UI;
+its storage lives in the shared core model, ADR-0034), and `server/` is the
+optional authoritative sync service (Axum over SQLite, or PostgreSQL
+for a shared self-hosted server). The local database stays the
+operational database: the app works with no server, and sync only
+shares the same whole document between devices. Native apps per
+platform on the shared core are planned in
+[`platforms.md`](platforms.md) (ADR-0034).
 
 ```
 React UI (src/features — patients, visits, appointments, pharmacy, settings; app shell in src/app/layouts)
@@ -17,28 +18,26 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
    |    save with honest status: saving / saved at time / failed; a page
    |    hide flushes the pending write so drafts are recoverable)
    |
-   +---> document: shared/api/persistence.ts
+   +---> document: apps/shared/api/persistence.ts
    |         +---> Tauri desktop/mobile: invoke() -> Rust commands
-   |         |         (src-tauri/src/clinic.rs -> SQLite clinic_state, WAL)
+   |         |         (apps/core/vetcare-storage/src/clinic.rs -> SQLite clinic_state, WAL)
    |         +---> Web: IndexedDB (the legacy localStorage key is migrated once)
    |
-   +---> attachment bytes: shared/api/photos.ts
+   +---> attachment bytes: apps/shared/api/photos.ts
    |         +---> Tauri: invoke() -> Rust photo_* commands
-   |         |         (src-tauri/src/photos.rs -> <app data>/photos/ files)
+   |         |         (apps/core/vetcare-storage/src/photos.rs -> <app data>/photos/ files)
    |         +---> Web: IndexedDB
    |
-   +---> backup / restore / snapshots: shared/api/backup.ts
+   +---> backup / restore / snapshots: apps/shared/api/backup.ts
    |         +---> Tauri: invoke() -> Rust backup_* commands
-   |         |         (src-tauri/src/backup.rs -> one ZIP: document + photos)
+   |         |         (apps/core/vetcare-storage/src/backup.rs -> one ZIP: document + photos)
    |         +---> Web: the same ZIP built with fflate, photos in IndexedDB
    |
-   +---> sync: shared/api/sync.ts (whole document, never a partial merge)
-             +---> apps/sync-server (Axum): versioned authoritative copies,
-             |         revisions, device tokens (SQLite; PostgreSQL for a
-             |         shared self-hosted server; the hosted Worker uses D1,
-             |         ADR-0033)
-             +---> apps/cloud (Cloudflare Worker, ADR-0033): the web app
-             |         (installable PWA) and the same sync contract over D1
+   +---> sync: apps/shared/api/sync.ts (whole document, never a partial merge)
+             +---> server/ (Axum): versioned authoritative copies,
+                       revisions, device tokens (SQLite; PostgreSQL for a
+                       shared self-hosted server; ADR-0034 — the one Rust
+                       backend)
              +---> device bookkeeping in localStorage: device id, server
                        version, unsynced flag
 ```
@@ -54,7 +53,7 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
   sections (CC, Hx, PE vitals, assessment, TX rows, RX rows, plan) live
   inside each Visit. Attachment *metadata* lives in the document; the bytes
   live beside it (files / IndexedDB) keyed by attachment id.
-- Document shape has one home: `fixtures/clinic-document.json`. The guards
+- Document shape has one home: `apps/core/fixtures/clinic-document.json`. The guards
   `isClinicState` (TS) and `validate_state` (Rust) are pinned to it by
   tests — add a collection to `CLINIC_STATE_COLLECTIONS`, the fixture and
   the Rust list in the same change or CI fails.
@@ -68,8 +67,8 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
   only saved once explicitly overridden. An empty veterinarian name never
   conflicts.
 - `src/shared/lib/platform/` detects Tauri vs browser (`isTauri`);
-  `shared/api/persistence.ts`, `shared/api/photos.ts`,
-  `shared/api/backup.ts` and `shared/api/sync.ts` are the only
+  `apps/shared/api/persistence.ts`, `apps/shared/api/photos.ts`,
+  `apps/shared/api/backup.ts` and `apps/shared/api/sync.ts` are the only
   transport-aware modules.
 - Backup and restore are one audited reducer transition (`restore`): the
   file is verified (hashes, document guard, version) before anything is
@@ -91,12 +90,14 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
   fingerprint, and a stale push becomes a visible conflict the user resolves
   (keep this device / use the other device). Device tokens scope a device to
   its clinic; the sync server never accepts another clinic's id from a device.
-- The web build is an installable PWA (`apps/clinic/pwa.config.ts` emits
+- The web build is an installable PWA (`apps/desktop/pwa.config.ts` emits
   `sw.js`): the shell is precached, `/api/` and `/v1/` are never cached, and
   one tab writes at a time (Web Locks; a second tab is read-only).
-- `apps/cloud` is the hosted deployment: one Cloudflare Worker serving the
-  built SPA and the same sync contract over D1 (ADR-0033). The document is
-  chunked under D1's 2 MB row limit. `apps/sync-server` stays for self-hosting.
+- `server/` is the one sync backend (Axum over SQLite or PostgreSQL).
+  The Cloudflare Worker port that duplicated it was removed undeployed
+  (ADR-0034 supersedes ADR-0033); a hosted deployment is this same Rust
+  binary. The native-platforms layout (shared `apps/core/`, `platforms/<os>/`)
+  is planned in [`platforms.md`](platforms.md).
   A push body is capped well above what a growing document needs
   (`SYNC_MAX_BODY_BYTES`, default 64 MiB): the document grows monotonically
   (append-only audit, stock ledger), and crossing the cap would strand a

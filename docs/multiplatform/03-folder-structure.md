@@ -4,7 +4,7 @@ Principle: **minimal diff from today.** Existing apps keep their layout and
 rules. Mobile is one new app. Shared code is extracted into at most two
 packages, in Phase 1, only because mobile is the second consumer ADR-0002
 required. No `infrastructure/`, no `docs/adr/` (ADRs stay in
-`docs/decisions/`), no Nx files — see ADR-0035/0036 for why the brief’s sample
+`docs/decisions/`), no Nx files — see ADR-0038/0039 for why the brief’s sample
 tree was narrowed.
 
 ## 3.1 Target tree
@@ -68,7 +68,7 @@ groundwork/
 ├── fixtures/                    # EXISTING — clinic-document.json, pharmacy-document.json
 ├── docs/
 │   ├── multiplatform/           # NEW — this plan (01–07 + README)
-│   ├── decisions/               # EXISTING append-only ADRs (0034+ on approval)
+│   ├── decisions/               # EXISTING append-only ADRs (0037+ on approval)
 │   ├── design-system/           # EXISTING (+ mockups/ from earlier work)
 │   └── architecture.md data-model.md PLAN.md BACKEND.md …  # EXISTING living docs
 ├── .github/workflows/           # EXISTING ci.yml release.yml (+ mobile jobs, Phase 2+)
@@ -99,7 +99,7 @@ groundwork/
 
 - `packages/{contracts,validation,api-client,state,sync-core,data-access,
   application,ui-web,ui-native}` as separate packages — folded into
-  `clinic-core` subfolders with port boundaries (ADR-0036). Each becomes a
+  `clinic-core` subfolders with port boundaries (ADR-0039). Each becomes a
   package only when a second consumer beyond clinic+mobile appears.
 - `infrastructure/{database,deployment,monitoring}` — deployment stays
   Makefile + Wrangler/EAS + GitHub Actions as today; no new infra folders
@@ -108,4 +108,4 @@ groundwork/
   `docs/testing/` — repo already has `docs/architecture.md`,
   `docs/decisions/`, `docs/design-system/`; this plan adds only
   `docs/multiplatform/`.
-- Nx (`nx.json`, `project.json`) — ADR-0035.
+- Nx (`nx.json`, `project.json`) — ADR-0038.

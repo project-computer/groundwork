@@ -62,7 +62,7 @@ flowchart TD
 - Servers importing client code; the sync contract is types + HTTP behavior,
   pinned by live e2e, not by shared imports (Rust/TS implementations remain
   independent by ADR-0032 design).
-- New native deps outside `apps/mobile/src/platform` (ADR-0041).
+- New native deps outside `apps/mobile/src/platform` (ADR-0044).
 
 ## 4.3 Dependency compatibility report
 
@@ -80,7 +80,7 @@ Expo/RN (Hermes) modulo the noted spikes.
 | Fixture guards `isClinicState` etc. | TS + Rust + both servers | Pure validation | **Portable** (keep fixture-pinned approach; no Zod — ADR-0006 stays) |
 | `shared/lib/schedule.ts`, `format.ts` | clinic | Mostly pure; date/`Intl` use | **Portable, spike Hermes Intl** (T0.3) |
 | Lingui catalogs (PO + compiled mjs) | clinic | Data | **Reuse data;** Metro macro transform needs spike T0.3 |
-| `@base-ui/react`, all of `shared/ui` + `patterns` | clinic | React-DOM | **Web-only.** Rewrite as RN primitives (ADR-0038) |
+| `@base-ui/react`, all of `shared/ui` + `patterns` | clinic | React-DOM | **Web-only.** Rewrite as RN primitives (ADR-0041) |
 | `index.css` (Tailwind v4 implementation) | clinic | Web CSS | **Web-only implementation; token values portable** → `design-tokens` |
 | `@solar-icons/react` | clinic | React-DOM SVGs | **Web-only as-is;** mobile picks RN-safe icon approach in T2.2 (same set if an RN renderer exists, else `expo-vector-icons` equivalents — visual parity not pixel parity) |
 | `pwa.ts`, `tab-lease.ts`, `theme.ts`, `platform/index.ts` | clinic | Browser/Tauri shell | **Not portable;** RN equivalents via Expo modules |
@@ -96,9 +96,9 @@ Expo/RN (Hermes) modulo the noted spikes.
 
 | Package | Introduced in | Named job |
 |---|---|---|
-| `expo`, `expo-router` | T2.1 | App runtime + file navigation (ADR-0037) |
-| `react-native-reanimated`, `react-native-gesture-handler` | T2.1 | Router peers; used only for ADR-0038 interactions |
-| `expo-sqlite` | T2.3 | Document persistence port (ADR-0039) |
+| `expo`, `expo-router` | T2.1 | App runtime + file navigation (ADR-0040) |
+| `react-native-reanimated`, `react-native-gesture-handler` | T2.1 | Router peers; used only for ADR-0041 interactions |
+| `expo-sqlite` | T2.3 | Document persistence port (ADR-0042) |
 | `expo-secure-store` | T2.3 | Device-token port (never SQLite/plaintext) |
 | `expo-file-system` | T2.3 | Photo bytes port |
 | `expo-camera` | T3.4 (scan) / T5.1 (capture) | Barcode SKU/MRN scan; visit photos |
@@ -109,5 +109,5 @@ Expo/RN (Hermes) modulo the noted spikes.
 | `expo-crypto` (if spike requires) | T0.4 | UUID/SHA-256 ports on Hermes |
 
 No other native dependencies in v1. Anything else needs a roadmap-task
-justification (ADR-0041) — in particular no bottom-sheet, database-engine, or
-state/query libraries (ADR-0040).
+justification (ADR-0044) — in particular no bottom-sheet, database-engine, or
+state/query libraries (ADR-0043).

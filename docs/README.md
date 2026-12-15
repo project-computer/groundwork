@@ -6,7 +6,7 @@ acting on it.
 | Kind | Lives in | Rule |
 |---|---|---|
 | **Plan** | [`PLAN.md`](PLAN.md) | The single active plan: goal, P0 scope, progress, next steps. Update it when the plan changes. |
-| **Living reference** | [`architecture.md`](architecture.md), [`data-model.md`](data-model.md), [`engineering-guide.md`](engineering-guide.md), [`design-system/`](design-system/), [`../CONTEXT.md`](../CONTEXT.md), [`../AGENT.md`](../AGENT.md) | Describe the system **as it is**. Update them in the same change as the code. |
+| **Living reference** | [`RUN.md`](RUN.md), [`architecture.md`](architecture.md), [`data-model.md`](data-model.md), [`engineering-guide.md`](engineering-guide.md), [`design-system/`](design-system/), [`../CONTEXT.md`](../CONTEXT.md), [`../AGENT.md`](../AGENT.md) | Describe the system **as it is**. Update them in the same change as the code. |
 | **Decisions** | [`decisions/`](decisions/) | Technical choices that still bind the code. Append new numbers; never renumber; cite the number. |
 | **History** | [`HISTORY.md`](HISTORY.md) | Frozen record of the move to P0. Never update it to match later code. |
 
@@ -44,5 +44,5 @@ historical identifiers and are **not** renumbered — see
 |---|---|
 | `apps/clinic` | The app: React UI, Rust local backend, tests, locales |
 | `docs/` | Plan, history, architecture, data model, decisions, design system |
-| `fixtures/clinic-document.json` | Pinned clinic-document shape (single source) |
+| `apps/core/fixtures/clinic-document.json` | Pinned clinic-document shape (single source) |
 | `.agents/skills/` | Repo-specific agent skills (structure, code style, tests) |

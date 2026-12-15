@@ -1,0 +1,22 @@
+{
+  "$comment": "Golden cross-platform contract workflow (Milestone 5): the same steps are exercised against vetcare-domain actions via the storage engine (core/vetcare-storage/tests/contract.rs), the FFI dispatch (core/vetcare-ffi tests), and vetcare-wasm (core/vetcare-wasm tests). A step with `expectError` must fail with that DomainError code and leave the document unchanged.",
+  "steps": [
+    { "name": "create clinic", "action": { "type": "clinic.create", "id": "clinic-01", "name": "Baan Sathorn Animal Clinic", "timezone": "Asia/Bangkok" } },
+    { "name": "register patient (owner created by phone)", "action": { "type": "patient.register", "ownerName": "Kanya Thongdee", "ownerPhone": "0812345678", "patient": { "name": "Mocha", "species": "Dog", "breed": "Thai Ridgeback", "sex": "Male", "birthDate": "2021-03-12" }, "year": 2026 }, "expectResult": { "mrn": "PT-2026-0001" } },
+    { "name": "book appointment", "action": { "type": "appointment.book", "patientId": "$patientId", "startsAt": "2026-12-08T10:00:00+07:00", "durationMin": 30, "reason": "Check-up", "vetName": "Dr. Pim" } },
+    { "name": "clashing booking rejected", "action": { "type": "appointment.book", "patientId": "$patientId", "startsAt": "2026-12-08T10:15:00+07:00", "durationMin": 30, "reason": "Overlap", "vetName": "Dr. Pim" }, "expectError": "appointment_clash" },
+    { "name": "clashing booking with override", "action": { "type": "appointment.book", "patientId": "$patientId", "startsAt": "2026-12-08T10:15:00+07:00", "durationMin": 30, "reason": "Overlap override", "vetName": "Dr. Pim", "allowClash": true } },
+    { "name": "check in", "action": { "type": "appointment.transition", "appointmentId": "$appointmentId", "to": "checked_in" } },
+    { "name": "start encounter", "action": { "type": "appointment.transition", "appointmentId": "$appointmentId", "to": "in_consult" }, "expectResult": { "visitId": "$visitId" } },
+    { "name": "edit encounter (structured PE + diagnoses)", "action": { "type": "visit.update", "visitId": "$visitId", "patch": { "cc": "Lethargy", "pe": { "weightKg": "18.5", "tempC": "38.9", "heartRate": "110", "respRate": "24", "notes": "Bright" }, "assessment": { "notes": "Monitor", "diagnoses": [{ "id": "d-1", "text": "Gastritis", "status": "provisional" }] } } } },
+    { "name": "attach photo record", "action": { "type": "attachment.add", "attachment": { "id": "att-1", "patientId": "$patientId", "kind": "photo", "caption": "Teeth", "mime": "image/jpeg", "bytes": 2048, "storage": "local-file", "storageKey": "att-1.jpg", "contentHash": "abc123", "createdAt": "2026-12-08T10:20:00+07:00" } } },
+    { "name": "medical record projection includes visit + attachment", "query": { "type": "patient.medicalRecord", "patientId": "$patientId" }, "expect": { "visits": 1, "attachments": 1 } },
+    { "name": "create pharmacy + product", "pharmacyAction": { "type": "product.create", "product": { "name": "Amoxicillin", "sku": "AMX-250", "unit": "tablet", "purchasePriceMinor": 500, "sellingPriceMinor": 900 } }, "expectResult": { "productId": "$productId" } },
+    { "name": "receive purchase (two batches)", "pharmacyAction": { "type": "purchase.receive", "supplierName": "VetSupply", "lines": [{ "productId": "$productId", "batchNumber": "L2", "expiryDate": "2027-06", "quantity": 10.0, "unitCostMinor": 500 }, { "productId": "$productId", "batchNumber": "L1", "expiryDate": "2026-08", "quantity": 5.0, "unitCostMinor": 500 }] } },
+    { "name": "dispense FEFO (7 = 5 early + 2 late)", "pharmacyAction": { "type": "sale.dispense", "productId": "$productId", "quantity": 7.0, "kind": "dispensing" } },
+    { "name": "oversell rejected", "pharmacyAction": { "type": "sale.dispense", "productId": "$productId", "quantity": 99.0 }, "expectError": "insufficient_stock" },
+    { "name": "stock adjust below zero rejected", "pharmacyAction": { "type": "stock.adjust", "batchId": "$earlyBatchId", "delta": -1.0, "reason": "recount" }, "expectError": "insufficient_stock" },
+    { "name": "backup + restore into a fresh engine preserves the record", "expect": { "patientsAfterRestore": 1 } },
+    { "name": "sync push, second device pull, divergence conflicts, force pull wins", "expect": { "conflictCode": "sync_conflict", "forcedPullHasRemotePatient": true } }
+  ]
+}

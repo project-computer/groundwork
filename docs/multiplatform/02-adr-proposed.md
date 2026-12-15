@@ -1,6 +1,6 @@
 # 2 — Proposed Architecture Decision Records
 
-Status: **Filed 2026-12-15 as ADR-0034…0041 in `docs/decisions/`** (this file
+Status: **Filed 2026-12-15 as ADR-0037…0044 in `docs/decisions/`** (this file
 is kept as the combined record; the individual ADR files are canonical).
 
 Format follows existing ADRs: Status / Date / Context / Decision /
@@ -8,7 +8,7 @@ Alternatives considered / Consequences.
 
 ---
 
-## ADR-0034 (proposed) — Mobile platform: Expo companion app, existing shells stay
+## ADR-0037 (proposed) — Mobile platform: Expo companion app, existing shells stay
 
 - Status: proposed · Date: 2026-12-15
 - **Context.** Mobile today = Tauri Android WebView (full app) + installable
@@ -40,10 +40,10 @@ Alternatives considered / Consequences.
   the same native runtime; any native module or runtime-version change ships
   through store builds (see §12 of the brief; enforced in roadmap T6.3).
 
-## ADR-0035 (proposed) — Monorepo: keep Make + GitHub Actions; no Nx
+## ADR-0038 (proposed) — Monorepo: keep Make + GitHub Actions; no Nx
 
 - Status: proposed · Date: 2026-12-15. Supersedes the *orchestration* half of
-  the “never add a root workspace” rule in `AGENT.md` (see ADR-0036 for the
+  the “never add a root workspace” rule in `AGENT.md` (see ADR-0039 for the
   package half). Amends no architecture rule.
 - **Context.** Repo deliberately has no `nx.json`, no root `package.json`,
   no Cargo workspace. `Makefile` (242 lines) is the cross-language task
@@ -64,7 +64,7 @@ Alternatives considered / Consequences.
   (`make test-mobile`, `make lint-mobile`, …) and CI jobs mirror them, per
   repo discipline. Revisit only if JS package count makes Make unwieldy.
 
-## ADR-0036 (proposed) — Shared packages: extract two, only at the second consumer
+## ADR-0039 (proposed) — Shared packages: extract two, only at the second consumer
 
 - Status: proposed · Date: 2026-12-15. **Supersedes ADR-0002** under its own
   rule (“Extract a workspace package only when a second consumer exists” —
@@ -88,7 +88,7 @@ Alternatives considered / Consequences.
      generated/consumed by web CSS variables and the RN theme. Parity test
      pins web values to tokens.
   Introduce root `package.json` + `pnpm-workspace.yaml` **in the same change**
-  (this is the `AGENT.md` amendment), keep Make as orchestrator (ADR-0035),
+  (this is the `AGENT.md` amendment), keep Make as orchestrator (ADR-0038),
   and migrate `apps/cloud`’s borrowed toolchain onto the workspace without
   adding runtime deps to the Worker.
 - **Alternatives.** *11 packages as proposed in the brief (rejected):*
@@ -104,7 +104,7 @@ Alternatives considered / Consequences.
   (apps keep working from internal copies). Package count is a budget:
   adding a third needs its own justification in the roadmap, not momentum.
 
-## ADR-0037 (proposed) — Navigation & app structure (mobile)
+## ADR-0040 (proposed) — Navigation & app structure (mobile)
 
 - Status: proposed · Date: 2026-12-15
 - **Context.** No user accounts exist; “login” is device enrollment (admin
@@ -121,14 +121,14 @@ Alternatives considered / Consequences.
     checkout draft). Deep links: `vetcare://patients/<id>`,
     `vetcare://appointments/<id>` (UUIDs; MRN is search text, not a route key).
   - Error boundaries per tab stack; offline/sync banner is app-level (from
-    sync session state, §ADR-0039), pull-to-refresh triggers a sync cycle.
+    sync session state, §ADR-0042), pull-to-refresh triggers a sync cycle.
 - **Alternatives.** *React Navigation by hand:* more boilerplate, same result.
   *Single-screen scroll app:* fails at patient-list scale and deep-linking.
 - **Consequences.** Route files own navigation only; all mutations still call
   `clinic-core` use-cases/reducers — routes never write storage directly
   (same rule as web Views).
 
-## ADR-0038 (proposed) — UI strategy: native RN primitives, web stays Base UI
+## ADR-0041 (proposed) — UI strategy: native RN primitives, web stays Base UI
 
 - Status: proposed · Date: 2026-12-15. Extends ADR-0008.
 - **Context.** Web primitives are React-DOM + Base UI + Tailwind classes;
@@ -153,7 +153,7 @@ Alternatives considered / Consequences.
   pixel-level; mobile layouts are designed for touch (44pt targets, thumb
   reach) rather than shrunk desktop tables.
 
-## ADR-0039 (proposed) — Local database & synchronization (mobile joins protocol v1)
+## ADR-0042 (proposed) — Local database & synchronization (mobile joins protocol v1)
 
 - Status: proposed · Date: 2026-12-15. Builds on ADR-0012 (document store),
   ADR-0032 (whole-document sync), ADR-0003 (SQLite), ADR-0031 (ledger).
@@ -200,7 +200,7 @@ Alternatives considered / Consequences.
   restore-must-mark-dirty fixed in the mobile implementation (and filed for
   web/desktop parity).
 
-## ADR-0040 (proposed) — State management: reducers + sync session, no new libraries
+## ADR-0043 (proposed) — State management: reducers + sync session, no new libraries
 
 - Status: proposed · Date: 2026-12-15
 - **Context.** Web state = two reducer stores (data + ephemeral session) with
@@ -220,7 +220,7 @@ Alternatives considered / Consequences.
 - **Consequences.** One mental model across platforms; tests for reducers run
   once in `clinic-core` for all consumers.
 
-## ADR-0041 (proposed) — Native modules & platform adapters boundary
+## ADR-0044 (proposed) — Native modules & platform adapters boundary
 
 - Status: proposed · Date: 2026-12-15
 - **Context.** Brief lists Expo Camera/Image Picker, SecureStore,
@@ -237,7 +237,7 @@ Alternatives considered / Consequences.
   `expo-notifications`, `expo-file-system`, `expo-haptics`, `expo-linking`,
   plus `react-native-reanimated` + `react-native-gesture-handler` (Expo
   Router peer requirements) used only for the named interactions in
-  ADR-0038. **Background sync = opportunistic** (foreground, `online` events,
+  ADR-0041. **Background sync = opportunistic** (foreground, `online` events,
   OS-permitted background fetch attempt); correctness never depends on it —
   foreground pull on open is the guarantee. Push notifications (APNs/FCM via
   a server registry) are Phase 6; v1 notifications are **local** (appointment
@@ -246,5 +246,5 @@ Alternatives considered / Consequences.
   existing oxlint-enforced layering; rejected. *Background-fetch-dependent
   sync:* unreliable on iOS; rejected as a correctness dependency.
 - **Consequences.** Every new native dependency needs a named workflow in the
-  roadmap task that introduces it; EAS/OTA runtime pinning (ADR-0034) applies
+  roadmap task that introduces it; EAS/OTA runtime pinning (ADR-0037) applies
   to all of them.

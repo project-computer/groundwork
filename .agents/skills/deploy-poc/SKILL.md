@@ -47,8 +47,9 @@ the shell, so the deployed site reopens offline.
 ## Notes
 
 - Pages is the static PoC target and stays one. The hosted Worker deployment
-  (`apps/cloud`, `make deploy-worker`) serves the app and sync together and
-  does not replace it; the plan is in `docs/BACKEND.md` §11 (ADR-0033).
+  was removed undeployed (ADR-0034 superseded ADR-0033); the one sync
+  backend is the Rust `server/`. The historical plan is in
+  `docs/BACKEND.md` §11.
 - New `*.pages.dev` subdomains take a few minutes to provision SSL. If you see
   `ERR_SSL_VERSION_OR_CIPHER_MISMATCH`, wait 2–5 minutes before investigating.
 - Verify with `curl -sI https://<deployment>.pages.dev` (expect `HTTP/2 200`).

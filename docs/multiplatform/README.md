@@ -7,13 +7,18 @@
 - Branch at investigation time: `feature/work` (based on `main`, plus the
   earlier microchip-search change and uncommitted working-tree state — none of
   that is modified by this plan).
+- **Merge note (2026-12-15):** `main` has since implemented its own
+  multi-platform direction (ADR-0034…0036: native apps on a shared Rust core).
+  This plan’s ADRs were renumbered to 0037–0044 on merge and are kept as the
+  record of the Expo-based proposal from the `feature/work` branch; the
+  as-built direction is 0034–0036 unless this plan is explicitly revived.
 
 ## Documents
 
 | # | Document | Answers |
 |---|---|---|
 | 1 | [`01-architecture-assessment.md`](01-architecture-assessment.md) | What actually exists, what the brief assumed wrongly, what is reusable, what blocks mobile |
-| 2 | [`02-adr-proposed.md`](02-adr-proposed.md) | Proposed ADRs 0034–0041 (Expo vs WebView/Tauri, packages, sync, state, DB, UI, navigation, native modules) with trade-offs |
+| 2 | [`02-adr-proposed.md`](02-adr-proposed.md) | Proposed ADRs 0037–0044 (Expo vs WebView/Tauri, packages, sync, state, DB, UI, navigation, native modules) with trade-offs |
 | 3 | [`03-folder-structure.md`](03-folder-structure.md) | Target tree: minimal change from today, one new app, at most two shared packages |
 | 4 | [`04-dependency-map.md`](04-dependency-map.md) | Mermaid dependency diagram, allowed/forbidden directions, dependency compatibility report |
 | 5 | [`05-implementation-roadmap.md`](05-implementation-roadmap.md) | Phases 0–7 with per-task objective, files, dependencies, approach, tests, acceptance criteria, risks |
@@ -25,19 +30,19 @@
 1. **Expo (React Native) for a new staff “companion” app** at `apps/mobile`
    (Android + iOS), native UI, no WebView shell — but the existing Tauri
    Android build and the PWA stay. Whether Tauri Android is later retired is a
-   separate, later decision (Proposed ADR-0034, roadmap Phase 7).
+   separate, later decision (Proposed ADR-0037, roadmap Phase 7).
 2. **No Nx, no big-bang `packages/*`.** Keep GNU Make + path-filtered GitHub
    Actions. Extract at most **two** shared packages, only when mobile becomes
    the second consumer that ADR-0002 requires: `packages/clinic-core`
    (domain + reducers + sync engine) and `packages/design-tokens`
-   (Proposed ADR-0035/0036). This supersedes `AGENT.md`’s “never add a root
+   (Proposed ADR-0038/0039). This supersedes `AGENT.md`’s “never add a root
    workspace” line — that wording change is itself a Phase-1 task needing
    approval.
 3. **Mobile joins the existing whole-document sync protocol v1 unchanged**
    (ADR-0032): optimistic `baseVersion`, content-fingerprint idempotency,
    explicit keep-mine/use-theirs conflicts, device tokens. No record-level
    merging in v1 — that decision is revisited only with measured document
-   sizes from the clinic trial (Proposed ADR-0039).
+   sizes from the clinic trial (Proposed ADR-0042).
 4. **Mobile v1 cannot finalize money/stock actions while unsynced** — the
    same `requireSyncAuthority` gate the pharmacy already uses on web/desktop.
    Drafts offline; settle/deduct only when synced (or when sync is off).

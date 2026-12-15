@@ -80,7 +80,7 @@ Phase-1 review question, not smuggled into the extraction.
   store-build jobs run on tags/manual dispatch only (like `release.yml`),
   per-push CI runs typecheck/lint/Jest/RNTL + live-sync harness against
   dev servers (no device farm dependency for merge safety).
-- Nx is not introduced at any phase (ADR-0035). If a future JS-package count
+- Nx is not introduced at any phase (ADR-0038). If a future JS-package count
   makes Make unwieldy, that is a new ADR with measured pain, not momentum.
 
 ## 7.6 Risks to existing functionality & mitigations
@@ -101,7 +101,7 @@ Phase-1 review question, not smuggled into the extraction.
   (book → check-in → encounter → photo → settle draft) through one sync
   contract on either server, offline-first, with conflicts surfaced and
   money/stock never finalized unsynced.
-- `make ci` (extended) green; 06 gates (§6.4) evidenced; ADRs 0034–0041
+- `make ci` (extended) green; 06 gates (§6.4) evidenced; ADRs 0037–0044
   filed as accepted with any amendments; this folder’s status banners updated
   to reference the filed ADR numbers.
 - Phase-7 questions (Tauri Android fate, record-sync v2, push, accounts)

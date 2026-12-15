@@ -19,7 +19,7 @@ listed in §7.
 **Consequence:** any plan that starts from “Go + Postgres + Nx + pnpm
 workspace” would be planning for a different repository. The plan below keeps
 Make/GitHub-Actions orchestration and treats a pnpm workspace as a deliberate,
-ADR-gated change (§3, ADR-0035), not a default.
+ADR-gated change (§3, ADR-0038), not a default.
 
 ## 1.2 What exists today
 
@@ -69,7 +69,7 @@ ADR-gated change (§3, ADR-0035), not a default.
   `requireSyncAuthority()` refuses `saleSettle`, `saleRefund`,
   `dispensePrescription`, `purchaseReceive`, `stockAdjust` when sync is
   configured but not `synced`. Drafts (held bills) work offline. This gate is
-  the template mobile must reuse verbatim (ADR-0039).
+  the template mobile must reuse verbatim (ADR-0042).
 - Encounter edits (`visitPatch`) are the documented exception: no per-keystroke
   audit, but version bump + dirty marking still happen.
 - No user accounts, passwords, sessions, staff directory, or RBAC anywhere.
