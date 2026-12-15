@@ -4,6 +4,7 @@ import { Redirect, Stack } from 'expo-router'
 import { I18nProvider } from '@lingui/react'
 import { i18n } from '../src/i18n'
 import { MobileProvider, useMobileStore } from '../src/store/mobile-store'
+import { ConflictBanner } from '../src/components/ConflictBanner'
 import { Screen, BodyText } from '../src/components/ui'
 
 // Expo Router route files are framework entrypoints: default exports are
@@ -19,7 +20,12 @@ const Shell = ({ children }: { children: ReactNode }) => {
     )
   }
   if (!enrolled) return <Redirect href="/enroll" />
-  return <>{children}</>
+  return (
+    <>
+      <ConflictBanner />
+      {children}
+    </>
+  )
 }
 
 export default function RootLayout() {
@@ -32,6 +38,9 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="enroll" />
               <Stack.Screen name="patients/[id]" options={{ headerShown: true, title: 'Patient' }} />
+              <Stack.Screen name="patients/new" options={{ headerShown: true, presentation: 'modal', title: 'Register patient' }} />
+              <Stack.Screen name="visits/[id]" options={{ headerShown: true, title: 'Visit' }} />
+              <Stack.Screen name="scan-patient" options={{ headerShown: true, presentation: 'modal', title: 'Scan' }} />
             </Stack>
           </Shell>
         </MobileProvider>

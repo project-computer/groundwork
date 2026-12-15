@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { FlatList, Text, TextInput, View } from 'react-native'
+import { FlatList, Pressable, Text, TextInput, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useMobileStore } from '../../src/store/mobile-store'
@@ -33,6 +33,22 @@ export default function PatientsScreen() {
       <SectionTitle>
         <Trans>Patients</Trans>
       </SectionTitle>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/patients/new')} style={[styles.primaryButton, { flex: 1 }]}>
+          <Text style={styles.primaryButtonText}>
+            <Trans>Register patient</Trans>
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/scan-patient')}
+          style={[{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' as const, backgroundColor: theme.card }]}
+        >
+          <Text style={{ color: theme.text, fontWeight: '600' }}>
+            <Trans>Scan</Trans>
+          </Text>
+        </Pressable>
+      </View>
       <TextInput
         autoCapitalize="none"
         autoCorrect={false}
