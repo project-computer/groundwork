@@ -1,0 +1,60 @@
+import { useEffect, useMemo, useState } from 'react'
+import { View } from 'react-native'
+import { Redirect, Slot, useSegments } from 'expo-router'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { SyncBanner } from '../src/components/sync-banner'
+import { activateLocale, loadLocale } from '../src/lib/i18n'
+import { createMobileDeps } from '../src/platform/composition'
+import { startReachabilityWatch } from '../src/platform/reachability'
+import { gateRoute } from '../src/store/gate'
+import { MobileStoreProvider, useMobileStore } from '../src/store/mobile-store'
+
+/** Enrollment gate (ADR-0040): no device token/config → enroll screen;
+ * enrolled → the tab app. Sync banner is app-level (all tabs + stacks). */
+const Gate = () => {
+  const { hydrated, enrolled, store } = useMobileStore()
+  const segments = useSegments()
+  const route = gateRoute(hydrated, enrolled)
+  if (route === 'loading') return null
+  const inEnroll = segments[0] === 'enroll'
+  if (route === 'enroll' && !inEnroll) return <Redirect href="/enroll" />
+  if (route === 'app' && inEnroll) return <Redirect href="/(tabs)" />
+  if (route === 'enroll') return <Slot />
+  return (
+    <View style={{ flex: 1 }}>
+      <SyncBanner status={store.session.syncStatus} dirty={store.session.syncDirty} />
+      <Slot />
+    </View>
+  )
+}
+
+const Shell = () => {
+  const deps = useMemo(() => createMobileDeps(), [])
+  const [localeReady, setLocaleReady] = useState(false)
+
+  useEffect(() => {
+    const stopWatching = startReachabilityWatch()
+    let alive = true
+    void loadLocale(deps.tokenStore).then((locale) => {
+      activateLocale(locale)
+      if (alive) setLocaleReady(true)
+    })
+    return () => {
+      alive = false
+      stopWatching()
+    }
+  }, [deps.tokenStore])
+
+  if (!localeReady) return null
+  return (
+    <MobileStoreProvider deps={deps}>
+      <Gate />
+    </MobileStoreProvider>
+  )
+}
+
+export default () => (
+  <SafeAreaProvider>
+    <Shell />
+  </SafeAreaProvider>
+)

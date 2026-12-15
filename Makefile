@@ -8,6 +8,7 @@
 CLINIC := apps/desktop
 CORE   := packages/clinic-core
 TOKENS := packages/design-tokens
+MOBILE := apps/mobile
 SYNC   := server
 
 # The throwaway server `test-sync-e2e` starts. Its database lives in the
@@ -155,12 +156,14 @@ lint-ts: ## oxlint (deny warnings) in apps/desktop + clinic-core, + knip (unused
 	pnpm -C $(CLINIC) lint:strict
 	pnpm -C $(CORE) lint:strict
 	pnpm -C $(TOKENS) lint:strict
+	pnpm -C $(MOBILE) lint:strict
 	pnpm -C $(CLINIC) exec knip
 
 typecheck: ## TypeScript typecheck of the clinic app + shared packages (tsc --noEmit)
 	pnpm -C $(CLINIC) typecheck
 	pnpm -C $(CORE) typecheck
 	pnpm -C $(TOKENS) typecheck
+	pnpm -C $(MOBILE) typecheck
 
 lint-rust: ## Rust crates (root workspace: core + server + codegen): fmt --check + clippy -D warnings
 	cargo fmt --all --check --manifest-path Cargo.toml
@@ -180,9 +183,19 @@ test-ts: ## vitest in apps/desktop (unit + component) + clinic-core port-contrac
 	pnpm -C $(CLINIC) test:ci
 	pnpm -C $(CORE) test
 	pnpm -C $(TOKENS) test
+	pnpm -C $(MOBILE) test
 
 test-screenshots: ## visual baselines — dev machine only (pnpm test:screenshot:update to re-pin)
 	pnpm -C $(CLINIC) test:screenshot
+
+lint-mobile: ## oxlint (deny warnings) in apps/mobile
+	pnpm -C $(MOBILE) lint:strict
+
+typecheck-mobile: ## TypeScript typecheck of the mobile app (tsc --noEmit)
+	pnpm -C $(MOBILE) typecheck
+
+test-mobile: ## jest/RNTL tests in apps/mobile
+	pnpm -C $(MOBILE) test
 
 test-rust: ## cargo tests for the Rust crates (root workspace)
 	cargo test --manifest-path Cargo.toml --workspace

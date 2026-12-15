@@ -73,8 +73,23 @@ jobs:
               - '.github/workflows/ci.yml'
             web:
               - 'apps/desktop/**'
+              - 'packages/**'
               - 'contracts/locales/**'
               - 'contracts/fixtures/**'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'package.json'
+              - 'Makefile'
+              - '.github/workflows/ci.yml'
+            mobile:
+              - 'apps/mobile/**'
+              - 'packages/**'
+              - 'contracts/locales/**'
+              - 'contracts/design/**'
+              - 'contracts/fixtures/**'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'package.json'
               - 'Makefile'
               - '.github/workflows/ci.yml'
             android:
@@ -196,6 +211,32 @@ jobs:
         run: make test-pages
       - name: Offline e2e (service worker)
         run: make test-pwa
+
+  mobile:
+    name: Mobile — lint, typecheck, tests
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - name: Install Node + pnpm store cache
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install JS deps
+        run: pnpm install --frozen-lockfile
+      - name: Lint + typecheck + tests (mobile make targets, ADR-0038)
+        run: |
+          make lint-mobile
+          make typecheck-mobile
+          make test-mobile
 
   desktop:
     name: Desktop — Tauri shell build

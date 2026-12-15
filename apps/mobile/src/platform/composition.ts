@@ -1,0 +1,16 @@
+import { mobileTransport } from './transport'
+import { secureTokenStore } from './secure-store'
+import { mobileReducerPorts } from './reducer-ports'
+import { netInfoReachability } from './reachability'
+import { createSqlitePersistence, openMobileDb } from './sqlite'
+import type { MobileStoreDeps } from '../store/mobile-store'
+
+/** Device composition root: the Expo adapters behind the store's ports
+ * (ADR-0044). Tests compose the same deps from memory.ts instead. */
+export const createMobileDeps = (): MobileStoreDeps => ({
+  persistence: createSqlitePersistence(openMobileDb()),
+  transport: mobileTransport,
+  tokenStore: secureTokenStore,
+  reducerPorts: mobileReducerPorts,
+  reachability: netInfoReachability,
+})

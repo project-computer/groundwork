@@ -1,0 +1,49 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "import", "unicorn", "oxc"],
+  "ignorePatterns": ["node_modules"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
+  },
+  "rules": {
+    "func-style": ["error", "expression"],
+    "prefer-arrow-callback": "error",
+    "react/react-in-jsx-scope": "off",
+    "import/no-unassigned-import": "off"
+  },
+  "overrides": [
+    {
+      "files": ["app/**", "src/components/**", "src/features/**", "src/store/**", "src/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "expo-sqlite",
+                  "expo-secure-store",
+                  "expo-file-system",
+                  "expo-file-system/legacy",
+                  "expo-crypto",
+                  "expo-camera",
+                  "expo-image-picker",
+                  "expo-notifications",
+                  "expo-haptics",
+                  "@react-native-community/netinfo"
+                ],
+                "message": "Native modules live behind src/platform ports (ADR-0044). Go through the store/platform layer, never import them in routes, features, components, or the store."
+              },
+              {
+                "group": ["@/shared/**", "**/apps/desktop/**"],
+                "message": "Cross-app imports are forbidden: shared code comes from @groundwork/clinic-core / design-tokens only (ADR-0044)."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -30,6 +30,7 @@
 | 7 | [`07-migration-plan.md`](07-migration-plan.md) | How mobile joins without breaking web/desktop, data-join rules, rollback per phase |
 | 8 | [`08-phase0-spike-notes.md`](08-phase0-spike-notes.md) | Phase 0 spike verdicts (Expo tooling, i18n fallback, crypto, SQLite), decision-freeze errata, G0 gate record |
 | 9 | [`09-phase1-notes.md`](09-phase1-notes.md) | Phase 1 extraction record: clinic-core + design-tokens in the root pnpm workspace, ports, T1.4 dispositions, G1 gate |
+| 10 | [`10-phase2-notes.md`](10-phase2-notes.md) | Phase 2 record: Expo scaffold, platform adapters, enrollment, read-only patients, toolchain decisions (no babel.config, Jest 30), G2 gate (device items pending) |
 
 ## Decisions that need your approval (summary)
 

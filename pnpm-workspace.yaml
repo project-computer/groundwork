@@ -1,3 +1,8 @@
 packages:
   - 'apps/desktop'
+  - 'apps/mobile'
   - 'packages/*'
+# Metro's watcher: install script builds from source only when no prebuilt
+# binary exists for the platform (approved via `pnpm approve-builds`).
+allowBuilds:
+  '@parcel/watcher': true

@@ -1,0 +1,62 @@
+import { documentFingerprint, type FingerprintPort, type PersistencePort, type PhotoStorePort, type ReducerPorts, type TokenStorePort } from '@groundwork/clinic-core'
+import { sha256Hex } from './sha256'
+
+/**
+ * In-memory port implementations: the Jest/unit layer for mobile (Phase 2,
+ * roadmap T2.3 "in-memory fallback for CI") and the wiring tests use these;
+ * the device uses the Expo adapters (sqlite.ts, secure-store.ts, files.ts).
+ */
+
+/** In-memory whole-document persistence with a test-visible snapshot. */
+export const createMemoryPersistence = <T,>(initial: T | null = null): PersistencePort<T> & { snapshot: () => T | null } => {
+  let stored = initial
+  return {
+    load: async () => stored,
+    save: async (document) => {
+      stored = document
+    },
+    snapshot: () => stored,
+  }
+}
+
+export const createMemoryTokenStore = (): TokenStorePort & { snapshot: () => Record<string, string> } => {
+  const values = new Map<string, string>()
+  return {
+    getToken: async (key) => values.get(key) ?? null,
+    setToken: async (key, value) => {
+      values.set(key, value)
+    },
+    deleteToken: async (key) => {
+      values.delete(key)
+    },
+    snapshot: () => Object.fromEntries(values),
+  }
+}
+
+export const createMemoryPhotoStore = (): PhotoStorePort => {
+  const bytesByKey = new Map<string, Uint8Array>()
+  return {
+    putPhoto: async (bytes, _mime) => {
+      const contentHash = sha256Hex(bytes)
+      const storageKey = `memory://${contentHash}`
+      bytesByKey.set(storageKey, bytes)
+      return { storageKey, contentHash, size: bytes.length }
+    },
+    loadPhoto: async (storageKey) => bytesByKey.get(storageKey) ?? null,
+    deletePhoto: async (storageKey) => {
+      bytesByKey.delete(storageKey)
+    },
+  }
+}
+
+/** FingerprintPort: core FNV fingerprint for sync ids + pure-TS SHA-256. */
+export const memoryFingerprintPort: FingerprintPort = {
+  fingerprint: (document) => documentFingerprint(document),
+  sha256Hex: async (bytes) => sha256Hex(bytes),
+}
+
+/** Reducer ports for tests/web-export: real clock, Node/Hermes crypto ids. */
+export const memoryReducerPorts: ReducerPorts = {
+  clock: { now: () => new Date() },
+  id: { newId: () => crypto.randomUUID() },
+}
