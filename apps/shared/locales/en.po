@@ -1360,8 +1360,8 @@ msgid "Filter by species"
 msgstr "Filter by species"
 
 #: src/features/patients/index.tsx
-msgid "Find a patient by name, MRN, owner name or phone — then start a visit from the profile."
-msgstr "Find a patient by name, MRN, owner name or phone — then start a visit from the profile."
+msgid "Find a patient by name, MRN, owner, phone or microchip — then start a visit from the profile."
+msgstr "Find a patient by name, MRN, owner, phone or microchip — then start a visit from the profile."
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Find a product"
@@ -2984,10 +2984,13 @@ msgstr "Search by name, SKU, barcode or ingredient"
 msgid "Search by patient, MRN or complaint"
 msgstr "Search by patient, MRN or complaint"
 
-#: src/features/patients/index.tsx
 #: src/features/visits/components/patient-picker.tsx
 msgid "Search by patient, MRN, owner or phone"
 msgstr "Search by patient, MRN, owner or phone"
+
+#: src/features/patients/index.tsx
+msgid "Search by patient, MRN, owner, phone or microchip"
+msgstr "Search by patient, MRN, owner, phone or microchip"
 
 #: src/features/pharmacy/components/inventory-panel.tsx
 msgid "Search by product, SKU or batch"
@@ -3556,8 +3559,8 @@ msgid "Treatment given at the clinic"
 msgstr "Treatment given at the clinic"
 
 #: src/features/patients/index.tsx
-msgid "Try a different name, MRN, owner or phone."
-msgstr "Try a different name, MRN, owner or phone."
+msgid "Try a different name, MRN, owner, phone or microchip."
+msgstr "Try a different name, MRN, owner, phone or microchip."
 
 #: src/features/pharmacy/components/products-panel.tsx
 msgid "Try a different name, SKU, barcode or ingredient."

@@ -6,7 +6,7 @@ import { Select } from '@/shared/ui/select'
 import { DatePicker } from '@/shared/ui/patterns/date-picker'
 import { Modal } from '@/shared/ui/patterns/modal'
 import { useClinic } from '@/app/store/store'
-import { formatTime } from '@/shared/lib/format'
+import { formatClinicTime } from '@/shared/lib/format'
 import { CLINIC_TZ_SUFFIX, findAppointmentConflict, isPastSlot, type AppointmentSlot } from '@/shared/lib/schedule'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -159,7 +159,7 @@ export const BookingDialog = ({
           <DangerTriangleIcon size={15} aria-hidden />
           <div>
             <strong>
-              {t`${conflictVetName} is already booked at ${formatTime(conflict.startsAt)}`}
+              {t`${conflictVetName} is already booked at ${formatClinicTime(conflict.startsAt)}`}
             </strong>
             <span>
               {conflictPatientName} · {conflict.reason} · <Trans>{conflict.durationMin} min</Trans>

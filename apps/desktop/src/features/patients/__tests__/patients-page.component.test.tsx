@@ -23,7 +23,7 @@ const seed = () =>
         { id: 'o-2', name: 'Somchai', phone: '0820000000', version: 1 },
       ],
       patients: [
-        { id: 'p-1', ownerId: 'o-1', mrn: 'PT-2026-0001', name: 'Moo Daeng', species: 'Dog', breed: 'Thai Ridgeback', sex: 'Male', birthDate: '2021-03-12', allergies: ['Dust'], medicalAlerts: [], version: 1 },
+        { id: 'p-1', ownerId: 'o-1', mrn: 'PT-2026-0001', name: 'Moo Daeng', species: 'Dog', breed: 'Thai Ridgeback', sex: 'Male', birthDate: '2021-03-12', microchip: '900123000456789', allergies: ['Dust'], medicalAlerts: [], version: 1 },
         { id: 'p-2', ownerId: 'o-2', mrn: 'PT-2026-0002', name: 'Nong Som', species: 'Cat', breed: '', sex: 'Female', birthDate: '2022-01-04', allergies: [], medicalAlerts: [], version: 1 },
       ],
       appointments: [
@@ -71,6 +71,17 @@ it('filters the registry and shows the shared empty state when nothing matches',
   await page.getByTestId('patient-search').fill('zzz')
   await expect.poll(() => patientRows().length).toBe(0)
   expect(document.querySelector('.empty-state-card')?.textContent).toContain('No patient matches')
+})
+
+it('filters by microchip and opens the patient immediately when the full chip is scanned', async () => {
+  await openPatients()
+
+  await page.getByTestId('patient-search').fill('900123')
+  await expect.poll(() => patientRows().length).toBe(1)
+  expect(patientRows()[0]?.textContent).toContain('Moo Daeng')
+
+  await page.getByTestId('patient-search').fill('900123000456789')
+  await expect.poll(() => document.querySelector('[data-testid="profile-name"]')?.textContent).toBe('Moo Daeng')
 })
 
 it('clears the search and filters from the empty state', async () => {

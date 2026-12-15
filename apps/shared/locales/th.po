@@ -1360,8 +1360,8 @@ msgid "Filter by species"
 msgstr "กรองตามชนิดสัตว์"
 
 #: src/features/patients/index.tsx
-msgid "Find a patient by name, MRN, owner name or phone — then start a visit from the profile."
-msgstr "ค้นหาผู้ป่วยด้วยชื่อ, MRN, ชื่อเจ้าของ หรือเบอร์โทร — แล้วเริ่มการรักษาจากหน้าข้อมูลผู้ป่วย"
+msgid "Find a patient by name, MRN, owner, phone or microchip — then start a visit from the profile."
+msgstr "ค้นหาผู้ป่วยด้วยชื่อ MRN เจ้าของ เบอร์โทร หรือไมโครชิป — จากนั้นเริ่มการรักษาได้จากโปรไฟล์ผู้ป่วย"
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Find a product"
@@ -2984,10 +2984,13 @@ msgstr "ค้นหาด้วยชื่อ รหัสสินค้า �
 msgid "Search by patient, MRN or complaint"
 msgstr "ค้นหาด้วยชื่อผู้ป่วย MRN หรืออาการ"
 
-#: src/features/patients/index.tsx
 #: src/features/visits/components/patient-picker.tsx
 msgid "Search by patient, MRN, owner or phone"
 msgstr "ค้นหาด้วยชื่อผู้ป่วย MRN เจ้าของ หรือเบอร์โทร"
+
+#: src/features/patients/index.tsx
+msgid "Search by patient, MRN, owner, phone or microchip"
+msgstr "ค้นหาด้วยชื่อผู้ป่วย MRN เจ้าของ เบอร์โทร หรือไมโครชิป"
 
 #: src/features/pharmacy/components/inventory-panel.tsx
 msgid "Search by product, SKU or batch"
@@ -3556,8 +3559,8 @@ msgid "Treatment given at the clinic"
 msgstr "การรักษาที่ทำในคลินิก"
 
 #: src/features/patients/index.tsx
-msgid "Try a different name, MRN, owner or phone."
-msgstr "ลองใช้ชื่อ MRN ชื่อเจ้าของ หรือเบอร์โทรอื่น"
+msgid "Try a different name, MRN, owner, phone or microchip."
+msgstr "ลองใช้ชื่อ MRN เจ้าของ เบอร์โทร หรือไมโครชิปอื่น"
 
 #: src/features/pharmacy/components/products-panel.tsx
 msgid "Try a different name, SKU, barcode or ingredient."

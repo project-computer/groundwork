@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { useLingui } from '@lingui/react/macro'
-import { formatTime, todayKey } from '@/shared/lib/format'
+import { formatClinicTime, todayKey } from '@/shared/lib/format'
 import {
   apptDay,
   clampMinutes,
@@ -303,7 +303,7 @@ export const TimeGrid = ({
                 const patient = patients.find((p) => p.id === a.patientId)
                 const box = eventBox(startMin, endMin - startMin, HOUR_HEIGHT)
                 const width = 100 / columns
-                const label = t`${patient?.name ?? a.reason} at ${formatTime(a.startsAt)}`
+                const label = t`${patient?.name ?? a.reason} at ${formatClinicTime(a.startsAt)}`
                 return (
                   <button
                     type="button"
@@ -324,7 +324,7 @@ export const TimeGrid = ({
                       if (e.detail === 0) onAppointmentSelect(a, anchorOf(e.currentTarget))
                     }}
                   >
-                    <span className="time-event-time">{formatTime(a.startsAt)}</span>
+                    <span className="time-event-time">{formatClinicTime(a.startsAt)}</span>
                     <strong className="time-event-title">{patient?.name ?? t`Unknown`}</strong>
                     <span className="time-event-meta">
                       {a.reason}

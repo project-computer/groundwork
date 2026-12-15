@@ -3,7 +3,7 @@ import { msg, plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { Panel } from '@/shared/ui/patterns/fields'
-import { formatTime, monthGrid, todayKey } from '@/shared/lib/format'
+import { formatClinicTime, monthGrid, todayKey } from '@/shared/lib/format'
 import { dayLabel, monthLabel } from '@/shared/lib/schedule'
 import type { Appointment, Patient } from '@/shared/domain/types'
 import { anchorOf, Popover, type AnchorPoint } from './popover'
@@ -48,7 +48,7 @@ export const MonthCalendar = ({
       }}
       title={`${patientName(a) ?? t`Unknown`} · ${a.reason}`}
     >
-      <span>{formatTime(a.startsAt)}</span> {patientName(a)}
+      <span>{formatClinicTime(a.startsAt)}</span> {patientName(a)}
     </button>
   )
 

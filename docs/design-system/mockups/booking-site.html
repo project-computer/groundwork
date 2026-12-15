@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>VetCare — Book a visit</title>
+<style>
+  :root {
+    --bg: #f6f7f4;
+    --card: #ffffff;
+    --ink: #1c2b26;
+    --muted: #5f6f68;
+    --line: #dde4df;
+    --brand: #0f766e;
+    --brand-ink: #ffffff;
+    --brand-soft: #e5f3f0;
+    --warn-soft: #fff4df;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgb(16 32 26 / 6%), 0 8px 24px rgb(16 32 26 / 6%);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif;
+    padding-bottom: 48px;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 5;
+  }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+  .logo {
+    width: 36px; height: 36px; border-radius: 12px; background: var(--brand);
+    color: var(--brand-ink); display: grid; place-items: center; font-size: 20px;
+  }
+  .lang {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .tabs { display: flex; gap: 6px; padding: 10px 0 12px; }
+  .tab {
+    flex: 1; border: 0; background: transparent; color: var(--muted);
+    font: inherit; font-weight: 600; padding: 10px 12px; border-radius: 999px; cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--brand-soft); color: var(--brand); }
+  main { padding-top: 20px; display: grid; gap: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 20px;
+  }
+  h1 { font-size: 22px; line-height: 1.25; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  p.sub { color: var(--muted); margin: 0 0 16px; }
+  .label { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
+  .label:first-of-type { margin-top: 0; }
+  input, select, textarea {
+    width: 100%; font: inherit; color: var(--ink); background: #fff;
+    border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px;
+  }
+  textarea { min-height: 84px; resize: vertical; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
+    outline: 3px solid #99d5cc; outline-offset: 1px;
+  }
+  .dates { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .date {
+    min-width: 76px; border: 1px solid var(--line); background: #fff; border-radius: 12px;
+    padding: 10px 8px; font: inherit; cursor: pointer; text-align: center; line-height: 1.25;
+  }
+  .date b { display: block; font-size: 15px; }
+  .date span { color: var(--muted); font-size: 13px; }
+  .date[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+  .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .slot {
+    border: 1px solid var(--line); background: #fff; border-radius: 12px;
+    padding: 12px 8px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .slot[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .slot:disabled { color: #aab5b0; background: #f3f5f3; cursor: not-allowed; text-decoration: line-through; }
+  .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+  .primary {
+    width: 100%; margin-top: 20px; border: 0; border-radius: 14px; padding: 16px;
+    background: var(--brand); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer;
+  }
+  .queue { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat { background: var(--brand-soft); border-radius: 14px; padding: 14px; }
+  .stat b { display: block; font-size: 28px; color: var(--brand); line-height: 1.1; }
+  .stat span { color: var(--muted); font-size: 14px; }
+  .notice {
+    display: flex; gap: 10px; align-items: flex-start; background: var(--warn-soft);
+    border-radius: 12px; padding: 12px 14px; font-size: 14px; color: #6b4d12;
+  }
+  .confirm { text-align: center; padding: 28px 20px; }
+  .check {
+    width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%;
+    background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-size: 32px;
+  }
+  .summary { text-align: left; margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 8px; }
+  .summary div { display: flex; justify-content: space-between; gap: 12px; }
+  .summary span:first-child { color: var(--muted); }
+  .hidden { display: none !important; }
+  .footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 8px; }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1512; --card: #161f1b; --ink: #e8efea; --muted: #9fb0a8; --line: #2a3631;
+      --brand-soft: #12332e; --warn-soft: #33270f;
+    }
+    input, select, textarea, .date, .slot { background: var(--card); color: var(--ink); }
+    .slot:disabled { background: #1a231f; color: #55645d; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand"><span class="logo" aria-hidden="true">🐾</span><span data-i18n="clinic">VetCare Clinic</span></div>
+      <button class="lang" id="lang" type="button" aria-label="Switch language">ไทย</button>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" aria-selected="true" data-panel="book" data-i18n="bookTab">Book a visit</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="queue" data-i18n="queueTab">Walk-in queue</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Booking -->
+  <section id="panel-book" role="tabpanel">
+    <div class="card" id="booking-card">
+      <h1 data-i18n="bookTitle">Book a visit</h1>
+      <p class="sub" data-i18n="bookSub">Choose a time, tell us about your pet, and come in.</p>
+
+      <span class="label" data-i18n="pickDay">Pick a day</span>
+      <div class="dates" id="dates" role="group" aria-label="Day"></div>
+
+      <span class="label" data-i18n="pickTime">Pick a time</span>
+      <div class="slots" id="slots" role="group" aria-label="Time"></div>
+      <p class="hint" data-i18n="slotHint">Grey times are already booked. Each visit is 30 minutes.</p>
+
+      <form id="form" novalidate>
+        <label class="label" for="owner" data-i18n="owner">Owner name</label>
+        <input id="owner" name="owner" autocomplete="name" required />
+
+        <label class="label" for="phone" data-i18n="phone">Phone number</label>
+        <input id="phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="08X-XXX-XXXX" required />
+        <p class="hint" data-i18n="returningHint">Returning customer? Enter your phone and owner last name to fill in your details.</p>
+
+        <label class="label" for="pet" data-i18n="pet">Pet name</label>
+        <input id="pet" name="pet" required />
+
+        <label class="label" for="species" data-i18n="species">Species</label>
+        <select id="species" name="species">
+          <option value="dog" data-i18n="dog">Dog</option>
+          <option value="cat" data-i18n="cat">Cat</option>
+          <option value="other" data-i18n="other">Other</option>
+        </select>
+
+        <label class="label" for="reason" data-i18n="reason">Reason for visit</label>
+        <textarea id="reason" name="reason" data-i18n-placeholder="reasonHint" placeholder="Check-up, vaccine, itching, vomiting…"></textarea>
+
+        <button class="primary" type="submit" data-i18n="confirm">Confirm booking</button>
+      </form>
+    </div>
+
+    <div class="card confirm hidden" id="done">
+      <div class="check" aria-hidden="true">✓</div>
+      <h1 data-i18n="doneTitle">You're booked!</h1>
+      <p class="sub" data-i18n="doneSub">Please arrive 10 minutes early. If you can't come, call the clinic.</p>
+      <div class="summary">
+        <div><span data-i18n="sumWhen">Appointment</span><strong id="sum-when"></strong></div>
+        <div><span data-i18n="sumPet">Pet</span><strong id="sum-pet"></strong></div>
+        <div><span data-i18n="sumOwner">Owner</span><strong id="sum-owner"></strong></div>
+        <div><span data-i18n="sumPhone">Phone</span><strong id="sum-phone"></strong></div>
+      </div>
+      <button class="primary" id="again" type="button" data-i18n="again">Book another time</button>
+    </div>
+    <p class="footer" data-i18n="footer">VetCare Clinic · Open Mon–Sat, 09:00–18:00 · 02-XXX-XXXX</p>
+  </section>
+
+  <!-- Queue -->
+  <section id="panel-queue" role="tabpanel" class="hidden">
+    <div class="card">
+      <h1 data-i18n="queueTitle">Walk-in queue</h1>
+      <p class="sub" data-i18n="queueSub">Come in without a booking and take a number at the desk.</p>
+      <div class="queue">
+        <div class="stat"><b>#12</b><span data-i18n="nowServing">Now serving</span></div>
+        <div class="stat"><b>~40 min</b><span data-i18n="wait">Estimated wait</span></div>
+        <div class="stat"><b>4</b><span data-i18n="waiting">Waiting</span></div>
+        <div class="stat"><b>2</b><span data-i18n="vets">Vets on duty</span></div>
+      </div>
+      <p class="hint" data-i18n="updated">Updated 2 minutes ago · the desk gives you your ticket.</p>
+    </div>
+    <div class="notice"><span aria-hidden="true">⏱</span><span data-i18n="emergency">Emergency? Call the clinic right away instead of waiting in the queue.</span></div>
+  </section>
+</main>
+
+<script>
+  const copy = {
+    en: {},
+    th: {
+      clinic: 'คลินิกสัตวแพทย์ VetCare', bookTab: 'จองคิว', queueTab: 'คิว walk-in',
+      bookTitle: 'จองนัดหมาย', bookSub: 'เลือกเวลา แจ้งข้อมูลสัตว์เลี้ยง แล้วพามาได้เลย',
+      pickDay: 'เลือกวัน', pickTime: 'เลือกเวลา', slotHint: 'เวลาที่จางคือคิวเต็มแล้ว ใช้เวลาครั้งละ 30 นาที',
+      owner: 'ชื่อเจ้าของ', phone: 'เบอร์โทรศัพท์',
+      returningHint: 'ลูกค้าเก่า? กรอกเบอร์โทรและนามสกุลเจ้าของ ระบบจะเติมข้อมูลให้',
+      pet: 'ชื่อสัตว์เลี้ยง', species: 'ชนิดสัตว์', dog: 'สุนัข', cat: 'แมว', other: 'อื่น ๆ',
+      reason: 'อาการหรือเหตุผลที่มา', reasonHint: 'ตรวจสุขภาพ ฉีดวัคซีน คัน อาเจียน…',
+      confirm: 'ยืนยันการจอง', doneTitle: 'จองสำเร็จ!', doneSub: 'กรุณามาก่อนเวลานัด 10 นาที หากมาไม่ได้กรุณาโทรแจ้งคลินิก',
+      sumWhen: 'นัดหมาย', sumPet: 'สัตว์เลี้ยง', sumOwner: 'เจ้าของ', sumPhone: 'โทรศัพท์',
+      again: 'จองอีกครั้ง', footer: 'คลินิก VetCare · เปิด จ.–ส. 09:00–18:00 · 02-XXX-XXXX',
+      queueTitle: 'คิว walk-in', queueSub: 'มาหน้างานโดยไม่ต้องจอง รับบัตรคิวที่เคาน์เตอร์',
+      nowServing: 'กำลังเรียกคิว', wait: 'รอประมาณ', waiting: 'รออยู่', vets: 'สัตวแพทย์ปฏิบัติงาน',
+      updated: 'อัปเดต 2 นาทีที่แล้ว · รับบัตรคิวได้ที่เคาน์เตอร์',
+      emergency: 'ฉุกเฉิน? โทรหาคลินิกทันที ไม่ต้องรอคิว',
+    },
+  };
+  let lang = 'en';
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const thDays = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+  let selectedDay = 0;
+  let selectedSlot = null;
+
+  const el = (id) => document.getElementById(id);
+
+  const renderDates = () => {
+    el('dates').innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+      const d = new Date(); d.setDate(d.getDate() + i);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'date'; b.setAttribute('aria-pressed', String(i === selectedDay));
+      b.innerHTML = `<b>${i === 0 ? (lang === 'th' ? 'วันนี้' : 'Today') : (lang === 'th' ? thDays[d.getDay()] : days[d.getDay()])}</b><span>${d.getDate()}/${d.getMonth() + 1}</span>`;
+      b.onclick = () => { selectedDay = i; selectedSlot = null; renderDates(); renderSlots(); };
+      el('dates').append(b);
+    }
+  };
+
+  const renderSlots = () => {
+    const times = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30'];
+    const taken = new Set(['10:00', '11:30', '14:30']);
+    el('slots').innerHTML = '';
+    times.forEach((t) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'slot'; b.textContent = t;
+      b.disabled = taken.has(t);
+      b.setAttribute('aria-pressed', String(t === selectedSlot));
+      b.onclick = () => { selectedSlot = t; renderSlots(); };
+      el('slots').append(b);
+    });
+  };
+
+  const applyLang = () => {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach((node) => {
+      const key = node.dataset.i18n;
+      node.textContent = (lang === 'th' && copy.th[key]) || node.dataset.en || node.textContent;
+      if (!node.dataset.en) node.dataset.en = node.textContent;
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => {
+      const key = node.dataset.i18nPlaceholder;
+      if (!node.dataset.enPlaceholder) node.dataset.enPlaceholder = node.placeholder;
+      node.placeholder = (lang === 'th' && copy.th[key]) || node.dataset.enPlaceholder;
+    });
+    el('lang').textContent = lang === 'en' ? 'ไทย' : 'English';
+    renderDates();
+  };
+
+  el('lang').onclick = () => { lang = lang === 'en' ? 'th' : 'en'; applyLang(); };
+
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.onclick = () => {
+      document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      el('panel-book').classList.toggle('hidden', tab.dataset.panel !== 'book');
+      el('panel-queue').classList.toggle('hidden', tab.dataset.panel !== 'queue');
+    };
+  });
+
+  el('form').onsubmit = (event) => {
+    event.preventDefault();
+    if (!selectedSlot) { alert(lang === 'th' ? 'กรุณาเลือกเวลา' : 'Please pick a time'); return; }
+    const d = new Date(); d.setDate(d.getDate() + selectedDay);
+    el('sum-when').textContent = `${d.getDate()}/${d.getMonth() + 1} · ${selectedSlot}`;
+    el('sum-pet').textContent = el('pet').value;
+    el('sum-owner').textContent = el('owner').value;
+    el('sum-phone').textContent = el('phone').value;
+    el('booking-card').classList.add('hidden');
+    el('done').classList.remove('hidden');
+  };
+
+  el('again').onclick = () => {
+    el('done').classList.add('hidden');
+    el('booking-card').classList.remove('hidden');
+  };
+
+  renderSlots();
+  applyLang();
+</script>
+</body>
+</html>

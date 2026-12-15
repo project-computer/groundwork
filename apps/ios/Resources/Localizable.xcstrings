@@ -4449,18 +4449,18 @@
         }
       }
     },
-    "Find a patient by name, MRN, owner name or phone — then start a visit from the profile.": {
+    "Find a patient by name, MRN, owner, phone or microchip — then start a visit from the profile.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Find a patient by name, MRN, owner name or phone — then start a visit from the profile."
+            "value": "Find a patient by name, MRN, owner, phone or microchip — then start a visit from the profile."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ค้นหาผู้ป่วยด้วยชื่อ, MRN, ชื่อเจ้าของ หรือเบอร์โทร — แล้วเริ่มการรักษาจากหน้าข้อมูลผู้ป่วย"
+            "value": "ค้นหาผู้ป่วยด้วยชื่อ MRN เจ้าของ เบอร์โทร หรือไมโครชิป — จากนั้นเริ่มการรักษาได้จากโปรไฟล์ผู้ป่วย"
           }
         }
       }
@@ -10641,6 +10641,22 @@
         }
       }
     },
+    "Search by patient, MRN, owner, phone or microchip": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search by patient, MRN, owner, phone or microchip"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ค้นหาด้วยชื่อผู้ป่วย MRN เจ้าของ เบอร์โทร หรือไมโครชิป"
+          }
+        }
+      }
+    },
     "Search by product, SKU or batch": {
       "localizations": {
         "en": {
@@ -12785,18 +12801,18 @@
         }
       }
     },
-    "Try a different name, MRN, owner or phone.": {
+    "Try a different name, MRN, owner, phone or microchip.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try a different name, MRN, owner or phone."
+            "value": "Try a different name, MRN, owner, phone or microchip."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ลองใช้ชื่อ MRN ชื่อเจ้าของ หรือเบอร์โทรอื่น"
+            "value": "ลองใช้ชื่อ MRN เจ้าของ เบอร์โทร หรือไมโครชิปอื่น"
           }
         }
       }
