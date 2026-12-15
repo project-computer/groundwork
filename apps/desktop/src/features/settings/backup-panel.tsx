@@ -196,6 +196,9 @@ const BackupPanelBody = () => {
             <p className="form-hint">
               <Trans>Export a backup first — restoring replaces the current data. On desktop the replaced data is kept as a rollback backup; in the browser no rollback is kept.</Trans>
             </p>
+            <p className="form-hint">
+              <Trans>If sync is on, the restored records will be uploaded at the next sync.</Trans>
+            </p>
             <div className="data-actions">
               <Button type="button" variant="destructive" disabled={busy} data-testid="backup-restore-confirm" onClick={() => void confirm()}>
                 <Trans>Restore</Trans>
