@@ -56,3 +56,28 @@ export const loadLocale = async (): Promise<Locale | null> => {
 export const saveLocale = async (locale: Locale): Promise<void> => {
   await SecureStore.setItemAsync(LOCALE_KEY, locale)
 }
+
+const PHARMACY_CONFIG_KEY = 'vetcare.mobile.pharmacy.sync.config.v1'
+const PHARMACY_META_KEY = 'vetcare.mobile.pharmacy.sync.meta.v1'
+
+export const loadPharmacySyncConfig = async (): Promise<SyncConfig | null> =>
+  readJson<SyncConfig>(PHARMACY_CONFIG_KEY)
+
+export const savePharmacySyncConfig = async (config: SyncConfig | null): Promise<void> => {
+  if (config) await writeJson(PHARMACY_CONFIG_KEY, config)
+  else await SecureStore.deleteItemAsync(PHARMACY_CONFIG_KEY)
+}
+
+export const loadPharmacySyncMeta = async (): Promise<SyncMeta> => {
+  const parsed = await readJson<Partial<SyncMeta>>(PHARMACY_META_KEY)
+  if (parsed && typeof parsed.deviceId === 'string' && parsed.deviceId) {
+    return {
+      deviceId: parsed.deviceId,
+      serverVersion: typeof parsed.serverVersion === 'number' && parsed.serverVersion >= 0 ? parsed.serverVersion : 0,
+      dirty: parsed.dirty === true,
+    }
+  }
+  return { deviceId: Crypto.randomUUID(), serverVersion: 0, dirty: false }
+}
+
+export const savePharmacySyncMeta = async (meta: SyncMeta): Promise<void> => writeJson(PHARMACY_META_KEY, meta)

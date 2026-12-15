@@ -48,6 +48,9 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "moduleNameMapper": {
+      "^@babel/runtime/(.*)$": "<rootDir>/node_modules/@babel/runtime/$1"
+    },
     "transform": {
       "^.+\\.mjs$": "babel-jest"
     },
