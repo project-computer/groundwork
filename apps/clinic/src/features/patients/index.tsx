@@ -21,8 +21,9 @@ type SortKey = 'name' | 'mrn' | 'age'
 
 /**
  * Patient search and selection (design-plan §6.1): find the right patient by
- * name, MRN, owner name or owner phone, with enough context to avoid
- * picking the wrong one — then open the profile, which is where visits start.
+ * name, MRN, owner name, owner phone or microchip, with enough context to
+ * avoid picking the wrong one — then open the profile, which is where visits
+ * start.
  *
  * One toolbar (search + species + sort) above the table keeps the page light:
  * the list is the task, so nothing competes with it.
@@ -34,6 +35,16 @@ export const PatientsView = () => {
   const [registering, setRegistering] = useState(false)
   const [species, setSpecies] = useState<SpeciesFilter>('all')
   const [sort, setSort] = useState<SortKey>('name')
+
+  // A scanner types the whole chip at once: open the patient immediately.
+  const search = (value: string) => {
+    setQuery(value)
+    const chip = value.trim().toLowerCase()
+    const match = chip ? data.patients.find((row) => row.microchip?.toLowerCase() === chip) : undefined
+    if (!match) return
+    setQuery('')
+    dispatch({ type: 'session', patch: { patientId: match.id, profileTab: 'overview' } })
+  }
 
   const patient = data.patients.find((p) => p.id === session.patientId)
   if (patient) return <PatientProfile patient={patient} onBack={() => dispatch({ type: 'session', patch: { patientId: undefined, profileTab: 'overview' } })} />
@@ -49,6 +60,7 @@ export const PatientsView = () => {
       return (
         row.name.toLowerCase().includes(needle) ||
         row.mrn.toLowerCase().includes(needle) ||
+        (row.microchip?.toLowerCase().includes(needle) ?? false) ||
         (owner?.name.toLowerCase().includes(needle) ?? false) ||
         (owner?.phone.toLowerCase().includes(needle) ?? false)
       )
@@ -71,7 +83,7 @@ export const PatientsView = () => {
     <>
       <PageHeader
         title={t`Patients`}
-        description={t`Find a patient by name, MRN, owner name or phone — then start a visit from the profile.`}
+        description={t`Find a patient by name, MRN, owner, phone or microchip — then start a visit from the profile.`}
         action={
           <Button type="button" data-testid="open-register" onClick={() => setRegistering(true)}>
             <AddIcon size={16} aria-hidden /> <Trans>Register patient</Trans>
@@ -96,8 +108,8 @@ export const PatientsView = () => {
           className="toolbar-search"
           name="patient-search"
           value={query}
-          onValueChange={setQuery}
-          placeholder={t`Search by patient, MRN, owner or phone`}
+          onValueChange={search}
+          placeholder={t`Search by patient, MRN, owner, phone or microchip`}
           aria-label={t`Search patients`}
           data-testid="patient-search"
         />
@@ -138,7 +150,7 @@ export const PatientsView = () => {
             <EmptyState
               icon={<MagnifierIcon size={16} />}
               title={needle ? <Trans>No patient matches “{query}”</Trans> : <Trans>No patient matches the current filters</Trans>}
-              hint={needle ? <Trans>Try a different name, MRN, owner or phone.</Trans> : <Trans>Choose a different species.</Trans>}
+              hint={needle ? <Trans>Try a different name, MRN, owner, phone or microchip.</Trans> : <Trans>Choose a different species.</Trans>}
               action={
                 <Button variant="outline" size="sm" type="button" onClick={clearFilters} data-testid="clear-filters">
                   <Trans>Clear search and filters</Trans>
