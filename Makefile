@@ -60,7 +60,7 @@ tauri: ## run desktop shell (Vite dev on :1420 + Tauri window; Ctrl-C stops both
 	cargo run --manifest-path $(CLINIC)/src-tauri/Cargo.toml
 
 tauri-build: build ## production desktop binary with embedded web dist (release)
-	cargo build --release --manifest-path $(CLINIC)/src-tauri/Cargo.toml
+	cargo build --release --features custom-protocol --manifest-path $(CLINIC)/src-tauri/Cargo.toml
 
 # ---------- desktop (Tauri, ADR-0036) + Android/iOS ----------
 #

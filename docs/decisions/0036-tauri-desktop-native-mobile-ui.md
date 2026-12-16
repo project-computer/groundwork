@@ -115,3 +115,39 @@ few end users, but it is the development desktop, so this mattered.
   once the layout settles.
 - Follow-up 2 (Wayland Thai typing) still open — 2-minute manual
   check in a Wayland session.
+
+## Status update (2026-12-16) — blank Linux release window resolved (#45)
+
+- Root cause found: not an upstream WebKitGTK/wry asset-serving bug.
+  A plain `cargo build --release` (what `make tauri-build` used to
+  run) compiles the `tauri` crate in dev mode — `tauri::is_dev()` is
+  `!cfg!(feature = "custom-protocol")`, and that feature is not in
+  tauri's defaults; the Tauri CLI normally enables it, bare cargo
+  does not. In dev mode the app URL is `devUrl`
+  (`http://127.0.0.1:1420`) and `tauri-build` embeds no `frontendDist`
+  assets, so the "release" binary showed WebKitGTK's
+  "Could not connect to 127.0.0.1: Connection refused" page. A minimal
+  spike built the same cargo-only way reproduces it identically.
+- Versions checked 2026-12-16: lockfile tauri 2.13.0 / wry 0.58.2 /
+  tauri-runtime-wry 2.13.0 on WebKitGTK 2.54.4. wry 0.58.2 is the
+  latest stable wry; tauri 2.13.1 / tauri-runtime-wry 2.14.0 exist but
+  still depend on wry 0.58.2, and no upgrade is needed — the same
+  versions render correctly once built in release (custom-protocol)
+  mode.
+- Fix: `apps/desktop/src-tauri/Cargo.toml` defines a
+  `custom-protocol` feature forwarding to `tauri/custom-protocol`
+  (deliberately not default, so `make tauri` dev runs keep loading
+  the Vite server), and `make tauri-build` passes
+  `--features custom-protocol`. The CI desktop job and the release
+  workflow both call `make tauri-build`, so they pick the fix up;
+  previously built Linux binaries were dev-mode builds pointing at
+  `devUrl`.
+- Verified 2026-12-16 on the Linux dev machine (WebKitGTK 2.54.4):
+  `make tauri-build` succeeds; the release binary renders the full
+  UI (the pre-fix binary showed the connection-refused page under
+  the same conditions); with a fresh data directory the clinic was
+  created and a patient registered in the release window, and both
+  were still there after restarting the binary. Screenshot capture
+  used the X11/XWayland backend; a native Wayland-session window
+  screenshot was not captured (the window was occluded in the
+  desktop-wide portal capture, which was discarded).

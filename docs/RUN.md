@@ -113,10 +113,16 @@ Desktop data: `com.vetclinic.desktop` app-data dir (Linux
 store the retired former desktop shells used, so installs migrate
 in place.
 
-> Known issue (Dec 2026): the *release* Tauri binary renders blank
-> on Linux with WebKitGTK 2.54 + wry 0.58 (reproduced with a minimal
-> spike app; dev mode via `make tauri` works). Windows/macOS use
-> different WebViews and are unaffected in principle — verify there.
+> Fixed (2026-12-16, #45): the *release* Tauri binary used to render
+> blank on Linux. The cause was build mode, not WebKitGTK/wry: a plain
+> `cargo build --release` compiles Tauri in dev mode (no
+> `custom-protocol` feature), so the window loads `devUrl`
+> (`http://127.0.0.1:1420`) and no `frontendDist` assets are embedded —
+> WebKitGTK showed "Could not connect to 127.0.0.1". `make tauri-build`
+> now passes `--features custom-protocol` (defined in
+> `apps/desktop/src-tauri/Cargo.toml`), which embeds the web dist and
+> serves it over `tauri://localhost`. Always build the release binary
+> with `make tauri-build`, not a bare `cargo build --release`.
 
 ## Mobile — Expo app, apps/mobile (Android + iOS)
 
