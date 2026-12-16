@@ -337,15 +337,15 @@ jobs:
           name: vetcare-android-debug-apk
           path: vetcare-android-debug.apk
           if-no-files-found: error
-      - name: Build release APK, unsigned (expo prebuild + Gradle via make, ADR-0038)
+      - name: Build release APK (expo prebuild + Gradle via make, ADR-0038)
         run: make android-release
       - name: Stage release APK under its release name
-        run: cp apps/mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk vetcare-android-release-unsigned.apk
+        run: cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk vetcare-android-release.apk
       - name: Upload release APK
         uses: actions/upload-artifact@v7
         with:
-          name: vetcare-android-release-unsigned-apk
-          path: vetcare-android-release-unsigned.apk
+          name: vetcare-android-release-apk
+          path: vetcare-android-release.apk
           if-no-files-found: error
 
   android-native:

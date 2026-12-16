@@ -129,10 +129,10 @@ android: ## build the Expo Android debug APK (prebuild + Gradle; JDK 17 + SDK, n
 	cd $(MOBILE)/android && ./gradlew assembleDebug --no-daemon
 	@echo "Debug APK: $(abspath $(MOBILE))/android/app/build/outputs/apk/debug/app-debug.apk"
 
-android-release: ## build the Expo Android release APK, unsigned (signing lands with H2)
+android-release: ## build the Expo Android release APK (debug-signed until H2 adds release signing)
 	pnpm -C $(MOBILE) exec expo prebuild -p android --clean
 	cd $(MOBILE)/android && ./gradlew assembleRelease --no-daemon
-	@echo "Release APK (unsigned): $(abspath $(MOBILE))/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+	@echo "Release APK: $(abspath $(MOBILE))/android/app/build/outputs/apk/release/app-release.apk"
 
 android-native: android-lib ## build the frozen Android debug APK (Compose app + Rust core)
 	cd apps/android && ./gradlew assembleDebug --no-daemon
