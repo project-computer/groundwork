@@ -4,7 +4,7 @@ import { secureTokenStore } from './secure-store'
 import { mobileReducerPorts } from './reducer-ports'
 import { netInfoReachability, subscribeReachability } from './reachability'
 import { subscribeAppState } from './app-state'
-import { createSqlitePersistence, openMobileDb } from './sqlite'
+import { createSqlitePersistence, createSqlitePharmacyPersistence, openMobileDb } from './sqlite'
 import { rnAppLifecycle } from './app-state'
 import { expoDocumentPicker } from './document-picker'
 import { expoPhotoStore } from './files'
@@ -16,6 +16,7 @@ import type { MobileStoreDeps } from '../store/mobile-store'
  * (ADR-0044). Tests compose the same deps from memory.ts instead. */
 export const createMobileDeps = (): MobileStoreDeps => ({
   persistence: createSqlitePersistence(openMobileDb()),
+  pharmacyPersistence: createSqlitePharmacyPersistence(openMobileDb()),
   transport: mobileTransport,
   tokenStore: secureTokenStore,
   reducerPorts: mobileReducerPorts,

@@ -9,6 +9,7 @@ import { createMobileDeps } from '../src/platform/composition'
 import { startReachabilityWatch } from '../src/platform/reachability'
 import { gateRoute } from '../src/store/gate'
 import { MobileStoreProvider, useMobileStore } from '../src/store/mobile-store'
+import { PharmacyCatalogProvider } from '../src/store/pharmacy-store'
 
 /** First-run gate (ADR-0046, amending ADR-0040): not hydrated → nothing;
  * no clinic name → onboarding; named clinic → the tab app. Sync
@@ -68,7 +69,9 @@ const Shell = () => {
   if (!localeReady) return null
   return (
     <MobileStoreProvider deps={deps}>
-      <Gate />
+      <PharmacyCatalogProvider persistence={deps.pharmacyPersistence}>
+        <Gate />
+      </PharmacyCatalogProvider>
     </MobileStoreProvider>
   )
 }

@@ -4642,3 +4642,31 @@ msgstr "The backup's pharmacy records failed their integrity check."
 #: apps/mobile (backup errors, clinic-core BackupError)
 msgid "The backup's records are not a pharmacy document."
 msgstr "The backup's records are not a pharmacy document."
+
+#: apps/mobile (pharmacy catalog, #90)
+msgid "Movements"
+msgstr "Movements"
+
+#: apps/mobile (pharmacy catalog, #90)
+msgid "No products found."
+msgstr "No products found."
+
+#: apps/mobile (pharmacy catalog, #90)
+msgid "Products you stock will appear here."
+msgstr "Products you stock will appear here."
+
+#: apps/mobile (pharmacy catalog, #90)
+msgid "Pharmacy is not set up on this device yet."
+msgstr "Pharmacy is not set up on this device yet."
+
+#: apps/mobile (pharmacy catalog, #90)
+msgid "Product not found."
+msgstr "Product not found."
+
+#: apps/mobile (pharmacy catalog, #90)
+msgid "This backup also restored its pharmacy records."
+msgstr "This backup also restored its pharmacy records."
+
+#: apps/mobile (pharmacy catalog, #90)
+msgid "This backup also has pharmacy records."
+msgstr "This backup also has pharmacy records."

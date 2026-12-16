@@ -4642,3 +4642,31 @@ msgstr "ข้อมูลร้านขายยาในข้อมูลส
 #: apps/mobile (backup errors, clinic-core BackupError)
 msgid "The backup's records are not a pharmacy document."
 msgstr "ข้อมูลบันทึกในข้อมูลสำรองไม่ใช่เอกสารร้านขายยา"
+
+#: apps/mobile (pharmacy catalog, #90)
+msgid "Movements"
+msgstr "ประวัติการเคลื่อนไหวสต็อก"
+
+#: apps/mobile (pharmacy catalog, #90)
+msgid "No products found."
+msgstr "ไม่พบสินค้า"
+
+#: apps/mobile (pharmacy catalog, #90)
+msgid "Products you stock will appear here."
+msgstr "สินค้าที่สต็อกจะแสดงที่นี่"
+
+#: apps/mobile (pharmacy catalog, #90)
+msgid "Pharmacy is not set up on this device yet."
+msgstr "ยังไม่ได้ตั้งค่าร้านยาบนอุปกรณ์นี้"
+
+#: apps/mobile (pharmacy catalog, #90)
+msgid "Product not found."
+msgstr "ไม่พบสินค้านี้"
+
+#: apps/mobile (pharmacy catalog, #90)
+msgid "This backup also restored its pharmacy records."
+msgstr "ไฟล์สำรองนี้กู้คืนข้อมูลร้านยาด้วย"
+
+#: apps/mobile (pharmacy catalog, #90)
+msgid "This backup also has pharmacy records."
+msgstr "ไฟล์สำรองนี้มีข้อมูลร้านขายยาด้วย"

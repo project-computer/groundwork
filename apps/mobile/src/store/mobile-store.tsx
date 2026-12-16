@@ -15,6 +15,7 @@ import {
   type ClinicState,
   type FingerprintPort,
   type PersistencePort,
+  type PharmacyState,
   type PhotoStorePort,
   type ReducerPorts,
   type ReachabilityPort,
@@ -91,7 +92,7 @@ export interface BackupFilePort {
 /** What a confirmed restore reports back to the clinic. */
 export interface MobileRestoreReport {
   manifest: BackupManifest
-  /** Carried pharmacy records are not restored: no pharmacy document on mobile yet (Phase 4). */
+  /** Carried pharmacy records are restored into the pharmacy document store when one is composed. */
   hasPharmacyRecords: boolean
 }
 
@@ -103,6 +104,8 @@ export interface MobileRestorePreview {
 
 export interface MobileStoreDeps {
   persistence: PersistencePort<ClinicState>
+  /** Pharmacy document persistence (#90); absent ⇒ pharmacy backup/restore carries clinic only. */
+  pharmacyPersistence?: PersistencePort<PharmacyState>
   transport: SyncTransport
   tokenStore: TokenStorePort
   reducerPorts: ReducerPorts
@@ -475,7 +478,8 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     [],
   )
 
-  // No pharmacy document on mobile yet (Phase 4): clinic-only container; restored pharmacy records are reported, not stored.
+  // Backup container v2 carries the pharmacy document too when one is kept
+  // on this device; v1 backups restore clinic-only and leave it untouched.
   const appVersion = deps.appVersion ?? '0.0.0'
 
   const createBackup = useCallback(async (): Promise<string> => {
@@ -483,8 +487,10 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     const fingerprint = deps.fingerprint
     const backupFiles = deps.backupFiles
     if (!photoStore || !fingerprint || !backupFiles) throw backupUnavailable()
+    const pharmacy = deps.pharmacyPersistence ? await deps.pharmacyPersistence.load().catch(() => null) : null
     const packed = await packBackupContainer(fingerprint, {
       state: latest.current.data,
+      pharmacy,
       appVersion,
       photos: {
         loadPhotoBytes: async (attachment) => {
@@ -500,7 +506,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     const fileName = `vetcare-backup-${new Date().toISOString().slice(0, 10)}.zip`
     await backupFiles.shareBackupFile(packed.archive, fileName)
     return fileName
-  }, [deps.photoStore, deps.fingerprint, deps.backupFiles, appVersion])
+  }, [deps.photoStore, deps.fingerprint, deps.backupFiles, deps.pharmacyPersistence, appVersion])
 
   const previewRestore = useCallback(async (): Promise<MobileRestorePreview | null> => {
     const backupFiles = deps.backupFiles
@@ -532,10 +538,13 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
             : attachment
         })
         dispatch({ type: 'restore', data: { ...unpacked.state, attachments } })
+        if (unpacked.pharmacyState && deps.pharmacyPersistence) {
+          await deps.pharmacyPersistence.save(unpacked.pharmacyState)
+        }
         return { manifest: unpacked.manifest, hasPharmacyRecords: unpacked.hasPharmacyRecords }
       },
     }
-  }, [deps.backupFiles, deps.photoStore, deps.fingerprint, appVersion, dispatch])
+  }, [deps.backupFiles, deps.photoStore, deps.fingerprint, deps.pharmacyPersistence, appVersion, dispatch])
 
   const value = useMemo<MobileStoreValue>(
     () => ({

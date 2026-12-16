@@ -6529,6 +6529,22 @@
         }
       }
     },
+    "Movements": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movements"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ประวัติการเคลื่อนไหวสต็อก"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "en": {
@@ -7229,6 +7245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ไม่พบสินค้าที่ตรงกับการค้นหา"
+          }
+        }
+      }
+    },
+    "No products found.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No products found."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่พบสินค้า"
           }
         }
       }
@@ -8737,6 +8769,22 @@
         }
       }
     },
+    "Pharmacy is not set up on this device yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pharmacy is not set up on this device yet."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยังไม่ได้ตั้งค่าร้านยาบนอุปกรณ์นี้"
+          }
+        }
+      }
+    },
     "Pharmacy name": {
       "localizations": {
         "en": {
@@ -9217,6 +9265,22 @@
         }
       }
     },
+    "Product not found.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Product not found."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่พบสินค้านี้"
+          }
+        }
+      }
+    },
     "Product sections": {
       "localizations": {
         "en": {
@@ -9277,6 +9341,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "สินค้า"
+          }
+        }
+      }
+    },
+    "Products you stock will appear here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Products you stock will appear here."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สินค้าที่สต็อกจะแสดงที่นี่"
           }
         }
       }
@@ -13457,6 +13537,22 @@
         }
       }
     },
+    "This backup also has pharmacy records.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This backup also has pharmacy records."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์สำรองนี้มีข้อมูลร้านขายยาด้วย"
+          }
+        }
+      }
+    },
     "This backup also has pharmacy records. This device does not keep pharmacy records yet, so they will not be restored here.": {
       "localizations": {
         "en": {
@@ -13469,6 +13565,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ข้อมูลสำรองนี้ยังมีข้อมูลร้านขายยาด้วย อุปกรณ์นี้ยังไม่เก็บข้อมูลร้านขายยา จึงจะไม่กู้คืนข้อมูลส่วนนั้นที่นี่"
+          }
+        }
+      }
+    },
+    "This backup also restored its pharmacy records.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This backup also restored its pharmacy records."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์สำรองนี้กู้คืนข้อมูลร้านยาด้วย"
           }
         }
       }

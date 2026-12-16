@@ -221,11 +221,11 @@ describe('mobile Settings backup create + restore (#113)', () => {
     await fireEvent.press(screen.getByTestId('settings-backup-restore'))
 
     const preview = await screen.findByTestId('settings-backup-preview')
-    expect(within(preview).getByText(/does not keep pharmacy records yet/)).toBeTruthy()
+    expect(within(preview).getByText(/also has pharmacy records/)).toBeTruthy()
     expect(within(preview).getByText(/1 photo files were already missing/)).toBeTruthy()
 
     await fireEvent.press(screen.getByTestId('settings-backup-confirm'))
-    await waitFor(() => expect(screen.getByTestId('settings-backup-notice').props.children).toContain('will not be restored here'))
+    await waitFor(() => expect(screen.getByTestId('settings-backup-notice').props.children).toContain('also restored its pharmacy records'))
     await waitFor(() => expect(screen.getByTestId('store-probe').props.children).toBe('true:Desktop Clinic:true:data.restore:1'))
   })
 })

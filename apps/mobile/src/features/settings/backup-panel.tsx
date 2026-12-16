@@ -26,7 +26,8 @@ const countLine = (manifest: BackupManifest): string =>
 const hasPharmacyRecords = (manifest: BackupManifest): boolean =>
   manifest.version >= 2 && !!manifest.pharmacySha256
 
-const PHARMACY_NOTE = 'This backup also has pharmacy records. This device does not keep pharmacy records yet, so they will not be restored here.'
+const PHARMACY_NOTE = 'This backup also has pharmacy records.'
+const PHARMACY_RESTORED_NOTE = 'This backup also restored its pharmacy records.'
 
 export const BackupPanel = () => {
   const theme = useTheme()
@@ -67,7 +68,7 @@ export const BackupPanel = () => {
       const restored = translate('Records restored from the backup of {0}.', { 0: formatBackupDate(report.manifest.createdAt) })
       setNotice({
         tone: 'ok',
-        text: report.hasPharmacyRecords ? `${restored} ${translate(PHARMACY_NOTE)}` : restored,
+        text: report.hasPharmacyRecords ? `${restored} ${translate(PHARMACY_RESTORED_NOTE)}` : restored,
       })
     })
 
