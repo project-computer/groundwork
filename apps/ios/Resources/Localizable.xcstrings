@@ -4849,6 +4849,38 @@
         }
       }
     },
+    "Give the owner a name.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the owner a name."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตั้งชื่อเจ้าของ"
+          }
+        }
+      }
+    },
+    "Give the owner a phone number.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the owner a phone number."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใส่เบอร์โทรศัพท์ของเจ้าของ"
+          }
+        }
+      }
+    },
     "Give the patient a name.": {
       "localizations": {
         "en": {
@@ -12493,6 +12525,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "เจ้าของคนนั้นไม่มีอยู่แล้ว — ลงทะเบียนเจ้าของอีกครั้ง"
+          }
+        }
+      }
+    },
+    "That owner no longer exists.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That owner no longer exists."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เจ้าของคนนั้นไม่มีอยู่แล้ว"
+          }
+        }
+      }
+    },
+    "That patient no longer exists.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That patient no longer exists."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ผู้ป่วยคนนั้นไม่มีอยู่แล้ว"
           }
         }
       }

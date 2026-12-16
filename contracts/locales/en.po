@@ -1464,6 +1464,12 @@ msgstr "Give the clinic a name to continue."
 msgid "Give the clinic a name."
 msgstr "Give the clinic a name."
 
+msgid "Give the owner a name."
+msgstr "Give the owner a name."
+
+msgid "Give the owner a phone number."
+msgstr "Give the owner a phone number."
+
 #: src/features/patients/register-dialog.tsx
 msgid "Give the patient a name."
 msgstr "Give the patient a name."
@@ -3397,6 +3403,12 @@ msgstr "That file is not valid JSON."
 
 msgid "That owner no longer exists — register the owner again."
 msgstr "That owner no longer exists — register the owner again."
+
+msgid "That owner no longer exists."
+msgstr "That owner no longer exists."
+
+msgid "That patient no longer exists."
+msgstr "That patient no longer exists."
 
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "That time is already booked. Pick another time or tick “Book anyway”."

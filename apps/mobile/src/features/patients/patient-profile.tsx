@@ -13,6 +13,8 @@ export interface PatientProfileProps {
   patientId: string
   /** Opens the read-only Visit view (stack push from the route, ADR-0040). */
   onOpenVisit?: (visitId: string) => void
+  /** Opens the Patient editor (W3); omitted renders Edit disabled. */
+  onEdit?: () => void
 }
 
 type ProfileSegment = 'overview' | 'history'
@@ -35,8 +37,7 @@ interface DisabledActionProps {
   testID: string
 }
 
-/** Edit / Start visit / Add photo land in later write issues; until then the
- * actions render disabled with the shared hint (read-only slice). */
+/** Start visit / Add photo stay disabled until their write issues. */
 const DisabledAction = ({ label, testID }: DisabledActionProps) => {
   const theme = useTheme()
   return (
@@ -53,11 +54,8 @@ const DisabledAction = ({ label, testID }: DisabledActionProps) => {
   )
 }
 
-/** Read-only Patient profile (CONTEXT.md Medical Record surface): identity,
- * Owner contact, allergies/alerts, next Appointment and recent Visits on
- * Overview; the full ordered Visit history one segment away. Pressing a
- * Visit opens the read-only Visit view. No write actions in this slice. */
-export const PatientProfile = ({ data, patientId, onOpenVisit }: PatientProfileProps) => {
+/** Read-only profile, except Edit when the route wires `onEdit`. */
+export const PatientProfile = ({ data, patientId, onOpenVisit, onEdit }: PatientProfileProps) => {
   const theme = useTheme()
   const [segment, setSegment] = useState<ProfileSegment>('overview')
   const patient: Patient | undefined = data.patients.find((row) => row.id === patientId)
@@ -116,7 +114,19 @@ export const PatientProfile = ({ data, patientId, onOpenVisit }: PatientProfileP
       </View>
 
       <View style={styles.actions}>
-        <DisabledAction label={translate('Edit')} testID="profile-edit" />
+        {onEdit ? (
+          <Pressable
+            testID="profile-edit"
+            accessibilityRole="button"
+            accessibilityLabel={translate('Edit patient')}
+            onPress={onEdit}
+            style={[styles.action, { opacity: 1, backgroundColor: theme.card, borderColor: theme.inputBorder }]}
+          >
+            <Text style={[styles.actionLabel, { color: theme.foreground }]}>{translate('Edit')}</Text>
+          </Pressable>
+        ) : (
+          <DisabledAction label={translate('Edit')} testID="profile-edit" />
+        )}
         <DisabledAction label={translate('Start visit')} testID="profile-start-visit" />
         <DisabledAction label={translate('Add photo')} testID="profile-add-photo" />
       </View>
