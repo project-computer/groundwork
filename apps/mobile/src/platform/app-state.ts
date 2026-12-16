@@ -14,3 +14,13 @@ export const rnAppLifecycle: AppLifecyclePort = {
     return () => subscription.remove()
   },
 }
+
+/**
+ * AppState adapter for the sync cycle (ADR-0044): the store hears only
+ * "active or not", never the native module. Foreground (`active`) is the
+ * pull guarantee; background/inactive merely stops the poll.
+ */
+export const subscribeAppState = (listener: (active: boolean) => void): (() => void) => {
+  const subscription = AppState.addEventListener('change', (state) => listener(state === 'active'))
+  return () => subscription.remove()
+}

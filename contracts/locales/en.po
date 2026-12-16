@@ -3333,6 +3333,7 @@ msgstr "Sync shares this pharmacy document with its own server tenant. The clini
 
 #. placeholder {0}: formatTime(session.syncedAt)
 #: src/app/layouts/sync-status.tsx
+#: apps/mobile/src/components/sync-banner.tsx
 msgid "Synced {0}"
 msgstr "Synced {0}"
 

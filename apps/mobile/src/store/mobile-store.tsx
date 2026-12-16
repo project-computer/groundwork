@@ -19,14 +19,16 @@ import {
   type TokenStorePort,
 } from '@groundwork/clinic-core'
 import { registerDeviceWithAdminToken, type MobileSyncConfig } from '../platform/transport'
+import { createSyncCycle, type SyncCycle, type SyncTriggerSources } from './sync-cycle'
 
 /**
  * Mobile clinic store (Phase 2): the core clinic reducer (ADR-0043) driven
  * by a provider that owns session/sync effects — the same split as web.
- * The provider hydrates from the document store, syncs on demand when a
- * sync connection exists (pushing when local edits are unacknowledged),
- * and exposes the reducer's dispatch: onboarding (ADR-0046) is the first
- * local mutation
+ * The provider hydrates from the document store, syncs on open/
+ * foreground/reconnect/on demand (pushing when local edits are
+ * unacknowledged) and polls every 60 s while active+online
+ * (sync-cycle.ts, ADR-0044), and exposes the reducer's dispatch:
+ * onboarding (ADR-0046) is the first local mutation
  * (`clinicUpdate` naming the clinic); other screens stay read-only until
  * Phase 3.
  *
@@ -78,6 +80,9 @@ export interface MobileStoreDeps {
   registerDevice?: RegisterDevicePort
   /** Optional so tests that never background the app need no fake. */
   lifecycle?: AppLifecyclePort
+  /** AppState/NetInfo event sources for the sync cycle (ADR-0044);
+   * absent in tests that drive `syncNow` directly. */
+  syncTriggers?: SyncTriggerSources
 }
 
 /** Debounce window for persisting after the last change (ms) — web parity. */
@@ -286,11 +291,20 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
   // Backgrounding flushes pending saves instead of waiting out the debounce.
   useEffect(() => deps.lifecycle?.onBackground(flushPendingSave), [deps.lifecycle, flushPendingSave])
 
-  const syncNow = useCallback(async (): Promise<void> => {
+  // One sync cycle (pushes when local edits are unacknowledged, pulls
+  // otherwise). Resolves whether it settled synced, for the cycle's poll
+  // backoff. While offline or revoked it settles the banner without
+  // touching the network — no sync attempts offline beyond detection.
+  const performSync = useCallback(async (): Promise<boolean> => {
     const loaded = configRef.current
     const meta = metaRef.current
-    if (!loaded || !meta) return
+    if (!loaded || !meta) return false
+    if (latest.current.session.syncStatus === 'revoked') return false
     const syncConfig: SyncConfig = { url: loaded.url, deviceName: loaded.deviceName, token: loaded.token, clinicId: loaded.clinicId }
+    if (!deps.reachability.isOnline()) {
+      dispatch({ type: 'session', patch: { syncStatus: 'offline', syncConfig } })
+      return false
+    }
     const sent = latest.current.data
     dispatch({ type: 'session', patch: { syncStatus: 'syncing', syncConfig } })
     const result = await runSync({
@@ -305,7 +319,59 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     })
     await saveMeta(result.meta)
     dispatch({ type: 'syncSettled', outcome: result.outcome, sent })
+    return result.outcome.type === 'pulled' || result.outcome.type === 'pushed' || result.outcome.type === 'up-to-date'
   }, [deps.reachability, runSync, saveMeta])
+
+  // Sync cycle (R3): foreground/online/pull-to-refresh triggers and the
+  // 60 s poll with backoff, coalesced so triggers never overlap a cycle.
+  // Created in an effect (it reads the config/latest refs through its
+  // callbacks) and disposed with the provider.
+  const syncCycleRef = useRef<SyncCycle | null>(null)
+
+  const syncNow = useCallback(async (): Promise<void> => {
+    const cycle = syncCycleRef.current
+    if (cycle) await cycle.requestSync()
+    else await performSync()
+  }, [performSync])
+
+  // AppState/NetInfo wiring: foreground and reconnect pull (ADR-0044
+  // guarantee), background/offline stop the poll. Going offline settles
+  // the banner on `offline` without a network attempt.
+  useEffect(() => {
+    const cycle = createSyncCycle({
+      runSync: performSync,
+      isOnline: () => deps.reachability.isOnline(),
+      isEnabled: () => configRef.current !== null && latest.current.session.syncStatus !== 'revoked',
+    })
+    syncCycleRef.current = cycle
+    const sources = deps.syncTriggers
+    const stopForeground = sources?.subscribeForeground((active) => {
+      if (active) cycle.notifyForeground()
+      else cycle.notifyBackground()
+    })
+    const stopOnline = sources?.subscribeOnline((nextOnline) => {
+      if (nextOnline) {
+        cycle.notifyOnline()
+      } else {
+        cycle.notifyOffline()
+        if (configRef.current && latest.current.session.syncStatus !== 'revoked') {
+          dispatch({ type: 'session', patch: { syncStatus: 'offline' } })
+        }
+      }
+    })
+    return () => {
+      stopForeground?.()
+      stopOnline?.()
+      cycle.dispose()
+      if (syncCycleRef.current === cycle) syncCycleRef.current = null
+    }
+  }, [performSync, deps.reachability, deps.syncTriggers])
+
+  // Poll scheduling follows enrollment/hydration and settles (revoked
+  // stops it; a successful cycle re-arms the 60 s timer in the cycle).
+  useEffect(() => {
+    if (hydrated && config && store.session.syncStatus !== 'revoked') syncCycleRef.current?.refresh()
+  }, [hydrated, config, store.session.syncStatus])
 
   useEffect(() => {
     syncNowRef.current = syncNow
@@ -346,6 +412,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
    * device token, and stops the sync status — local records stay put. */
   const turnOffSync = useCallback(async (): Promise<void> => {
     configRef.current = null
+    syncCycleRef.current?.refresh()
     setConfig(null)
     await deps.tokenStore.deleteToken(CONFIG_KEY)
     await deps.tokenStore.deleteToken(TOKEN_KEY)

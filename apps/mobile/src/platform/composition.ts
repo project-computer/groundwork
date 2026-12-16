@@ -1,7 +1,8 @@
 import { mobileTransport } from './transport'
 import { secureTokenStore } from './secure-store'
 import { mobileReducerPorts } from './reducer-ports'
-import { netInfoReachability } from './reachability'
+import { netInfoReachability, subscribeReachability } from './reachability'
+import { subscribeAppState } from './app-state'
 import { createSqlitePersistence, openMobileDb } from './sqlite'
 import { rnAppLifecycle } from './app-state'
 import type { MobileStoreDeps } from '../store/mobile-store'
@@ -15,4 +16,8 @@ export const createMobileDeps = (): MobileStoreDeps => ({
   reducerPorts: mobileReducerPorts,
   reachability: netInfoReachability,
   lifecycle: rnAppLifecycle,
+  syncTriggers: {
+    subscribeForeground: subscribeAppState,
+    subscribeOnline: subscribeReachability,
+  },
 })

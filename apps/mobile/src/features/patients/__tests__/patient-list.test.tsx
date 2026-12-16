@@ -71,6 +71,17 @@ describe('PatientList (read-only browser)', () => {
     expect(queryByText('Patient 0000')).toBeNull()
   })
 
+  it('pull-to-refresh on the FlatList invokes onRefresh', async () => {
+    const onRefresh = jest.fn()
+    const screen = await render(<PatientList data={fixture()} onOpenPatient={jest.fn()} onRefresh={onRefresh} />)
+    const list = screen.getByTestId('patient-list')
+    const refreshControl = (list.props as { refreshControl: { props: { onRefresh: () => void; refreshing: boolean } } })
+      .refreshControl
+    expect(refreshControl.props.refreshing).toBe(false)
+    refreshControl.props.onRefresh()
+    expect(onRefresh).toHaveBeenCalledTimes(1)
+  })
+
   it('quick-opens on a full microchip scan and clears the query', async () => {
     const onOpenPatient = jest.fn()
     const { getByTestId } = await render(<PatientList data={fixture()} onOpenPatient={onOpenPatient} />)

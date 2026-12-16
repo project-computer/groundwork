@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useMemo, useState, type ReactNode } from 'react'
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { ClinicState } from '@groundwork/clinic-core'
 import { formatAge } from '@groundwork/clinic-core/lib/format'
 import { EmptyState } from '../../components/empty-state'
@@ -14,11 +14,15 @@ export interface PatientListProps {
   onOpenPatient: (id: string) => void
   /** Opens the register-an-Owner + Patient modal; absent hides the entry. */
   onRegisterPatient?: () => void
+  /** Pull-to-refresh (sync cycle): wired to the store's syncNow by the screen. */
+  refreshing?: boolean
+  onRefresh?: () => void
 }
 
 /** Patient browser: search incl. full-chip quick-open, rows open the
- * read-only profile, and the register entry opens the W2 modal. */
-export const PatientList = ({ data, onOpenPatient, onRegisterPatient }: PatientListProps) => {
+ * read-only profile, the register entry opens the W2 modal, and
+ * pull-to-refresh runs on the list and empty states alike. */
+export const PatientList = ({ data, onOpenPatient, onRegisterPatient, refreshing = false, onRefresh }: PatientListProps) => {
   const theme = useTheme()
   const [query, setQuery] = useState('')
   const ownerById = useMemo(() => new Map(data.owners.map((owner) => [owner.id, owner])), [data.owners])
@@ -32,6 +36,15 @@ export const PatientList = ({ data, onOpenPatient, onRegisterPatient }: PatientL
       onOpenPatient(quickOpenId)
     }
   }
+
+  const refreshControl = onRefresh ? (
+    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} colors={[theme.primary]} />
+  ) : undefined
+  const withRefresh = (emptyState: ReactNode): ReactNode => (
+    <ScrollView refreshControl={refreshControl} contentContainerStyle={styles.list}>
+      {emptyState}
+    </ScrollView>
+  )
 
   return (
     <View style={styles.root}>
@@ -52,25 +65,31 @@ export const PatientList = ({ data, onOpenPatient, onRegisterPatient }: PatientL
         </Pressable>
       ) : null}
       {data.patients.length === 0 ? (
-        <EmptyState
-          icon="people-outline"
-          title={translate('No patients yet')}
-          message={translate('Patients synced to this device will appear here.')}
-        />
+        withRefresh(
+          <EmptyState
+            icon="people-outline"
+            title={translate('No patients yet')}
+            message={translate('Patients synced to this device will appear here.')}
+          />,
+        )
       ) : results.length === 0 ? (
-        <EmptyState
-          icon="search-outline"
-          title={translate('No matches')}
-          message={translate('Try a different name, MRN, owner, phone or microchip.')}
-        />
+        withRefresh(
+          <EmptyState
+            icon="search-outline"
+            title={translate('No matches')}
+            message={translate('Try a different name, MRN, owner, phone or microchip.')}
+          />,
+        )
       ) : (
         <FlatList
+          testID="patient-list"
           data={results}
           keyExtractor={(patient) => patient.id}
           contentContainerStyle={styles.list}
           initialNumToRender={12}
           maxToRenderPerBatch={12}
           windowSize={5}
+          refreshControl={refreshControl}
           renderItem={({ item }) => {
             const owner = ownerById.get(item.ownerId)
             const demographics = [translate(item.species), translate(item.sex), formatAge(item.birthDate)].filter(Boolean).join(' • ')

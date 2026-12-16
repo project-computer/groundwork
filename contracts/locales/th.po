@@ -3333,8 +3333,9 @@ msgstr ""
 
 #. placeholder {0}: formatTime(session.syncedAt)
 #: src/app/layouts/sync-status.tsx
+#: apps/mobile/src/components/sync-banner.tsx
 msgid "Synced {0}"
-msgstr ""
+msgstr "ซิงก์แล้ว {0}"
 
 #: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx

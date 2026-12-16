@@ -9,13 +9,16 @@ import type { ReachabilityPort } from '@groundwork/clinic-core'
 
 let online = true
 
-/** Starts watching connectivity; call once from the app root. */
-export const startReachabilityWatch = (): (() => void) => {
-  const unsubscribe = addEventListener((state) => {
+/** Subscribes to connectivity changes, keeping the `isOnline` flag fresh;
+ * the sync cycle listens here for the reconnect pull (debounced there). */
+export const subscribeReachability = (listener: (online: boolean) => void): (() => void) =>
+  addEventListener((state) => {
     online = state.isConnected ?? true
+    listener(online)
   })
-  return unsubscribe
-}
+
+/** Starts watching connectivity; call once from the app root. */
+export const startReachabilityWatch = (): (() => void) => subscribeReachability(() => undefined)
 
 export const netInfoReachability: ReachabilityPort = {
   isOnline: () => online,
