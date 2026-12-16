@@ -23,6 +23,7 @@ import { parseSpreadsheet } from '@/shared/lib/import/spreadsheet'
 import type { ImportRow, ImportSkipped } from '@/shared/domain/import'
 import { runSync, type SyncAdapter } from './sync'
 import { initialSession, reducer, type Action, type Store } from './clinic-reducer'
+import { usePharmacy } from './pharmacy-store'
 
 export { initialSession, reducer, type Action, type Store, type View } from './clinic-reducer'
 
@@ -318,6 +319,9 @@ export const useSyncDevices = () => {
 /** What a confirmed restore reports back to the clinic. */
 interface RestoreReport {
   manifest: BackupManifest
+  /** Whether the backup carried pharmacy records that were restored. A
+   * clinic-only (v1) backup leaves the current pharmacy document untouched. */
+  hasPharmacyRecords: boolean
   /** Where the data that was replaced now lives, when there was any. */
   rollbackPath?: string
 }
@@ -349,13 +353,22 @@ export interface DataTools {
  */
 export const useDataTools = (): DataTools => {
   const { data, dispatch } = useClinic()
+  // A backup carries both documents and a restore replaces both, so the
+  // tools read the live pharmacy document and only dispatch its restore
+  // when the backup carried one — a clinic-only (v1) backup leaves the
+  // pharmacy store exactly as it was. The panel renders inside both
+  // providers (App.tsx), so both hooks are live there.
+  const { data: pharmacyData, dispatch: pharmacyDispatch } = usePharmacy()
   return useMemo(() => {
     const apply = (outcome: RestoreOutcome): RestoreReport => {
       dispatch({ type: 'restore', data: outcome.state })
-      return { manifest: outcome.manifest, rollbackPath: outcome.rollbackPath }
+      if (outcome.hasPharmacyRecords && outcome.pharmacyState) {
+        pharmacyDispatch({ type: 'restore', data: outcome.pharmacyState })
+      }
+      return { manifest: outcome.manifest, hasPharmacyRecords: outcome.hasPharmacyRecords, rollbackPath: outcome.rollbackPath }
     }
     return {
-      backup: () => createBackup(data),
+      backup: () => createBackup(data, pharmacyData),
       previewRestore: async () => {
         const source = await pickBackup()
         if (!source) return null
@@ -369,7 +382,7 @@ export const useDataTools = (): DataTools => {
       snapshots: listSnapshots,
       status: async () => ({ database: await databaseStatus(), missingFiles: await missingAttachmentFiles() }),
     }
-  }, [data, dispatch])
+  }, [data, dispatch, pharmacyData, pharmacyDispatch])
 }
 
 /** A parsed file waiting for the clinic to confirm the import. */

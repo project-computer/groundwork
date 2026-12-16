@@ -238,6 +238,11 @@ fn golden_workflow_end_to_end() {
     let restored = engine_b.search_patients("").unwrap();
     assert_eq!(restored.len(), 1);
     assert_eq!(restored[0]["mrn"], "PT-2026-0001");
+    // The backup also carried A's pharmacy document (stock and sales history).
+    let restored_pharmacy = engine_b.load_pharmacy_document().unwrap().unwrap();
+    assert_eq!(restored_pharmacy["products"][0]["sku"], "AMX-250");
+    assert_eq!(restored_pharmacy["batches"].as_array().unwrap().len(), 2);
+    assert_eq!(engine_b.pharmacy_overview().unwrap()[0]["stock"], 8.0);
 
     // 5. Sync against a real spawned server: push, pull, diverge, conflict, force.
     let server_dir = tempfile::tempdir().unwrap();

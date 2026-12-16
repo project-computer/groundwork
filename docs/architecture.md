@@ -30,7 +30,7 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
    |
    +---> backup / restore / snapshots: shared/api/backup.ts
    |         +---> Tauri: invoke() -> Rust backup_* commands
-   |         |         (crates/vetcare/storage/src/backup.rs -> one ZIP: document + photos)
+   |         |         (crates/vetcare/storage/src/backup.rs -> one ZIP: clinic + pharmacy documents + photos)
    |         +---> Web: the same ZIP built with fflate, photos in IndexedDB
    |
    +---> sync: shared/api/sync.ts (whole document, never a partial merge)
@@ -71,8 +71,10 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
   `shared/api/backup.ts` and `shared/api/sync.ts` are the only
   transport-aware modules.
 - Backup and restore are one audited reducer transition (`restore`): the
-  file is verified (hashes, document guard, version) before anything is
+  file is verified (hashes, document guards, version) before anything is
   replaced, and the desktop keeps the replaced data as a rollback backup.
+  A backup carries both documents (v2); a v1 clinic-only backup restores
+  the clinic document and leaves the pharmacy document untouched.
   Daily snapshots are taken at startup (last seven kept) and a corrupt
   database is moved aside, never deleted, so the clinic is never locked out.
 - Import is one audited reducer transition per file: the reducer owns

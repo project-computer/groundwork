@@ -7313,18 +7313,18 @@
         }
       }
     },
-    "One file with the records and every photo. Restore it on any device.": {
+    "One file with the clinic records, pharmacy records and every photo. Restore it on any device.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "One file with the records and every photo. Restore it on any device."
+            "value": "One file with the clinic records, pharmacy records and every photo. Restore it on any device."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ไฟล์เดียวที่มีทั้งข้อมูลและรูปภาพทั้งหมด กู้คืนได้บนทุกอุปกรณ์"
+            "value": "ไฟล์เดียวที่มีข้อมูลคลินิก ข้อมูลร้านยา และรูปภาพทั้งหมด กู้คืนได้บนทุกอุปกรณ์"
           }
         }
       }
@@ -12365,6 +12365,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "นัดหมายนี้เวลาเริ่มอยู่ในอดีต บันทึกได้เพื่อเก็บไว้เป็นหลักฐาน"
+          }
+        }
+      }
+    },
+    "This backup has no pharmacy records, so the current pharmacy records were left unchanged.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This backup has no pharmacy records, so the current pharmacy records were left unchanged."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์สำรองนี้ไม่มีข้อมูลร้านยา ข้อมูลร้านยาในปัจจุบันจึงไม่เปลี่ยนแปลง"
+          }
+        }
+      }
+    },
+    "This backup has no pharmacy records. Restoring it will leave the current pharmacy records unchanged.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This backup has no pharmacy records. Restoring it will leave the current pharmacy records unchanged."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์สำรองนี้ไม่มีข้อมูลร้านยา การกู้คืนนี้จะคงข้อมูลร้านยาในปัจจุบันไว้โดยไม่เปลี่ยนแปลง"
           }
         }
       }

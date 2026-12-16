@@ -267,7 +267,16 @@ impl Engine {
     }
 
     pub fn backup_create(&self, document: &Value, path: &Path) -> Result<Value, String> {
-        let manifest = backup::create(document, &self.photo_store, path)?;
+        // A backup carries both documents: the clinic document passed in
+        // and the pharmacy document stored beside it (v2), falling back to
+        // the clinic-only v1 container when no pharmacy document is saved.
+        let pharmacy_document = pharmacy::state_load(&self.database)?;
+        let pharmacy = if pharmacy_document.is_null() {
+            None
+        } else {
+            Some(&pharmacy_document)
+        };
+        let manifest = backup::create_with_pharmacy(document, pharmacy, &self.photo_store, path)?;
         serde_json::to_value(manifest).map_err(|e| e.to_string())
     }
 

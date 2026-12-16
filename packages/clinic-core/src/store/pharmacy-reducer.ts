@@ -81,6 +81,7 @@ interface PaymentInput {
 export type PharmacyAction =
   | { type: 'session'; patch: Partial<PharmacySession> }
   | { type: 'hydrate'; data: PharmacyState; syncConfig?: SyncConfig | null; unsynced?: boolean; deviceId?: string }
+  | { type: 'restore'; data: PharmacyState }
   | { type: 'pharmacyUpdate'; patch: Partial<Omit<PharmacyIdentity, 'id'>> }
   | { type: 'productCreate'; product: Omit<Product, 'id' | 'version'> & { id?: string } }
   | { type: 'productUpdate'; id: string; patch: Partial<Omit<Product, 'id' | 'version'>> }
@@ -266,6 +267,26 @@ export const pharmacyReducer = (store: PharmacyStore, action: PharmacyAction, po
         syncDeviceId: action.deviceId ?? session.syncDeviceId,
         syncDirty: action.unsynced ?? session.syncDirty,
       },
+    }
+  }
+  if (action.type === 'restore') {
+    // A restored pharmacy document replaces everything on this device
+    // (docs/BACKEND.md B1.1): the backup was verified before dispatch, and
+    // the restore itself is recorded in the restored document's audit
+    // trail, exactly like the clinic restore. Marked sync-dirty so the
+    // restored records are pushed at the next sync, never reported
+    // up-to-date against the replaced lineage.
+    const event: AuditEvent = {
+      id: ports.id.newId(),
+      occurredAt: ports.clock.now().toISOString(),
+      action: 'data.restore',
+      entityType: 'pharmacy',
+      entityId: action.data.pharmacy.id,
+      summary: `Restored the pharmacy records (${action.data.products.length} products, ${action.data.sales.length} sales).`,
+    }
+    return {
+      data: { ...action.data, audit: [event, ...action.data.audit] },
+      session: { ...session, saveStatus: 'idle', lastRejection: undefined, syncDirty: true },
     }
   }
   if (action.type === 'pharmacyUpdate') {

@@ -98,19 +98,33 @@ free feature; photos stay in the local photos directory.
 
 ## Backup format
 
-`vetcare-backup` **v1** — one ZIP (`vetcare-backup-<date>.zip`) written by
-`src-tauri/src/backup.rs` on the desktop and by `shared/api/backup.ts` in the
-browser:
+`vetcare-backup` **v2** — one ZIP (`vetcare-backup-<date>.zip`) written by the
+Rust storage engine (`crates/vetcare/storage/src/backup.rs`) and by
+`shared/api/backup.ts` in the browser (web + Tauri), with the same schema on
+both sides so a backup made on one restores on the other:
 
 - `manifest.json` — `{ format, version, createdAt, appVersion, clinic: {id,
-  name}, counts, documentSha256, entries: [{ name, bytes, sha256 }], missing }`
+  name}, counts, pharmacy?: {id, name}, pharmacyCounts?, documentSha256,
+  pharmacySha256?, entries: [{ name, bytes, sha256 }], missing }` — the
+  counts show both documents before a restore is confirmed.
 - `document.json` — the full clinic document.
+- `pharmacy.json` — the full pharmacy document (v2 only): products, batches,
+  stock movements, purchases, dispensings, sales, payments and refunds.
 - `photos/<storageKey>` — every Attachment file the document refers to.
 
-Restore verifies every hash and the document guard before replacing anything;
-the desktop keeps the replaced data as a rollback backup in
-`<app data>/snapshots/`, where the seven daily snapshots also live. A
-corrupt `clinic.db` is moved aside as `clinic.db.corrupt-<stamp>`, never
+**v1** backups (clinic document + photos only, no `pharmacy.json`) still
+restore: the clinic document is replaced, the pharmacy document is left
+untouched, and the restore shows a "this backup has no pharmacy records"
+notice. The committed fixture `contracts/fixtures/clinic-only-backup.zip`
+pins that format on both sides. Daily snapshots remain v1 clinic-only for
+now; adding the pharmacy document to them is a follow-up.
+
+Restore verifies every hash and both document guards before replacing
+anything — a tampered backup is refused and nothing is replaced. A v2
+restore replaces both documents; the desktop rollback backup kept in
+`<app data>/snapshots/` carries the pharmacy document exactly when the
+restore replaced it. The seven daily snapshots also live in that directory.
+A corrupt `clinic.db` is moved aside as `clinic.db.corrupt-<stamp>`, never
 deleted.
 
 ## Where the document is stored
