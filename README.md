@@ -72,6 +72,7 @@ Android, iOS, macOS, Windows, and the sync server, one command each.
 make install       # pnpm install (apps/desktop) — once
 make dev           # web app → http://localhost:1420
 make build         # web production build (apps/desktop/dist)
+make tauri-bundle  # desktop installers for this OS, unsigned (NSIS/MSI, .app/.dmg)
 make build-linux   # native Linux build (target/debug/vetcare-linux)
 make android       # Android debug APK (+ Rust core for arm64 + x86_64)
 make sync-server   # local Rust sync server (server/, port 8787)

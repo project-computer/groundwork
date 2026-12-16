@@ -3,7 +3,13 @@
 #   web      (ubuntu-latest)    vetcare-web.zip          PWA static build
 #   server   (ubuntu-latest)    vetcare-server-linux-x64.zip  Rust sync server
 #   desktop  (ubuntu-latest)    vetcare-desktop-linux-x64.tar.gz  Tauri binary
-#                               (embedded web dist; Win/macOS bundling later)
+#                               (embedded web dist; unchanged by DW7)
+#   desktop-windows (windows-latest) vetcare-desktop-windows-x64-setup.exe
+#                               + vetcare-desktop-windows-x64.msi
+#                               unsigned NSIS + MSI installers (Tauri bundler)
+#   desktop-macos   (macos-latest)   vetcare-desktop-macos-<arch>.dmg
+#                               + vetcare-desktop-macos-<arch>-app.tar.gz
+#                               (VetCare.app) unsigned .app + .dmg (Tauri bundler)
 #   android  (ubuntu-latest)    VetCare_<v>_arm64.apk     Compose + Rust core;
 #                               signed when ANDROID_KEYSTORE_* secrets exist
 #   ios      (macos-latest)     vetcare-ios-unsigned.ipa unsigned Payload/VetCare.app
@@ -13,7 +19,12 @@
 # secrets (ANDROID_KEYSTORE_*); the local copy lives at
 # ~/.vetcare/vetcare-release.keystore on the dev machine. Lose that
 # key and every installed copy must be uninstalled before updating.
-# Other desktop bundles are unsigned (see docs/PLAN.md §5).
+# Other desktop bundles are unsigned (see docs/PLAN.md §5): the Windows and
+# macOS jobs call `make tauri-bundle`, which passes `--no-sign` and sets no
+# signing identity/certificate, so SmartScreen/Gatekeeper will warn until a
+# signing decision lands. Release runs only on pushed `v*` tags or manually,
+# so touching only mobile/server paths never triggers these desktop jobs
+# (in ci.yml the desktop job stays gated on web/core changes).
 #
 # Triggered by pushed `v*` tags (draft GitHub release with assets) or
 # manually (artifacts-only). On a tag push a single create-release job
@@ -192,6 +203,133 @@ jobs:
         with:
           name: vetcare-desktop-linux-x64
           path: ${{ runner.temp }}/vetcare-desktop-linux-x64.tar.gz
+          if-no-files-found: error
+
+  desktop-windows:
+    name: build (desktop, Tauri installers for Windows x64, unsigned)
+    if: always()
+    needs: create-release
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+          key: desktop-windows-release
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - name: Install Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install JS deps
+        run: pnpm install --frozen-lockfile
+      # windows-latest ships neither GNU make nor make on PATH; the Makefile
+      # is the entrypoint (ADR-0038) and its recipes run under bash, so
+      # install make via Chocolatey (preinstalled) and build from Git Bash.
+      - name: Install GNU make
+        run: choco install -y make
+      - name: Build desktop installers (unsigned, NSIS + MSI)
+        shell: bash
+        # Git Bash first on PATH so the Makefile's SHELL:=bash recipes run
+        # under Git Bash (not the System32/WSL bash.exe shim).
+        run: |
+          export PATH="/usr/bin:$PATH"
+          make tauri-bundle
+      # Stage in the workspace, not $RUNNER_TEMP: its backslash path does
+      # not glob correctly under Git Bash.
+      - name: Package desktop installers by OS name
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle="apps/desktop/src-tauri/target/release/bundle"
+          setup="$(find "$bundle/nsis" -name '*-setup.exe' | sort | head -1)"
+          msi="$(find "$bundle/msi" -name '*.msi' | sort | head -1)"
+          test -n "$setup" || { echo 'no NSIS setup .exe produced'; exit 1; }
+          test -n "$msi" || { echo 'no .msi produced'; exit 1; }
+          mkdir -p .desktop-windows-pkg
+          cp "$setup" .desktop-windows-pkg/vetcare-desktop-windows-x64-setup.exe
+          cp "$msi" .desktop-windows-pkg/vetcare-desktop-windows-x64.msi
+          ls -lh .desktop-windows-pkg
+      - name: Upload to the draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" .desktop-windows-pkg/*.exe .desktop-windows-pkg/*.msi --clobber
+      - name: Upload build artifacts
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: vetcare-desktop-windows-x64
+          path: .desktop-windows-pkg/*
+          if-no-files-found: error
+
+  desktop-macos:
+    name: build (desktop, Tauri installers for macOS, unsigned)
+    if: always()
+    needs: create-release
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+          key: desktop-macos-release
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - name: Install Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install JS deps
+        run: pnpm install --frozen-lockfile
+      - name: Build desktop installers (unsigned, .app + .dmg)
+        run: make tauri-bundle
+      - name: Package desktop installers by OS name
+        id: pkg
+        run: |
+          set -euo pipefail
+          arch="$(uname -m)"
+          bundle="apps/desktop/src-tauri/target/release/bundle"
+          dmg="$(find "$bundle/dmg" -name '*.dmg' | sort | head -1)"
+          app="$(find "$bundle/macos" -maxdepth 1 -name '*.app' | sort | head -1)"
+          test -n "$dmg" || { echo 'no .dmg produced'; exit 1; }
+          test -n "$app" || { echo 'no .app produced'; exit 1; }
+          mkdir -p "$RUNNER_TEMP/desktop-macos-pkg"
+          cp "$dmg" "$RUNNER_TEMP/desktop-macos-pkg/vetcare-desktop-macos-$arch.dmg"
+          tar -czf "$RUNNER_TEMP/desktop-macos-pkg/vetcare-desktop-macos-$arch-app.tar.gz" -C "$(dirname "$app")" "$(basename "$app")"
+          ls -lh "$RUNNER_TEMP/desktop-macos-pkg"
+          echo "arch=$arch" >> "$GITHUB_OUTPUT"
+      - name: Upload to the draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/desktop-macos-pkg"/*.dmg "$RUNNER_TEMP/desktop-macos-pkg"/*-app.tar.gz --clobber
+      - name: Upload build artifacts
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: vetcare-desktop-macos-${{ steps.pkg.outputs.arch }}
+          path: ${{ runner.temp }}/desktop-macos-pkg/*
           if-no-files-found: error
 
   android:
