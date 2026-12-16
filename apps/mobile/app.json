@@ -3,6 +3,9 @@
     "name": "VetCare",
     "slug": "vetcare-companion",
     "version": "0.6.4",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",

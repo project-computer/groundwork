@@ -153,9 +153,11 @@ make ci         # all local checks in sequence (CI runs the same make targets as
 
 Mobile builds (ADR-0046): native projects are generated with
 `expo prebuild` and built with Gradle (Android) / Xcode (iOS) — no Expo
-account needed; EAS later only if release needs it. Until the Phase A
-tooling rewires it, `make android` still builds the frozen native app,
-and the Expo app runs via `make dev-mobile` (see `docs/RUN.md`).
+account needed; EAS later only if release needs it. `make android` /
+`make android-release` run the Expo prebuild + Gradle flow (JDK 17 +
+Android SDK, no NDK or Rust targets) and print the APK paths;
+`make android-native` builds the frozen native app. The Expo dev
+server runs via `make dev-mobile` (see `docs/RUN.md`).
 
 - JS workspaces: the root `pnpm-workspace.yaml` covers `apps/desktop`,
   `apps/mobile`, and `packages/*` (ADR-0039 — exactly two shared packages:

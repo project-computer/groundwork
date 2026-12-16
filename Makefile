@@ -38,7 +38,7 @@ SHELL := bash
 .PHONY: lint lint-ts lint-rust lint-mobile
 .PHONY: fmt fmt-rust
 .PHONY: test test-ts test-rust test-sync-e2e test-sync-e2e-mobile test-pages test-pwa test-screenshots test-mobile
-.PHONY: tauri tauri-build tauri-bundle server-build android-lib android android-release xcframework-ios ios-build ios-ipa release-local generate generate-check
+.PHONY: tauri tauri-build tauri-bundle server-build android-lib android android-release android-native android-native-release xcframework-ios ios-build ios-ipa release-local generate generate-check
 .PHONY: pages-init deploy deploy-clinic
 .PHONY: i18n-extract i18n-compile typecheck typecheck-mobile ci
 
@@ -83,11 +83,13 @@ tauri-bundle: ## build + bundle desktop installers for this OS (unsigned)
 
 # ---------- desktop (Tauri, ADR-0036) + Android/iOS ----------
 #
-# Android needs the SDK + NDK 27.2.12479018 (ANDROID_HOME) and JDK 17
-# (JAVA_HOME). The Rust core is built per ABI with the NDK clang and
-# copied into jniLibs/. Host-OS aware so the same targets work on
-# Linux, macOS and Windows (Git Bash/MSYS2): the NDK prebuilt dir and
-# the JAVA_HOME default both depend on the host.
+# The Expo app (`android`, ADR-0046) needs only the Android SDK
+# (ANDROID_HOME) and JDK 17 (JAVA_HOME) — no NDK, no Rust targets.
+# The frozen native app (`android-native*`, via `android-lib`)
+# additionally needs NDK 27.2.12479018; the Rust core is built per ABI
+# with the NDK clang and copied into jniLibs/. Host-OS aware so the
+# same targets work on Linux, macOS and Windows (Git Bash/MSYS2): the
+# NDK prebuilt dir and the JAVA_HOME default both depend on the host.
 HOST_OS := $(shell uname -s 2>/dev/null)
 ifneq (,$(findstring Windows,$(HOST_OS))$(findstring MSYS,$(HOST_OS))$(findstring CYGWIN,$(HOST_OS))$(findstring MINGW,$(HOST_OS)))
 NDK_PREBUILT := windows-x86_64
@@ -109,7 +111,7 @@ export JAVA_HOME
 endif
 export ANDROID_HOME := $(ANDROID_SDK)
 
-android-lib: ## build libvetcare_ffi.so for arm64 + x86_64 into jniLibs/
+android-lib: ## (frozen app) build libvetcare_ffi.so for arm64 + x86_64 into jniLibs/
 	@mkdir -p apps/android/app/src/main/jniLibs/arm64-v8a apps/android/app/src/main/jniLibs/x86_64
 	CC_aarch64_linux_android=$(NDK_LLVM)/aarch64-linux-android21-clang \
 	AR_aarch64_linux_android=$(NDK_LLVM)/llvm-ar \
@@ -122,10 +124,15 @@ android-lib: ## build libvetcare_ffi.so for arm64 + x86_64 into jniLibs/
 	cp target/aarch64-linux-android/debug/libvetcare_ffi.so apps/android/app/src/main/jniLibs/arm64-v8a/
 	cp target/x86_64-linux-android/debug/libvetcare_ffi.so apps/android/app/src/main/jniLibs/x86_64/
 
-android: android-lib ## build the Android debug APK (Compose app + Rust core)
+android: ## build the Expo Android debug APK (prebuild + Gradle; JDK 17 + SDK, no NDK/Rust)
+	pnpm -C $(MOBILE) exec expo prebuild -p android --clean
+	cd $(MOBILE)/android && ./gradlew assembleDebug --no-daemon
+	@echo "Debug APK: $(abspath $(MOBILE))/android/app/build/outputs/apk/debug/app-debug.apk"
+
+android-native: android-lib ## build the frozen Android debug APK (Compose app + Rust core)
 	cd apps/android && ./gradlew assembleDebug --no-daemon
 
-android-release: android-lib ## build unsigned release APK (CI signs it)
+android-native-release: android-lib ## build unsigned release APK of the frozen app (CI signs it)
 	cd apps/android && ./gradlew assembleRelease --no-daemon
 
 server-build: ## build sync server release binary

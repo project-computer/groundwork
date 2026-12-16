@@ -7,12 +7,14 @@
 #   web              TS lint/typecheck/i18n/build/vitest/playwright/pwa
 #   mobile           Expo app (apps/mobile): lint/typecheck/jest via make targets
 #   desktop          Tauri shell build with the embedded web dist
-#   android          NDK .so + Gradle debug APK
+#   android          Expo prebuild + Gradle debug APK (JDK 17 + SDK)
+#   android-native   frozen Compose app: NDK .so + Gradle debug APK
 #   ios              XCFramework + simulator build (macOS runner)
 #   sync-e2e         live web client <-> Rust sync server (protocol drift)
 #
-# Touching apps/android/** runs only `android`; touching crates/**
-# fans out to every platform job. Manual runs force every stack.
+# Touching apps/mobile/** runs the Expo `android` APK job; touching
+# apps/android/** runs only `android-native` (frozen, until retirement);
+# touching crates/** fans out to every platform job. Manual runs force all.
 #
 # `pull_request` is deliberately off: with this repo's public MIT posture, a
 # fork's PR would execute unreviewed code on our runners, and pushing to the
@@ -47,6 +49,7 @@ jobs:
       web: ${{ steps.filter.outputs.web == 'true' || github.event_name == 'workflow_dispatch' }}
       mobile: ${{ steps.filter.outputs.mobile == 'true' || github.event_name == 'workflow_dispatch' }}
       android: ${{ steps.filter.outputs.android == 'true' || github.event_name == 'workflow_dispatch' }}
+      android-native: ${{ steps.filter.outputs.android-native == 'true' || github.event_name == 'workflow_dispatch' }}
       ios: ${{ steps.filter.outputs.ios == 'true' || github.event_name == 'workflow_dispatch' }}
       sync: ${{ steps.filter.outputs.sync == 'true' || github.event_name == 'workflow_dispatch' }}
     steps:
@@ -95,6 +98,18 @@ jobs:
               - 'Makefile'
               - '.github/workflows/ci.yml'
             android:
+              - 'apps/mobile/**'
+              - 'packages/**'
+              - 'contracts/locales/**'
+              - 'contracts/design/**'
+              - 'contracts/fixtures/**'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'package.json'
+              - 'Cargo.toml'
+              - 'Makefile'
+              - '.github/workflows/ci.yml'
+            android-native:
               - 'apps/android/**'
               - 'crates/**'
               - 'contracts/**'
@@ -282,9 +297,51 @@ jobs:
           if-no-files-found: error
 
   android:
-    name: Android — debug APK
+    name: Android — Expo debug APK
     needs: changes
     if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANDROID_PACKAGES: "platform-tools platforms;android-37.1 build-tools;37.0.0"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - name: Install Node + pnpm store cache
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ${{ env.ANDROID_PACKAGES }}
+      - name: Install JS deps
+        run: pnpm install --frozen-lockfile
+      - name: Build debug APK (expo prebuild + Gradle via make, ADR-0038)
+        run: make android
+      - name: Stage APK under its release name
+        run: cp apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk vetcare-android-debug.apk
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: vetcare-android-debug-apk
+          path: vetcare-android-debug.apk
+          if-no-files-found: error
+
+  android-native:
+    name: Android native (frozen) — debug APK
+    needs: changes
+    if: needs.changes.outputs.android-native == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -310,11 +367,11 @@ jobs:
         with:
           packages: ${{ env.ANDROID_PACKAGES }}
       - name: Build debug APK
-        run: make android
+        run: make android-native
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
-          name: vetcare-android-debug-apk
+          name: vetcare-android-native-debug-apk
           path: apps/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
