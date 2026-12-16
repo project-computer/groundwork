@@ -6972,7 +6972,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ไม่มีการนัดหมาย"
+            "value": "No appointments"
           }
         }
       }
@@ -6988,7 +6988,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ไม่มีนัดหมายวันนี้"
+            "value": "No appointments today"
           }
         }
       }
@@ -13948,7 +13948,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "คลินิกนี้"
+            "value": "This clinic"
           }
         }
       }
