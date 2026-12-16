@@ -100,7 +100,6 @@ describe('AppointmentDetails (mobile reschedule)', () => {
     await fireEvent.changeText(screen.getByTestId('booking-time'), '11:30')
     await fireEvent.press(screen.getByTestId('booking-submit'))
 
-    // Back on the details, now showing the new slot.
     expect(screen.getByTestId('appointment-reschedule')).toBeTruthy()
     expect(screen.getByText(/17 Dec 2026/)).toBeTruthy()
     await waitFor(() =>
@@ -117,7 +116,6 @@ describe('AppointmentDetails (mobile reschedule)', () => {
       status: 'booked',
       version: 3,
     })
-    // History preserved: the seeded book audit remains, reschedule appended.
     expect(saved?.audit.map((event) => event.action)).toEqual(['appointment.reschedule', 'appointment.book'])
     expect(saved?.audit[1]).toMatchObject({ id: 'audit-1', entityId: 'a1' })
   })
@@ -136,7 +134,6 @@ describe('AppointmentDetails (mobile reschedule)', () => {
     await fireEvent.press(screen.getByTestId('clash-change-time'))
     await fireEvent.changeText(screen.getByTestId('booking-time'), '11:15')
     await fireEvent.press(screen.getByTestId('booking-submit'))
-    // Re-armed: still warned, still unsaved.
     expect(screen.getByTestId('clash-book-anyway')).toBeTruthy()
     expect(persistence.snapshot()?.appointments.find((row) => row.id === 'a1')?.startsAt).toBe(`${DAY}T10:00:00+07:00`)
 

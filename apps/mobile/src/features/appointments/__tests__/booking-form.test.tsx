@@ -6,8 +6,6 @@ import { BookingForm, type BookingFormProps } from '../booking-form'
 import { createMemoryPersistence, createMemoryTokenStore, memoryReducerPorts } from '../../../platform/memory'
 import { MobileStoreProvider, useMobileStore, type MobileStoreDeps } from '../../../store/mobile-store'
 
-/** Reads the live store so tests can wait for hydration and observe the
- * appointments the real reducer produced (register-patient-test pattern). */
 const StoreProbe = () => {
   const { hydrated, store } = useMobileStore()
   const appointments = store.data.appointments.map((appointment) => `${appointment.id}@${appointment.startsAt}`).join(',')
@@ -106,7 +104,6 @@ describe('BookingForm (mobile bookAppointment)', () => {
       status: 'booked',
       version: 1,
     })
-    // The Today board filter (apptDay === clinicTodayKey) includes it.
     expect(apptDay(saved?.appointments[0].startsAt as string)).toBe(today)
     expect(saved?.audit.map((event) => event.action)).toEqual(['appointment.book'])
   })
@@ -136,7 +133,6 @@ describe('BookingForm (mobile bookAppointment)', () => {
     await fireEvent.changeText(screen.getByTestId('booking-notes'), 'Recheck')
     await fireEvent.press(screen.getByTestId('booking-submit'))
 
-    // Nothing saved yet: the clash sheet is showing instead.
     expect(screen.getByText('That time is already booked')).toBeTruthy()
     expect(screen.getByTestId('clash-warning').props.children.join('')).toMatch(/Dr\. Pim Chaiyasit is already booked at/)
     expect(onDone).not.toHaveBeenCalled()
@@ -164,7 +160,6 @@ describe('BookingForm (mobile bookAppointment)', () => {
     expect(onDone).not.toHaveBeenCalled()
     expect(persistence.snapshot()?.appointments).toHaveLength(1)
 
-    // A new (still clashing) slot: the old acknowledgement must not carry.
     await fireEvent.changeText(screen.getByTestId('booking-time'), '10:15')
     await fireEvent.press(screen.getByTestId('booking-submit'))
     expect(onDone).not.toHaveBeenCalled()

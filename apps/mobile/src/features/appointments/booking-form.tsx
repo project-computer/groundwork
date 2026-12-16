@@ -19,9 +19,7 @@ import { searchPatients } from '../patients/search'
 
 export interface BookingFormProps {
   mode: 'book' | 'reschedule'
-  /** Reschedule target (required in reschedule mode). */
   appointmentId?: string
-  /** Preselected Patient in book mode (e.g. opened from a profile). */
   patientId?: string
   onDone: () => void
   onCancel: () => void
@@ -32,7 +30,6 @@ const DURATION_OPTIONS = [15, 20, 30, 45, 60]
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const TIME_PATTERN = /^(\d{2}):(\d{2})$/
 
-/** `YYYY-MM-DD` + `HH:MM` → clinic-offset ISO, or null when malformed. */
 const slotStartsAt = (date: string, time: string): string | null => {
   const match = TIME_PATTERN.exec(time)
   if (!DATE_PATTERN.test(date) || !match) return null
@@ -41,10 +38,8 @@ const slotStartsAt = (date: string, time: string): string | null => {
   return Number.isNaN(Date.parse(startsAt)) ? null : startsAt
 }
 
-/** HH:MM slice of a stored Appointment timestamp, for the time Field. */
 const timeOfDay = (iso: string): string => minutesLabel(minutesIntoDay(iso))
 
-/** Reducer rejection code (ADR-0015) → translated message (web banner parity). */
 const rejectionMessage = (code: string, fallback: string): string => {
   const source: Record<string, string> = {
     'patient.not_found': 'That patient no longer exists — the appointment cannot be booked.',
@@ -54,21 +49,7 @@ const rejectionMessage = (code: string, fallback: string): string => {
   return message ? translate(message) : fallback
 }
 
-/**
- * Book / reschedule an Appointment (W4): the mobile mirror of the desktop
- * booking dialog. Book mode picks the Patient through the shared patient
- * search (R4, incl. full-chip quick-pick), then date/time, a free-text
- * veterinarian, a duration and notes (stored as the Appointment's reason)
- * dispatch `bookAppointment`; reschedule mode starts from the existing
- * Appointment and dispatches `rescheduleAppointment`, keeping its identity.
- *
- * Clashes follow ADR-0013: warn, never block. Submitting onto an occupied
- * slot opens the clash warning sheet instead of saving; "Book anyway"
- * acknowledges that exact slot and saves, "Change time" returns to the
- * form. The acknowledgement is keyed to the exact slot (vet + start +
- * duration) and cleared whenever the slot changes, so it re-arms on a
- * new slot. Works fully offline through the real reducer.
- */
+/** Clash acknowledgement applies only to the exact slot acknowledged (ADR-0013). */
 export const BookingForm = ({ mode, appointmentId, patientId: initialPatientId, onDone, onCancel }: BookingFormProps) => {
   const theme = useTheme()
   const { store, dispatch, newId } = useMobileStore()
@@ -84,7 +65,6 @@ export const BookingForm = ({ mode, appointmentId, patientId: initialPatientId, 
   const [notes, setNotes] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [clashVisible, setClashVisible] = useState(false)
-  // Acknowledgement for one exact slot; any slot edit clears it (re-arm).
   const [acknowledgedSlotKey, setAcknowledgedSlotKey] = useState<string | null>(null)
 
   const startsAt = slotStartsAt(date, time)
@@ -125,8 +105,6 @@ export const BookingForm = ({ mode, appointmentId, patientId: initialPatientId, 
     setQuery('')
   }
 
-  // Every slot edit clears the clash acknowledgement: it only ever applied
-  // to the exact slot that clashed (ADR-0013 re-arm).
   const editDate = (value: string): void => {
     setDate(value)
     setAcknowledgedSlotKey(null)
@@ -157,8 +135,6 @@ export const BookingForm = ({ mode, appointmentId, patientId: initialPatientId, 
       setError(translate('Give the appointment a valid date and time.'))
       return
     }
-    // A clash is only saved once the user has explicitly acknowledged this
-    // exact slot; otherwise the warning sheet opens and nothing is saved.
     if (conflict && overrideSlotKey !== slotKey && acknowledgedSlotKey !== slotKey) {
       setError(null)
       setClashVisible(true)
@@ -177,8 +153,7 @@ export const BookingForm = ({ mode, appointmentId, patientId: initialPatientId, 
             },
           }
         : { type: 'rescheduleAppointment', id: target?.id as string, startsAt, durationMin }
-    // Verdict-only simulation (ids/clock discarded): the real dispatch below
-    // still runs through the store, so form and reducer can never disagree.
+    // Simulate for the verdict only; the real dispatch re-runs through the store.
     const simulationPorts: ReducerPorts = { clock: { now: () => new Date() }, id: { newId } }
     const simulated = clinicReducer(store, action, simulationPorts)
     const rejection = simulated.session.lastRejection

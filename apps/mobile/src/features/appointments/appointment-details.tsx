@@ -12,15 +12,8 @@ export interface AppointmentDetailsProps {
   onBack: () => void
 }
 
-/** Statuses the reducer allows rescheduling from (booked / checked-in). */
 const RESCHEDULABLE = new Set(['booked', 'checked_in'])
 
-/**
- * Appointment details (W4): who, when, why and with which veterinarian,
- * read from the live store. Rescheduling from here swaps in the booking
- * form in reschedule mode, so the Appointment keeps its identity and
- * history — only the time (and duration) change.
- */
 export const AppointmentDetails = ({ appointmentId, onBack }: AppointmentDetailsProps) => {
   const theme = useTheme()
   const { store } = useMobileStore()
