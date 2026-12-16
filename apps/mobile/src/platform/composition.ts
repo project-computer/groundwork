@@ -1,3 +1,4 @@
+import Constants from 'expo-constants'
 import { mobileTransport } from './transport'
 import { secureTokenStore } from './secure-store'
 import { mobileReducerPorts } from './reducer-ports'
@@ -6,6 +7,9 @@ import { subscribeAppState } from './app-state'
 import { createSqlitePersistence, openMobileDb } from './sqlite'
 import { rnAppLifecycle } from './app-state'
 import { expoDocumentPicker } from './document-picker'
+import { expoPhotoStore } from './files'
+import { mobileFingerprintPort } from './sha256'
+import { expoBackupFiles } from './backup-files'
 import type { MobileStoreDeps } from '../store/mobile-store'
 
 /** Device composition root: the Expo adapters behind the store's ports
@@ -22,4 +26,9 @@ export const createMobileDeps = (): MobileStoreDeps => ({
     subscribeOnline: subscribeReachability,
   },
   documentPicker: expoDocumentPicker,
+  photoStore: expoPhotoStore,
+  fingerprint: mobileFingerprintPort,
+  backupFiles: expoBackupFiles,
+  // app.json `version`, on the product release train so desktop backups aren't refused as newer.
+  appVersion: Constants.expoConfig?.version ?? '0.0.0',
 })

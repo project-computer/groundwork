@@ -1,3 +1,5 @@
+import { documentFingerprint, type FingerprintPort } from '@groundwork/clinic-core'
+
 /**
  * SHA-256 over bytes, pure TypeScript (FIPS 180-4). Hermes has no
  * `crypto.subtle`, and expo-crypto's string digest hashes UTF-8 text — not
@@ -88,3 +90,9 @@ export const sha256Hex = (bytes: Uint8Array): string => {
 export const utf8Bytes = (text: string): Uint8Array => new TextEncoder().encode(text)
 
 export const sha256OfString = (text: string): string => sha256Hex(utf8Bytes(text))
+
+/** Pure-TS SHA-256 because Hermes has no `crypto.subtle`. */
+export const mobileFingerprintPort: FingerprintPort = {
+  fingerprint: (document) => documentFingerprint(document),
+  sha256Hex: async (bytes) => sha256Hex(bytes),
+}

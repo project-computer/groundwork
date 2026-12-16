@@ -3,12 +3,19 @@ import {
   CLINIC_STATE_COLLECTIONS,
   createEmptyClinicState,
   createRunSync,
+  inspectBackupContainer,
+  packBackupContainer,
   parseClinicState,
+  photoKeyCandidates,
   reducer as clinicReducer,
   initialSession,
+  unpackBackupContainer,
   type Action,
+  type BackupManifest,
   type ClinicState,
+  type FingerprintPort,
   type PersistencePort,
+  type PhotoStorePort,
   type ReducerPorts,
   type ReachabilityPort,
   type Store,
@@ -73,6 +80,27 @@ export interface AppLifecyclePort {
   onBackground: (handler: () => void) => () => void
 }
 
+/** Share-sheet/document-picker seam (ADR-0047); device adapter in platform/backup-files.ts. */
+export interface BackupFilePort {
+  /** Writes the archive and opens the share sheet; resolves the file name. */
+  shareBackupFile: (bytes: Uint8Array, fileName: string) => Promise<string>
+  /** Picks a backup file; resolves its bytes, or null when cancelled. */
+  pickBackupFile: () => Promise<Uint8Array | null>
+}
+
+/** What a confirmed restore reports back to the clinic. */
+export interface MobileRestoreReport {
+  manifest: BackupManifest
+  /** Carried pharmacy records are not restored: no pharmacy document on mobile yet (Phase 4). */
+  hasPharmacyRecords: boolean
+}
+
+/** Manifest preview; `confirm` verifies then applies. */
+export interface MobileRestorePreview {
+  manifest: BackupManifest
+  confirm: () => Promise<MobileRestoreReport>
+}
+
 export interface MobileStoreDeps {
   persistence: PersistencePort<ClinicState>
   transport: SyncTransport
@@ -87,6 +115,12 @@ export interface MobileStoreDeps {
   /** AppState/NetInfo event sources for the sync cycle (ADR-0044);
    * absent in tests that drive `syncNow` directly. */
   syncTriggers?: SyncTriggerSources
+  /** Absent ⇒ backup actions refuse (tests that never touch backup). */
+  photoStore?: PhotoStorePort
+  fingerprint?: FingerprintPort
+  backupFiles?: BackupFilePort
+  /** Stamped into/comparing backup manifests (device: app.json version). */
+  appVersion?: string
 }
 
 /** Debounce window for persisting after the last change (ms) — web parity. */
@@ -94,6 +128,8 @@ export const SAVE_DEBOUNCE_MS = 400
 
 /** Stable `session.saveError` code for a full-device save failure (R-10). */
 export const SAVE_ERROR_STORAGE_FULL = 'storage.full'
+
+const backupUnavailable = (): Error => new Error('Backup is not available on this device.')
 
 /** Maps a persistence failure to what the session reports: low-storage
  * failures surface the stable `storage.full` code (R-10) instead of a
@@ -125,6 +161,10 @@ export interface MobileStoreValue {
   syncNow: () => Promise<void>
   enroll: (input: EnrollInput) => Promise<EnrollResult>
   turnOffSync: () => Promise<void>
+  /** Packs, writes and shares the container; resolves the file name. */
+  createBackup: () => Promise<string>
+  /** Manifest preview, or null when cancelled; throws BackupError for foreign/newer files. */
+  previewRestore: () => Promise<MobileRestorePreview | null>
   /** Re-attempts persisting the in-memory document after a failed save. */
   retrySave: () => void
   pickDocument: () => Promise<PickedDocument | null>
@@ -435,6 +475,68 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     [],
   )
 
+  // No pharmacy document on mobile yet (Phase 4): clinic-only container; restored pharmacy records are reported, not stored.
+  const appVersion = deps.appVersion ?? '0.0.0'
+
+  const createBackup = useCallback(async (): Promise<string> => {
+    const photoStore = deps.photoStore
+    const fingerprint = deps.fingerprint
+    const backupFiles = deps.backupFiles
+    if (!photoStore || !fingerprint || !backupFiles) throw backupUnavailable()
+    const packed = await packBackupContainer(fingerprint, {
+      state: latest.current.data,
+      appVersion,
+      photos: {
+        loadPhotoBytes: async (attachment) => {
+          for (const key of photoKeyCandidates(attachment)) {
+            // oxlint-disable-next-line no-await-in-loop -- sequential probe: first existing key wins
+            const bytes = await photoStore.loadPhoto(key)
+            if (bytes) return bytes
+          }
+          return null
+        },
+      },
+    })
+    const fileName = `vetcare-backup-${new Date().toISOString().slice(0, 10)}.zip`
+    await backupFiles.shareBackupFile(packed.archive, fileName)
+    return fileName
+  }, [deps.photoStore, deps.fingerprint, deps.backupFiles, appVersion])
+
+  const previewRestore = useCallback(async (): Promise<MobileRestorePreview | null> => {
+    const backupFiles = deps.backupFiles
+    if (!backupFiles) throw backupUnavailable()
+    const archive = await backupFiles.pickBackupFile()
+    if (!archive) return null
+    const manifest = inspectBackupContainer(archive, appVersion)
+    return {
+      manifest,
+      confirm: async () => {
+        const photoStore = deps.photoStore
+        const fingerprint = deps.fingerprint
+        if (!fingerprint) throw backupUnavailable()
+        // Verify before writing anything: a tampered backup changes nothing.
+        const unpacked = await unpackBackupContainer(fingerprint, archive, appVersion)
+        const photoPort = photoStore
+        const storedById = new Map<string, { storageKey: string; contentHash: string; size: number }>()
+        await Promise.all(
+          unpacked.photos.map(async ({ attachment, bytes }) => {
+            if (!photoPort) throw backupUnavailable()
+            const stored = await photoPort.putPhoto(bytes, attachment.mime)
+            storedById.set(attachment.id, stored)
+          }),
+        )
+        const attachments = unpacked.state.attachments.map((attachment) => {
+          const stored = storedById.get(attachment.id)
+          return stored
+            ? { ...attachment, storage: 'local-file' as const, storageKey: stored.storageKey, contentHash: stored.contentHash, bytes: stored.size }
+            : attachment
+        })
+        dispatch({ type: 'restore', data: { ...unpacked.state, attachments } })
+        return { manifest: unpacked.manifest, hasPharmacyRecords: unpacked.hasPharmacyRecords }
+      },
+    }
+  }, [deps.backupFiles, deps.photoStore, deps.fingerprint, appVersion, dispatch])
+
   const value = useMemo<MobileStoreValue>(
     () => ({
       store,
@@ -448,11 +550,13 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       syncNow,
       enroll,
       turnOffSync,
+      createBackup,
+      previewRestore,
       retrySave,
       pickDocument,
       previewImport,
     }),
-    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, deps.reducerPorts, syncNow, enroll, turnOffSync, retrySave, pickDocument, previewImport],
+    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, deps.reducerPorts, syncNow, enroll, turnOffSync, createBackup, previewRestore, retrySave, pickDocument, previewImport],
   )
 
   return <MobileStoreContext.Provider value={value}>{children}</MobileStoreContext.Provider>

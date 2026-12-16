@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, Text } from 'react-native'
 import { useRouter } from 'expo-router'
 import type { SyncStatus } from '@groundwork/clinic-core'
+import { BackupPanel } from '../../src/features/settings/backup-panel'
 import { ImportSection } from '../../src/features/settings/import-section'
 import { Field } from '../../src/components/field'
 import { ListRow } from '../../src/components/list-row'
@@ -163,6 +164,7 @@ const SettingsScreen = () => {
         {translate('Import records')}
       </Text>
       <ImportSection />
+      <BackupPanel />
       <Text style={[styles.label, { color: theme.mutedForeground }]}>{translate('Language')}</Text>
       <SegmentedControl
         testID="settings-locale"
