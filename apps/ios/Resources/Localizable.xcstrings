@@ -6641,6 +6641,22 @@
         }
       }
     },
+    "No matches": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matches"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่พบผู้ป่วยที่ตรงกัน"
+          }
+        }
+      }
+    },
     "No medication prescribed yet.": {
       "localizations": {
         "en": {
@@ -8109,6 +8125,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ผู้ป่วย"
+          }
+        }
+      }
+    },
+    "Patients synced to this device will appear here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patients synced to this device will appear here."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ผู้ป่วยที่ซิงค์มายังอุปกรณ์นี้จะปรากฏที่นี่"
           }
         }
       }

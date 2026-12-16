@@ -21,11 +21,54 @@ describe('PatientList (read-only browser)', () => {
     expect(onOpenPatient).toHaveBeenCalledWith('p2')
   })
 
+  it('shows MRN, species/sex/age and owner on each row', async () => {
+    const { getByText } = await render(<PatientList data={fixture()} onOpenPatient={jest.fn()} />)
+    expect(getByText(/PT-2026-0001 • Dog • Male • .* • Ann Lee/)).toBeTruthy()
+    expect(getByText(/PT-2026-0002 • Cat • Female •/)).toBeTruthy()
+  })
+
+  it('shows the empty states for no patients and for no matches', async () => {
+    const empty = { ...fixture(), patients: [], owners: [] }
+    const { getByText, getByTestId, queryByText } = await render(<PatientList data={empty} onOpenPatient={jest.fn()} />)
+    expect(getByText('No patients yet')).toBeTruthy()
+
+    const filtered = await render(<PatientList data={fixture()} onOpenPatient={jest.fn()} />)
+    await fireEvent.changeText(filtered.getByTestId('patient-search'), 'zzz')
+    expect(filtered.getByText('No matches')).toBeTruthy()
+    expect(filtered.queryByText('Milo')).toBeNull()
+    expect(getByTestId('patient-search')).toBeTruthy()
+    expect(queryByText('No matches')).toBeNull()
+  })
+
   it('filters by search text', async () => {
     const { getByTestId, queryByText } = await render(<PatientList data={fixture()} onOpenPatient={jest.fn()} />)
     await fireEvent.changeText(getByTestId('patient-search'), 'luna')
     expect(queryByText('Milo')).toBeNull()
     expect(queryByText('Luna')).toBeTruthy()
+  })
+
+  it('renders a 1,000-patient list windowed and still finds the last row by search', async () => {
+    const patients = Array.from({ length: 1000 }, (_, i) => ({
+      id: `p${i}`,
+      ownerId: 'o1',
+      mrn: `PT-2026-${String(i).padStart(4, '0')}`,
+      name: `Patient ${String(i).padStart(4, '0')}`,
+      species: 'Dog' as const,
+      breed: '',
+      sex: 'Male' as const,
+      birthDate: '2024-01-01',
+      allergies: [],
+      medicalAlerts: [],
+      version: 1,
+    }))
+    const data: ClinicState = { ...fixture(), patients }
+    const { getByTestId, getByText, queryByText } = await render(<PatientList data={data} onOpenPatient={jest.fn()} />)
+    expect(getByText('Patient 0000')).toBeTruthy()
+    // Windowed FlatList: rows past the initial window are not mounted yet.
+    expect(queryByText('Patient 0999')).toBeNull()
+    await fireEvent.changeText(getByTestId('patient-search'), 'Patient 0999')
+    expect(getByText('Patient 0999')).toBeTruthy()
+    expect(queryByText('Patient 0000')).toBeNull()
   })
 
   it('quick-opens on a full microchip scan and clears the query', async () => {

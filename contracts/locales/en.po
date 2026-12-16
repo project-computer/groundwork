@@ -1918,6 +1918,10 @@ msgstr "No dispensing recorded"
 msgid "No dispensing recorded."
 msgstr "No dispensing recorded."
 
+#: apps/mobile/src/features/patients/patient-list.tsx
+msgid "No matches"
+msgstr "No matches"
+
 #: src/features/visits/encounter.tsx
 msgid "No medication prescribed yet."
 msgstr "No medication prescribed yet."
@@ -2283,6 +2287,10 @@ msgstr "Patient name"
 #: src/features/visits/components/patient-picker.tsx
 msgid "Patients"
 msgstr "Patients"
+
+#: apps/mobile/src/features/patients/patient-list.tsx
+msgid "Patients synced to this device will appear here."
+msgstr "Patients synced to this device will appear here."
 
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/features/pharmacy/components/pos-panel.tsx
