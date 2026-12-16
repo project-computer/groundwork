@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { FlatList, StyleSheet, View } from 'react-native'
 import type { ClinicState } from '@groundwork/clinic-core'
+import { formatAge } from '@groundwork/clinic-core/lib/format'
 import { EmptyState } from '../../components/empty-state'
 import { Field } from '../../components/field'
 import { ListRow } from '../../components/list-row'
@@ -53,13 +54,17 @@ export const PatientList = ({ data, onOpenPatient }: PatientListProps) => {
           data={results}
           keyExtractor={(patient) => patient.id}
           contentContainerStyle={styles.list}
+          initialNumToRender={12}
+          maxToRenderPerBatch={12}
+          windowSize={5}
           renderItem={({ item }) => {
             const owner = ownerById.get(item.ownerId)
+            const demographics = [translate(item.species), translate(item.sex), formatAge(item.birthDate)].filter(Boolean).join(' • ')
             return (
               <ListRow
                 testID={`patient-row-${item.id}`}
                 title={item.name}
-                subtitle={[item.mrn, item.species, owner?.name].filter(Boolean).join(' • ')}
+                subtitle={[item.mrn, demographics, owner?.name].filter(Boolean).join(' • ')}
                 onPress={() => onOpenPatient(item.id)}
               />
             )

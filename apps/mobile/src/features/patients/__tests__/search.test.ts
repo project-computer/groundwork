@@ -31,6 +31,7 @@ describe('searchPatients (web predicate parity)', () => {
   it('quick-opens only on a full-chip exact match (case-insensitive)', () => {
     const data = fixture()
     expect(searchPatients(data, '999000111222333').quickOpenId).toBe('p1')
+    expect(searchPatients(data, ' 999000111222333 ').quickOpenId).toBe('p1')
     expect(searchPatients(data, '999000111222').quickOpenId).toBeUndefined()
     expect(searchPatients(data, 'milo').quickOpenId).toBeUndefined()
   })

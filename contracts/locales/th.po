@@ -1918,6 +1918,10 @@ msgstr "ยังไม่มีการจ่ายยา"
 msgid "No dispensing recorded."
 msgstr ""
 
+#: apps/mobile/src/features/patients/patient-list.tsx
+msgid "No matches"
+msgstr "ไม่พบผู้ป่วยที่ตรงกัน"
+
 #: src/features/visits/encounter.tsx
 msgid "No medication prescribed yet."
 msgstr "ยังไม่มีการสั่งยา"
@@ -2283,6 +2287,10 @@ msgstr "ชื่อผู้ป่วย"
 #: src/features/visits/components/patient-picker.tsx
 msgid "Patients"
 msgstr "ผู้ป่วย"
+
+#: apps/mobile/src/features/patients/patient-list.tsx
+msgid "Patients synced to this device will appear here."
+msgstr "ผู้ป่วยที่ซิงค์มายังอุปกรณ์นี้จะปรากฏที่นี่"
 
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/features/pharmacy/components/pos-panel.tsx

@@ -10,6 +10,7 @@ import { DataTable, TableRow } from '@/shared/ui/patterns/data-table'
 import { EmptyState, PageHeader, SearchField, StatChip, StatChips } from '@/shared/ui/patterns/fields'
 import { useClinic } from '@/app/store/store'
 import { formatAge, initials, sexLabel, speciesLabel } from '@/shared/lib/format'
+import { findPatientByFullMicrochip, matchesPatientSearch } from '@/shared/lib/patient-search'
 import { SPECIES, type Patient, type Species } from '@/shared/domain/types'
 import { PatientProfile } from './profile'
 import { RegisterDialog } from './register-dialog'
@@ -39,8 +40,7 @@ export const PatientsView = () => {
   // A scanner types the whole chip at once: open the patient immediately.
   const search = (value: string) => {
     setQuery(value)
-    const chip = value.trim().toLowerCase()
-    const match = chip ? data.patients.find((row) => row.microchip?.toLowerCase() === chip) : undefined
+    const match = findPatientByFullMicrochip(data.patients, value)
     if (!match) return
     setQuery('')
     dispatch({ type: 'session', patch: { patientId: match.id, profileTab: 'overview' } })
@@ -55,15 +55,7 @@ export const PatientsView = () => {
   const results = data.patients
     .filter((row) => {
       if (species !== 'all' && row.species !== species) return false
-      if (!needle) return true
-      const owner = ownerById.get(row.ownerId)
-      return (
-        row.name.toLowerCase().includes(needle) ||
-        row.mrn.toLowerCase().includes(needle) ||
-        (row.microchip?.toLowerCase().includes(needle) ?? false) ||
-        (owner?.name.toLowerCase().includes(needle) ?? false) ||
-        (owner?.phone.toLowerCase().includes(needle) ?? false)
-      )
+      return matchesPatientSearch(row, ownerById.get(row.ownerId), query)
     })
     .toSorted((a, b) => {
       if (sort === 'mrn') return a.mrn.localeCompare(b.mrn)

@@ -12,6 +12,7 @@
     "./domain/import": { "types": "./src/domain/import.ts", "default": "./src/domain/import.ts" },
     "./domain/guards": { "types": "./src/domain/guards.ts", "default": "./src/domain/guards.ts" },
     "./lib/format": { "types": "./src/lib/format.ts", "default": "./src/lib/format.ts" },
+    "./lib/patient-search": { "types": "./src/lib/patient-search.ts", "default": "./src/lib/patient-search.ts" },
     "./lib/schedule": { "types": "./src/lib/schedule.ts", "default": "./src/lib/schedule.ts" },
     "./store/clinic-reducer": { "types": "./src/store/clinic-reducer.ts", "default": "./src/store/clinic-reducer.ts" },
     "./store/pharmacy-reducer": { "types": "./src/store/pharmacy-reducer.ts", "default": "./src/store/pharmacy-reducer.ts" },
