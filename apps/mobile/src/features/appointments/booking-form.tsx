@@ -41,14 +41,13 @@ const slotStartsAt = (date: string, time: string): string | null => {
 
 const timeOfDay = (iso: string): string => minutesLabel(minutesIntoDay(iso))
 
-const rejectionMessage = (code: string, fallback: string): string => {
-  const source: Record<string, string> = {
-    'patient.not_found': 'That patient no longer exists — the appointment cannot be booked.',
-    'appointment.not_found': 'That appointment no longer exists.',
-  }
-  const message = source[code]
-  return message ? translate(message) : fallback
+const REJECTION_MESSAGES: Record<string, () => string> = {
+  'patient.not_found': () => translate('That patient no longer exists — the appointment cannot be booked.'),
+  'appointment.not_found': () => translate('That appointment no longer exists.'),
 }
+
+const rejectionMessage = (code: string, fallback: string): string =>
+  REJECTION_MESSAGES[code]?.() ?? fallback
 
 /** Clash acknowledgement applies only to the exact slot acknowledged (ADR-0013). */
 export const BookingForm = ({ mode, appointmentId, patientId: initialPatientId, initialDate, onDone, onCancel }: BookingFormProps) => {

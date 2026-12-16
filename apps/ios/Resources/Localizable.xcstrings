@@ -8929,6 +8929,22 @@
         }
       }
     },
+    "Pharmacy arrives in Phase 4": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pharmacy arrives in Phase 4"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pharmacy arrives in Phase 4"
+          }
+        }
+      }
+    },
     "Pharmacy details": {
       "localizations": {
         "en": {
@@ -12301,6 +12317,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stock"
+          }
+        }
+      }
+    },
+    "Stock and sales join this device after the clinical workflow, with the same settle-only-when-synced rule as the desktop app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stock and sales join this device after the clinical workflow, with the same settle-only-when-synced rule as the desktop app."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stock and sales join this device after the clinical workflow, with the same settle-only-when-synced rule as the desktop app."
           }
         }
       }
