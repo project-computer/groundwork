@@ -1,6 +1,7 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { createEmptyPharmacyState, type PharmacyState } from '@groundwork/clinic-core'
-import PharmacyScreen from '../pharmacy'
+import PharmacyScreen from '../pharmacy/index'
+import { pharmacyFixture } from '../../../src/features/pharmacy/__tests__/fixture'
 import { createMemoryPersistence, createMemoryTokenStore, memoryReducerPorts } from '../../../src/platform/memory'
 import { PharmacyStoreProvider, type PharmacyStoreDeps } from '../../../src/store/pharmacy-store'
 
@@ -19,7 +20,7 @@ const pharmacyDocument = (): PharmacyState => ({
   pharmacy: { id: 'pharmacy-1', name: 'Baan Sathorn Pharmacy', timezone: 'Asia/Bangkok', currency: 'THB', setupComplete: true },
 })
 
-const renderTab = async (enrolled: boolean) => {
+const renderTab = async (enrolled: boolean, document: PharmacyState = pharmacyDocument()) => {
   const tokenStore = createMemoryTokenStore()
   if (enrolled) {
     await tokenStore.setToken(PHARMACY_CONFIG_KEY, JSON.stringify({ url: 'https://sync.example.test', deviceName: 'Phone' }))
@@ -27,7 +28,7 @@ const renderTab = async (enrolled: boolean) => {
     await tokenStore.setToken(PHARMACY_META_KEY, JSON.stringify({ deviceId: 'pharmacy-device-1', serverVersion: 1, dirty: false }))
   }
   const deps: PharmacyStoreDeps = {
-    persistence: createMemoryPersistence<PharmacyState>(pharmacyDocument()),
+    persistence: createMemoryPersistence<PharmacyState>(document),
     transport: {
       pullDocument: async () => ({ version: 1, document: null, updatedAt: null, clinicId: 'pharmacy-1' }),
       pushDocument: async () => ({ ok: true, version: 1, duplicate: false }),
@@ -61,5 +62,13 @@ describe('mobile pharmacy tab sync status (#89)', () => {
     const screen = await renderTab(true)
     await waitFor(() => expect(screen.getByText('Synced')).toBeTruthy())
     expect(screen.queryByTestId('pharmacy-setup-sync')).toBeNull()
+    expect(screen.getByText('No products yet')).toBeTruthy()
+  })
+
+  it('opens the product detail route from a catalog row (#90)', async () => {
+    const screen = await renderTab(true, pharmacyFixture())
+    await waitFor(() => expect(screen.getByText('Amoxicillin 250')).toBeTruthy())
+    await fireEvent.press(screen.getByTestId('product-row-p-amx'))
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/pharmacy/p-amx')
   })
 })

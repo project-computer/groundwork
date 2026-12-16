@@ -4802,3 +4802,27 @@ msgstr "No patients yet. Register a patient before adding a walk-in."
 #: apps/mobile/src/features/patients/visit-view.tsx
 msgid "Give the follow-up date as YYYY-MM-DD."
 msgstr "Give the follow-up date as YYYY-MM-DD."
+
+#: apps/mobile (pharmacy catalog, issue #90)
+msgid "Product not found"
+msgstr "Product not found"
+
+#: apps/mobile (pharmacy catalog, issue #90)
+msgid "Products synced to this device will appear here."
+msgstr "Products synced to this device will appear here."
+
+#: apps/mobile (pharmacy catalog, issue #90)
+msgid "Search by name, SKU or barcode"
+msgstr "Search by name, SKU or barcode"
+
+#: apps/mobile (pharmacy catalog, issue #90)
+msgid "Stock movements"
+msgstr "Stock movements"
+
+#: apps/mobile (pharmacy catalog, issue #90)
+msgid "This product is not on this device yet. Sync and try again."
+msgstr "This product is not on this device yet. Sync and try again."
+
+#: apps/mobile (pharmacy catalog, issue #90)
+msgid "Try a different name, SKU or barcode."
+msgstr "Try a different name, SKU or barcode."

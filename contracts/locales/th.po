@@ -553,7 +553,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Batches"
-msgstr ""
+msgstr "ล็อตสินค้า"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Batches expired or expiring within three months."
@@ -991,7 +991,7 @@ msgstr ""
 
 #: src/shared/lib/format.ts
 msgid "Controlled"
-msgstr ""
+msgstr "ประเภทควบคุม"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Cost"
@@ -1036,7 +1036,7 @@ msgstr ""
 
 #: src/shared/lib/format.ts
 msgid "Customer return"
-msgstr ""
+msgstr "รับคืนจากลูกค้า"
 
 #: src/features/settings/backup-panel.tsx
 msgid "Daily snapshots"
@@ -1479,7 +1479,7 @@ msgstr "ทั่วไป"
 
 #: src/shared/lib/format.ts
 msgid "General retail"
-msgstr ""
+msgstr "สินค้าทั่วไป"
 
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 msgid "Give a reason for the adjustment."
@@ -1812,7 +1812,7 @@ msgstr "ข้อควรระวังทางการแพทย์:"
 
 #: src/shared/lib/format.ts
 msgid "Medical supply"
-msgstr ""
+msgstr "เวชภัณฑ์"
 
 #: src/features/pharmacy/components/prescription-dialog.tsx
 #: src/features/visits/encounter.tsx
@@ -2095,11 +2095,11 @@ msgstr ""
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "No stock movements yet."
-msgstr ""
+msgstr "ยังไม่มีการเคลื่อนไหวสต็อก"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "No stock received for this product."
-msgstr ""
+msgstr "ยังไม่ได้รับสต็อกสำหรับสินค้านี้"
 
 #: src/features/pharmacy/components/inventory-panel.tsx
 msgid "No stock received yet"
@@ -2185,7 +2185,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "On hand"
-msgstr ""
+msgstr "คงเหลือในคลัง"
 
 #: src/features/visits/encounter.tsx
 msgid "One box"
@@ -2598,7 +2598,7 @@ msgstr "ราคาซื้อ"
 
 #: src/shared/lib/format.ts
 msgid "Purchase received"
-msgstr ""
+msgstr "รับสินค้าเข้าคลัง"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Purchases in this period"
@@ -3242,7 +3242,7 @@ msgstr ""
 
 #: src/shared/lib/format.ts
 msgid "Stock count"
-msgstr ""
+msgstr "นับสต็อก"
 
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 msgid "Stock count correction"
@@ -3333,7 +3333,7 @@ msgstr "ชื่อผู้จำหน่าย"
 
 #: src/shared/lib/format.ts
 msgid "Supplier return"
-msgstr ""
+msgstr "ส่งคืนผู้จำหน่าย"
 
 #: src/features/pharmacy/components/purchasing-panel.tsx
 msgid "suppliers"
@@ -3731,7 +3731,7 @@ msgstr "ยังไม่ได้มอบหมาย"
 
 #: src/shared/lib/format.ts
 msgid "Unclassified"
-msgstr ""
+msgstr "ไม่ระบุประเภท"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Unit"
@@ -3811,11 +3811,11 @@ msgstr "สัตวแพทย์ (ไม่บังคับ)"
 
 #: src/shared/lib/format.ts
 msgid "Veterinary food"
-msgstr ""
+msgstr "อาหารสำหรับสัตว์"
 
 #: src/shared/lib/format.ts
 msgid "Veterinary medicine"
-msgstr ""
+msgstr "ยาสำหรับสัตว์"
 
 #: src/features/patients/profile.tsx
 msgid "View all"
@@ -4801,3 +4801,27 @@ msgstr "ยังไม่มีผู้ป่วย ลงทะเบีย�
 #: apps/mobile/src/features/patients/visit-view.tsx
 msgid "Give the follow-up date as YYYY-MM-DD."
 msgstr "ใส่วันนัดติดตามในรูปแบบ YYYY-MM-DD"
+
+#: apps/mobile (pharmacy catalog, issue #90)
+msgid "Product not found"
+msgstr "ไม่พบสินค้า"
+
+#: apps/mobile (pharmacy catalog, issue #90)
+msgid "Products synced to this device will appear here."
+msgstr "สินค้าที่ซิงก์มายังอุปกรณ์นี้จะแสดงที่นี่"
+
+#: apps/mobile (pharmacy catalog, issue #90)
+msgid "Search by name, SKU or barcode"
+msgstr "ค้นหาด้วยชื่อ SKU หรือบาร์โค้ด"
+
+#: apps/mobile (pharmacy catalog, issue #90)
+msgid "Stock movements"
+msgstr "การเคลื่อนไหวสต็อก"
+
+#: apps/mobile (pharmacy catalog, issue #90)
+msgid "This product is not on this device yet. Sync and try again."
+msgstr "สินค้านี้ยังไม่อยู่ในอุปกรณ์นี้ ซิงก์แล้วลองอีกครั้ง"
+
+#: apps/mobile (pharmacy catalog, issue #90)
+msgid "Try a different name, SKU or barcode."
+msgstr "ลองชื่อ SKU หรือบาร์โค้ดอื่น"
