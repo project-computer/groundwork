@@ -114,6 +114,30 @@ describe('runSync — a device with unacknowledged changes', () => {
   })
 })
 
+describe('restore — the restored document is pushed at the next sync (DW3)', () => {
+  it('a synced device that restores shows unsynced, and the next cycle pushes the restored copy', async () => {
+    const synced: Store = { data: document(), session: { ...initialSession, syncStatus: 'synced', syncDirty: false } }
+    const restored = reducer(synced, { type: 'restore', data: serverCopy() })
+    expect(restored.session.syncDirty).toBe(true)
+
+    pushOk(4)
+    pullCurrent(4, restored.data.clinic.id)
+    const result = await run({ document: restored.data, dirty: restored.session.syncDirty })
+
+    expect(result.outcome).toEqual({ type: 'pushed', version: 4 })
+    expect(mockedPush).toHaveBeenCalledTimes(1)
+    expect(pushedCall(0)[1].serverVersion).toBe(3)
+    expect(pushedCall(0)[3]).toMatchObject({ owners: [owner] })
+  })
+
+  it('with sync off, restore behaves as before (no config, still replaces)', () => {
+    const localOnly: Store = { data: document(), session: { ...initialSession } }
+    const restored = reducer(localOnly, { type: 'restore', data: serverCopy() })
+    expect(restored.data.owners).toEqual([owner])
+    expect(restored.session.syncConfig).toBeUndefined()
+  })
+})
+
 describe('runSync — refusals', () => {
   it('turns a stale push into a conflict that carries the server copy', async () => {
     mockedPush.mockResolvedValueOnce({ ok: false, reason: 'conflict', version: 6 } satisfies PushResult)

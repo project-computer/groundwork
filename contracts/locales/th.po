@@ -1457,6 +1457,10 @@ msgstr "พักบิล"
 msgid "Hx — History"
 msgstr "Hx — ประวัติ"
 
+#: src/features/settings/backup-panel.tsx
+msgid "If sync is on, the restored records will be uploaded at the next sync."
+msgstr "หากเปิดการซิงก์ไว้ ข้อมูลที่กู้คืนมาจะถูกอัปโหลดในการซิงก์ครั้งต่อไป"
+
 #: src/features/settings/import-panel.tsx
 msgid "Import"
 msgstr "นำเข้า"

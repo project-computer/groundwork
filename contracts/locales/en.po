@@ -1457,6 +1457,10 @@ msgstr "Hold bill"
 msgid "Hx — History"
 msgstr "Hx — History"
 
+#: src/features/settings/backup-panel.tsx
+msgid "If sync is on, the restored records will be uploaded at the next sync."
+msgstr "If sync is on, the restored records will be uploaded at the next sync."
+
 #: src/features/settings/import-panel.tsx
 msgid "Import"
 msgstr "Import"

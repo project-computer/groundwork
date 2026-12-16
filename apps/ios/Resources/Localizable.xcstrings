@@ -4833,6 +4833,22 @@
         }
       }
     },
+    "If sync is on, the restored records will be uploaded at the next sync.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If sync is on, the restored records will be uploaded at the next sync."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หากเปิดการซิงก์ไว้ ข้อมูลที่กู้คืนมาจะถูกอัปโหลดในการซิงก์ครั้งต่อไป"
+          }
+        }
+      }
+    },
     "Import": {
       "localizations": {
         "en": {

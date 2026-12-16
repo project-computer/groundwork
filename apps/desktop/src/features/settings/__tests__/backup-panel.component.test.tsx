@@ -57,6 +57,7 @@ it('warns that restoring replaces the current data and keeps no browser rollback
 
   await expect.poll(() => document.body.textContent ?? '').toContain('Export a backup first')
   await expect.poll(() => document.body.textContent ?? '').toContain('in the browser no rollback is kept')
+  await expect.poll(() => document.body.textContent ?? '').toContain('uploaded at the next sync')
   expect(document.body.textContent ?? '').not.toContain('a restore is always reversible')
 })
 
