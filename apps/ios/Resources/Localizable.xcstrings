@@ -369,6 +369,22 @@
         }
       }
     },
+    "Add a photo to keep it with this patient.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a photo to keep it with this patient."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เพิ่มรูปภาพเพื่อเก็บไว้กับผู้ป่วยรายนี้"
+          }
+        }
+      }
+    },
     "Add a product in the Products tab first.": {
       "localizations": {
         "en": {
@@ -2033,6 +2049,22 @@
         }
       }
     },
+    "Camera permission denied. Allow camera access in Settings, or choose a photo from your library instead.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera permission denied. Allow camera access in Settings, or choose a photo from your library instead."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่อนุญาตให้ใช้กล้อง โปรดอนุญาตการใช้กล้องในการตั้งค่า หรือเลือกรูปภาพจากคลังรูปภาพแทน"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "en": {
@@ -2573,6 +2605,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "เลือกเจ้าของสำหรับผู้ป่วยตัวนี้"
+          }
+        }
+      }
+    },
+    "Choose photo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose photo"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เลือกรูปภาพ"
           }
         }
       }
@@ -3357,6 +3405,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ไม่สามารถบันทึกไฟล์ได้ — ลองอีกครั้ง"
+          }
+        }
+      }
+    },
+    "Could not store the photo. Try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not store the photo. Try again."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สามารถบันทึกรูปภาพได้ โปรดลองอีกครั้ง"
           }
         }
       }
@@ -4733,6 +4797,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "เมีย (ทำหมันแล้ว)"
+          }
+        }
+      }
+    },
+    "File is larger than 5 MB — compress it or attach a photo instead.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File is larger than 5 MB — compress it or attach a photo instead."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์มีขนาดใหญ่กว่า 5 MB โปรดบีบอัดไฟล์หรือแนบรูปภาพแทน"
           }
         }
       }
@@ -7249,6 +7329,22 @@
         }
       }
     },
+    "No photos yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No photos yet"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยังไม่มีรูปภาพ"
+          }
+        }
+      }
+    },
     "No product matches that search.": {
       "localizations": {
         "en": {
@@ -7901,6 +7997,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "On hand"
+          }
+        }
+      }
+    },
+    "On this device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this device"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บนอุปกรณ์นี้"
           }
         }
       }
@@ -8865,6 +8977,38 @@
         }
       }
     },
+    "Photo library permission denied. Allow photo access in Settings to attach a photo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo library permission denied. Allow photo access in Settings to attach a photo."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่อนุญาตให้เข้าถึงรูปภาพ โปรดอนุญาตในการตั้งค่าเพื่อแนบรูปภาพ"
+          }
+        }
+      }
+    },
+    "Photo missing on this device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo missing on this device"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่พบรูปภาพบนอุปกรณ์นี้"
+          }
+        }
+      }
+    },
     "Photo/document file path to attach": {
       "localizations": {
         "en": {
@@ -8881,6 +9025,22 @@
         }
       }
     },
+    "Photos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รูปภาพ"
+          }
+        }
+      }
+    },
     "Photos & documents": {
       "localizations": {
         "en": {
@@ -8893,6 +9053,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "รูปภาพและเอกสาร"
+          }
+        }
+      }
+    },
+    "Photos stay on this device. They are not uploaded or synced.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos stay on this device. They are not uploaded or synced."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รูปภาพจะอยู่บนอุปกรณ์นี้เท่านั้น ไม่อัปโหลดและไม่ซิงค์"
           }
         }
       }
@@ -10413,6 +10589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ลบยา"
+          }
+        }
+      }
+    },
+    "Remove this photo from this device? This cannot be undone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove this photo from this device? This cannot be undone."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลบรูปภาพนี้ออกจากอุปกรณ์นี้หรือไม่ การกระทำนี้ไม่สามารถย้อนกลับได้"
           }
         }
       }
@@ -12801,6 +12993,22 @@
         }
       }
     },
+    "Take photo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take photo"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ถ่ายรูป"
+          }
+        }
+      }
+    },
     "Temp (°C)": {
       "localizations": {
         "en": {
@@ -12865,6 +13073,22 @@
         }
       }
     },
+    "That file is not a supported photo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That file is not a supported photo."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์ดังกล่าวไม่ใช่รูปภาพที่รองรับ"
+          }
+        }
+      }
+    },
     "That file is not valid JSON.": {
       "localizations": {
         "en": {
@@ -12925,6 +13149,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ผู้ป่วยท่านนั้นไม่มีอยู่แล้ว — จองนัดหมายไม่ได้"
+          }
+        }
+      }
+    },
+    "That patient no longer exists — the photo was not saved.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That patient no longer exists — the photo was not saved."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ผู้ป่วยรายนี้ไม่มีอยู่แล้ว รูปภาพจึงไม่ได้ถูกบันทึก"
           }
         }
       }
@@ -13757,6 +13997,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ไฟล์นี้เคยถูกนำเข้าเมื่อวันที่ {0} แล้ว การนำเข้าซ้ำจะไม่เพิ่มข้อมูลที่มีอยู่แล้ว"
+          }
+        }
+      }
+    },
+    "This exact photo is already attached to this patient.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This exact photo is already attached to this patient."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รูปภาพนี้แนบกับผู้ป่วยรายนี้อยู่แล้ว"
           }
         }
       }

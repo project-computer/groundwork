@@ -1,6 +1,8 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { createEmptyClinicState, newVisit, type ClinicState, type Visit } from '@groundwork/clinic-core'
 import { activateLocale } from '../../../lib/i18n'
+import { createMemoryPersistence, createMemoryPhotoStore, createMemoryTokenStore, memoryFingerprintPort, memoryReducerPorts } from '../../../platform/memory'
+import { MobileStoreProvider, type MobileStoreDeps, type PhotoSourcePort } from '../../../store/mobile-store'
 import { PatientProfile } from '../patient-profile'
 
 const inDays = (days: number): string => new Date(Date.now() + days * 86_400_000).toISOString()
@@ -124,6 +126,36 @@ describe('PatientProfile (read-only, R5)', () => {
     expect(getByText('The owner record is missing.')).toBeTruthy()
     expect(getByText('No upcoming appointment')).toBeTruthy()
     expect(getByText('No visits yet')).toBeTruthy()
+  })
+
+  it('wires Add photo to the Photos gallery when the route enables it (issue #112)', async () => {
+    const photoSource: PhotoSourcePort = {
+      capturePhoto: async () => ({ status: 'cancelled' }),
+      pickPhoto: async () => ({ status: 'cancelled' }),
+    }
+    const deps: MobileStoreDeps = {
+      persistence: createMemoryPersistence<ClinicState>(fixture()),
+      transport: {
+        pullDocument: async () => ({ ok: false, reason: 'network' }),
+        pushDocument: async () => ({ ok: false, reason: 'network' }),
+      },
+      tokenStore: createMemoryTokenStore(),
+      reducerPorts: memoryReducerPorts,
+      reachability: { isOnline: () => false },
+      photoStore: createMemoryPhotoStore(),
+      photoSource,
+      fingerprint: memoryFingerprintPort,
+    }
+    const screen = await render(
+      <MobileStoreProvider deps={deps}>
+        <PatientProfile data={fixture()} patientId="p1" withPhotoGallery />
+      </MobileStoreProvider>,
+    )
+    expect(screen.getByTestId('profile-add-photo').props.accessibilityState).not.toMatchObject({ disabled: true })
+    await fireEvent.press(screen.getByTestId('profile-add-photo'))
+    await waitFor(() => expect(screen.getByTestId('photo-device-label').props.children).toBe('On this device'))
+    expect(screen.getByText('Photos')).toBeTruthy()
+    expect(screen.queryByText('Patient details')).toBeNull()
   })
 
   it('shows not-found for an unknown patient id', async () => {

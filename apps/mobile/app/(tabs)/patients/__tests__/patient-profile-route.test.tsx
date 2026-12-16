@@ -3,8 +3,8 @@ import { createEmptyClinicState, type ClinicState } from '@groundwork/clinic-cor
 import appConfig from '../../../../app.json'
 import PatientProfileScreen from '../[id]/index'
 import VisitScreen from '../[id]/visits/[visitId]'
-import { createMemoryPersistence, createMemoryTokenStore, memoryReducerPorts } from '../../../../src/platform/memory'
-import { MobileStoreProvider, type MobileStoreDeps } from '../../../../src/store/mobile-store'
+import { createMemoryPersistence, createMemoryPhotoStore, createMemoryTokenStore, memoryFingerprintPort, memoryReducerPorts } from '../../../../src/platform/memory'
+import { MobileStoreProvider, type MobileStoreDeps, type PhotoSourcePort } from '../../../../src/store/mobile-store'
 
 let mockParams: { id?: string; visitId?: string } = {}
 const mockBack = jest.fn()
@@ -40,7 +40,7 @@ const fixtureState = (): ClinicState => ({
   ],
 })
 
-const renderWithStore = async (screen: React.ReactElement) => {
+const renderWithStore = async (screen: React.ReactElement, extra: Partial<MobileStoreDeps> = {}) => {
   const deps: MobileStoreDeps = {
     persistence: createMemoryPersistence<ClinicState>(fixtureState()),
     transport: {
@@ -50,6 +50,7 @@ const renderWithStore = async (screen: React.ReactElement) => {
     tokenStore: createMemoryTokenStore(),
     reducerPorts: memoryReducerPorts,
     reachability: { isOnline: () => false },
+    ...extra,
   }
   return render(<MobileStoreProvider deps={deps}>{screen}</MobileStoreProvider>)
 }
@@ -79,6 +80,23 @@ describe('patient profile routes (R5 deep link)', () => {
     await waitFor(() => expect(getByText('Milo')).toBeTruthy())
     await fireEvent.press(getByTestId('visit-row-v-new'))
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/patients/p1/visits/v-new')
+  })
+
+  it('wires the Photos gallery into the profile route when photo ports are composed (issue #112)', async () => {
+    mockParams = { id: 'p1' }
+    const photoSource: PhotoSourcePort = {
+      capturePhoto: async () => ({ status: 'cancelled' }),
+      pickPhoto: async () => ({ status: 'cancelled' }),
+    }
+    const { getByTestId, getByText } = await renderWithStore(<PatientProfileScreen />, {
+      photoStore: createMemoryPhotoStore(),
+      photoSource,
+      fingerprint: memoryFingerprintPort,
+    })
+    await waitFor(() => expect(getByText('Milo')).toBeTruthy())
+    await fireEvent.press(getByTestId('profile-add-photo'))
+    await waitFor(() => expect(getByTestId('photo-pick')).toBeTruthy())
+    expect(getByTestId('photo-device-label').props.children).toBe('On this device')
   })
 
   it('renders the Visit route for its visitId param and goes back on demand', async () => {

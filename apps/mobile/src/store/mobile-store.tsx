@@ -102,6 +102,26 @@ export interface MobileRestorePreview {
   confirm: () => Promise<MobileRestoreReport>
 }
 
+// Downscaled by the adapter; nothing written until validation passes.
+export interface PhotoCandidate {
+  uri: string
+  bytes: Uint8Array
+  mime: string
+  width: number
+  height: number
+}
+
+export type PhotoSourceResult =
+  | { status: 'captured'; candidate: PhotoCandidate }
+  | { status: 'cancelled' }
+  | { status: 'denied'; source: 'camera' | 'library' }
+
+// Denial is a result so the UI can degrade to the other source.
+export interface PhotoSourcePort {
+  capturePhoto(): Promise<PhotoSourceResult>
+  pickPhoto(): Promise<PhotoSourceResult>
+}
+
 export interface MobileStoreDeps {
   persistence: PersistencePort<ClinicState>
   transport: SyncTransport
@@ -111,14 +131,14 @@ export interface MobileStoreDeps {
   registerDevice?: RegisterDevicePort
   /** Absent picker behaves as cancel. */
   documentPicker?: DocumentPickerPort
+  photoStore?: PhotoStorePort
+  photoSource?: PhotoSourcePort
+  fingerprint?: FingerprintPort
   /** Optional so tests that never background the app need no fake. */
   lifecycle?: AppLifecyclePort
   /** AppState/NetInfo event sources for the sync cycle (ADR-0044);
    * absent in tests that drive `syncNow` directly. */
   syncTriggers?: SyncTriggerSources
-  /** Absent ⇒ backup actions refuse (tests that never touch backup). */
-  photoStore?: PhotoStorePort
-  fingerprint?: FingerprintPort
   backupFiles?: BackupFilePort
   /** Stamped into/comparing backup manifests (device: app.json version). */
   appVersion?: string
@@ -157,6 +177,9 @@ export interface MobileStoreValue {
   deviceId: string | null
   /** Device-local keystore access for settings-scale concerns (locale). */
   tokenStore: TokenStorePort
+  photoStore?: PhotoStorePort
+  photoSource?: PhotoSourcePort
+  fingerprint?: FingerprintPort
   /** Id minting through the injected reducer ports (no platform import in UI). */
   newId: () => string
   syncNow: () => Promise<void>
@@ -586,6 +609,9 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       config,
       deviceId,
       tokenStore: deps.tokenStore,
+      photoStore: deps.photoStore,
+      photoSource: deps.photoSource,
+      fingerprint: deps.fingerprint,
       newId: () => deps.reducerPorts.id.newId(),
       syncNow,
       resolveSync,
@@ -598,7 +624,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       pickDocument,
       previewImport,
     }),
-    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, deps.reducerPorts, syncNow, resolveSync, retrySync, enroll, turnOffSync, createBackup, previewRestore, retrySave, pickDocument, previewImport],
+    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, deps.photoStore, deps.photoSource, deps.fingerprint, deps.reducerPorts, syncNow, resolveSync, retrySync, enroll, turnOffSync, createBackup, previewRestore, retrySave, pickDocument, previewImport],
   )
 
   return <MobileStoreContext.Provider value={value}>{children}</MobileStoreContext.Provider>

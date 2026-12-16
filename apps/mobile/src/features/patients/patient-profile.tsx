@@ -7,6 +7,7 @@ import { ListRow } from '../../components/list-row'
 import { SegmentedControl } from '../../components/segmented-control'
 import { useTheme } from '../../components/theme'
 import { translate } from '../../lib/i18n'
+import { PatientPhotos } from './patient-photos'
 
 export interface PatientProfileProps {
   data: ClinicState
@@ -15,9 +16,11 @@ export interface PatientProfileProps {
   onOpenVisit?: (visitId: string) => void
   /** Opens the Patient editor (W3); omitted renders Edit disabled. */
   onEdit?: () => void
+  // Unset keeps the read-only slice (Add photo disabled).
+  withPhotoGallery?: boolean
 }
 
-type ProfileSegment = 'overview' | 'history'
+type ProfileSegment = 'overview' | 'history' | 'photos'
 
 /** The next upcoming Appointment: the earliest booked one still ahead, or a
  * checked-in/in-consult one already under way today (its time has passed). */
@@ -37,7 +40,7 @@ interface DisabledActionProps {
   testID: string
 }
 
-/** Start visit / Add photo stay disabled until their write issues. */
+/** Disabled until its write issue lands. */
 const DisabledAction = ({ label, testID }: DisabledActionProps) => {
   const theme = useTheme()
   return (
@@ -54,8 +57,8 @@ const DisabledAction = ({ label, testID }: DisabledActionProps) => {
   )
 }
 
-/** Read-only profile, except Edit when the route wires `onEdit`. */
-export const PatientProfile = ({ data, patientId, onOpenVisit, onEdit }: PatientProfileProps) => {
+/** Overview / Visit history segments, plus Photos when wired. */
+export const PatientProfile = ({ data, patientId, onOpenVisit, onEdit, withPhotoGallery }: PatientProfileProps) => {
   const theme = useTheme()
   const [segment, setSegment] = useState<ProfileSegment>('overview')
   const patient: Patient | undefined = data.patients.find((row) => row.id === patientId)
@@ -128,7 +131,18 @@ export const PatientProfile = ({ data, patientId, onOpenVisit, onEdit }: Patient
           <DisabledAction label={translate('Edit')} testID="profile-edit" />
         )}
         <DisabledAction label={translate('Start visit')} testID="profile-start-visit" />
-        <DisabledAction label={translate('Add photo')} testID="profile-add-photo" />
+        {withPhotoGallery ? (
+          <Pressable
+            testID="profile-add-photo"
+            accessibilityRole="button"
+            onPress={() => setSegment('photos')}
+            style={[styles.action, { backgroundColor: theme.primary, borderColor: theme.primary }]}
+          >
+            <Text style={[styles.actionLabel, { color: theme.primaryForeground }]}>{translate('Add photo')}</Text>
+          </Pressable>
+        ) : (
+          <DisabledAction label={translate('Add photo')} testID="profile-add-photo" />
+        )}
       </View>
       <Text style={[styles.hint, { color: theme.mutedForeground }]} testID="profile-actions-hint">
         {translate('Coming in a later issue')}
@@ -141,6 +155,7 @@ export const PatientProfile = ({ data, patientId, onOpenVisit, onEdit }: Patient
         options={[
           { label: translate('Overview'), value: 'overview' },
           { label: translate('Visit history'), value: 'history' },
+          ...(withPhotoGallery ? [{ label: translate('Photos'), value: 'photos' as const }] : []),
         ]}
       />
 
@@ -195,6 +210,8 @@ export const PatientProfile = ({ data, patientId, onOpenVisit, onEdit }: Patient
             </View>
           )}
         </View>
+      ) : segment === 'photos' && withPhotoGallery ? (
+        <PatientPhotos patientId={patient.id} />
       ) : (
         <View style={styles.root}>
           {sectionTitle(translate('Visit history'))}

@@ -33,6 +33,7 @@
                   "expo-image-picker",
                   "expo-sharing",
                   "expo-document-picker",
+                  "expo-image-manipulator",
                   "expo-notifications",
                   "expo-haptics",
                   "@react-native-community/netinfo"

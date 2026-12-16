@@ -1,4 +1,4 @@
-import type { PersistencePort, PhotoStorePort, ReducerPorts, TokenStorePort } from '@groundwork/clinic-core'
+import { extensionForMime, type PersistencePort, type PhotoStorePort, type ReducerPorts, type TokenStorePort } from '@groundwork/clinic-core'
 import type { DocumentPickerPort, PickedDocument } from '../store/import-tools'
 import type { BackupFilePort } from '../store/mobile-store'
 import { mobileFingerprintPort, sha256Hex } from './sha256'
@@ -38,9 +38,9 @@ export const createMemoryTokenStore = (): TokenStorePort & { snapshot: () => Rec
 export const createMemoryPhotoStore = (): PhotoStorePort => {
   const bytesByKey = new Map<string, Uint8Array>()
   return {
-    putPhoto: async (bytes, _mime) => {
+    putPhoto: async (bytes, mime) => {
       const contentHash = sha256Hex(bytes)
-      const storageKey = `memory://${contentHash}`
+      const storageKey = `memory://${contentHash}.${extensionForMime(mime)}`
       bytesByKey.set(storageKey, bytes)
       return { storageKey, contentHash, size: bytes.length }
     },

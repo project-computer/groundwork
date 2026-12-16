@@ -4658,3 +4658,66 @@ msgstr "The backup's pharmacy records failed their integrity check."
 #: apps/mobile (backup errors, clinic-core BackupError)
 msgid "The backup's records are not a pharmacy document."
 msgstr "The backup's records are not a pharmacy document."
+#: apps/mobile (patient photos, issue #112)
+msgid "Photos"
+msgstr "Photos"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "On this device"
+msgstr "On this device"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Photos stay on this device. They are not uploaded or synced."
+msgstr "Photos stay on this device. They are not uploaded or synced."
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Take photo"
+msgstr "Take photo"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Choose photo"
+msgstr "Choose photo"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "No photos yet"
+msgstr "No photos yet"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Add a photo to keep it with this patient."
+msgstr "Add a photo to keep it with this patient."
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Photo missing on this device"
+msgstr "Photo missing on this device"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Camera permission denied. Allow camera access in Settings, or choose a photo from your library instead."
+msgstr "Camera permission denied. Allow camera access in Settings, or choose a photo from your library instead."
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Photo library permission denied. Allow photo access in Settings to attach a photo."
+msgstr "Photo library permission denied. Allow photo access in Settings to attach a photo."
+
+#: apps/mobile (patient photos, issue #112)
+msgid "This exact photo is already attached to this patient."
+msgstr "This exact photo is already attached to this patient."
+
+#: apps/mobile (patient photos, issue #112)
+msgid "That patient no longer exists — the photo was not saved."
+msgstr "That patient no longer exists — the photo was not saved."
+
+#: apps/mobile (patient photos, issue #112)
+msgid "File is larger than 5 MB — compress it or attach a photo instead."
+msgstr "File is larger than 5 MB — compress it or attach a photo instead."
+
+#: apps/mobile (patient photos, issue #112)
+msgid "That file is not a supported photo."
+msgstr "That file is not a supported photo."
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Could not store the photo. Try again."
+msgstr "Could not store the photo. Try again."
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Remove this photo from this device? This cannot be undone."
+msgstr "Remove this photo from this device? This cannot be undone."
