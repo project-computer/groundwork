@@ -13,7 +13,7 @@ import { useMobileStore } from '../../src/store/mobile-store'
  * document (check-in/swipe actions are Phase 3, ADR-0041 named jobs). */
 const TodayScreen = () => {
   const theme = useTheme()
-  const { store } = useMobileStore()
+  const { store, syncNow } = useMobileStore()
   const { data } = store
   const todayAppointments = useMemo(() => {
     const today = todayKey()
@@ -24,7 +24,7 @@ const TodayScreen = () => {
   const patientName = useMemo(() => new Map(data.patients.map((patient) => [patient.id, patient.name])), [data.patients])
 
   return (
-    <Screen title={translate('Today')}>
+    <Screen title={translate('Today')} refreshing={store.session.syncStatus === 'syncing'} onRefresh={() => void syncNow()}>
       <Text style={{ color: theme.mutedForeground, fontSize: 14 }}>
         {data.clinic.name || translate('This clinic')}
       </Text>

@@ -68,9 +68,9 @@ describe('RN primitives (T2.2)', () => {
     expect(getByText('Sync and try again')).toBeTruthy()
   })
 
-  it('SyncBanner is quiet when synced-clean or disabled, loud on conflict', async () => {
+  it('SyncBanner shows the synced state, is quiet when disabled, loud on conflict', async () => {
     const clean = await render(<SyncBanner status="synced" dirty={false} />)
-    expect(clean.queryByText('Synced')).toBeNull()
+    expect(clean.getByText('Synced')).toBeTruthy()
     clean.unmount()
     const conflict = await render(<SyncBanner status="conflict" dirty={true} />)
     expect(conflict.getByText('Sync conflict — review needed')).toBeTruthy()

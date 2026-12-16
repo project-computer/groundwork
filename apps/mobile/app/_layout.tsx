@@ -41,7 +41,7 @@ const Gate = () => {
   }
   return (
     <View style={{ flex: 1 }}>
-      <SyncBanner status={store.session.syncStatus} dirty={store.session.syncDirty} />
+      <SyncBanner status={store.session.syncStatus} dirty={store.session.syncDirty} syncedAt={store.session.syncedAt} />
       {saveStatus}
       {navigation}
     </View>

@@ -9,7 +9,7 @@ import { useMobileStore } from '../../src/store/mobile-store'
 
 /** Appointments list, read-only in Phase 2 (booking/check-in are Phase 3). */
 const AppointmentsScreen = () => {
-  const { store } = useMobileStore()
+  const { store, syncNow } = useMobileStore()
   const { data } = store
   const appointments = useMemo(
     () => [...data.appointments].toSorted((a, b) => a.startsAt.localeCompare(b.startsAt)),
@@ -18,7 +18,7 @@ const AppointmentsScreen = () => {
   const patientName = useMemo(() => new Map(data.patients.map((patient) => [patient.id, patient.name])), [data.patients])
 
   return (
-    <Screen title={translate('Appointments')}>
+    <Screen title={translate('Appointments')} refreshing={store.session.syncStatus === 'syncing'} onRefresh={() => void syncNow()}>
       {appointments.length === 0 ? (
         <EmptyState icon="calendar-outline" title={translate('No appointments')} message={translate('Appointments synced to this device will appear here.')} />
       ) : (

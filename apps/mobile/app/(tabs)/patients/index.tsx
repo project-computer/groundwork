@@ -6,13 +6,15 @@ import { useMobileStore } from '../../../src/store/mobile-store'
 
 const PatientsScreen = () => {
   const router = useRouter()
-  const { store } = useMobileStore()
+  const { store, syncNow } = useMobileStore()
   return (
     <Screen title={translate('Patients')} scroll={false}>
       <PatientList
         data={store.data}
         onOpenPatient={(id) => router.push(`/(tabs)/patients/${id}`)}
         onRegisterPatient={() => router.push('/(tabs)/patients/new')}
+        refreshing={store.session.syncStatus === 'syncing'}
+        onRefresh={() => void syncNow()}
       />
     </Screen>
   )
