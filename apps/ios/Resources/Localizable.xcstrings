@@ -4753,6 +4753,22 @@
         }
       }
     },
+    "Give the clinic a name.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the clinic a name."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตั้งชื่อคลินิก"
+          }
+        }
+      }
+    },
     "Give the patient a name.": {
       "localizations": {
         "en": {
@@ -7213,6 +7229,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not configured"
+          }
+        }
+      }
+    },
+    "Not enough storage on this device. Free up space, then try again — your latest changes are still in the app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough storage on this device. Free up space, then try again — your latest changes are still in the app."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ที่เก็บข้อมูลบนอุปกรณ์นี้ไม่เพียงพอ โปรดเพิ่มพื้นที่ว่างแล้วลองอีกครั้ง — การเปลี่ยนแปลงล่าสุดยังคงอยู่ในแอป"
           }
         }
       }
@@ -10497,6 +10529,22 @@
         }
       }
     },
+    "Save clinic name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save clinic name"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บันทึกชื่อคลินิก"
+          }
+        }
+      }
+    },
     "Save clinic profile": {
       "localizations": {
         "en": {
@@ -10669,6 +10717,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "บันทึกการตั้งค่าซิงค์"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บันทึกแล้ว"
           }
         }
       }
