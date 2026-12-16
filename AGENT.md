@@ -190,6 +190,7 @@ Read the matching skill before its kind of work:
 | Skill | When |
 |---|---|
 | `pick-up-issue` | Claiming a board issue (Todo) and delivering it: worktree → PR → CI |
+| `minimal-comments` | Writing/editing code comments (fewest possible; why/risk only) |
 | `repo-structure` | Adding/moving files, migrations, store, persistence |
 | `code-standard` | Writing/reviewing any TS/JS (incl. the `apps/mobile/app/**` route-file default-export exception, ADR-0046) |
 | `component-testing` | Component or screenshot tests in `apps/desktop` (mobile tests are Jest/RNTL beside the code — see rule 10) |
