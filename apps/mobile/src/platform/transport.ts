@@ -82,6 +82,9 @@ export const registerDeviceWithAdminToken = async (
   if (response.status === 200) {
     return { ok: true, token: String(response.body.token), deviceId: String(response.body.deviceId) }
   }
+  if (response.body.error === 'device_revoked') {
+    return { ok: false, message: String(response.body.message ?? 'This device was revoked by an administrator.') }
+  }
   const message =
     response.status === 401 || response.status === 403
       ? 'The administrator token was refused. Check it and try again.'

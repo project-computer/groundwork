@@ -20,7 +20,7 @@ describe('mobile i18n runtime (T2.6)', () => {
 
   it('falls back to the English message for strings not yet in the catalog', () => {
     activateLocale('th')
-    expect(translate('Enroll this device')).toBe('Enroll this device')
+    expect(translate('A string that is not in the catalog yet')).toBe('A string that is not in the catalog yet')
   })
 
   it('persists the device locale in the token store', async () => {

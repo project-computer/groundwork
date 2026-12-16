@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text } from 'react-native'
+import { useRouter } from 'expo-router'
+import type { SyncStatus } from '@groundwork/clinic-core'
 import { ListRow } from '../../src/components/list-row'
 import { Screen } from '../../src/components/screen'
 import { SegmentedControl } from '../../src/components/segmented-control'
@@ -7,13 +9,38 @@ import { useTheme } from '../../src/components/theme'
 import { activateLocale, currentLocale, saveLocale, translate, type MobileLocale } from '../../src/lib/i18n'
 import { useMobileStore } from '../../src/store/mobile-store'
 
-/** Settings (ADR-0040): sync status/device, pull on demand, EN/TH toggle
- * (device-local, persisted — T2.6). */
+const STATUS_LABEL: Record<SyncStatus, string> = {
+  disabled: 'Sync is off',
+  pending: 'Waiting to sync',
+  syncing: 'Syncing…',
+  synced: 'Synced',
+  offline: 'Offline — changes stay on this device',
+  failed: 'Sync failed — try again',
+  conflict: 'Sync conflict — review needed',
+  revoked: 'This device was revoked',
+}
+
+const formatSyncedAt = (iso: string): string =>
+  new Date(iso).toLocaleString(currentLocale() === 'th' ? 'th-TH' : 'en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+
+/** Settings (ADR-0040/0046): clinic, the Sync section (status, server,
+ * this device, last synced, turn off), and the EN/TH toggle (device-local,
+ * persisted). Enrollment is optional — "Set up sync" opens the enroll
+ * route as a modal; the same action re-enrolls a revoked device. */
 const SettingsScreen = () => {
   const theme = useTheme()
-  const { store, config, deviceId, syncNow, tokenStore } = useMobileStore()
+  const router = useRouter()
+  const { store, config, deviceId, syncNow, turnOffSync, tokenStore } = useMobileStore()
   const [locale, setLocale] = useState<MobileLocale>(currentLocale())
   const [syncing, setSyncing] = useState(false)
+  const { syncStatus, syncDirty, syncError, syncedAt } = store.session
+  const revoked = syncStatus === 'revoked'
 
   const changeLocale = (next: MobileLocale): void => {
     setLocale(next)
@@ -27,22 +54,72 @@ const SettingsScreen = () => {
     setSyncing(false)
   }
 
+  const openSetup = (): void => router.push('/enroll')
+  const statusLabel = config ? translate(STATUS_LABEL[syncStatus]) + (syncDirty && syncStatus !== 'synced' ? ` • ${translate('unsynced changes')}` : '') : translate('Sync is off')
+
   return (
     <Screen title={translate('Settings')}>
       <ListRow title={translate('Clinic')} subtitle={store.data.clinic.name || translate('Not set up yet')} />
-      <ListRow title={translate('Server')} subtitle={config?.url ?? '—'} />
-      <ListRow title={translate('Device name')} subtitle={config?.deviceName ?? '—'} />
-      <ListRow title={translate('Device ID')} subtitle={deviceId ? deviceId.slice(0, 8) : '—'} />
-      <ListRow title={translate('Sync status')} subtitle={`${store.session.syncStatus}${store.session.syncDirty ? ' • unsynced changes' : ''}`} />
-      <Pressable
-        testID="settings-sync-now"
-        accessibilityRole="button"
-        disabled={syncing}
-        onPress={() => void runSync()}
-        style={[styles.button, { backgroundColor: theme.primary, opacity: syncing ? 0.6 : 1 }]}
-      >
-        <Text style={[styles.buttonLabel, { color: theme.primaryForeground }]}>{syncing ? translate('Syncing…') : translate('Sync now')}</Text>
-      </Pressable>
+      <Text style={[styles.section, { color: theme.mutedForeground }]} accessibilityRole="header">
+        {translate('Sync')}
+      </Text>
+      <ListRow title={translate('Sync status')} subtitle={statusLabel} />
+      {config ? (
+        <>
+          <ListRow title={translate('Server')} subtitle={config.url} />
+          <ListRow title={translate('Device name')} subtitle={config.deviceName} />
+          <ListRow title={translate('Device ID')} subtitle={deviceId ? deviceId.slice(0, 8) : '—'} />
+          <ListRow title={translate('Last synced')} subtitle={syncedAt ? formatSyncedAt(syncedAt) : '—'} />
+          {revoked ? (
+            <Text style={[styles.body, { color: theme.destructive }]} accessibilityRole="alert" testID="settings-sync-revoked">
+              {translate('This device was revoked by an administrator. Its records stay on this device, but it can no longer sync.')}
+            </Text>
+          ) : syncStatus === 'offline' ? (
+            <Text style={[styles.body, { color: theme.mutedForeground }]} testID="settings-sync-offline">
+              {syncError ?? translate('This device is offline. Changes are kept here and sent when the connection returns.')}
+            </Text>
+          ) : syncStatus === 'failed' ? (
+            <Text style={[styles.body, { color: theme.destructive }]} accessibilityRole="alert" testID="settings-sync-failed">
+              {syncError ?? translate('The server could not be reached. Changes are kept on this device and retried.')}
+            </Text>
+          ) : null}
+          <Pressable
+            testID="settings-sync-now"
+            accessibilityRole="button"
+            disabled={syncing || revoked}
+            onPress={() => void runSync()}
+            style={[styles.button, { backgroundColor: theme.primary, opacity: syncing || revoked ? 0.6 : 1 }]}
+          >
+            <Text style={[styles.buttonLabel, { color: theme.primaryForeground }]}>{syncing ? translate('Syncing…') : translate('Sync now')}</Text>
+          </Pressable>
+          {revoked ? (
+            <Pressable
+              testID="settings-setup-sync-again"
+              accessibilityRole="button"
+              onPress={openSetup}
+              style={[styles.outlineButton, { borderColor: theme.border }]}
+            >
+              <Text style={[styles.outlineLabel, { color: theme.primary }]}>{translate('Set up sync again')}</Text>
+            </Pressable>
+          ) : null}
+          <Pressable testID="settings-sync-off" accessibilityRole="button" onPress={() => void turnOffSync()} style={[styles.outlineButton, { borderColor: theme.border }]}>
+            <Text style={[styles.outlineLabel, { color: theme.destructive }]}>{translate('Turn off sync')}</Text>
+          </Pressable>
+          <Text style={[styles.body, { color: theme.mutedForeground }]}>{translate('Turning sync off keeps every record on this device.')}</Text>
+        </>
+      ) : (
+        <>
+          <Pressable
+            testID="settings-setup-sync"
+            accessibilityRole="button"
+            onPress={openSetup}
+            style={[styles.button, { backgroundColor: theme.primary }]}
+          >
+            <Text style={[styles.buttonLabel, { color: theme.primaryForeground }]}>{translate('Set up sync')}</Text>
+          </Pressable>
+          <Text style={[styles.body, { color: theme.mutedForeground }]}>{translate("Sync is optional. Set it up to share this clinic's records with other devices.")}</Text>
+        </>
+      )}
       <Text style={[styles.label, { color: theme.mutedForeground }]}>{translate('Language')}</Text>
       <SegmentedControl
         testID="settings-locale"
@@ -58,8 +135,12 @@ const SettingsScreen = () => {
 }
 
 const styles = StyleSheet.create({
+  section: { fontSize: 13, fontWeight: '700', textTransform: 'uppercase' },
+  body: { fontSize: 14, lineHeight: 20 },
   button: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   buttonLabel: { fontSize: 16, fontWeight: '700' },
+  outlineButton: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  outlineLabel: { fontSize: 16, fontWeight: '700' },
   label: { fontSize: 13, fontWeight: '600' },
 })
 

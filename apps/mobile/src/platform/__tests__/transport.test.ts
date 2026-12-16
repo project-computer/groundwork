@@ -84,6 +84,17 @@ describe('enrollment registration', () => {
     expect(result).toEqual({ ok: true, token: 'device-token-9', deviceId: 'device-1' })
   })
 
+  it('maps a device_revoked refusal to the revoked message, not the admin-token one', async () => {
+    mockFetch(async () => respond(403, { error: 'device_revoked', message: 'This device was revoked by an administrator.' }))
+    const result = await registerDeviceWithAdminToken(
+      { url: 'https://sync.example.test', token: 'admin-token', deviceName: 'Phone' },
+      'clinic-1',
+      'device-1',
+      'Phone',
+    )
+    expect(result).toEqual({ ok: false, message: 'This device was revoked by an administrator.' })
+  })
+
   it('refuses with a user-facing message when the admin token is rejected', async () => {
     mockFetch(async () => respond(401, {}))
     const result = await registerDeviceWithAdminToken(

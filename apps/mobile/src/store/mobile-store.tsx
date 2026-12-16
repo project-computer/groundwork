@@ -44,12 +44,23 @@ const clinicSyncAdapter: SyncAdapter<ClinicState> = {
   read: parseClinicState,
 }
 
+/** Trades the administrator token for this device's own token (once, at
+ * enrollment). Injected so tests substitute a fake at the network edge
+ * instead of mocking fetch; the device composition uses the fetch adapter. */
+export type RegisterDevicePort = (
+  admin: MobileSyncConfig & { token: string },
+  clinicId: string,
+  deviceId: string,
+  deviceName: string,
+) => Promise<{ ok: true; token: string; deviceId: string } | { ok: false; message: string }>
+
 export interface MobileStoreDeps {
   persistence: PersistencePort<ClinicState>
   transport: SyncTransport
   tokenStore: TokenStorePort
   reducerPorts: ReducerPorts
   reachability: ReachabilityPort
+  registerDevice?: RegisterDevicePort
 }
 
 export interface EnrollInput {
@@ -71,6 +82,7 @@ export interface MobileStoreValue {
   tokenStore: TokenStorePort
   syncNow: () => Promise<void>
   enroll: (input: EnrollInput) => Promise<EnrollResult>
+  turnOffSync: () => Promise<void>
 }
 
 const MobileStoreContext = createContext<MobileStoreValue | null>(null)
@@ -192,7 +204,8 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
   const enroll = useCallback(
     async (input: EnrollInput): Promise<EnrollResult> => {
       const meta = metaRef.current ?? { deviceId: deps.reducerPorts.id.newId(), serverVersion: 0, dirty: false }
-      const result = await registerDeviceWithAdminToken(
+      const registerDevice = deps.registerDevice ?? registerDeviceWithAdminToken
+      const result = await registerDevice(
         { url: input.url, deviceName: input.deviceName, token: input.adminToken },
         latest.current.data.clinic.id,
         meta.deviceId,
@@ -216,12 +229,22 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       await syncNowRef.current()
       return { ok: true }
     },
-    [deps.reducerPorts.id, deps.tokenStore, saveMeta],
+    [deps.reducerPorts.id, deps.tokenStore, deps.registerDevice, saveMeta],
   )
 
+  /** Turn sync off (Settings): clears the stored configuration and the
+   * device token, and stops the sync status — local records stay put. */
+  const turnOffSync = useCallback(async (): Promise<void> => {
+    configRef.current = null
+    setConfig(null)
+    await deps.tokenStore.deleteToken(CONFIG_KEY)
+    await deps.tokenStore.deleteToken(TOKEN_KEY)
+    dispatch({ type: 'syncDisable' })
+  }, [deps.tokenStore])
+
   const value = useMemo<MobileStoreValue>(
-    () => ({ store, dispatch, hydrated, enrolled: config !== null, config, deviceId, tokenStore: deps.tokenStore, syncNow, enroll }),
-    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, syncNow, enroll],
+    () => ({ store, dispatch, hydrated, enrolled: config !== null, config, deviceId, tokenStore: deps.tokenStore, syncNow, enroll, turnOffSync }),
+    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, syncNow, enroll, turnOffSync],
   )
 
   return <MobileStoreContext.Provider value={value}>{children}</MobileStoreContext.Provider>

@@ -641,6 +641,22 @@
         }
       }
     },
+    "Administrator token": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Administrator token"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "โทเคนผู้ดูแลระบบ"
+          }
+        }
+      }
+    },
     "Age": {
       "localizations": {
         "en": {
@@ -2465,6 +2481,22 @@
         }
       }
     },
+    "Clinic": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clinic"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คลินิก"
+          }
+        }
+      }
+    },
     "Clinic ID": {
       "localizations": {
         "en": {
@@ -3953,6 +3985,22 @@
         }
       }
     },
+    "Enroll this device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enroll this device"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลงทะเบียนอุปกรณ์นี้"
+          }
+        }
+      }
+    },
     "Enter a quantity above zero for {0}.": {
       "localizations": {
         "en": {
@@ -4109,6 +4157,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enter the supplier invoice number."
+          }
+        }
+      }
+    },
+    "Enter the sync server address and administrator token from your clinic. This device will receive its own token; the administrator token is not stored.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the sync server address and administrator token from your clinic. This device will receive its own token; the administrator token is not stored."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ป้อนที่อยู่เซิร์ฟเวอร์ซิงก์และโทเคนผู้ดูแลระบบจากคลินิกของคุณ อุปกรณ์นี้จะได้รับโทเคนของตัวเอง และโทเคนผู้ดูแลระบบจะไม่ถูกจัดเก็บ"
           }
         }
       }
@@ -5373,6 +5437,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Last seen"
+          }
+        }
+      }
+    },
+    "Last synced": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last synced"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ซิงก์ล่าสุดเมื่อ"
           }
         }
       }
@@ -7137,6 +7217,22 @@
         }
       }
     },
+    "Not set up yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set up yet"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยังไม่ได้ตั้งค่า"
+          }
+        }
+      }
+    },
     "Not visit-specific": {
       "localizations": {
         "en": {
@@ -7277,6 +7373,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Offline"
+          }
+        }
+      }
+    },
+    "Offline — changes stay on this device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline — changes stay on this device"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ออฟไลน์ — การเปลี่ยนแปลงอยู่บนอุปกรณ์นี้"
           }
         }
       }
@@ -10897,12 +11009,44 @@
         }
       }
     },
+    "Server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เซิร์ฟเวอร์"
+          }
+        }
+      }
+    },
     "Server URL": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Server URL"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ที่อยู่เซิร์ฟเวอร์"
+          }
+        }
+      }
+    },
+    "Server address": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server address"
           }
         },
         "th": {
@@ -10925,6 +11069,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Server version {0}"
+          }
+        }
+      }
+    },
+    "Set up sync": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up sync"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตั้งค่าการซิงก์"
+          }
+        }
+      }
+    },
+    "Set up sync again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up sync again"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตั้งค่าการซิงก์อีกครั้ง"
           }
         }
       }
@@ -11665,6 +11841,22 @@
         }
       }
     },
+    "Sync": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การซิงก์"
+          }
+        }
+      }
+    },
     "Sync conflict": {
       "localizations": {
         "en": {
@@ -11677,6 +11869,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ข้อมูลซิงก์ขัดแย้ง"
+          }
+        }
+      }
+    },
+    "Sync conflict — review needed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync conflict — review needed"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การซิงก์ขัดแย้งกัน — ต้องตรวจสอบ"
           }
         }
       }
@@ -11709,6 +11917,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "ซิงก์ไม่สำเร็จ"
+          }
+        }
+      }
+    },
+    "Sync failed — try again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync failed — try again"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ซิงก์ไม่สำเร็จ — ลองอีกครั้ง"
+          }
+        }
+      }
+    },
+    "Sync is off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync is off"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การซิงก์ปิดอยู่"
+          }
+        }
+      }
+    },
+    "Sync is optional. Set it up to share this clinic's records with other devices.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync is optional. Set it up to share this clinic's records with other devices."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การซิงก์ไม่บังคับ ตั้งค่าเพื่อแชร์บันทึกของคลินิกนี้กับอุปกรณ์อื่น"
           }
         }
       }
@@ -11773,6 +12029,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sync shares this pharmacy document with its own server tenant. The clinic's records are a separate document and are never included. This device is {0}."
+          }
+        }
+      }
+    },
+    "Sync status": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync status"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สถานะการซิงก์"
+          }
+        }
+      }
+    },
+    "Synced": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synced"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ซิงก์แล้ว"
           }
         }
       }
@@ -12236,7 +12524,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "The server could not be reached. Changes are kept on this device and retried."
+            "value": "ไม่สามารถติดต่อเซิร์ฟเวอร์ได้ การเปลี่ยนแปลงจะถูกเก็บไว้บนอุปกรณ์นี้และจะลองอีกครั้ง"
           }
         }
       }
@@ -12444,7 +12732,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device is offline. Changes are kept here and sent when the connection returns."
+            "value": "อุปกรณ์นี้ออฟไลน์อยู่ การเปลี่ยนแปลงจะถูกเก็บไว้ที่นี่และส่งเมื่อการเชื่อมต่อกลับมา"
           }
         }
       }
@@ -12461,6 +12749,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "อุปกรณ์นี้มีโทเคนของตัวเองแล้ว"
+          }
+        }
+      }
+    },
+    "This device was revoked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device was revoked"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อุปกรณ์นี้ถูกเพิกถอนแล้ว"
           }
         }
       }
@@ -12493,6 +12797,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "This device was revoked by an administrator. Its records stay on this computer, but it can no longer sync. Turning sync off stops the retries."
+          }
+        }
+      }
+    },
+    "This device was revoked by an administrator. Its records stay on this device, but it can no longer sync.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device was revoked by an administrator. Its records stay on this device, but it can no longer sync."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อุปกรณ์นี้ถูกผู้ดูแลระบบเพิกถอนแล้ว บันทึกบนอุปกรณ์นี้ยังคงอยู่ แต่ไม่สามารถซิงก์ได้อีก"
           }
         }
       }
@@ -12973,6 +13293,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turning sync off keeps every record on this computer. Each computer saves locally first; the server only ever holds whole copies, so two computers never merge stock quantities on their own."
+          }
+        }
+      }
+    },
+    "Turning sync off keeps every record on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turning sync off keeps every record on this device."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การปิดการซิงก์จะเก็บทุกบันทึกไว้บนอุปกรณ์นี้"
           }
         }
       }
@@ -13581,6 +13917,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "คิวรอ"
+          }
+        }
+      }
+    },
+    "Waiting to sync": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting to sync"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รอการซิงก์"
           }
         }
       }
@@ -15245,6 +15597,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "units on hand"
+          }
+        }
+      }
+    },
+    "unsynced changes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unsynced changes"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "มีการเปลี่ยนแปลงที่ยังไม่ได้ซิงก์"
           }
         }
       }
