@@ -6,12 +6,18 @@
 - Numbering note: `10-phase2-notes.md` landed in parallel and keeps
   its number. This is the second `10-…` document; cite it by its
   full filename.
+- Pruned-documents note: the earlier planning documents cited below
+  by number or filename (`05`–`08`, `10-phase2-notes.md`) were pruned
+  as superseded by ADR-0046 and this note. The numbers/task IDs
+  (T…/R-…) are retained below as historical labels only; ADR-0046
+  is the record.
 
 ## What ADR-0046 changes in the earlier plan
 
 Where this note and the earlier documents disagree, this note (and
-ADR-0046) wins. The earlier documents stay as written — they are
-the record of how the direction was reached.
+ADR-0046) wins. The earlier documents were the record of how the
+direction was reached; they have since been pruned (see the note
+above), and ADR-0046 is the record.
 
 | Earlier plan said | Now decided (ADR-0046) |
 |---|---|
