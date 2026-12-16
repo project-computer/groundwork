@@ -1,5 +1,9 @@
-# Root Rust workspace (ADR-0034/0036): the shared core Android/iOS shell
-# onto, the one Rust sync server, and the codegen tool.
+# Root Rust workspace (ADR-0034/0036, amended by ADR-0046): Rust storage
+# behind the Tauri desktop shell, the one Rust sync server, and the
+# codegen tool. The Expo mobile app (apps/mobile) runs the TS
+# clinic-core and does not use this Rust core on the phone;
+# `vetcare-ffi` remains only for the frozen former native mobile apps
+# until they are retired.
 # `apps/desktop/src-tauri` is deliberately NOT a member: the Tauri
 # desktop shell depends on `vetcare-storage` by path and keeps its own
 # lockfile so desktop builds stay independent of the core CI jobs.

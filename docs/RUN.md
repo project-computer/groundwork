@@ -1,25 +1,30 @@
 # How to run each platform
 
-Three apps (ADR-0036): **apps/desktop** (web + Tauri desktop),
-**apps/android**, **apps/ios** — plus the shared Rust core
-(`crates/vetcare/`) and sync server (`server/`). All commands run from the repo
-root; `make help` lists every target.
+Two shipping apps (ADR-0036 desktop half; ADR-0046 mobile):
+**apps/desktop** (web + Tauri desktop) and **apps/mobile** (Expo for
+Android + iOS, on the TS core `packages/clinic-core`) — plus the Rust
+core (`crates/vetcare/`, desktop storage) and sync server (`server/`).
+The former native apps in `apps/android` / `apps/ios` are frozen
+(legacy sections at the end). All commands run from the repo root;
+`make help` lists every target.
 
 | App | Run | Needs |
 |---|---|---|
 | Desktop/web | `make install`, then `make dev` → <http://localhost:1420> | Node 20+, pnpm |
 | Desktop window | `make tauri` (starts Vite + Tauri) | Rust + per-OS desktop deps below |
-| Android | `make android`, then install the APK | JDK 17, Android SDK/NDK (any dev OS) |
-| iOS | Open in Xcode, press Run | **macOS only:** Xcode, XcodeGen |
+| Mobile (Expo) | `pnpm -C apps/mobile start` (Metro dev server) | Node 20+, pnpm; JDK 17 + Android SDK for Gradle builds; **iOS builds: macOS + Xcode** |
+| Frozen Android (legacy) | `make android`, then install the APK | JDK 17, Android SDK/NDK + Rust Android targets |
+| Frozen iOS (legacy) | Open in Xcode, press Run | **macOS only:** Xcode, XcodeGen |
 
-Common first step (needed once, for the web/desktop app):
+Common first step (needed once, for the web/desktop/mobile JS apps):
 
 ```bash
 make install   # pnpm install (root workspace)
 ```
 
-You also need Rust stable and GNU `make`. iOS cannot be built on
-Linux/Windows — that step runs on a Mac (or in CI).
+You also need Rust stable and GNU `make` for desktop/server work.
+iOS cannot be built on Linux/Windows — that step runs on a Mac (or
+in CI).
 
 ## Prerequisites by OS
 
@@ -33,7 +38,8 @@ stable** (rustup), **GNU make** running under a **bash** shell
 sudo apt install build-essential pkg-config curl
 # Tauri desktop build deps:
 sudo apt install libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev librsvg2-dev
-# Android only: JDK 17 + Android SDK/NDK 27.2.12479018 (see Android section)
+# Expo mobile Gradle builds: JDK 17 + Android SDK (see Mobile section)
+# Frozen Android app only: additionally NDK 27.2.12479018 + Rust targets
 ```
 
 ### macOS
@@ -41,7 +47,7 @@ sudo apt install libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev librsvg2-dev
 ```bash
 brew install node pnpm rustup make   # GNU make: brew's is newer than Apple's
 # Desktop (Tauri) needs Xcode Command Line Tools: xcode-select --install
-# iOS only: Xcode.app + brew install xcodegen
+# iOS (Expo builds and the frozen iOS app): Xcode.app (+ brew install xcodegen for the frozen app)
 ```
 
 ### Windows
@@ -74,12 +80,12 @@ Windows notes:
   (`curl`, `seq`, `zip`).
 - Clone into a **short path** (e.g. `C:\dev\groundwork`) and/or enable
   long paths — Rust `target/` paths can exceed 260 characters.
-- Android: set `JAVA_HOME` (Temurin 17 or Android Studio's bundled
-  JBR) and `ANDROID_HOME` (your SDK dir, typically
-  `%LOCALAPPDATA%\Android\Sdk`); install NDK `27.2.12479018` via
-  Android Studio's SDK Manager or `sdkmanager`. The Makefile picks
-  the `windows-x86_64` NDK prebuilt automatically (MSYS/Cygwin/Win
-  detection).
+- Android (Expo Gradle builds, and the frozen app): set `JAVA_HOME`
+  (Temurin 17 or Android Studio's bundled JBR) and `ANDROID_HOME`
+  (your SDK dir, typically `%LOCALAPPDATA%\Android\Sdk`). The frozen
+  app additionally needs NDK `27.2.12479018` via Android Studio's SDK
+  Manager or `sdkmanager`; the Makefile picks the `windows-x86_64`
+  NDK prebuilt automatically (MSYS/Cygwin/Win detection).
 - iOS: impossible on Windows (needs macOS + Xcode) — use CI or a Mac.
 
 ## Desktop / web — apps/desktop
@@ -104,7 +110,7 @@ Desktop data: `com.vetclinic.desktop` app-data dir (Linux
 `~/.local/share/com.vetclinic.desktop/`, Windows
 `%APPDATA%\com.vetclinic.desktop\`, macOS
 `~/Library/Application Support/com.vetclinic.desktop/`) — the same
-store the retired native desktop shells used, so installs migrate
+store the retired former desktop shells used, so installs migrate
 in place.
 
 > Known issue (Dec 2026): the *release* Tauri binary renders blank
@@ -112,25 +118,57 @@ in place.
 > spike app; dev mode via `make tauri` works). Windows/macOS use
 > different WebViews and are unaffected in principle — verify there.
 
-## Android — apps/android (any dev OS; see Prerequisites)
+## Mobile — Expo app, apps/mobile (Android + iOS)
 
-Needs JDK 17, the Android SDK with NDK `27.2.12479018`, and the Rust
-Android targets. If needed, export `ANDROID_HOME` and `JAVA_HOME`
-(the Makefile defaults to `~/Android/Sdk` and `~/.jdks/temurin-17`).
+One Expo codebase for both phones, running `packages/clinic-core`
+(ADR-0046). It is local-first: clinic onboarding on the device first,
+sync optional in Settings afterwards — a phone needs no server to be
+usable. (The current scaffold still has the ADR-0040 enrollment gate;
+replacing it with onboarding is Phase A/2 follow-up work — see
+[`multiplatform/10-decision-and-revised-phases.md`](multiplatform/10-decision-and-revised-phases.md).)
+
+Dev server and checks (any dev OS for the JS layer):
+
+```bash
+make install                       # once, root workspace
+pnpm -C apps/mobile start          # Expo CLI / Metro dev server
+pnpm -C apps/mobile android        # open on Android (emulator/device build)
+pnpm -C apps/mobile ios            # macOS only
+make lint-mobile typecheck-mobile test-mobile
+```
+
+Device builds are generated with `expo prebuild`, then built with
+Gradle (Android; JDK 17 + Android SDK) or Xcode (iOS; macOS + Xcode) —
+no Expo account needed, EAS later only if release needs it. Wiring the
+prebuild + Gradle build into `make android` and CI is Phase A
+follow-up; until then `make android` still builds the frozen app
+below. The Expo app's data lives in its sandbox (bundle id
+`com.vetclinic.mobile`): Expo SQLite document + photo files.
+
+## Frozen former native apps (legacy — no new features)
+
+### Android — apps/android (any dev OS; see Prerequisites)
+
+The frozen app needs JDK 17, the Android SDK with NDK
+`27.2.12479018`, and the Rust Android targets. If needed, export
+`ANDROID_HOME` and `JAVA_HOME` (the Makefile defaults to
+`~/Android/Sdk` and `~/.jdks/temurin-17`).
 
 ```bash
 rustup target add aarch64-linux-android x86_64-linux-android
-make android    # builds the Rust core (.so, both ABIs) + debug APK
+make android    # builds the Rust core (.so, both ABIs) + debug APK of the frozen app
 adb install -r apps/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Connect a phone (USB debugging on) or start an emulator before the
 `adb install` step. Or open `apps/android/` in Android Studio
-and press Run. Minimum Android 8 (API 26).
+and press Run. Minimum Android 8 (API 26). Details:
+[`../apps/android/README.md`](../apps/android/README.md).
 
-## iOS — apps/ios (macOS only)
+### iOS — apps/ios (macOS only, legacy)
 
-Needs macOS with Xcode, plus XcodeGen (`brew install xcodegen`).
+The frozen iOS app needs macOS with Xcode, plus XcodeGen
+(`brew install xcodegen`).
 
 ```bash
 rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios aarch64-apple-darwin
@@ -138,9 +176,8 @@ make xcframework-ios
 cd apps/ios && xcodegen generate && open VetCare.xcodeproj
 ```
 
-In Xcode: pick a simulator, press **Run** (⌘R).
-
-Build only (same command CI uses):
+In Xcode: pick a simulator, press **Run** (⌘R). Build only (same
+command CI uses):
 
 ```bash
 cd apps/ios
@@ -149,7 +186,9 @@ xcodebuild build -scheme VetCare -destination 'generic/platform=iOS Simulator' C
 
 ## Sync server (optional)
 
-The apps work offline without it. Run it when you want devices to sync:
+The apps work offline without it. Run it when you want devices to sync
+(desktop/web via the sync panel; mobile via Settings → Sync, after
+onboarding — ADR-0046):
 
 ```bash
 SYNC_DB=./sync.db SYNC_TOKEN=pick-a-token make sync-server
@@ -161,8 +200,11 @@ Details and options (PostgreSQL, device tokens): [`../server/README.md`](../serv
 ## If it does not start
 
 - **Web/desktop, port 1420 busy:** stop the other process using 1420, then retry.
-- **Android:** check `ANDROID_HOME`, `JAVA_HOME` and the NDK version above,
-  and that both Rust targets are installed.
+- **Expo mobile dev server:** run `make install` once at the root, then
+  `pnpm -C apps/mobile start`. For Gradle device builds check
+  `ANDROID_HOME` / `JAVA_HOME` (JDK 17).
+- **Frozen Android:** check `ANDROID_HOME`, `JAVA_HOME` and the NDK
+  version above, and that both Rust targets are installed.
 - **iOS on the wrong OS:** iOS only builds on macOS. Use a Mac, or CI
   (`.github/workflows/ci.yml`).
 - **After changing shared strings/design:** run `make generate` once to
