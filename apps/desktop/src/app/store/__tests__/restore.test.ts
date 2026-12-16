@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyClinicState, newVisit } from '@/shared/domain/types'
-import { initialSession, reducer, type Store } from '../store'
+import { clinicBaseStore as baseStore } from '@/test/factories'
+import { reducer } from '../store'
 
 /**
- * The restore path (docs/BACKEND.md B1.1): a verified backup replaces the
+ * The restore path (docs/data-model.md, Backup format): a verified backup replaces the
  * document in one reducer step and is itself recorded in the audit trail.
  */
-
-const baseStore = (): Store => ({ data: createEmptyClinicState(), session: { ...initialSession } })
 
 const restoredDocument = () => {
   const state = createEmptyClinicState()

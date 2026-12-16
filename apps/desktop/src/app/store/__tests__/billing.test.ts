@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { batchRemaining } from '@/shared/domain/pharmacy'
-import { createEmptyPharmacyState, type PharmacyState } from '@/shared/domain/pharmacy-document'
+import { type PharmacyState } from '@/shared/domain/pharmacy-document'
+import { pharmacyBaseStore as baseStore, pharmacyProductDraft as productDraft } from '@/test/factories'
 import { initialPharmacySession as initialSession, pharmacyReducer as reducer, type PharmacyStore as Store } from '../pharmacy-store'
 
 /**
@@ -8,25 +9,6 @@ import { initialPharmacySession as initialSession, pharmacyReducer as reducer, t
  * ones that keep money and stock honest: a sale consumes stock once, a
  * dispensing is billed once, and a refund never rewrites or deletes the sale.
  */
-
-const baseStore = (data?: Partial<PharmacyState>): Store => ({
-  data: { ...createEmptyPharmacyState(), ...data },
-  session: { ...initialSession },
-})
-
-const productDraft = {
-  name: 'Amoxicillin 50 mg',
-  sku: 'AMOX-50',
-  category: 'medicine' as const,
-  type: 'medicine' as const,
-  regulatory: 'veterinary_medicine' as const,
-  unit: 'box',
-  purchasePriceMinor: 12000,
-  sellingPriceMinor: 18000,
-  trackBatches: true,
-  trackExpiry: true,
-  minimumStock: 5,
-}
 
 const receive = (store: Store, invoiceNumber: string, batchNumber: string, expiryDate: string, quantity: number, unitCostMinor = 10000): Store =>
   reducer(store, {

@@ -8,8 +8,8 @@ export { isClinicState, parseClinicState } from '@groundwork/clinic-core/domain/
 
 /**
  * Persistence seam (ADR 0012): where the clinic document lives. One
- * interface — loadState/saveState — over IndexedDB (browser build,
- * B1.2; localStorage is the legacy fallback). The store imports only
+ * interface — loadState/saveState — over IndexedDB (browser build;
+ * localStorage is the legacy fallback). The store imports only
  * this module for document I/O. (ADR-0034 Phase 1: the Tauri/SQLite
  * adapter moved to the shared Rust core for the native apps.)
  */
@@ -21,7 +21,7 @@ export { isClinicState, parseClinicState } from '@groundwork/clinic-core/domain/
 export const initialDocument = createEmptyClinicState
 
 /**
- * Where the browser build keeps the clinic document (docs/BACKEND.md B1.2):
+ * Where the browser build keeps the clinic document (docs/data-model.md):
  * IndexedDB, the same store family as the photo bytes. It has no practical
  * size limit and does not block the page, unlike localStorage's ~5 MB and
  * synchronous writes. The old localStorage key is read once and migrated.

@@ -149,8 +149,7 @@ impl Store {
         Self::open_with_revision_keep(path, revision_keep_from_env())
     }
 
-    /// Opens the SQLite store retaining `keep` revisions per clinic
-    /// (`0` keeps every revision).
+    /// Opens the SQLite store retaining `keep` revisions per clinic.
     pub fn open_with_revision_keep(path: &Path, keep: usize) -> Result<Self, String> {
         Ok(Self::Sqlite(Arc::new(
             SqliteStore::open_with_revision_keep(path, keep)?,
@@ -163,7 +162,7 @@ impl Store {
         Self::open_in_memory_with_revision_keep(revision_keep_from_env())
     }
 
-    /// In-memory store retaining `keep` revisions per clinic (`0` = all).
+    /// In-memory store retaining `keep` revisions per clinic.
     pub fn open_in_memory_with_revision_keep(keep: usize) -> Result<Self, String> {
         Ok(Self::Sqlite(Arc::new(
             SqliteStore::open_in_memory_with_revision_keep(keep)?,
@@ -174,16 +173,14 @@ impl Store {
         Self::open_postgres_with_revision_keep(url, revision_keep_from_env()).await
     }
 
-    /// Opens the PostgreSQL store retaining `keep` revisions per clinic
-    /// (`0` keeps every revision).
+    /// Opens the PostgreSQL store retaining `keep` revisions per clinic.
     pub async fn open_postgres_with_revision_keep(url: &str, keep: usize) -> Result<Self, String> {
         Ok(Self::Postgres(Arc::new(
             PostgresStore::connect_with_revision_keep(url, keep).await?,
         )))
     }
 
-    /// How many revision rows are currently held for a clinic. Exposed for
-    /// tests and operators verifying that retention is in effect.
+    /// Revision rows currently held for a clinic (tests/operators).
     pub async fn revision_count(&self, clinic_id: &str) -> Result<i64, String> {
         match self {
             Self::Sqlite(store) => store.revision_count(clinic_id),

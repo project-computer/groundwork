@@ -5,7 +5,7 @@ import { parseCsv } from '../csv'
 import { parseSpreadsheet } from '../spreadsheet'
 
 /**
- * The importer's parsing layer (docs/BACKEND.md B2): the CSV dialect Excel
+ * The importer's parsing layer (docs/architecture.md): the CSV dialect Excel
  * writes, Thai encoding detection, and header aliases. The reducer's dedupe
  * and MRN rules are tested beside the store.
  */

@@ -184,8 +184,9 @@ export const reducer = (store: Store, action: Action, ports: ReducerPorts = defa
     }
   }
   if (action.type === 'restore') {
-    // A restored document replaces everything on this device (docs/BACKEND.md
-    // B1.1): the backup was verified before dispatch, and the restore itself
+    // A restored document replaces everything on this device
+    // (docs/data-model.md, Backup format): the backup was verified before
+    // dispatch, and the restore itself
     // is recorded in the restored document's audit trail. Open views reset
     // because their ids may no longer exist.
     const event: AuditEvent = {
@@ -203,7 +204,7 @@ export const reducer = (store: Store, action: Action, ports: ReducerPorts = defa
     }
   }
   if (action.type === 'importRows') {
-    // One audited transition for the whole file (docs/BACKEND.md B2): the
+    // One audited transition for the whole file (docs/architecture.md): the
     // reducer owns owner matching, patient dedupe and MRN sequencing, so a
     // crash can never leave half a clinic imported.
     const owners = [...data.owners]

@@ -346,7 +346,7 @@ export interface DataTools {
 }
 
 /**
- * Data safety for Settings (docs/BACKEND.md B1): backup, restore and local
+ * Data safety for Settings (docs/data-model.md): backup, restore and local
  * snapshot access. The UI never touches the backup transport; the restore is
  * dispatched as one reducer action, so the document and its audit event
  * change together.

@@ -1,18 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyClinicState, type ClinicState } from '@/shared/domain/types'
 import type { ImportRow } from '@/shared/domain/import'
-import { initialSession, reducer, type Store } from '../store'
+import { clinicBaseStore as baseStore } from '@/test/factories'
+import { reducer } from '../store'
 
 /**
- * The import path (docs/BACKEND.md B2): one audited transition per file,
+ * The import path (docs/architecture.md): one audited transition per file,
  * owner matching by phone, patient dedupe, MRN sequencing, and a by-id merge
  * that never overwrites local records or the clinic identity.
  */
-
-const baseStore = (data?: Partial<ClinicState>): Store => ({
-  data: { ...createEmptyClinicState(), ...data },
-  session: { ...initialSession },
-})
 
 const patient = (id: string, name: string, mrn: string) => ({
   id,

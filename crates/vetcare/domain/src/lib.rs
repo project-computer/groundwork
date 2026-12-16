@@ -1,10 +1,6 @@
-//! VetCare shared domain core (ADR-0034): everything every native platform
-//! must agree on, with no OS or UI dependencies — document guards derived
-//! from the single-source fixtures, and the small pure rules ported from
-//! `apps/desktop` (`types.ts` `newVisit`, `format.ts` `formatMrn`, the
-//! store's MRN sequencing). Platform phases extend this crate with the
-//! reducer/invariants port; until then the legacy web/Tauri app keeps its
-//! TypeScript reducer and this crate is the Rust home they converge on.
+//! VetCare shared domain core (ADR-0034): pure document guards derived
+//! from the single-source fixtures plus the MRN/visit-format rules every
+//! shell shares — no OS or UI dependencies.
 //!
 //! The document shape has one home: `contracts/fixtures/clinic-document.json` and
 //! `contracts/fixtures/pharmacy-document.json`. Their top-level arrays are the

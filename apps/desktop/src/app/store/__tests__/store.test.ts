@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyClinicState, newVisit, type ClinicState } from '@/shared/domain/types'
-import { initialSession, reducer, type Store } from '../store'
+import { newVisit } from '@/shared/domain/types'
+import { clinicBaseStore as baseStore } from '@/test/factories'
+import { initialSession, reducer } from '../store'
 import { apptDay } from '@/shared/lib/schedule'
 
 /**
@@ -9,11 +10,6 @@ import { apptDay } from '@/shared/lib/schedule'
  * after finalization), the appointment flow (book → check in → start →
  * finalize-completes) and attachments (dedupe by content hash).
  */
-
-const baseStore = (data?: Partial<ClinicState>): Store => ({
-  data: { ...createEmptyClinicState(), ...data },
-  session: { ...initialSession },
-})
 
 const clinicReady = () => {
   const store = baseStore()

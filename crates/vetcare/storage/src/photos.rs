@@ -139,7 +139,7 @@ pub fn prune_except(store: &PhotoStore, keys: &[String]) -> Result<Vec<String>, 
 }
 
 /// Storage keys of local-file Attachments whose file has disappeared
-/// (docs/BACKEND.md B1.3) — shown in Settings → Data, never guessed.
+/// (docs/data-model.md) — shown in Settings → Data, never guessed.
 pub fn missing_files(state: &Value, store: &PhotoStore) -> Vec<String> {
     let mut missing = Vec::new();
     let Some(list) = state.get("attachments").and_then(Value::as_array) else {

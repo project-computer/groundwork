@@ -1,7 +1,7 @@
 import type { Sex, Species } from './types'
 
 /**
- * Import vocabulary (docs/BACKEND.md B2). One spreadsheet row becomes an
+ * Import vocabulary (docs/architecture.md). One spreadsheet row becomes an
  * Owner (matched by phone), a Patient, and — when the row has a date and a
  * note — one Visit. The parsing modules produce `ImportRow`s; the reducer
  * owns dedupe, MRN sequencing and the single audited commit.

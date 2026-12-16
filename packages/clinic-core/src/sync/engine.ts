@@ -3,7 +3,7 @@ import type { PullFailure, PullResult, PushResult, SyncConfig, SyncMeta } from '
 /**
  * Generic whole-document sync cycle via `SyncAdapter`: a push succeeds only
  * against the last-seen server version; anything else is an explicit
- * conflict. Protocol narrative: docs/BACKEND.md §7.2.
+ * conflict. Cloud/sync future: docs/PLAN.md §5.
  */
 
 export type SyncStatus = 'disabled' | 'pending' | 'syncing' | 'synced' | 'offline' | 'failed' | 'conflict' | 'revoked'

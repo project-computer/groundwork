@@ -21,7 +21,7 @@ pub struct Db {
     pub conn: Mutex<Connection>,
     pub path: PathBuf,
     /// Set when a corrupt database file was moved aside at startup
-    /// (docs/BACKEND.md B1.3) — the file is kept, never deleted.
+    /// (docs/data-model.md) — the file is kept, never deleted.
     pub recovered: Option<String>,
     /// Startup `PRAGMA quick_check` result, surfaced in Settings → Data.
     pub check_ok: bool,
