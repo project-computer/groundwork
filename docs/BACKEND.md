@@ -352,7 +352,7 @@ in the operating system's credential store, never in the clinic document.
    same code path as B1.1.
 5. **Only the convenience is paid.** Local backup and restore stay free.
    When a subscription ends, uploads pause, stored backups stay downloadable
-   for a grace period, and nothing local changes (`FULL-JOURNEY.md`, Flow H).
+   for a grace period, and nothing local changes.
 6. **The server stays small.** Sign-up and pairing, upload and download by
    hash, the backup list, and a subscription check. Hosted on the Worker
    (ADR-0033): D1 for accounts, devices and subscriptions, R2 for the
@@ -412,10 +412,9 @@ once.
   recomputed on each delivery, so it should be calculated from the ledger
   rather than merged (this settles G7).
 - **When a subscription ends,** the server answers "sync paused" with a
-  stable code. The app keeps the pending changes and every local feature
-  (`FULL-JOURNEY.md`, Flow H).
-- **The clinic always knows where its data is.** The six sync states from
-  `FULL-JOURNEY.md` (Flow G) show in the top bar. Cloud failure never blocks
+  stable code. The app keeps the pending changes and every local feature.
+- **The clinic always knows where its data is.** The six sync states
+  show in the top bar. Cloud failure never blocks
   local work. Pending changes are never dropped before the server confirms
   them. A retry never duplicates a record.
 

@@ -1,11 +1,6 @@
 import type { AuditEvent } from './types'
 
-/**
- * The pharmacy document: its own local store, its own sync tenant, and its
- * own identity. It is a standalone pharmacy POS, not the veterinary clinic's
- * record. The two systems share UI primitives and nothing else, so the clinic
- * can grow its own medicine management without touching the pharmacy ledger.
- */
+/** Pharmacy document: standalone POS with its own store/sync tenant (ADR-0031) — not the clinic record. */
 
 interface PharmacyLicense {
   licenseNumber: string
@@ -57,11 +52,7 @@ export interface PrescriptionLine {
   instructions?: string
 }
 
-/**
- * A prescription presented to the pharmacy: the paper or electronic source
- * for dispensing. It is not a clinic Visit and carries its own patient and
- * prescriber details.
- */
+/** Prescription presented to the pharmacy — not a clinic Visit (CONTEXT.md). */
 export interface PharmacyPrescription {
   id: string
   customerId?: string

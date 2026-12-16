@@ -6,7 +6,7 @@ acting on it.
 | Kind | Lives in | Rule |
 |---|---|---|
 | **Plan** | [`PLAN.md`](PLAN.md) | The single active plan: goal, P0 scope, progress, next steps. Update it when the plan changes. |
-| **Living reference** | [`RUN.md`](RUN.md), [`architecture.md`](architecture.md), [`data-model.md`](data-model.md), [`engineering-guide.md`](engineering-guide.md), [`design-system/`](design-system/), [`../CONTEXT.md`](../CONTEXT.md), [`../AGENT.md`](../AGENT.md) | Describe the system **as it is**. Update them in the same change as the code. |
+| **Living reference** | [`RUN.md`](RUN.md), [`architecture.md`](architecture.md), [`data-model.md`](data-model.md), [`platforms.md`](platforms.md), [`design-system/`](design-system/), [`../CONTEXT.md`](../CONTEXT.md), [`../AGENT.md`](../AGENT.md) | Describe the system **as it is**. Update them in the same change as the code. |
 | **Decisions** | [`decisions/`](decisions/) | Technical choices that still bind the code. Append new numbers; never renumber; cite the number. |
 | **History** | [`HISTORY.md`](HISTORY.md) | Frozen record of the move to P0. Never update it to match later code. |
 
@@ -15,19 +15,17 @@ acting on it.
 1. [`../CONTEXT.md`](../CONTEXT.md) — the domain language. Use these words in
    code, tests, docs and commits.
 2. [`PLAN.md`](PLAN.md) — what we are building and why, what is in and out of
-   P0, and what comes next. Its backend companion is
-   [`BACKEND.md`](BACKEND.md).
+   P0, and what comes next. The cloud backend future is §5 of the
+   same file.
 3. [`../AGENT.md`](../AGENT.md) — how to work in the repo (if you are an agent
    or a new contributor).
-4. [`engineering-guide.md`](engineering-guide.md) — a guided tour: the mental
-   model, the directories, and one change traced end to end.
-5. [`architecture.md`](architecture.md) — how the app is wired (UI → store →
-   persistence → SQLite / localStorage).
-6. [`data-model.md`](data-model.md) — the clinic document shape and the
+4. [`architecture.md`](architecture.md) — how the app is wired (UI → store →
+   persistence → SQLite / localStorage), with one change traced end to end.
+5. [`data-model.md`](data-model.md) — the clinic document shape and the
    storage tables.
-7. [`decisions/`](decisions/) — the rationale behind the choices that still
+6. [`decisions/`](decisions/) — the rationale behind the choices that still
    hold.
-8. [`HISTORY.md`](HISTORY.md) — why the scope was cut and what was removed
+7. [`HISTORY.md`](HISTORY.md) — why the scope was cut and what was removed
    (read only if you need the context of the reset).
 
 ## Decisions index

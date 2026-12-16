@@ -40,10 +40,3 @@ it("does not toggle when disabled", async () => {
   await expect.element(toggle).toHaveAttribute("aria-checked", "false");
 });
 
-it("renders the small size", async () => {
-  const screen = await render(<Switch aria-label="Reminders" size="sm" />);
-
-  await expect
-    .element(screen.getByRole("switch", { name: "Reminders" }))
-    .toHaveAttribute("data-size", "sm");
-});

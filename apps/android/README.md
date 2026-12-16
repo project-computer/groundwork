@@ -16,7 +16,7 @@ one screen file per feature), `res/values` (EN) + `res/values-th` (TH)
 generated from `contracts/locales/`, Material 3 theme generated from
 `contracts/design/tokens.json`. Run/build: see `docs/RUN.md`.
 
-UI/requirement parity vs the web app: see `docs/UI-PARITY.md`.
+UI/requirement parity vs the web app: see `docs/platforms.md` (§ Parity).
 
 ## Installing the release APK
 

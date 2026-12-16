@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareTime, formatAge, formatBytes, formatClinicDate, formatClinicTime, formatMrn, statusLabel, statusTone, todayKey } from '../format'
+import { compareTime, formatAge, formatBytes, formatClinicDate, formatClinicTime, formatMrn, statusLabel, todayKey } from '../format'
 
 describe('formatMrn', () => {
   it('pads the sequence to four digits for the given year', () => {
@@ -35,17 +35,11 @@ describe('todayKey', () => {
   })
 })
 
-describe('statusLabel / statusTone', () => {
-  it('maps appointment statuses', () => {
-    expect(statusTone('completed')).toBe('ok')
-    expect(statusTone('booked')).toBe('info')
-    expect(statusTone('cancelled')).toBe('bad')
-    expect(statusTone('checked_in')).toBe('warn')
-    expect(statusTone('in_consult')).toBe('warn')
+describe('statusLabel', () => {
+  it('resolves known statuses and falls back to the raw value', () => {
     // The source locale resolves to the English source text (test setup
     // activates `en` without compiled catalogs).
     expect(statusLabel('checked_in')).toBe('checked in')
-    expect(statusLabel('no_show')).toBe('no show')
     expect(statusLabel('mystery')).toBe('mystery')
   })
 })

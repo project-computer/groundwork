@@ -38,13 +38,6 @@ it("renders the composed card sections", async () => {
   await expect.element(screen.getByText("Last visit: today")).toBeVisible();
 });
 
-it("marks small cards with a size attribute", async () => {
-  const screen = await render(<Card size="sm">Compact</Card>);
-
-  const card = screen.container.querySelector('[data-slot="card"]');
-  expect(card?.getAttribute("data-size")).toBe("sm");
-});
-
 it("forwards className and native attributes", async () => {
   const screen = await render(
     <Card className="custom-card" data-testid="summary">

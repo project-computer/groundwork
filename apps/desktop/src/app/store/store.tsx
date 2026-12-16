@@ -29,21 +29,11 @@ export { initialSession, reducer, type Action, type Store, type View } from './c
 const now = () => new Date().toISOString()
 
 /**
- * Domain + orchestration: every mutation flows through the reducer, and the
- * whole document is persisted atomically after each change (SQLite on the
- * desktop, localStorage on the web). The UI never writes state, SQL or files
- * directly — it dispatches, and the store reports save state honestly
- * (draft → saving → saved / failed) so the clinic always knows whether their
- * work is on disk.
- *
- * Sync follows the same rule: when a sync server is configured,
- * each saved change is pushed as one whole document and other devices'
- * changes are pulled into the reducer through `hydrate`-style transitions.
- * The sync status is reported as honestly as the save status — a local save
- * is never shown as "synced".
+ * Provider: reducers own transitions; this module owns hydration, debounced
+ * saves and sync polling, and reports save/sync status honestly.
+ * Layering: AGENT.md rule 3, docs/architecture.md.
  */
 
-/** How the clinic document travels through the shared sync protocol. */
 export const clinicSyncAdapter: SyncAdapter<ClinicState> = {
   describe: (document) => ({
     id: document.clinic.id,
@@ -54,7 +44,6 @@ export const clinicSyncAdapter: SyncAdapter<ClinicState> = {
   read: parseClinicState,
 }
 
-/** The store context: document, session, dispatch, hydration gate. */
 interface ClinicContextValue extends Store {
   hydrated: boolean
   dispatch: (action: Action) => void
@@ -195,11 +184,8 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [store.data, hydrated])
 
-  // One sync cycle per trigger. Pushes when this device has an
-  // unacknowledged change, otherwise pulls. The outcome is applied by the
-  // reducer; this effect only runs the step and persists the bookkeeping. The
-  // status is the trigger: every settled cycle changes it, so "pending" always
-  // re-runs, and a request that lands mid-cycle settles with the running one.
+  // One sync cycle per trigger (push if unsynced, else pull); the reducer
+  // applies the outcome. Status is the trigger, so "pending" always re-runs.
   useEffect(() => {
     if (!hydrated || !session.syncConfig || session.syncStatus !== 'pending' || syncRunning.current) return
     const config = session.syncConfig
@@ -244,9 +230,7 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [])
 
-  // Drafts must be recoverable when the app closes (design-plan §4): a page
-  // hide (tab close, window close, navigation) flushes the pending write
-  // instead of waiting out the debounce window.
+  // Page-hide flush: recover drafts on close instead of waiting out the debounce (BUG-18 journal above).
   useEffect(() => {
     const flush = () => {
       const data = latest.current.data

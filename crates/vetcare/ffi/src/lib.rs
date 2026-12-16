@@ -431,11 +431,8 @@ pub extern "C" fn vetcare_free_string(text: *mut c_char) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// UniFFI typed surface (Milestone 3): generated Kotlin/Swift bindings
-// replace the hand-written JNI/Swift wrappers. The C ABI above remains
-// for Windows (P/Invoke) until bindgen-cs joins the toolchain; both
-// seams drive the same `dispatch`/engine logic.
+// UniFFI typed surface: generated Kotlin/Swift bindings; the C ABI above
+// remains for Windows (P/Invoke) until bindgen-cs joins the toolchain.
 
 uniffi::setup_scaffolding!("vetcare_ffi");
 
