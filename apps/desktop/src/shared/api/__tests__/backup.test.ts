@@ -28,7 +28,7 @@ vi.mock('@/shared/api/photos', () => ({
 if (!globalThis.crypto?.subtle) vi.stubGlobal('crypto', webcrypto)
 
 // Imported after the mock is registered.
-const { createBackup, restoreBackup } = await import('../backup')
+const { createBackup, databaseStatus, missingAttachmentFiles, restoreBackup } = await import('../backup')
 
 const PHOTO_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
 
@@ -94,6 +94,40 @@ describe('browser backup adapter', () => {
   it('refuses a file that is not a backup', async () => {
     const file = new File([new TextEncoder().encode('nope')], 'x.zip', { type: 'application/zip' })
     await expect(restoreBackup({ platform: 'web', file })).rejects.toThrow(/not a readable backup|not a VetCare backup/)
+  })
+
+  it('database health and missing files come from the shell under Tauri, browser answers otherwise', async () => {
+    const host = window as unknown as Record<string, unknown>
+    // Browser: no Tauri internals — the panel shows neither line.
+    await expect(databaseStatus()).resolves.toBeNull()
+    await expect(missingAttachmentFiles()).resolves.toEqual([])
+
+    // Tauri: the shell commands answer; values pass through mapped.
+    host.__TAURI_INTERNALS__ = {}
+    host.__TAURI__ = {
+      core: {
+        invoke: async (command: string) =>
+          command === 'database_status_command' ? { ok: true, recoveredFrom: 'clinic.db.broken-1' } : ['att-1.jpg', 'att-2.png'],
+      },
+    }
+    try {
+      await expect(databaseStatus()).resolves.toEqual({ ok: true, recoveredFrom: 'clinic.db.broken-1' })
+      await expect(missingAttachmentFiles()).resolves.toEqual(['att-1.jpg', 'att-2.png'])
+
+      // A failing bridge hides both lines instead of breaking Settings.
+      host.__TAURI__ = {
+        core: {
+          invoke: async () => {
+            throw new Error('bridge down')
+          },
+        },
+      }
+      await expect(databaseStatus()).resolves.toBeNull()
+      await expect(missingAttachmentFiles()).resolves.toEqual([])
+    } finally {
+      delete host.__TAURI_INTERNALS__
+      delete host.__TAURI__
+    }
   })
 
   it('refuses a tampered photo', async () => {
