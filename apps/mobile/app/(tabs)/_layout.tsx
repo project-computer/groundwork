@@ -19,7 +19,7 @@ const AppointmentsIcon = makeTabIcon('calendar-outline')
 const PharmacyIcon = makeTabIcon('medkit-outline')
 const SettingsIcon = makeTabIcon('settings-outline')
 
-export default () => {
+const TabsLayout = () => {
   const theme = useTheme()
   return (
     <Tabs
@@ -38,3 +38,5 @@ export default () => {
     </Tabs>
   )
 }
+
+export default TabsLayout

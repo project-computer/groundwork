@@ -8,7 +8,7 @@ import { translate } from '../../src/lib/i18n'
 import { useMobileStore } from '../../src/store/mobile-store'
 
 /** Appointments list, read-only in Phase 2 (booking/check-in are Phase 3). */
-export default () => {
+const AppointmentsScreen = () => {
   const { store } = useMobileStore()
   const { data } = store
   const appointments = useMemo(
@@ -33,3 +33,5 @@ export default () => {
     </Screen>
   )
 }
+
+export default AppointmentsScreen

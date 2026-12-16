@@ -59,6 +59,10 @@ Universal — no file, directory or package is exempt:
 - **Tool configs are the one exception**: `vite.config.ts`,
   `vitest.config.ts`, `playwright.config.ts` and `lingui.config.ts` must keep
   the `export default` their tools load. Everywhere else, no default export.
+- **Expo Router routes are the second exception**: files under
+  `apps/mobile/app/**` are loaded by file-system routing, which requires a
+  default export. There the screen is a named `const` arrow and the file
+  ends with a one-line `export default <Screen>`.
 - When a rule is added, migrate the whole repo, so two eras of style never
   coexist.
 

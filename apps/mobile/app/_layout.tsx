@@ -53,8 +53,10 @@ const Shell = () => {
   )
 }
 
-export default () => (
+const RootLayout = () => (
   <SafeAreaProvider>
     <Shell />
   </SafeAreaProvider>
 )
+
+export default RootLayout

@@ -44,6 +44,7 @@ jobs:
       core: ${{ steps.filter.outputs.core == 'true' || github.event_name == 'workflow_dispatch' }}
       codegen: ${{ steps.filter.outputs.codegen == 'true' || github.event_name == 'workflow_dispatch' }}
       web: ${{ steps.filter.outputs.web == 'true' || github.event_name == 'workflow_dispatch' }}
+      mobile: ${{ steps.filter.outputs.mobile == 'true' || github.event_name == 'workflow_dispatch' }}
       android: ${{ steps.filter.outputs.android == 'true' || github.event_name == 'workflow_dispatch' }}
       ios: ${{ steps.filter.outputs.ios == 'true' || github.event_name == 'workflow_dispatch' }}
       sync: ${{ steps.filter.outputs.sync == 'true' || github.event_name == 'workflow_dispatch' }}

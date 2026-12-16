@@ -9,7 +9,7 @@ import { useMobileStore } from '../src/store/mobile-store'
 /** Device enrollment (ADR-0040/0042): the clinic administrator's token is
  * entered once, traded for this device's own token, then forgotten.
  * Copy says “this device” — this is provisioning, not a user login. */
-export default () => {
+const EnrollScreen = () => {
   const theme = useTheme()
   const { enroll } = useMobileStore()
   const [url, setUrl] = useState('')
@@ -58,3 +58,5 @@ const styles = StyleSheet.create({
   button: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   buttonLabel: { fontSize: 16, fontWeight: '700' },
 })
+
+export default EnrollScreen

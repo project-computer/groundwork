@@ -4,7 +4,7 @@ import { PatientList } from '../../../src/features/patients/patient-list'
 import { translate } from '../../../src/lib/i18n'
 import { useMobileStore } from '../../../src/store/mobile-store'
 
-export default () => {
+const PatientsScreen = () => {
   const router = useRouter()
   const { store } = useMobileStore()
   return (
@@ -13,3 +13,5 @@ export default () => {
     </Screen>
   )
 }
+
+export default PatientsScreen

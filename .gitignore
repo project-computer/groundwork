@@ -53,3 +53,11 @@ apps/ios/*.xcodeproj/
 
 # Local release bundle (make release-local)
 dist-release/
+
+# Expo (apps/mobile template entries, folded into the root per issue #51)
+.expo/
+expo-env.d.ts
+apps/mobile/android
+apps/mobile/ios
+apps/mobile/dist
+apps/mobile/web-build

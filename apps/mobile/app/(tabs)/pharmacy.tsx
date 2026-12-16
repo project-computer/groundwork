@@ -4,7 +4,7 @@ import { translate } from '../../src/lib/i18n'
 
 /** Pharmacy placeholder (Phase 2): the pharmacy document joins in Phase 4
  * behind the sync-authority gate — no stock or money actions exist yet. */
-export default () => (
+const PharmacyScreen = () => (
   <Screen title={translate('Pharmacy')}>
     <EmptyState
       icon="medkit-outline"
@@ -13,3 +13,5 @@ export default () => (
     />
   </Screen>
 )
+
+export default PharmacyScreen
