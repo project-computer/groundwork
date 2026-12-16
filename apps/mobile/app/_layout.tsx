@@ -7,10 +7,11 @@ import { SyncBanner } from '../src/components/sync-banner'
 import { SyncConflictSheet } from '../src/components/sync-conflict-sheet'
 import { SaveStatus } from '../src/components/save-status'
 import { activateLocale, loadLocale } from '../src/lib/i18n'
-import { createMobileDeps } from '../src/platform/composition'
+import { createMobileComposition } from '../src/platform/composition'
 import { startReachabilityWatch } from '../src/platform/reachability'
 import { gateRoute } from '../src/store/gate'
 import { MobileStoreProvider, useMobileStore } from '../src/store/mobile-store'
+import { PharmacyStoreProvider } from '../src/store/pharmacy-store'
 
 /** First-run gate (ADR-0046, amending ADR-0040): not hydrated → nothing;
  * no clinic name → onboarding; named clinic → the tab app. Sync
@@ -35,6 +36,7 @@ const Gate = () => {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="onboarding" />
       <Stack.Screen name="enroll" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="enroll-pharmacy" options={{ presentation: 'modal' }} />
     </Stack>
   )
   const saveStatus = <SaveStatus status={store.session.saveStatus} saveError={store.session.saveError} onRetry={retrySave} />
@@ -69,13 +71,13 @@ const Gate = () => {
 }
 
 const Shell = () => {
-  const deps = useMemo(() => createMobileDeps(), [])
+  const composition = useMemo(() => createMobileComposition(), [])
   const [localeReady, setLocaleReady] = useState(false)
 
   useEffect(() => {
     const stopWatching = startReachabilityWatch()
     let alive = true
-    void loadLocale(deps.tokenStore).then((locale) => {
+    void loadLocale(composition.clinicDeps.tokenStore).then((locale) => {
       activateLocale(locale)
       if (alive) setLocaleReady(true)
     })
@@ -83,12 +85,14 @@ const Shell = () => {
       alive = false
       stopWatching()
     }
-  }, [deps.tokenStore])
+  }, [composition.clinicDeps.tokenStore])
 
   if (!localeReady) return null
   return (
-    <MobileStoreProvider deps={deps}>
-      <Gate />
+    <MobileStoreProvider deps={composition.clinicDeps}>
+      <PharmacyStoreProvider deps={composition.pharmacyDeps}>
+        <Gate />
+      </PharmacyStoreProvider>
     </MobileStoreProvider>
   )
 }

@@ -4394,6 +4394,34 @@ msgstr "Sync"
 msgid "Sync status"
 msgstr "Sync status"
 
+#: apps/mobile (pharmacy sync #89)
+msgid "Clinic sync"
+msgstr "Clinic sync"
+
+#: apps/mobile (pharmacy sync #89)
+msgid "Pharmacy sync"
+msgstr "Pharmacy sync"
+
+#: apps/mobile (pharmacy sync #89)
+msgid "Set up pharmacy sync"
+msgstr "Set up pharmacy sync"
+
+#: apps/mobile (pharmacy sync #89)
+msgid "Enroll pharmacy sync"
+msgstr "Enroll pharmacy sync"
+
+#: apps/mobile (pharmacy sync #89)
+msgid "Stock and sales sync with the pharmacy server. Settle-only-when-synced applies once shared."
+msgstr "Stock and sales sync with the pharmacy server. Settle-only-when-synced applies once shared."
+
+#: apps/mobile (pharmacy sync #89)
+msgid "Changes stay on this device and sync when the pharmacy server is reachable."
+msgstr "Changes stay on this device and sync when the pharmacy server is reachable."
+
+#: apps/mobile (pharmacy sync #89)
+msgid "Pharmacy sync is not set up on this device yet. Enroll the pharmacy to share stock and sales with the pharmacy server."
+msgstr "Pharmacy sync is not set up on this device yet. Enroll the pharmacy to share stock and sales with the pharmacy server."
+
 #: apps/mobile (settings sync)
 msgid "Server"
 msgstr "Server"

@@ -1,5 +1,5 @@
 import { openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite'
-import { parseClinicState, type ClinicState, type PersistencePort } from '@groundwork/clinic-core'
+import { parseClinicState, parsePharmacyState, type ClinicState, type PersistencePort, type PharmacyState } from '@groundwork/clinic-core'
 
 /**
  * Expo SQLite document persistence (ADR-0042): the same single-row JSON
@@ -28,6 +28,15 @@ export const MOBILE_MIGRATIONS: MobileMigration[] = [
     CREATE TABLE IF NOT EXISTS mobile_meta (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
+    );`,
+  },
+  {
+    // v2 (#89): the pharmacy document's own single-row table, beside (never
+    // replacing) clinic_state — a v1 database keeps its clinic document.
+    version: 2,
+    sql: `CREATE TABLE IF NOT EXISTS pharmacy_state (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      content TEXT NOT NULL
     );`,
   },
 ]
@@ -66,6 +75,27 @@ export const createSqlitePersistence = (db: SQLiteDatabase): PersistencePort<Cli
   save: async (document) => {
     db.runSync(
       'INSERT INTO clinic_state (id, content) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET content = excluded.content',
+      JSON.stringify(document),
+    )
+  },
+})
+
+/** PersistencePort<PharmacyState> over the v2 pharmacy_state table — the
+ * clinic port's twin over its own row (desktop parity: two documents, two
+ * tables, independently backed up/synced/reset). */
+export const createSqlitePharmacyPersistence = (db: SQLiteDatabase): PersistencePort<PharmacyState> => ({
+  load: async () => {
+    const row = db.getFirstSync<{ content: string }>('SELECT content FROM pharmacy_state WHERE id = 1')
+    if (!row) return null
+    try {
+      return parsePharmacyState(JSON.parse(row.content))
+    } catch {
+      return null
+    }
+  },
+  save: async (document) => {
+    db.runSync(
+      'INSERT INTO pharmacy_state (id, content) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET content = excluded.content',
       JSON.stringify(document),
     )
   },
