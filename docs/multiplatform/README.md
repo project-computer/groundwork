@@ -11,10 +11,11 @@
   (onboarding first, sync optional in Settings), builds run via
   `expo prebuild` + Gradle/Xcode with EAS later, and desktop stays
   Tauri. ADR-0037…0044 remain the record underneath that decision.
-  Phase 0 spike verdicts and the decision freeze are recorded in
-  [`08-phase0-spike-notes.md`](08-phase0-spike-notes.md) (G0); the
-  revised phases/gates are in
+  The revised phases/gates are in
   [`10-decision-and-revised-phases.md`](10-decision-and-revised-phases.md).
+  The earlier planning documents (05–08 and the Phase 2 notes) were
+  pruned as superseded by ADR-0046 and that note; the ADRs are the
+  record.
 - Branch at investigation time: `feature/work` (based on `main`, plus the
   earlier microchip-search change and uncommitted working-tree state — none of
   that is modified by this plan).
@@ -31,13 +32,13 @@
 | 1 | *(removed)* | Architecture assessment snapshot — superseded by the landed layout and code; still-open unknowns carried below |
 | 2 | [`../decisions/`](../decisions/README.md) | ADRs 0037–0044 (Expo vs WebView/Tauri, packages, sync, state, DB, UI, navigation, native modules) — filed individually; the combined proposal doc was removed as a duplicate |
 | 3 | *(removed)* | Target folder structure — landed as ADR-0045 + `AGENT.md` placement rules; non-decisions in ADR-0038/0039 |
-| 4 | *(removed)* | Dependency map — boundaries now in ADR-0044 + `architecture.md`; forward mobile-dependency table preserved as appendix in `05` |
-| 5 | [`05-implementation-roadmap.md`](05-implementation-roadmap.md) | Phases 0–7 with per-task objective, files, dependencies, approach, tests, acceptance criteria, risks |
-| 6 | [`06-testing-and-reliability-plan.md`](06-testing-and-reliability-plan.md) | Test layers, failure simulations, measurable release gates, performance budgets |
-| 7 | [`07-migration-plan.md`](07-migration-plan.md) | How mobile joins without breaking web/desktop, data-join rules, rollback per phase |
-| 8 | [`08-phase0-spike-notes.md`](08-phase0-spike-notes.md) | Phase 0 spike verdicts (Expo tooling, i18n fallback, crypto, SQLite), decision-freeze errata, G0 gate record |
+| 4 | *(removed)* | Dependency map — boundaries now in ADR-0044 + `architecture.md` |
+| 5 | *(removed)* | Implementation roadmap (Phases 0–7) — superseded by ADR-0046 and the revised phases in `10-decision-and-revised-phases.md` |
+| 6 | *(removed)* | Testing & reliability plan — superseded; test placement is in `AGENT.md`, hardening/release gates are Phase 6 in `10-decision-and-revised-phases.md` |
+| 7 | *(removed)* | Migration plan — superseded by ADR-0046 and the revised phases in `10-decision-and-revised-phases.md` |
+| 8 | *(removed)* | Phase 0 spike notes & decision freeze (G0) — recorded and landed; the freeze is in ADR-0037…0044 (index: `../decisions/README.md`) |
 | 9 | *(removed)* | Phase 1 extraction record — landed (ADR-0039/0044, G1 gate all green); rollback = revert the extraction commit |
-| 10 | [`10-phase2-notes.md`](10-phase2-notes.md) | Phase 2 record: Expo scaffold, platform adapters, enrollment, read-only patients, toolchain decisions (no babel.config, Jest 30), G2 gate (device items pending) |
+| 10 | *(removed)* | Phase 2 notes (Expo scaffold, read-only sync, G2 device items pending) — landed; direction revised by ADR-0046 (onboarding first, sync optional) in `10-decision-and-revised-phases.md` |
 | 10 (decision) | [`10-decision-and-revised-phases.md`](10-decision-and-revised-phases.md) | ADR-0046 recorded: Expo replaces the former native mobile apps (frozen, then retired), onboarding first / sync optional, prebuild builds; revised Phases A, 2–7 and gates |
 
 ## Decisions (summary — as recorded by ADR-0037…0044, amended by ADR-0046)
@@ -70,7 +71,7 @@
    (content-addressed upload to the server) is its own later phase with
    its own ADR.
 
-Everything else in these documents follows from those five decisions plus the
+Everything else in the current plan follows from those five decisions plus the
 repository’s existing invariants (reducer-owned rules, fixture-pinned document
 shapes, append-only migrations, EN/TH Lingui).
 
