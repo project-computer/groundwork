@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { BackupManifest } from '@groundwork/clinic-core'
 import { useTheme } from '../../components/theme'
 import { currentLocale, translate } from '../../lib/i18n'
-import { useMobileStore, type MobileRestorePreview } from '../../store/mobile-store'
+import { useMobileStore, type MobileRestorePreview, type MobileSnapshotSummary } from '../../store/mobile-store'
 
 /** Settings → Backup & restore (B1.1); the store packs, verifies and applies. */
 
@@ -30,10 +30,23 @@ const PHARMACY_NOTE = 'This backup also has pharmacy records. This device does n
 
 export const BackupPanel = () => {
   const theme = useTheme()
-  const { createBackup, previewRestore } = useMobileStore()
+  const { createBackup, previewRestore, listSnapshots, previewSnapshot } = useMobileStore()
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [preview, setPreview] = useState<MobileRestorePreview | null>(null)
+  const [snapshots, setSnapshots] = useState<MobileSnapshotSummary[]>([])
+
+  useEffect(() => {
+    let alive = true
+    void listSnapshots()
+      .then((rows) => {
+        if (alive) setSnapshots(rows)
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [listSnapshots])
 
   const run = async (work: () => Promise<void>): Promise<void> => {
     setBusy(true)
@@ -57,6 +70,11 @@ export const BackupPanel = () => {
     run(async () => {
       const next = await previewRestore()
       if (next) setPreview(next)
+    })
+
+  const pickSnapshot = (snapshot: MobileSnapshotSummary): Promise<void> =>
+    run(async () => {
+      setPreview(await previewSnapshot(snapshot))
     })
 
   const confirm = (): Promise<void> =>
@@ -107,6 +125,30 @@ export const BackupPanel = () => {
       >
         <Text style={[styles.outlineLabel, { color: theme.primary }]}>{translate('Restore…')}</Text>
       </Pressable>
+      {snapshots.length > 0 ? (
+        <View style={styles.root} testID="settings-snapshots">
+          <Text style={[styles.section, { color: theme.mutedForeground }]} accessibilityRole="header">
+            {translate('Daily snapshots')}
+          </Text>
+          <Text style={[styles.body, { color: theme.mutedForeground }]}>{translate('The last seven days are kept automatically on this phone.')}</Text>
+          {snapshots.map((snapshot) => (
+            <View key={snapshot.file} style={styles.snapshotRow}>
+              <Text style={[styles.body, { color: theme.foreground }]}>
+                {formatBackupDate(snapshot.manifest.createdAt)} · {countLine(snapshot.manifest)}
+              </Text>
+              <Pressable
+                testID={`settings-snapshot-restore-${snapshot.file}`}
+                accessibilityRole="button"
+                disabled={busy}
+                onPress={() => void pickSnapshot(snapshot)}
+                style={[styles.snapshotButton, { borderColor: theme.border, opacity: busy ? 0.6 : 1 }]}
+              >
+                <Text style={[styles.outlineLabel, { color: theme.primary }]}>{translate('Restore…')}</Text>
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {preview ? (
         <View style={[styles.preview, { borderColor: theme.border }]} testID="settings-backup-preview">
           <Text style={[styles.previewTitle, { color: theme.foreground }]} accessibilityRole="header">
@@ -153,4 +195,6 @@ const styles = StyleSheet.create({
   buttonLabel: { fontSize: 16, fontWeight: '700' },
   outlineButton: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   outlineLabel: { fontSize: 16, fontWeight: '700' },
+  snapshotRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  snapshotButton: { minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, paddingHorizontal: 14 },
 })

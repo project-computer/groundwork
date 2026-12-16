@@ -57,10 +57,17 @@ export const memoryFingerprintPort = mobileFingerprintPort
 /** In-memory BackupFilePort for tests (no native modules). */
 export const createMemoryBackupFiles = (
   picked: Uint8Array | null = null,
-): BackupFilePort & { snapshot: () => Uint8Array | null; setPicked: (bytes: Uint8Array | null) => void; shares: () => number } => {
+): BackupFilePort & {
+  snapshot: () => Uint8Array | null
+  setPicked: (bytes: Uint8Array | null) => void
+  shares: () => number
+  seedSnapshot: (fileName: string, bytes: Uint8Array) => void
+  snapshotFiles: () => string[]
+} => {
   let stored: Uint8Array | null = null
   let nextPick = picked
   let shareCount = 0
+  const snapshots = new Map<string, Uint8Array>()
   return {
     shareBackupFile: async (bytes) => {
       stored = bytes
@@ -68,11 +75,23 @@ export const createMemoryBackupFiles = (
       return 'vetcare-backup.zip'
     },
     pickBackupFile: async () => nextPick,
+    writeSnapshotFile: async (bytes, fileName) => {
+      snapshots.set(fileName, bytes)
+    },
+    listSnapshotFiles: async () => [...snapshots.keys()],
+    readSnapshotFile: async (fileName) => snapshots.get(fileName) ?? null,
+    deleteSnapshotFile: async (fileName) => {
+      snapshots.delete(fileName)
+    },
     snapshot: () => stored,
     setPicked: (bytes) => {
       nextPick = bytes
     },
     shares: () => shareCount,
+    seedSnapshot: (fileName, bytes) => {
+      snapshots.set(fileName, bytes)
+    },
+    snapshotFiles: () => [...snapshots.keys()].toSorted(),
   }
 }
 
