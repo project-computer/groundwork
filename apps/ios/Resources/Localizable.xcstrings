@@ -13457,6 +13457,22 @@
         }
       }
     },
+    "The last seven days are kept automatically on this phone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last seven days are kept automatically on this phone."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ระบบเก็บย้อนหลัง 7 วันโดยอัตโนมัติบนโทรศัพท์เครื่องนี้"
+          }
+        }
+      }
+    },
     "The license this pharmacy operates under, its premises and its responsible practitioner.": {
       "localizations": {
         "en": {
@@ -14109,6 +14125,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "เริ่มการรักษาครั้งแรกได้จากหน้านี้"
+          }
+        }
+      }
+    },
+    "This snapshot could not be read.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This snapshot could not be read."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อ่านข้อมูลสำรองรายวันนี้ไม่ได้"
           }
         }
       }
