@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   apptDay,
   clinicNowIso,
+  clinicTodayKey,
   eventBox,
   isoAtMinutes,
   layoutDay,
@@ -51,8 +52,29 @@ describe('clinic day bucketing (BUG-13)', () => {
     expect(apptDay('2026-12-13')).toBe('2026-12-13')
   })
 
+  it('buckets the exact clinic midnight boundary', () => {
+    expect(apptDay('2026-12-12T16:59:00Z')).toBe('2026-12-12')
+    expect(apptDay('2026-12-12T17:00:00Z')).toBe('2026-12-13')
+    expect(apptDay('2026-12-12T17:30:00Z')).toBe('2026-12-13')
+  })
+
+  it('converts other offsets (incl. colon-less) onto the clinic day', () => {
+    expect(apptDay('2026-12-12T20:00:00-05:00')).toBe('2026-12-13')
+    expect(apptDay('2026-12-12T17:30:00+0700')).toBe('2026-12-12')
+  })
+
+  it('falls back to the written date for unparseable offset timestamps', () => {
+    expect(apptDay('2026-12-13T99:99:99Z')).toBe('2026-12-13')
+  })
+
   it('formats now in clinic time', () => {
     expect(clinicNowIso(new Date('2026-12-12T18:30:00.000Z'))).toBe('2026-12-13T01:30:00+07:00')
+  })
+
+  it('derives the clinic today across midnight in any device timezone', () => {
+    expect(clinicTodayKey(new Date('2026-12-12T18:30:00.000Z'))).toBe('2026-12-13')
+    expect(clinicTodayKey(new Date('2026-12-12T16:59:00.000Z'))).toBe('2026-12-12')
+    expect(clinicTodayKey(new Date('2026-12-12T17:00:00.000Z'))).toBe('2026-12-13')
   })
 
   it('reads minutes into the clinic day from a UTC instant', () => {

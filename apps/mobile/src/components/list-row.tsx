@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Ionicons } from '@expo/vector-icons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTheme } from './theme'
@@ -5,12 +6,13 @@ import { useTheme } from './theme'
 export interface ListRowProps {
   title: string
   subtitle?: string
+  trailing?: ReactNode
   onPress?: () => void
   testID?: string
 }
 
 /** One tappable/non-tappable list row (44pt+ touch target, ADR-0041). */
-export const ListRow = ({ title, subtitle, onPress, testID }: ListRowProps) => {
+export const ListRow = ({ title, subtitle, trailing, onPress, testID }: ListRowProps) => {
   const theme = useTheme()
   return (
     <Pressable
@@ -26,6 +28,7 @@ export const ListRow = ({ title, subtitle, onPress, testID }: ListRowProps) => {
         <Text style={[styles.title, { color: theme.foreground }]}>{title}</Text>
         {subtitle ? <Text style={[styles.subtitle, { color: theme.mutedForeground }]}>{subtitle}</Text> : null}
       </View>
+      {trailing}
       {onPress ? <Ionicons name="chevron-forward" size={18} color={theme.mutedForeground} /> : null}
     </Pressable>
   )
