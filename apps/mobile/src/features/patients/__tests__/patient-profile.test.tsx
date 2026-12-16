@@ -158,6 +158,19 @@ describe('PatientProfile (read-only, R5)', () => {
     expect(screen.queryByText('Patient details')).toBeNull()
   })
 
+  it('shows the follow-up date on the Overview recent visit (#82)', async () => {
+    const { getByTestId } = await render(<PatientProfile data={fixture()} patientId="p1" onOpenVisit={jest.fn()} />)
+    expect(getByTestId('visit-follow-up-v-new').props.children.join('')).toContain('Follow-up: 15 Jan 2027')
+  })
+
+  it('enables Start visit and calls onStartVisit when wired (#82)', async () => {
+    const onStartVisit = jest.fn()
+    const { getByTestId } = await render(<PatientProfile data={fixture()} patientId="p1" onStartVisit={onStartVisit} />)
+    expect(getByTestId('profile-start-visit').props.accessibilityState).not.toMatchObject({ disabled: true })
+    await fireEvent.press(getByTestId('profile-start-visit'))
+    expect(onStartVisit).toHaveBeenCalledTimes(1)
+  })
+
   it('shows not-found for an unknown patient id', async () => {
     const { getByText } = await render(<PatientProfile data={fixture()} patientId="nope" />)
     expect(getByText('Patient not found')).toBeTruthy()

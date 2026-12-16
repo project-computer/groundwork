@@ -4796,3 +4796,8 @@ msgstr "เลือกผู้ป่วยสำหรับ walk-in"
 #: apps/mobile (Today board actions, issue #77)
 msgid "No patients yet. Register a patient before adding a walk-in."
 msgstr "ยังไม่มีผู้ป่วย ลงทะเบียนผู้ป่วยก่อนเพิ่ม walk-in"
+
+#: apps/mobile (encounter, issue #82)
+#: apps/mobile/src/features/patients/visit-view.tsx
+msgid "Give the follow-up date as YYYY-MM-DD."
+msgstr "ใส่วันนัดติดตามในรูปแบบ YYYY-MM-DD"

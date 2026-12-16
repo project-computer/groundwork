@@ -5217,6 +5217,22 @@
         }
       }
     },
+    "Give the follow-up date as YYYY-MM-DD.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the follow-up date as YYYY-MM-DD."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใส่วันนัดติดตามในรูปแบบ YYYY-MM-DD"
+          }
+        }
+      }
+    },
     "Give the owner a name.": {
       "localizations": {
         "en": {
