@@ -4721,3 +4721,11 @@ msgstr "ไม่สามารถบันทึกรูปภาพได้
 #: apps/mobile (patient photos, issue #112)
 msgid "Remove this photo from this device? This cannot be undone."
 msgstr "ลบรูปภาพนี้ออกจากอุปกรณ์นี้หรือไม่ การกระทำนี้ไม่สามารถย้อนกลับได้"
+
+#: apps/mobile (snapshots)
+msgid "The last seven days are kept automatically on this phone."
+msgstr "ระบบเก็บย้อนหลัง 7 วันโดยอัตโนมัติบนโทรศัพท์เครื่องนี้"
+
+#: apps/mobile (snapshots)
+msgid "This snapshot could not be read."
+msgstr "อ่านข้อมูลสำรองรายวันนี้ไม่ได้"

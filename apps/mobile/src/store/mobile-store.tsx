@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type ReactNode } from 'react'
 import {
   CLINIC_STATE_COLLECTIONS,
+  clinicTodayKey,
   createEmptyClinicState,
   createRunSync,
   inspectBackupContainer,
@@ -14,6 +15,7 @@ import {
   type BackupManifest,
   type ClinicState,
   type FingerprintPort,
+  type PackedBackup,
   type PersistencePort,
   type PhotoStorePort,
   type ReducerPorts,
@@ -30,6 +32,7 @@ import { registerDeviceWithAdminToken, type MobileSyncConfig } from '../platform
 import { createSyncCycle, type SyncCycle, type SyncTriggerSources } from './sync-cycle'
 import { sha256Hex } from '../platform/sha256'
 import { buildImportPreview, type DocumentPickerPort, type MobileImportPreview, type PickedDocument } from './import-tools'
+import { isSnapshotFile, snapshotFileName, snapshotsToPrune } from './snapshots'
 
 /**
  * Mobile clinic store (Phase 2): the core clinic reducer (ADR-0043) driven
@@ -87,6 +90,19 @@ export interface BackupFilePort {
   shareBackupFile: (bytes: Uint8Array, fileName: string) => Promise<string>
   /** Picks a backup file; resolves its bytes, or null when cancelled. */
   pickBackupFile: () => Promise<Uint8Array | null>
+  /** Stores one daily Snapshot in the app-files snapshots folder. */
+  writeSnapshotFile: (bytes: Uint8Array, fileName: string) => Promise<void>
+  /** File names in the snapshots folder. */
+  listSnapshotFiles: () => Promise<string[]>
+  /** One Snapshot's bytes by file name, or null when gone. */
+  readSnapshotFile: (fileName: string) => Promise<Uint8Array | null>
+  deleteSnapshotFile: (fileName: string) => Promise<void>
+}
+
+/** One daily Snapshot listed in Settings: file name plus its manifest. */
+export interface MobileSnapshotSummary {
+  file: string
+  manifest: BackupManifest
 }
 
 /** What a confirmed restore reports back to the clinic. */
@@ -195,6 +211,10 @@ export interface MobileStoreValue {
   createBackup: () => Promise<string>
   /** Manifest preview, or null when cancelled; throws BackupError for foreign/newer files. */
   previewRestore: () => Promise<MobileRestorePreview | null>
+  /** Daily Snapshots, newest first; empty when snapshots are unavailable. */
+  listSnapshots: () => Promise<MobileSnapshotSummary[]>
+  /** Manifest preview for one listed Snapshot; confirm verifies then applies. */
+  previewSnapshot: (snapshot: MobileSnapshotSummary) => Promise<MobileRestorePreview>
   /** Re-attempts persisting the in-memory document after a failed save. */
   retrySave: () => void
   pickDocument: () => Promise<PickedDocument | null>
@@ -228,6 +248,8 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
   // Monotonic save sequence: a slow older write finishing after a newer one
   // must not regress `lastSaved` or overwrite the newer write's status.
   const saveSeq = useRef(0)
+  // The startup daily-Snapshot attempt: listing waits for it, startup never does.
+  const dailySnapshot = useRef<Promise<void> | null>(null)
   const latest = useRef(store)
   useEffect(() => {
     latest.current = store
@@ -244,6 +266,51 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       await deps.tokenStore.setToken(META_KEY, JSON.stringify(meta))
     },
     [deps.tokenStore],
+  )
+
+  // No pharmacy document on mobile yet (Phase 4): clinic-only container.
+  const appVersion = deps.appVersion ?? '0.0.0'
+
+  const packClinicDocument = useCallback(
+    async (document: ClinicState, createdAt?: string): Promise<PackedBackup> => {
+      const photoStore = deps.photoStore
+      const fingerprint = deps.fingerprint
+      if (!photoStore || !fingerprint) throw backupUnavailable()
+      return packBackupContainer(fingerprint, {
+        state: document,
+        appVersion,
+        ...(createdAt ? { createdAt } : {}),
+        photos: {
+          loadPhotoBytes: async (attachment) => {
+            for (const key of photoKeyCandidates(attachment)) {
+              // oxlint-disable-next-line no-await-in-loop -- sequential probe: first existing key wins
+              const bytes = await photoStore.loadPhoto(key)
+              if (bytes) return bytes
+            }
+            return null
+          },
+        },
+      })
+    },
+    [deps.photoStore, deps.fingerprint, appVersion],
+  )
+
+  // Once per clinic day; rotation keeps the last seven (Rust parity).
+  const takeDailySnapshot = useCallback(
+    async (document: ClinicState): Promise<void> => {
+      const backupFiles = deps.backupFiles
+      if (!backupFiles || !deps.photoStore || !deps.fingerprint) return
+      const at = deps.reducerPorts.clock.now()
+      const fileName = snapshotFileName(clinicTodayKey(at))
+      if ((await backupFiles.listSnapshotFiles()).includes(fileName)) return
+      const packed = await packClinicDocument(document, at.toISOString())
+      await backupFiles.writeSnapshotFile(packed.archive, fileName)
+      for (const file of snapshotsToPrune(await backupFiles.listSnapshotFiles())) {
+        // oxlint-disable-next-line no-await-in-loop -- deletions are cheap and ordered oldest-first
+        await backupFiles.deleteSnapshotFile(file)
+      }
+    },
+    [deps.backupFiles, deps.photoStore, deps.fingerprint, deps.reducerPorts.clock, packClinicDocument],
   )
 
   // Boot: document + device bookkeeping (config/token/meta) from the stores.
@@ -290,6 +357,10 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
         deviceId: meta.deviceId,
       })
       setHydrated(true)
+      if (loadedData) {
+        // Never blocks startup: a failed Snapshot is skipped, like desktop.
+        dailySnapshot.current = takeDailySnapshot(loadedData).catch(() => undefined)
+      }
       if (savedConfig) {
         // First pull on open is the correctness guarantee (ADR-0044).
         void syncNowRef.current()
@@ -298,7 +369,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     return () => {
       alive = false
     }
-  }, [deps])
+  }, [deps, takeDailySnapshot])
 
   // Writes one document and reports the outcome honestly. A failure keeps
   // the document in memory (nothing is rolled back) and surfaces a stable
@@ -538,67 +609,84 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     [],
   )
 
-  // No pharmacy document on mobile yet (Phase 4): clinic-only container; restored pharmacy records are reported, not stored.
-  const appVersion = deps.appVersion ?? '0.0.0'
-
   const createBackup = useCallback(async (): Promise<string> => {
-    const photoStore = deps.photoStore
-    const fingerprint = deps.fingerprint
     const backupFiles = deps.backupFiles
-    if (!photoStore || !fingerprint || !backupFiles) throw backupUnavailable()
-    const packed = await packBackupContainer(fingerprint, {
-      state: latest.current.data,
-      appVersion,
-      photos: {
-        loadPhotoBytes: async (attachment) => {
-          for (const key of photoKeyCandidates(attachment)) {
-            // oxlint-disable-next-line no-await-in-loop -- sequential probe: first existing key wins
-            const bytes = await photoStore.loadPhoto(key)
-            if (bytes) return bytes
-          }
-          return null
-        },
-      },
-    })
+    if (!backupFiles) throw backupUnavailable()
+    const packed = await packClinicDocument(latest.current.data)
     const fileName = `vetcare-backup-${new Date().toISOString().slice(0, 10)}.zip`
     await backupFiles.shareBackupFile(packed.archive, fileName)
     return fileName
-  }, [deps.photoStore, deps.fingerprint, deps.backupFiles, appVersion])
+  }, [deps.backupFiles, packClinicDocument])
+
+  // Shared by picked backups and daily Snapshots: inspect, then verify-before-replace on confirm.
+  const previewFromArchive = useCallback(
+    async (archive: Uint8Array): Promise<MobileRestorePreview> => {
+      const manifest = inspectBackupContainer(archive, appVersion)
+      return {
+        manifest,
+        confirm: async () => {
+          const photoStore = deps.photoStore
+          const fingerprint = deps.fingerprint
+          if (!fingerprint) throw backupUnavailable()
+          const unpacked = await unpackBackupContainer(fingerprint, archive, appVersion)
+          const storedById = new Map<string, { storageKey: string; contentHash: string; size: number }>()
+          await Promise.all(
+            unpacked.photos.map(async ({ attachment, bytes }) => {
+              if (!photoStore) throw backupUnavailable()
+              const stored = await photoStore.putPhoto(bytes, attachment.mime)
+              storedById.set(attachment.id, stored)
+            }),
+          )
+          const attachments = unpacked.state.attachments.map((attachment) => {
+            const stored = storedById.get(attachment.id)
+            return stored
+              ? { ...attachment, storage: 'local-file' as const, storageKey: stored.storageKey, contentHash: stored.contentHash, bytes: stored.size }
+              : attachment
+          })
+          dispatch({ type: 'restore', data: { ...unpacked.state, attachments } })
+          return { manifest: unpacked.manifest, hasPharmacyRecords: unpacked.hasPharmacyRecords }
+        },
+      }
+    },
+    [deps.photoStore, deps.fingerprint, appVersion, dispatch],
+  )
 
   const previewRestore = useCallback(async (): Promise<MobileRestorePreview | null> => {
     const backupFiles = deps.backupFiles
     if (!backupFiles) throw backupUnavailable()
     const archive = await backupFiles.pickBackupFile()
-    if (!archive) return null
-    const manifest = inspectBackupContainer(archive, appVersion)
-    return {
-      manifest,
-      confirm: async () => {
-        const photoStore = deps.photoStore
-        const fingerprint = deps.fingerprint
-        if (!fingerprint) throw backupUnavailable()
-        // Verify before writing anything: a tampered backup changes nothing.
-        const unpacked = await unpackBackupContainer(fingerprint, archive, appVersion)
-        const photoPort = photoStore
-        const storedById = new Map<string, { storageKey: string; contentHash: string; size: number }>()
-        await Promise.all(
-          unpacked.photos.map(async ({ attachment, bytes }) => {
-            if (!photoPort) throw backupUnavailable()
-            const stored = await photoPort.putPhoto(bytes, attachment.mime)
-            storedById.set(attachment.id, stored)
-          }),
-        )
-        const attachments = unpacked.state.attachments.map((attachment) => {
-          const stored = storedById.get(attachment.id)
-          return stored
-            ? { ...attachment, storage: 'local-file' as const, storageKey: stored.storageKey, contentHash: stored.contentHash, bytes: stored.size }
-            : attachment
-        })
-        dispatch({ type: 'restore', data: { ...unpacked.state, attachments } })
-        return { manifest: unpacked.manifest, hasPharmacyRecords: unpacked.hasPharmacyRecords }
-      },
-    }
-  }, [deps.backupFiles, deps.photoStore, deps.fingerprint, appVersion, dispatch])
+    return archive ? previewFromArchive(archive) : null
+  }, [deps.backupFiles, previewFromArchive])
+
+  const listSnapshots = useCallback(async (): Promise<MobileSnapshotSummary[]> => {
+    const backupFiles = deps.backupFiles
+    if (!backupFiles) return []
+    await dailySnapshot.current
+    const fileNames = (await backupFiles.listSnapshotFiles()).filter(isSnapshotFile).toSorted((a, b) => b.localeCompare(a))
+    const archives = await Promise.all(fileNames.map((file) => backupFiles.readSnapshotFile(file)))
+    const summaries: MobileSnapshotSummary[] = []
+    fileNames.forEach((file, index) => {
+      const archive = archives[index]
+      if (!archive) return
+      try {
+        summaries.push({ file, manifest: inspectBackupContainer(archive, appVersion) })
+      } catch {
+        // An unreadable Snapshot is skipped, as on desktop.
+      }
+    })
+    return summaries
+  }, [deps.backupFiles, appVersion])
+
+  const previewSnapshot = useCallback(
+    async (snapshot: MobileSnapshotSummary): Promise<MobileRestorePreview> => {
+      const backupFiles = deps.backupFiles
+      if (!backupFiles) throw backupUnavailable()
+      const archive = await backupFiles.readSnapshotFile(snapshot.file)
+      if (!archive) throw new Error('This snapshot could not be read.')
+      return previewFromArchive(archive)
+    },
+    [deps.backupFiles, previewFromArchive],
+  )
 
   const value = useMemo<MobileStoreValue>(
     () => ({
@@ -620,11 +708,13 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       turnOffSync,
       createBackup,
       previewRestore,
+      listSnapshots,
+      previewSnapshot,
       retrySave,
       pickDocument,
       previewImport,
     }),
-    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, deps.photoStore, deps.photoSource, deps.fingerprint, deps.reducerPorts, syncNow, resolveSync, retrySync, enroll, turnOffSync, createBackup, previewRestore, retrySave, pickDocument, previewImport],
+    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, deps.photoStore, deps.photoSource, deps.fingerprint, deps.reducerPorts, syncNow, resolveSync, retrySync, enroll, turnOffSync, createBackup, previewRestore, listSnapshots, previewSnapshot, retrySave, pickDocument, previewImport],
   )
 
   return <MobileStoreContext.Provider value={value}>{children}</MobileStoreContext.Provider>

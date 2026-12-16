@@ -13,6 +13,17 @@ const writeBackupFile = async (bytes: Uint8Array, fileName: string): Promise<str
   return uri
 }
 
+const snapshotsDir = (): string => `${FileSystem.documentDirectory ?? ''}snapshots/`
+
+let dirReady: Promise<void> | null = null
+const ensureDir = (): Promise<void> => {
+  dirReady ??= (async () => {
+    const info = await FileSystem.getInfoAsync(snapshotsDir())
+    if (!info.exists) await FileSystem.makeDirectoryAsync(snapshotsDir(), { intermediates: true })
+  })()
+  return dirReady
+}
+
 export const expoBackupFiles: BackupFilePort = {
   shareBackupFile: async (bytes, fileName) => {
     if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available on this device.')
@@ -26,5 +37,23 @@ export const expoBackupFiles: BackupFilePort = {
     const uri = picked.assets[0].uri
     const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 })
     return base64ToBytes(base64)
+  },
+  writeSnapshotFile: async (bytes, fileName) => {
+    await ensureDir()
+    await FileSystem.writeAsStringAsync(`${snapshotsDir()}${fileName}`, bytesToBase64(bytes), {
+      encoding: FileSystem.EncodingType.Base64,
+    })
+  },
+  listSnapshotFiles: async () => {
+    await ensureDir()
+    return FileSystem.readDirectoryAsync(snapshotsDir())
+  },
+  readSnapshotFile: async (fileName) => {
+    const uri = `${snapshotsDir()}${fileName}`
+    if (!(await FileSystem.getInfoAsync(uri)).exists) return null
+    return base64ToBytes(await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 }))
+  },
+  deleteSnapshotFile: async (fileName) => {
+    await FileSystem.deleteAsync(`${snapshotsDir()}${fileName}`, { idempotent: true })
   },
 }
