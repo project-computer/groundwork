@@ -40,7 +40,7 @@ Register a Patient → Book an Appointment → Check in → Record the Visit & p
 1. **Pick a note layout:** Choose between the `Boxed` or `Sheet` exam layout.
 2. **Package the app:** Build easy-to-install desktop (Tauri shell over the web UI, ADR-0036) and mobile (Expo via `expo prebuild` + Gradle/Xcode, ADR-0046) versions; former native desktop shells deleted Dec 14, former native mobile apps retired after the parity/pilot gates.
 3. **Build a data importer:** Let clinics easily move their existing Patient records into VetCare.
-4. **Run the trial:** Watch 1–2 clinics use it for a week to spot any friction.
+4. **Run the trial:** Watch 1–2 clinics use it for a week to spot any friction. Kit (prepared, not yet run — gated on #44): [`pilot-desktop-trial.md`](pilot-desktop-trial.md).
 5. **Plan the cloud:** Cloud backup first, then sync — only after the offline trial succeeds.
 6. **Ship the web app:** the installable PWA is built; hosting, when wanted, is the Rust sync server binary (§5) — the undeployed Worker port was removed (ADR-0034).
 
