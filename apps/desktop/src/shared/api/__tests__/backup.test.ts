@@ -273,7 +273,6 @@ describe('browser backup adapter', () => {
       const outcome = await restoreSnapshot(summary)
       expect(outcome.manifest).toEqual(manifest)
       expect(outcome.state.clinic.name).toBe('Baan Sathorn')
-      // Snapshots are clinic-only for now, so no pharmacy document rides back.
       expect(outcome.hasPharmacyRecords).toBe(false)
       expect(outcome.pharmacyState).toBeNull()
       expect(outcome.rollbackPath).toBe('/data/rollback.zip')
@@ -291,4 +290,57 @@ describe('browser backup adapter', () => {
     await expect(inspectSnapshot(summary)).rejects.toThrow(/desktop app/)
     await expect(restoreSnapshot(summary)).rejects.toThrow(/desktop app/)
   })
+  it('a new (v2) snapshot restores the pharmacy document too (DW5)', async () => {
+    const host = window as unknown as Record<string, unknown>
+    const pharmacy = pharmacyDocument()
+    const manifest = {
+      format: 'vetcare-backup',
+      version: 2,
+      createdAt: '2026-12-10T09:00:00.000Z',
+      appVersion: '0.6.4',
+      clinic: { id: 'c-1', name: 'Baan Sathorn' },
+      counts: { patients: 1 },
+      pharmacy: { id: 'ph-1', name: 'Baan Sathorn Pharmacy' },
+      pharmacyCounts: { products: 1, sales: 1 },
+      documentSha256: 'aa',
+      pharmacySha256: 'bb',
+      entries: [],
+      missing: [],
+    }
+    const summary = { file: 'snapshot-2026-12-10.zip', path: '/data/snapshots/snapshot-2026-12-10.zip', manifest }
+    host.__TAURI_INTERNALS__ = {}
+    host.__TAURI__ = {
+      core: {
+        invoke: async (command: string) => {
+          if (command === 'snapshots_list_command') return [summary]
+          if (command === 'backup_inspect_command') return manifest
+          if (command === 'backup_restore_command')
+            return {
+              manifest,
+              document: JSON.parse(JSON.stringify(document())),
+              pharmacyDocument: JSON.parse(JSON.stringify(pharmacy)),
+              hasPharmacyRecords: true,
+              rollbackPath: '/data/rollback.zip',
+            }
+          throw new Error(`unexpected ${command}`)
+        },
+      },
+    }
+    try {
+      const listed = await listSnapshots()
+      expect(listed).toEqual([summary])
+      expect(listed[0].manifest.pharmacyCounts?.products).toBe(1)
+      expect(listed[0].manifest.pharmacyCounts?.sales).toBe(1)
+      await expect(inspectSnapshot(summary)).resolves.toEqual(manifest)
+      const outcome = await restoreSnapshot(summary)
+      expect(outcome.hasPharmacyRecords).toBe(true)
+      expect(outcome.pharmacyState?.products[0].sku).toBe('AMX-250')
+      expect(outcome.pharmacyState?.sales[0].number).toBe('SL-2026-0001')
+      expect(outcome.state.clinic.name).toBe('Baan Sathorn')
+    } finally {
+      delete host.__TAURI_INTERNALS__
+      delete host.__TAURI__
+    }
+  })
+
 })
