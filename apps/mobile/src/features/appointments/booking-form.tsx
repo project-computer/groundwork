@@ -21,6 +21,7 @@ export interface BookingFormProps {
   mode: 'book' | 'reschedule'
   appointmentId?: string
   patientId?: string
+  initialDate?: string
   onDone: () => void
   onCancel: () => void
 }
@@ -50,7 +51,7 @@ const rejectionMessage = (code: string, fallback: string): string => {
 }
 
 /** Clash acknowledgement applies only to the exact slot acknowledged (ADR-0013). */
-export const BookingForm = ({ mode, appointmentId, patientId: initialPatientId, onDone, onCancel }: BookingFormProps) => {
+export const BookingForm = ({ mode, appointmentId, patientId: initialPatientId, initialDate, onDone, onCancel }: BookingFormProps) => {
   const theme = useTheme()
   const { store, dispatch, newId } = useMobileStore()
   const data = store.data
@@ -58,7 +59,7 @@ export const BookingForm = ({ mode, appointmentId, patientId: initialPatientId, 
 
   const [selectedPatientId, setSelectedPatientId] = useState<string>(initialPatientId ?? target?.patientId ?? '')
   const [query, setQuery] = useState('')
-  const [date, setDate] = useState(target ? apptDay(target.startsAt) : clinicTodayKey())
+  const [date, setDate] = useState(target ? apptDay(target.startsAt) : initialDate && DATE_PATTERN.test(initialDate) ? initialDate : clinicTodayKey())
   const [time, setTime] = useState(target ? timeOfDay(target.startsAt) : '')
   const [durationMin, setDurationMin] = useState(target?.durationMin ?? 30)
   const [vetName, setVetName] = useState(target?.vetName ?? '')
