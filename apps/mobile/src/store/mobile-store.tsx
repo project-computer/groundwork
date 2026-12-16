@@ -78,6 +78,14 @@ export type RegisterDevicePort = (
   deviceName: string,
 ) => Promise<{ ok: true; token: string; deviceId: string } | { ok: false; message: string }>
 
+/** Haptic feedback seam (ADR-0041): confirmations and destructive actions. */
+export interface HapticsPort {
+  confirm: () => void
+  destructive: () => void
+}
+
+const noopHaptics: HapticsPort = { confirm: () => undefined, destructive: () => undefined }
+
 /** App-background seam: fires when the app leaves the foreground. */
 export interface AppLifecyclePort {
   /** Subscribes to background transitions; returns the unsubscribe. */
@@ -150,6 +158,8 @@ export interface MobileStoreDeps {
   photoStore?: PhotoStorePort
   photoSource?: PhotoSourcePort
   fingerprint?: FingerprintPort
+  /** Absent ⇒ silent (tests that never touch haptics). */
+  haptics?: HapticsPort
   /** Optional so tests that never background the app need no fake. */
   lifecycle?: AppLifecyclePort
   /** AppState/NetInfo event sources for the sync cycle (ADR-0044);
@@ -198,6 +208,8 @@ export interface MobileStoreValue {
   fingerprint?: FingerprintPort
   /** Id minting through the injected reducer ports (no platform import in UI). */
   newId: () => string
+  /** Haptic feedback for confirm/destructive actions (ADR-0041); silent when unprovided. */
+  haptics: HapticsPort
   syncNow: () => Promise<void>
   /** Answers the pending sync conflict (keep this device's version, or use
    * the other device's) and runs the cycle that applies the choice. */
@@ -701,6 +713,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       photoSource: deps.photoSource,
       fingerprint: deps.fingerprint,
       newId: () => deps.reducerPorts.id.newId(),
+      haptics: deps.haptics ?? noopHaptics,
       syncNow,
       resolveSync,
       retrySync,
@@ -714,7 +727,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       pickDocument,
       previewImport,
     }),
-    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, deps.photoStore, deps.photoSource, deps.fingerprint, deps.reducerPorts, syncNow, resolveSync, retrySync, enroll, turnOffSync, createBackup, previewRestore, listSnapshots, previewSnapshot, retrySave, pickDocument, previewImport],
+    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, deps.photoStore, deps.photoSource, deps.fingerprint, deps.reducerPorts, deps.haptics, syncNow, resolveSync, retrySync, enroll, turnOffSync, createBackup, previewRestore, listSnapshots, previewSnapshot, retrySave, pickDocument, previewImport],
   )
 
   return <MobileStoreContext.Provider value={value}>{children}</MobileStoreContext.Provider>

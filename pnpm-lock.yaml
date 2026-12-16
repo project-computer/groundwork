@@ -164,6 +164,9 @@ importers:
       expo-file-system:
         specifier: ~58.0.8
         version: 58.0.18(expo@58.1.3)(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))
+      expo-haptics:
+        specifier: ~58.0.8
+        version: 58.0.8(expo@58.1.3)
       expo-image-manipulator:
         specifier: ~58.0.16
         version: 58.0.16(expo@58.1.3)(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)
@@ -175,7 +178,7 @@ importers:
         version: 58.0.17(expo@58.1.3)(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)(supports-color@7.2.0)(typescript@6.0.3)
       expo-router:
         specifier: ~58.1.0
-        version: 58.1.0(6c4c03af73063a169be13f722f560587)
+        version: 58.1.0(edc936df7ea2b76476bbfb787bce83a5)
       expo-secure-store:
         specifier: ~58.0.4
         version: 58.0.4(expo@58.1.3)
@@ -194,6 +197,9 @@ importers:
       react-native:
         specifier: 0.88.2
         version: 0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0)
+      react-native-gesture-handler:
+        specifier: ~3.3.0
+        version: 3.3.0(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)
       react-native-safe-area-context:
         specifier: ~5.11.1
         version: 5.11.1(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)
@@ -3557,6 +3563,11 @@ packages:
       react: '*'
       react-native: '*'
 
+  expo-haptics@58.0.8:
+    resolution: {integrity: sha512-hxW9LoJQhAJ4hRlGx0DZ10ncs2NFqC/0nfKSnGy1PcpH6e8dJ4/oJO9eOcAG/vFg8k5oonbZkWL7RK9G3729Tg==}
+    peerDependencies:
+      expo: '*'
+
   expo-image-loader@58.0.3:
     resolution: {integrity: sha512-zlHudxC8OObyqCHmvdxJqURI7886KJ0cUJyn7R/a8FOD9fP837xKDN+u4SIt7XsSSVPNXzMd4Y7mN0pmup8NGA==}
     peerDependencies:
@@ -5126,8 +5137,8 @@ packages:
       react-native-gesture-handler: '>= 2.0.0'
       react-native-reanimated: '>= 2.0.0'
 
-  react-native-gesture-handler@3.5.1:
-    resolution: {integrity: sha512-2zkQx6LSoYX8Bvw/TM+E5VoCjrH6i7xaaZoK8lASinZy57JbGFf6UYNjwt/57crefvGoqwX5oXIZiHeZ4QlAqg==}
+  react-native-gesture-handler@3.3.0:
+    resolution: {integrity: sha512-ZCTlJ09nE3GPbm7J74lvwpxmx1TQ/7MDlHZNLARVYTN82k21mJUJ7BmI9eWjEi8eevHiAudI5O1Cpnt0rJfoJA==}
     peerDependencies:
       react: '*'
       react-native: '*'
@@ -6810,7 +6821,7 @@ snapshots:
       wrap-ansi: 7.0.0
       ws: 8.23.2
     optionalDependencies:
-      expo-router: 58.1.0(6c4c03af73063a169be13f722f560587)
+      expo-router: 58.1.0(edc936df7ea2b76476bbfb787bce83a5)
       react-native: 0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0)
     transitivePeerDependencies:
       - '@expo/dom-webview'
@@ -7100,7 +7111,7 @@ snapshots:
       react: 19.3.1
     optionalDependencies:
       '@expo/metro-runtime': 58.0.19(@expo/log-box@58.0.16)(expo@58.1.3)(react-dom@19.3.1(react@19.3.1))(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)
-      expo-router: 58.1.0(6c4c03af73063a169be13f722f560587)
+      expo-router: 58.1.0(edc936df7ea2b76476bbfb787bce83a5)
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
       - supports-color
@@ -9478,6 +9489,10 @@ snapshots:
       react: 19.3.1
       react-native: 0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0)
 
+  expo-haptics@58.0.8(expo@58.1.3):
+    dependencies:
+      expo: 58.1.3(@babel/core@7.29.19(supports-color@7.2.0))(@expo/metro-runtime@58.0.19)(expo-router@58.1.0)(react-dom@19.3.1(react@19.3.1))(react-native-worklets@0.14.1(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)(supports-color@7.2.0))(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)(supports-color@7.2.0)(typescript@6.0.3)
+
   expo-image-loader@58.0.3(expo@58.1.3):
     dependencies:
       expo: 58.1.3(@babel/core@7.29.19(supports-color@7.2.0))(@expo/metro-runtime@58.0.19)(expo-router@58.1.0)(react-dom@19.3.1(react@19.3.1))(react-native-worklets@0.14.1(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)(supports-color@7.2.0))(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)(supports-color@7.2.0)(typescript@6.0.3)
@@ -9547,7 +9562,7 @@ snapshots:
       '@expo/modules-macros-win32-arm64': 0.33.0
       '@expo/modules-macros-win32-x64': 0.33.0
 
-  expo-router@58.1.0(6c4c03af73063a169be13f722f560587):
+  expo-router@58.1.0(edc936df7ea2b76476bbfb787bce83a5):
     dependencies:
       '@expo/log-box': 58.0.16(@expo/dom-webview@58.0.2)(expo@58.1.3)(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)
       '@expo/metro-runtime': 58.0.19(@expo/log-box@58.0.16)(expo@58.1.3)(react-dom@19.3.1(react@19.3.1))(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)
@@ -9567,7 +9582,7 @@ snapshots:
       react-fast-compare: 3.2.4
       react-is: 19.3.1
       react-native: 0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0)
-      react-native-drawer-layout: 4.2.14(03213282ccbf4d692af7b6ce566c1ee1)
+      react-native-drawer-layout: 4.2.14(6f03a3a4912025328a86832d002613ac)
       react-native-safe-area-context: 5.11.1(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)
       react-native-screens: 4.31.0(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)
       server-only: 0.0.1
@@ -9576,7 +9591,7 @@ snapshots:
     optionalDependencies:
       '@testing-library/react-native': 14.1.1(jest@30.5.2(@types/node@26.6.12)(supports-color@7.2.0))(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)(test-renderer@1.3.3(@types/react@19.3.3)(react@19.3.1))
       react-dom: 19.3.1(react@19.3.1)
-      react-native-gesture-handler: 3.5.1(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)
+      react-native-gesture-handler: 3.3.0(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)
       react-native-reanimated: 4.8.1(react-native-worklets@0.14.1(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)(supports-color@7.2.0))(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)
       react-native-worklets: 0.14.1(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)(supports-color@7.2.0)
     transitivePeerDependencies:
@@ -11508,15 +11523,15 @@ snapshots:
 
   react-is@19.3.1: {}
 
-  react-native-drawer-layout@4.2.14(03213282ccbf4d692af7b6ce566c1ee1):
+  react-native-drawer-layout@4.2.14(6f03a3a4912025328a86832d002613ac):
     dependencies:
       react: 19.3.1
       react-native: 0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0)
-      react-native-gesture-handler: 3.5.1(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)
+      react-native-gesture-handler: 3.3.0(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)
       react-native-reanimated: 4.8.1(react-native-worklets@0.14.1(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)(supports-color@7.2.0))(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1)
       use-latest-callback: 0.2.6(react@19.3.1)
 
-  react-native-gesture-handler@3.5.1(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1):
+  react-native-gesture-handler@3.3.0(react-native@0.88.2(@babel/core@7.29.19(supports-color@7.2.0))(@react-native/metro-config@0.89.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(react@19.3.1):
     dependencies:
       '@types/react-test-renderer': 19.3.1
       invariant: 2.2.4

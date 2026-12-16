@@ -4729,3 +4729,28 @@ msgstr "The last seven days are kept automatically on this phone."
 #: apps/mobile (snapshots)
 msgid "This snapshot could not be read."
 msgstr "This snapshot could not be read."
+
+
+#: apps/mobile (Today board actions, issue #77)
+msgid "Only booked or checked-in appointments can start a visit."
+msgstr "Only booked or checked-in appointments can start a visit."
+
+#: apps/mobile (Today board actions, issue #77)
+msgid "This appointment cannot move to that status."
+msgstr "This appointment cannot move to that status."
+
+#: apps/mobile (Today board actions, issue #77)
+msgid "That patient no longer exists — the walk-in cannot be added."
+msgstr "That patient no longer exists — the walk-in cannot be added."
+
+#: apps/mobile (Today board actions, issue #77)
+msgid "That patient no longer exists — the visit cannot start."
+msgstr "That patient no longer exists — the visit cannot start."
+
+#: apps/mobile (Today board actions, issue #77)
+msgid "Choose a patient for the walk-in."
+msgstr "Choose a patient for the walk-in."
+
+#: apps/mobile (Today board actions, issue #77)
+msgid "No patients yet. Register a patient before adding a walk-in."
+msgstr "No patients yet. Register a patient before adding a walk-in."

@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router'
 import { Screen } from '../../src/components/screen'
 import { useTheme } from '../../src/components/theme'
 import { DayBoard } from '../../src/features/appointments/day-board'
+import { useAppointmentActions } from '../../src/features/appointments/today-actions'
 import { translate } from '../../src/lib/i18n'
 import { useMobileStore } from '../../src/store/mobile-store'
 
@@ -11,6 +12,9 @@ const TodayScreen = () => {
   const router = useRouter()
   const { store, syncNow } = useMobileStore()
   const { data } = store
+  const actionHandlers = useAppointmentActions({
+    onOpenVisit: (patientId, visitId) => router.push(`/(tabs)/patients/${patientId}/visits/${visitId}`),
+  })
 
   return (
     <Screen title={translate('Today')} refreshing={store.session.syncStatus === 'syncing'} onRefresh={() => void syncNow()}>
@@ -25,7 +29,7 @@ const TodayScreen = () => {
       >
         <Text style={[styles.bookLabel, { color: theme.primaryForeground }]}>{translate('Book appointment')}</Text>
       </Pressable>
-      <DayBoard data={data} onOpenAppointment={(id) => router.push(`/(tabs)/appointments/${id}`)} />
+      <DayBoard data={data} onOpenAppointment={(id) => router.push(`/(tabs)/appointments/${id}`)} actionHandlers={actionHandlers} />
     </Screen>
   )
 }

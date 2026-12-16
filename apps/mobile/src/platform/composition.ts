@@ -11,6 +11,7 @@ import { expoPhotoStore } from './files'
 import { mobileFingerprintPort } from './sha256'
 import { expoBackupFiles } from './backup-files'
 import { expoPhotoSource } from './camera'
+import { expoHaptics } from './haptics'
 import type { MobileStoreDeps } from '../store/mobile-store'
 
 /** Device composition root: the Expo adapters behind the store's ports
@@ -30,6 +31,7 @@ export const createMobileDeps = (): MobileStoreDeps => ({
     subscribeOnline: subscribeReachability,
   },
   documentPicker: expoDocumentPicker,
+  haptics: expoHaptics,
   backupFiles: expoBackupFiles,
   // app.json `version`, on the product release train so desktop backups aren't refused as newer.
   appVersion: Constants.expoConfig?.version ?? '0.0.0',
