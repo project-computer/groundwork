@@ -255,23 +255,23 @@ jobs:
           msi="$(find "$bundle/msi" -name '*.msi' | sort | head -1)"
           test -n "$setup" || { echo 'no NSIS setup .exe produced'; exit 1; }
           test -n "$msi" || { echo 'no .msi produced'; exit 1; }
-          mkdir -p .desktop-windows-pkg
-          cp "$setup" .desktop-windows-pkg/vetcare-desktop-windows-x64-setup.exe
-          cp "$msi" .desktop-windows-pkg/vetcare-desktop-windows-x64.msi
-          ls -lh .desktop-windows-pkg
+          mkdir -p desktop-windows-pkg
+          cp "$setup" desktop-windows-pkg/vetcare-desktop-windows-x64-setup.exe
+          cp "$msi" desktop-windows-pkg/vetcare-desktop-windows-x64.msi
+          ls -lh desktop-windows-pkg
       - name: Upload to the draft release
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-        run: gh release upload "$GITHUB_REF_NAME" .desktop-windows-pkg/*.exe .desktop-windows-pkg/*.msi --clobber
+        run: gh release upload "$GITHUB_REF_NAME" desktop-windows-pkg/*.exe desktop-windows-pkg/*.msi --clobber
       - name: Upload build artifacts
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: actions/upload-artifact@v7
         with:
           name: vetcare-desktop-windows-x64
-          path: .desktop-windows-pkg/*
+          path: desktop-windows-pkg/*
           if-no-files-found: error
 
   desktop-macos:
