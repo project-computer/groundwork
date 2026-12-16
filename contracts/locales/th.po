@@ -1424,6 +1424,10 @@ msgstr ""
 msgid "Give the clinic a name to continue."
 msgstr "ตั้งชื่อคลินิกเพื่อไปต่อ"
 
+#: apps/mobile/app/(tabs)/settings.tsx
+msgid "Give the clinic a name."
+msgstr "ตั้งชื่อคลินิก"
+
 #: src/features/patients/register-dialog.tsx
 msgid "Give the patient a name."
 msgstr "ตั้งชื่อผู้ป่วย"
@@ -2071,6 +2075,10 @@ msgstr ""
 #: src/features/pharmacy/components/billing-panel.tsx
 msgid "Not returned"
 msgstr "ไม่คืน"
+
+#: apps/mobile/src/components/save-status.tsx
+msgid "Not enough storage on this device. Free up space, then try again — your latest changes are still in the app."
+msgstr "ที่เก็บข้อมูลบนอุปกรณ์นี้ไม่เพียงพอ โปรดเพิ่มพื้นที่ว่างแล้วลองอีกครั้ง — การเปลี่ยนแปลงล่าสุดยังคงอยู่ในแอป"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Not visit-specific"
@@ -2945,6 +2953,10 @@ msgstr "บันทึกการเปลี่ยนแปลง"
 msgid "Save clinic profile"
 msgstr "บันทึกข้อมูลคลินิก"
 
+#: apps/mobile/app/(tabs)/settings.tsx
+msgid "Save clinic name"
+msgstr "บันทึกชื่อคลินิก"
+
 #: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Save connection"
@@ -2969,6 +2981,10 @@ msgstr "บันทึกวิธีชำระเงิน"
 #: src/features/pharmacy/components/pharmacy-identity-panel.tsx
 msgid "Save pharmacy details"
 msgstr "บันทึกข้อมูลร้านยา"
+
+#: apps/mobile/src/components/save-status.tsx
+msgid "Saved"
+msgstr "บันทึกแล้ว"
 
 #. placeholder {0}: formatTime(session.savedAt)
 #: src/app/layouts/save-status.tsx

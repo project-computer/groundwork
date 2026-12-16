@@ -45,7 +45,10 @@ describe('mobile onboarding (ADR-0046)', () => {
     await fireEvent.press(screen.getByTestId('onboarding-start'))
     expect(screen.getByText('Give the clinic a name to continue.')).toBeTruthy()
     expect(screen.getByTestId('store-probe').props.children).toBe('true:')
-    expect(persistence.snapshot()?.clinic.name).toBe('')
+    // Nothing was created: the refused edit never committed, and the empty
+    // initial document is not written until the first real change (the
+    // debounced persist effect skips the already-saved document).
+    expect(persistence.snapshot()?.clinic.name ?? '').toBe('')
   })
 
   it('creates the clinic through the real reducer and persists it', async () => {

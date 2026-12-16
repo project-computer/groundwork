@@ -23,11 +23,20 @@ import { registerDeviceWithAdminToken, type MobileSyncConfig } from '../platform
 /**
  * Mobile clinic store (Phase 2): the core clinic reducer (ADR-0043) driven
  * by a provider that owns session/sync effects — the same split as web.
- * The provider hydrates from the document store, pulls (engine
- * dirty=false) on demand when a sync connection exists, and exposes the
- * reducer's dispatch: onboarding (ADR-0046) is the first local mutation
+ * The provider hydrates from the document store, syncs on demand when a
+ * sync connection exists (pushing when local edits are unacknowledged),
+ * and exposes the reducer's dispatch: onboarding (ADR-0046) is the first
+ * local mutation
  * (`clinicUpdate` naming the clinic); other screens stay read-only until
  * Phase 3.
+ *
+ * Persistence mirrors web (reliability scenario R-2): document changes are
+ * saved 400 ms after the last change, an app-background transition flushes
+ * immediately, and `session.saveStatus` honestly reports saving/saved/
+ * failed. A failed save keeps the document in memory; retrying (manual,
+ * next edit, or backgrounding) re-attempts the same document. The store
+ * never imports React Native/Expo lifecycle APIs: the host injects an
+ * `AppLifecyclePort` (platform/app-state.ts on device, a fake in tests).
  */
 
 const CONFIG_KEY = 'vetcare:mobile:sync:config:v1'
@@ -54,6 +63,12 @@ export type RegisterDevicePort = (
   deviceName: string,
 ) => Promise<{ ok: true; token: string; deviceId: string } | { ok: false; message: string }>
 
+/** App-background seam: fires when the app leaves the foreground. */
+export interface AppLifecyclePort {
+  /** Subscribes to background transitions; returns the unsubscribe. */
+  onBackground: (handler: () => void) => () => void
+}
+
 export interface MobileStoreDeps {
   persistence: PersistencePort<ClinicState>
   transport: SyncTransport
@@ -61,6 +76,22 @@ export interface MobileStoreDeps {
   reducerPorts: ReducerPorts
   reachability: ReachabilityPort
   registerDevice?: RegisterDevicePort
+  /** Optional so tests that never background the app need no fake. */
+  lifecycle?: AppLifecyclePort
+}
+
+/** Debounce window for persisting after the last change (ms) — web parity. */
+export const SAVE_DEBOUNCE_MS = 400
+
+/** Stable `session.saveError` code for a full-device save failure (R-10). */
+export const SAVE_ERROR_STORAGE_FULL = 'storage.full'
+
+/** Maps a persistence failure to what the session reports: low-storage
+ * failures surface the stable `storage.full` code (R-10) instead of a
+ * platform message; anything else keeps its message for the indicator. */
+export const stableSaveError = (error: unknown): string => {
+  const message = error instanceof Error ? error.message : String(error)
+  return /(?:ENOSPC|no space|disk full|storage full|quota|SQLITE_FULL)/i.test(message) ? SAVE_ERROR_STORAGE_FULL : message
 }
 
 export interface EnrollInput {
@@ -83,6 +114,8 @@ export interface MobileStoreValue {
   syncNow: () => Promise<void>
   enroll: (input: EnrollInput) => Promise<EnrollResult>
   turnOffSync: () => Promise<void>
+  /** Re-attempts persisting the in-memory document after a failed save. */
+  retrySave: () => void
 }
 
 const MobileStoreContext = createContext<MobileStoreValue | null>(null)
@@ -105,6 +138,13 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
   const [deviceId, setDeviceId] = useState<string | null>(null)
   const metaRef = useRef<SyncMeta | null>(null)
   const configRef = useRef<(MobileSyncConfig & { token: string }) | null>(null)
+  // Debounced-save timer and the last document known to be durably saved:
+  // the background flush only writes when the live document differs.
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const lastSaved = useRef<ClinicState | null>(null)
+  // Monotonic save sequence: a slow older write finishing after a newer one
+  // must not regress `lastSaved` or overwrite the newer write's status.
+  const saveSeq = useRef(0)
   const latest = useRef(store)
   useEffect(() => {
     latest.current = store
@@ -151,6 +191,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       setConfig(savedConfig ? { url: savedConfig.url, deviceName: savedConfig.deviceName, clinicId: savedConfig.clinicId } : null)
 
       const data = loadedData ?? createEmptyClinicState(deps.reducerPorts.id.newId)
+      lastSaved.current = data
       if (!alive) return
       dispatch({
         type: 'hydrate',
@@ -172,11 +213,76 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     }
   }, [deps])
 
-  // Persist every adopted/committed document (onboarding's clinicUpdate
-  // included); Phase 3 adds the web-style debounce here.
+  // Writes one document and reports the outcome honestly. A failure keeps
+  // the document in memory (nothing is rolled back) and surfaces a stable
+  // error; `saved` is only claimed when nothing newer superseded this write.
+  const persistNow = useCallback(
+    async (document: ClinicState): Promise<void> => {
+      const seq = ++saveSeq.current
+      try {
+        await deps.persistence.save(document)
+      } catch (error) {
+        if (seq === saveSeq.current) {
+          dispatch({ type: 'session', patch: { saveStatus: 'failed', saveError: stableSaveError(error) } })
+        }
+        return
+      }
+      if (seq !== saveSeq.current) return
+      lastSaved.current = document
+      if (latest.current.data === document) {
+        dispatch({ type: 'session', patch: { saveStatus: 'saved', savedAt: new Date().toISOString(), saveError: undefined } })
+      }
+    },
+    [deps.persistence],
+  )
+
+  // Cancels any pending debounce and writes the live document now — the
+  // background flush (R-2) and the manual retry share this path.
+  const flushPendingSave = useCallback((): void => {
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current)
+      saveTimer.current = null
+    }
+    const document = latest.current.data
+    if (document === lastSaved.current) return
+    dispatch({ type: 'session', patch: { saveStatus: 'saving' } })
+    void persistNow(document)
+  }, [persistNow])
+
+  const retrySave = useCallback((): void => {
+    flushPendingSave()
+  }, [flushPendingSave])
+
+  // Persist every committed document change (debounced, web parity). The
+  // session is intentionally not a dependency: save-state updates never
+  // re-trigger. A process kill inside the window relaunches with the last
+  // persisted document — old or new, never a half-written one (single-row
+  // upsert, sqlite.ts).
   useEffect(() => {
-    if (hydrated) void deps.persistence.save(store.data)
-  }, [deps.persistence, hydrated, store.data])
+    if (!hydrated) return
+    if (store.data === lastSaved.current) return
+    // An edit counts as unsynced from the moment it happens, not from when a
+    // sync succeeds: a crash before the next sync still finds it on restart.
+    if (latest.current.session.syncDirty && metaRef.current && !metaRef.current.dirty) {
+      void saveMeta({ ...metaRef.current, dirty: true })
+    }
+    dispatch({ type: 'session', patch: { saveStatus: 'saving' } })
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    const document = store.data
+    saveTimer.current = setTimeout(() => {
+      saveTimer.current = null
+      void persistNow(document)
+    }, SAVE_DEBOUNCE_MS)
+    return () => {
+      if (saveTimer.current) {
+        clearTimeout(saveTimer.current)
+        saveTimer.current = null
+      }
+    }
+  }, [hydrated, store.data, persistNow, saveMeta])
+
+  // Backgrounding flushes pending saves instead of waiting out the debounce.
+  useEffect(() => deps.lifecycle?.onBackground(flushPendingSave), [deps.lifecycle, flushPendingSave])
 
   const syncNow = useCallback(async (): Promise<void> => {
     const loaded = configRef.current
@@ -189,7 +295,9 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       config: syncConfig,
       meta,
       document: sent,
-      dirty: false,
+      // An unsynced local edit is pushed, never pulled over (web parity):
+      // the debounce effect marks the meta dirty the moment it happens.
+      dirty: meta.dirty || latest.current.session.syncDirty,
       online: deps.reachability.isOnline(),
       adapter: clinicSyncAdapter,
     })
@@ -243,8 +351,8 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
   }, [deps.tokenStore])
 
   const value = useMemo<MobileStoreValue>(
-    () => ({ store, dispatch, hydrated, enrolled: config !== null, config, deviceId, tokenStore: deps.tokenStore, syncNow, enroll, turnOffSync }),
-    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, syncNow, enroll, turnOffSync],
+    () => ({ store, dispatch, hydrated, enrolled: config !== null, config, deviceId, tokenStore: deps.tokenStore, syncNow, enroll, turnOffSync, retrySave }),
+    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, syncNow, enroll, turnOffSync, retrySave],
   )
 
   return <MobileStoreContext.Provider value={value}>{children}</MobileStoreContext.Provider>

@@ -1424,6 +1424,10 @@ msgstr "Give a reason for the adjustment."
 msgid "Give the clinic a name to continue."
 msgstr "Give the clinic a name to continue."
 
+#: apps/mobile/app/(tabs)/settings.tsx
+msgid "Give the clinic a name."
+msgstr "Give the clinic a name."
+
 #: src/features/patients/register-dialog.tsx
 msgid "Give the patient a name."
 msgstr "Give the patient a name."
@@ -2071,6 +2075,10 @@ msgstr "Not configured"
 #: src/features/pharmacy/components/billing-panel.tsx
 msgid "Not returned"
 msgstr "Not returned"
+
+#: apps/mobile/src/components/save-status.tsx
+msgid "Not enough storage on this device. Free up space, then try again — your latest changes are still in the app."
+msgstr "Not enough storage on this device. Free up space, then try again — your latest changes are still in the app."
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Not visit-specific"
@@ -2945,6 +2953,10 @@ msgstr "Save changes"
 msgid "Save clinic profile"
 msgstr "Save clinic profile"
 
+#: apps/mobile/app/(tabs)/settings.tsx
+msgid "Save clinic name"
+msgstr "Save clinic name"
+
 #: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Save connection"
@@ -2969,6 +2981,10 @@ msgstr "Save payment methods"
 #: src/features/pharmacy/components/pharmacy-identity-panel.tsx
 msgid "Save pharmacy details"
 msgstr "Save pharmacy details"
+
+#: apps/mobile/src/components/save-status.tsx
+msgid "Saved"
+msgstr "Saved"
 
 #. placeholder {0}: formatTime(session.savedAt)
 #: src/app/layouts/save-status.tsx
