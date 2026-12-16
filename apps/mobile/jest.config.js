@@ -5,6 +5,7 @@ module.exports = {
   moduleNameMapper: {
     ...preset.moduleNameMapper,
     '^@lingui/core$': '<rootDir>/src/lib/lingui-shim.ts',
+    '^react-native-gesture-handler$': '<rootDir>/jest/gesture-handler-mock.tsx',
   },
   transform: {
     ...preset.transform,

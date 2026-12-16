@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router'
 import { Screen } from '../../../src/components/screen'
 import { useTheme } from '../../../src/components/theme'
 import { DayAppointments } from '../../../src/features/appointments/day-appointments'
+import { useAppointmentActions } from '../../../src/features/appointments/today-actions'
 import { translate } from '../../../src/lib/i18n'
 import { useMobileStore } from '../../../src/store/mobile-store'
 
@@ -10,6 +11,9 @@ const AppointmentsScreen = () => {
   const theme = useTheme()
   const router = useRouter()
   const { store, syncNow } = useMobileStore()
+  const actionHandlers = useAppointmentActions({
+    onOpenVisit: (patientId, visitId) => router.push(`/(tabs)/patients/${patientId}/visits/${visitId}`),
+  })
   return (
     <Screen title={translate('Appointments')} refreshing={store.session.syncStatus === 'syncing'} onRefresh={() => void syncNow()}>
       <Pressable
@@ -20,7 +24,7 @@ const AppointmentsScreen = () => {
       >
         <Text style={[styles.bookLabel, { color: theme.primaryForeground }]}>{translate('Book appointment')}</Text>
       </Pressable>
-      <DayAppointments data={store.data} onOpenAppointment={(id) => router.push(`/(tabs)/appointments/${id}`)} onBookAppointment={(day) => router.push(`/(tabs)/appointments/new?date=${day}`)} />
+      <DayAppointments data={store.data} onOpenAppointment={(id) => router.push(`/(tabs)/appointments/${id}`)} onBookAppointment={(day) => router.push(`/(tabs)/appointments/new?date=${day}`)} actionHandlers={actionHandlers} />
     </Screen>
   )
 }

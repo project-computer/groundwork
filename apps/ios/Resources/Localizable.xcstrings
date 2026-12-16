@@ -2545,6 +2545,22 @@
         }
       }
     },
+    "Choose a patient for the walk-in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a patient for the walk-in."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เลือกผู้ป่วยสำหรับ walk-in"
+          }
+        }
+      }
+    },
     "Choose a patient, a date and a time.": {
       "localizations": {
         "en": {
@@ -7313,6 +7329,22 @@
         }
       }
     },
+    "No patients yet. Register a patient before adding a walk-in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No patients yet. Register a patient before adding a walk-in."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยังไม่มีผู้ป่วย ลงทะเบียนผู้ป่วยก่อนเพิ่ม walk-in"
+          }
+        }
+      }
+    },
     "No photos or documents yet": {
       "localizations": {
         "en": {
@@ -8173,6 +8205,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only after they are inspected."
+          }
+        }
+      }
+    },
+    "Only booked or checked-in appointments can start a visit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only booked or checked-in appointments can start a visit."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เฉพาะนัดหมายที่จองไว้หรือเช็คอินแล้วเท่านั้นที่เริ่มการรักษาได้"
           }
         }
       }
@@ -13169,6 +13217,38 @@
         }
       }
     },
+    "That patient no longer exists — the visit cannot start.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That patient no longer exists — the visit cannot start."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ผู้ป่วยท่านนั้นไม่มีอยู่แล้ว — เริ่มการรักษาไม่ได้"
+          }
+        }
+      }
+    },
+    "That patient no longer exists — the walk-in cannot be added.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That patient no longer exists — the walk-in cannot be added."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ผู้ป่วยท่านนั้นไม่มีอยู่แล้ว — เพิ่ม walk-in ไม่ได้"
+          }
+        }
+      }
+    },
     "That patient no longer exists.": {
       "localizations": {
         "en": {
@@ -13725,6 +13805,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ธีม: {0} — สลับเป็น {1}"
+          }
+        }
+      }
+    },
+    "This appointment cannot move to that status.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This appointment cannot move to that status."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สามารถเปลี่ยนสถานะของนัดหมายนี้เป็นสถานะนั้นได้"
           }
         }
       }

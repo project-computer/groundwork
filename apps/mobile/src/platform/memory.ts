@@ -1,6 +1,6 @@
 import { extensionForMime, type PersistencePort, type PhotoStorePort, type ReducerPorts, type TokenStorePort } from '@groundwork/clinic-core'
 import type { DocumentPickerPort, PickedDocument } from '../store/import-tools'
-import type { BackupFilePort } from '../store/mobile-store'
+import type { BackupFilePort, HapticsPort } from '../store/mobile-store'
 import { mobileFingerprintPort, sha256Hex } from './sha256'
 
 /**
@@ -103,6 +103,20 @@ export const createMemoryDocumentPicker = (
     pickDocument: async () => picked,
     setPicked: (next) => {
       picked = next
+    },
+  }
+}
+
+/** In-memory HapticsPort for tests: records confirm/destructive calls. */
+export const createMemoryHaptics = (): HapticsPort & { calls: string[] } => {
+  const calls: string[] = []
+  return {
+    calls,
+    confirm: () => {
+      calls.push('confirm')
+    },
+    destructive: () => {
+      calls.push('destructive')
     },
   }
 }

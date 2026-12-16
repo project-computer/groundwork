@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { Redirect, Stack, useSegments } from 'expo-router'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { SyncBanner } from '../src/components/sync-banner'
 import { SyncConflictSheet } from '../src/components/sync-conflict-sheet'
@@ -94,7 +95,9 @@ const Shell = () => {
 
 const RootLayout = () => (
   <SafeAreaProvider>
-    <Shell />
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <Shell />
+    </GestureHandlerRootView>
   </SafeAreaProvider>
 )
 
