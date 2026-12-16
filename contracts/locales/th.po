@@ -316,6 +316,10 @@ msgstr "อายุ"
 msgid "Allergies"
 msgstr "การแพ้"
 
+#: apps/mobile/src/features/settings/backup-panel.tsx
+msgid "Back up now"
+msgstr "สำรองข้อมูลตอนนี้"
+
 msgid "Coming in a later issue"
 msgstr "จะเปิดใช้ในเวอร์ชันถัดไป"
 
@@ -325,11 +329,36 @@ msgstr "ข้อควรระวังทางการแพทย์"
 msgid "Next appointment"
 msgstr "นัดหมายถัดไป"
 
+#: apps/mobile/src/features/appointments/booking-form.tsx
+#: apps/mobile/src/features/appointments/day-list.tsx
+msgid "No appointments"
+msgstr "ไม่มีการนัดหมาย"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+#: apps/mobile/src/features/appointments/day-list.tsx
+msgid "No appointments today"
+msgstr "ไม่มีนัดหมายวันนี้"
+
 msgid "No upcoming appointment"
 msgstr "ยังไม่มีนัดหมายที่กำลังจะมาถึง"
 
 msgid "Patient not found"
 msgstr "ไม่พบผู้ป่วย"
+
+#. mobile-only (apps/mobile): Thai translation pending review
+#: apps/mobile/app/(tabs)/pharmacy.tsx
+msgid "Pharmacy arrives in Phase 4"
+msgstr ""
+
+#. mobile-only (apps/mobile): Thai translation pending review
+#: apps/mobile/app/(tabs)/pharmacy.tsx
+msgid "Stock and sales join this device after the clinical workflow, with the same settle-only-when-synced rule as the desktop app."
+msgstr ""
+
+#: apps/mobile/app/(tabs)/index.tsx
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "This clinic"
+msgstr "คลินิกนี้"
 
 msgid "This patient is not on this device yet. Sync and try again."
 msgstr "ผู้ป่วยรายนี้ยังไม่อยู่บนอุปกรณ์นี้ โปรดซิงก์แล้วลองอีกครั้ง"
@@ -4581,23 +4610,8 @@ msgid "The appointment keeps its details — only the time changes."
 msgstr "การนัดหมายเก็บรายละเอียดเดิมไว้ — เปลี่ยนเฉพาะเวลาเท่านั้น"
 
 #: apps/mobile/src/features/appointments/booking-form.tsx
-msgid "No appointments"
-msgstr "ไม่มีการนัดหมาย"
-
-#: apps/mobile/src/features/appointments/booking-form.tsx
 msgid "Appointments synced to this device will appear here."
 msgstr "การนัดหมายที่ซิงค์มายังอุปกรณ์เครื่องนี้จะปรากฏที่นี่"
-
-#: apps/mobile/src/features/appointments/booking-form.tsx
-msgid "No appointments today"
-msgstr "ไม่มีนัดหมายวันนี้"
-
-#: apps/mobile/src/features/appointments/booking-form.tsx
-msgid "This clinic"
-msgstr "คลินิกนี้"
-#: apps/mobile (backup)
-msgid "Back up now"
-msgstr "สำรองข้อมูลตอนนี้"
 
 #: apps/mobile (backup)
 msgid "One file with the clinic records and every photo. Restore it on any device."

@@ -64,20 +64,19 @@ export const patientPatch = (draft: PatientDraft): Omit<Patient, 'id' | 'ownerId
   medicalAlerts: listField(draft.medicalAlerts),
 })
 
-export const rejectionMessage = (code: string, fallback: string): string => {
-  const source: Record<string, string> = {
-    'patient.name_required': 'Give the patient a name.',
-    'patient.not_found': 'That patient no longer exists.',
-    'patient.duplicate_id': 'A patient with that id already exists.',
-    'patient.duplicate_mrn': 'A patient with that MRN already exists.',
-    'patient.duplicate_microchip': 'A patient with that microchip number already exists.',
-    'owner.not_found': 'That owner no longer exists.',
-    'owner.name_required': 'Give the owner a name.',
-    'owner.phone_required': 'Give the owner a phone number.',
-  }
-  const message = source[code]
-  return message ? translate(message) : fallback
+const REJECTION_MESSAGES: Record<string, () => string> = {
+  'patient.name_required': () => translate('Give the patient a name.'),
+  'patient.not_found': () => translate('That patient no longer exists.'),
+  'patient.duplicate_id': () => translate('A patient with that id already exists.'),
+  'patient.duplicate_mrn': () => translate('A patient with that MRN already exists.'),
+  'patient.duplicate_microchip': () => translate('A patient with that microchip number already exists.'),
+  'owner.not_found': () => translate('That owner no longer exists.'),
+  'owner.name_required': () => translate('Give the owner a name.'),
+  'owner.phone_required': () => translate('Give the owner a phone number.'),
 }
+
+export const rejectionMessage = (code: string, fallback: string): string =>
+  REJECTION_MESSAGES[code]?.() ?? fallback
 
 const ChoiceGroup = <T extends string>({
   options,

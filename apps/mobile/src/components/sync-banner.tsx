@@ -12,15 +12,16 @@ export interface SyncBannerProps {
   onReviewConflict?: () => void
 }
 
-const STATUS_LABEL: Record<SyncStatus, string> = {
-  disabled: 'Sync is off',
-  pending: 'Waiting to sync',
-  syncing: 'Syncing…',
-  synced: 'Synced',
-  offline: 'Offline — changes stay on this device',
-  failed: 'Sync failed — try again',
-  conflict: 'Sync conflict — review needed',
-  revoked: 'This device was revoked',
+// Thunks keep translate() at render time, after locale activation.
+const STATUS_LABEL: Record<SyncStatus, () => string> = {
+  disabled: () => translate('Sync is off'),
+  pending: () => translate('Waiting to sync'),
+  syncing: () => translate('Syncing…'),
+  synced: () => translate('Synced'),
+  offline: () => translate('Offline — changes stay on this device'),
+  failed: () => translate('Sync failed — try again'),
+  conflict: () => translate('Sync conflict — review needed'),
+  revoked: () => translate('This device was revoked'),
 }
 
 /** App-level sync status bar (ADR-0040, desktop parity): hidden only
@@ -35,10 +36,10 @@ export const SyncBanner = ({ status, dirty, syncedAt, onReviewConflict }: SyncBa
   const color = alert ? theme.primaryForeground : theme.accentForeground
   const label =
     status === 'synced' && dirty
-      ? translate(STATUS_LABEL.pending)
+      ? STATUS_LABEL.pending()
       : status === 'synced' && syncedAt
         ? translate('Synced {0}', { 0: formatTime(syncedAt) })
-        : translate(STATUS_LABEL[status])
+        : STATUS_LABEL[status]()
   if (status === 'conflict' && onReviewConflict) {
     return (
       <Pressable

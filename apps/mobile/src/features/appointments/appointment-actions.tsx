@@ -23,12 +23,12 @@ const LEGAL_ACTIONS: Record<string, AppointmentActionKind[]> = {
  * is the only path from checked_in to in_consult, never a bare status button. */
 export const legalAppointmentActions = (status: string): AppointmentActionKind[] => LEGAL_ACTIONS[status] ?? []
 
-const ACTION_LABELS: Record<AppointmentActionKind, string> = {
-  check_in: 'Check in',
-  start_visit: 'Start visit',
-  complete: 'Complete',
-  cancel: 'Cancel',
-  no_show: 'No-show',
+const ACTION_LABELS: Record<AppointmentActionKind, () => string> = {
+  check_in: () => translate('Check in'),
+  start_visit: () => translate('Start visit'),
+  complete: () => translate('Complete'),
+  cancel: () => translate('Cancel'),
+  no_show: () => translate('No-show'),
 }
 
 const PRIMARY_KIND: AppointmentActionKind[] = ['check_in', 'start_visit', 'complete']
@@ -64,7 +64,7 @@ export const ActionableAppointmentRow = ({ appointment, patientName, testID, onP
 
   const swipePrimary: SwipeAction | undefined = primaryKind
     ? {
-        label: translate(ACTION_LABELS[primaryKind]),
+        label: ACTION_LABELS[primaryKind](),
         backgroundColor: theme.primary,
         foregroundColor: theme.primaryForeground,
         onPress: runPrimary,
@@ -87,7 +87,7 @@ export const ActionableAppointmentRow = ({ appointment, patientName, testID, onP
         key={kind}
         testID={`${prefix}-${kind.replace('_', '-')}`}
         accessibilityRole="button"
-        accessibilityLabel={`${translate(ACTION_LABELS[kind])} ${patientName ?? ''}`.trim()}
+        accessibilityLabel={`${ACTION_LABELS[kind]()} ${patientName ?? ''}`.trim()}
         onPress={() => {
           if (kind === 'check_in') run(() => handlers.onCheckIn(id))
           else if (kind === 'start_visit') run(() => handlers.onStartVisit(id))
@@ -100,7 +100,7 @@ export const ActionableAppointmentRow = ({ appointment, patientName, testID, onP
         ]}
       >
         <Text style={[styles.buttonLabel, { color: filled ? theme.primaryForeground : destructive ? theme.destructive : theme.foreground }]}>
-          {translate(ACTION_LABELS[kind])}
+          {ACTION_LABELS[kind]()}
         </Text>
       </Pressable>
     )

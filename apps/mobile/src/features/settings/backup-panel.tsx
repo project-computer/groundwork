@@ -26,7 +26,8 @@ const countLine = (manifest: BackupManifest): string =>
 const hasPharmacyRecords = (manifest: BackupManifest): boolean =>
   manifest.version >= 2 && !!manifest.pharmacySha256
 
-const PHARMACY_NOTE = 'This backup also has pharmacy records. This device does not keep pharmacy records yet, so they will not be restored here.'
+const pharmacyNote = (): string =>
+  translate('This backup also has pharmacy records. This device does not keep pharmacy records yet, so they will not be restored here.')
 
 export const BackupPanel = () => {
   const theme = useTheme()
@@ -85,7 +86,7 @@ export const BackupPanel = () => {
       const restored = translate('Records restored from the backup of {0}.', { 0: formatBackupDate(report.manifest.createdAt) })
       setNotice({
         tone: 'ok',
-        text: report.hasPharmacyRecords ? `${restored} ${translate(PHARMACY_NOTE)}` : restored,
+        text: report.hasPharmacyRecords ? `${restored} ${pharmacyNote()}` : restored,
       })
     })
 
@@ -165,7 +166,7 @@ export const BackupPanel = () => {
               {translate('{0} photo files were already missing when this backup was made.', { 0: preview.manifest.missing.length })}
             </Text>
           ) : null}
-          {hasPharmacyRecords(preview.manifest) ? <Text style={[styles.body, { color: theme.mutedForeground }]}>{translate(PHARMACY_NOTE)}</Text> : null}
+          {hasPharmacyRecords(preview.manifest) ? <Text style={[styles.body, { color: theme.mutedForeground }]}>{pharmacyNote()}</Text> : null}
           <Text style={[styles.body, { color: theme.mutedForeground }]}>{translate('If sync is on, the restored records will be uploaded at the next sync.')}</Text>
           <Pressable
             testID="settings-backup-confirm"
