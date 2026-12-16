@@ -12,8 +12,8 @@ The former native apps in `apps/android` / `apps/ios` are frozen
 |---|---|---|
 | Desktop/web | `make install`, then `make dev` → <http://localhost:1420> | Node 20+, pnpm |
 | Desktop window | `make tauri` (starts Vite + Tauri) | Rust + per-OS desktop deps below |
-| Mobile (Expo) | `make install`, then `make dev-mobile` (Metro dev server) | Node 20+, pnpm; JDK 17 + Android SDK for Gradle builds; **iOS builds: macOS + Xcode** |
-| Frozen Android (legacy) | `make android`, then install the APK | JDK 17, Android SDK/NDK + Rust Android targets |
+| Mobile (Expo) | `make install`, then `make dev-mobile` (Metro dev server); `make android` / `make android-release` for installable APKs | Node 20+, pnpm; JDK 17 + Android SDK for Gradle builds (no NDK/Rust targets); **iOS builds: macOS + Xcode** |
+| Frozen Android (legacy) | `make android-native`, then install the APK | JDK 17, Android SDK/NDK + Rust Android targets |
 | Frozen iOS (legacy) | Open in Xcode, press Run | **macOS only:** Xcode, XcodeGen |
 
 Common first step (needed once, for the web/desktop/mobile JS apps):
@@ -156,17 +156,30 @@ Dev server and checks (any dev OS for the JS layer):
 ```bash
 make install                       # once, root workspace
 make dev-mobile                    # Expo CLI / Metro dev server
-pnpm -C apps/mobile android        # open on Android (emulator/device build)
-pnpm -C apps/mobile ios            # macOS only
+make android                       # installable Android debug APK (below)
+make android-release               # unsigned release APK (signing lands with H2)
+pnpm -C apps/mobile ios            # macOS only (expo run:ios)
 make lint-mobile typecheck-mobile test-mobile
 ```
 
-Device builds are generated with `expo prebuild`, then built with
-Gradle (Android; JDK 17 + Android SDK) or Xcode (iOS; macOS + Xcode) —
-no Expo account needed, EAS later only if release needs it. Wiring the
-prebuild + Gradle build into `make android` and CI is Phase A
-follow-up; until then `make android` still builds the frozen app
-below. The Expo app's data lives in its sandbox (bundle id
+Installable Android builds go through the root make target, which runs
+`expo prebuild -p android --clean` (generating `apps/mobile/android`
+from `app.json`/`app.config.js` — build output, gitignored) and then
+Gradle `assembleDebug` there:
+
+```bash
+make install   # once
+make android   # prebuild + Gradle debug APK (JDK 17 + Android SDK only;
+               # no NDK or Rust Android targets, no Expo account)
+adb install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+`make android` prints the APK path when it finishes. The release
+`versionName` is sourced from the workspace release version (root
+`Cargo.toml` `[workspace.package] version`) by `apps/mobile/app.config.js`
+— bump it there, not in `app.json`. iOS builds are generated the same
+way and built with Xcode (macOS + Xcode); EAS later only if release
+needs it. The Expo app's data lives in its sandbox (bundle id
 `com.vetclinic.mobile`): Expo SQLite document + photo files.
 
 ## Frozen former native apps (legacy — no new features)
@@ -180,7 +193,7 @@ The frozen app needs JDK 17, the Android SDK with NDK
 
 ```bash
 rustup target add aarch64-linux-android x86_64-linux-android
-make android    # builds the Rust core (.so, both ABIs) + debug APK of the frozen app
+make android-native    # builds the Rust core (.so, both ABIs) + debug APK of the frozen app
 adb install -r apps/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 

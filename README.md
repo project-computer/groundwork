@@ -81,6 +81,7 @@ make build         # web production build (apps/desktop/dist)
 make tauri-bundle  # desktop installers for this OS, unsigned (NSIS/MSI, .app/.dmg)
 make build-linux   # native Linux build (target/debug/vetcare-linux)
 make sync-server   # local Rust sync server (server/, port 8787)
+make android       # Expo Android debug APK (prebuild + Gradle; JDK 17 + SDK)
 pnpm -C apps/mobile start  # Expo dev server (mobile app)
 
 make lint          # every linter (TS + Rust, incl. mobile)
@@ -90,9 +91,9 @@ make test          # TS + Rust tests
 make ci            # every check the CI workflow runs
 ```
 
-(`make android` still builds the frozen former Android app until the
-Expo `expo prebuild` + Gradle build is wired into it — ADR-0046
-Phase A; see `docs/RUN.md`.)
+(`make android` builds the Expo app — `expo prebuild` + Gradle, per
+ADR-0046; `make android-native` builds the frozen former Android app;
+see `docs/RUN.md`.)
 
 ## Mobile — Android & iOS (Expo)
 
@@ -113,9 +114,10 @@ pnpm -C apps/mobile start   # Expo dev server (Metro)
 
 Production builds are generated with `expo prebuild` and built with
 Gradle / Xcode — no Expo account needed (EAS later, only if release
-needs it). Wiring that build into `make android` and CI is Phase A
-follow-up work; until then `make android` builds the frozen former
-native app. Signed release APKs for the frozen app and the release
+needs it). `make android` runs that prebuild + Gradle flow and prints
+the debug APK path (JDK 17 + Android SDK only); CI builds and uploads
+the same APK. The frozen former native app builds with
+`make android-native`. Signed release APKs for the frozen app and the release
 keystore: see [`apps/android/README.md`](apps/android/README.md). Full
 per-platform instructions: [`docs/RUN.md`](docs/RUN.md).
 

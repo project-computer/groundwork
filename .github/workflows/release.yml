@@ -361,7 +361,7 @@ jobs:
         with:
           packages: ${{ env.ANDROID_PACKAGES }}
       - name: Build release APK (unsigned)
-        run: make android-release
+        run: make android-native-release
       - name: Sign APK when a keystore is configured
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
