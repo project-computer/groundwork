@@ -11,6 +11,7 @@ import { BackupPanel } from '../backup-panel'
  * file picker / transport is mocked, the panel itself is real.
  */
 const statusState = vi.hoisted(() => ({ value: { database: null, missingFiles: [] as string[] } }))
+const snapshotsState = vi.hoisted(() => ({ value: [] as Array<{ file: string; path: string; manifest: never }> }))
 
 vi.mock('@/app/store/store', () => ({
   useClinic: () => ({ data: { clinic: { name: 'Mock Clinic' } } }),
@@ -33,9 +34,10 @@ vi.mock('@/app/store/store', () => ({
       }),
     }),
     previewSnapshot: async () => {
-      throw new Error('not used in this test')
+      const manifest = snapshotsState.value[0]?.manifest ?? { createdAt: '2026-12-10T09:00:00.000Z', clinic: { name: 'Mock Clinic' }, counts: { patients: 1, visits: 2, attachments: 0 }, missing: [] }
+      return { manifest, confirm: async () => ({ manifest }) }
     },
-    snapshots: async () => [],
+    snapshots: async () => snapshotsState.value,
     status: async () => statusState.value,
   }),
 }))
@@ -44,6 +46,7 @@ afterEach(() => {
   cleanup()
   localStorage.clear()
   statusState.value = { database: null, missingFiles: [] }
+  snapshotsState.value = []
 })
 
 it('warns that restoring replaces the current data and keeps no browser rollback', async () => {
@@ -72,4 +75,24 @@ it('shows database health and names the missing attachment files', async () => {
   await expect.poll(() => document.body.textContent ?? '').toContain('Local database: OK')
   await expect.poll(() => document.body.textContent ?? '').toContain('1 attachment files are missing')
   expect(document.body.textContent ?? '').toContain('att-1.jpg')
+})
+
+it('lists daily snapshots and previews a restore from one', async () => {
+  snapshotsState.value = [
+    {
+      file: 'vetcare-snapshot-2026-12-10.zip',
+      path: '/data/snapshots/vetcare-snapshot-2026-12-10.zip',
+      manifest: { createdAt: '2026-12-10T09:00:00.000Z', clinic: { name: 'Mock Clinic' }, counts: { patients: 3, visits: 5, attachments: 1 }, missing: [] } as never,
+    },
+  ]
+  await page.viewport(1280, 900)
+  await render(
+    <LocaleProvider>
+      <BackupPanel />
+    </LocaleProvider>,
+  )
+  await expect.poll(() => document.body.textContent ?? '').toContain('Daily snapshots')
+  expect(document.body.textContent ?? '').toContain('3 patients · 5 visits · 1 attachments')
+  await page.getByTestId('snapshot-restore').click()
+  await expect.poll(() => document.body.textContent ?? '').toContain('This will replace everything on this computer')
 })

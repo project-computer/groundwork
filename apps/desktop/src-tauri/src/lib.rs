@@ -6,6 +6,7 @@
 //! use, so existing installs migrate in place. Command names match the
 //! pre-ADR-0034 shell so the TypeScript adapters stay familiar.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use serde_json::Value;
@@ -34,6 +35,9 @@ pub fn run() {
             photo_delete_command,
             photos_missing_command,
             database_status_command,
+            snapshots_list_command,
+            backup_inspect_command,
+            backup_restore_command,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -94,4 +98,28 @@ fn photos_missing_command(engine: tauri::State<'_, Arc<Engine>>) -> Result<Vec<S
 #[tauri::command]
 fn database_status_command(engine: tauri::State<'_, Arc<Engine>>) -> Value {
     engine.database_status()
+}
+
+/// Daily snapshots on this computer (Settings → Backup & restore).
+#[tauri::command]
+fn snapshots_list_command(engine: tauri::State<'_, Arc<Engine>>) -> Result<Value, String> {
+    engine.snapshots()
+}
+
+/// Reads one backup/snapshot manifest without changing anything.
+#[tauri::command]
+fn backup_inspect_command(
+    engine: tauri::State<'_, Arc<Engine>>,
+    path: String,
+) -> Result<Value, String> {
+    engine.backup_inspect(Path::new(&path))
+}
+
+/// Restores one backup/snapshot after the engine verifies it.
+#[tauri::command]
+fn backup_restore_command(
+    engine: tauri::State<'_, Arc<Engine>>,
+    path: String,
+) -> Result<Value, String> {
+    engine.backup_restore(Path::new(&path))
 }

@@ -149,7 +149,7 @@ const BackupPanelBody = () => {
                 <span>
                   <strong>{formatDate(snapshot.manifest.createdAt)}</strong> · {formatTime(snapshot.manifest.createdAt)} · {countLine(snapshot.manifest)}
                 </span>
-                <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void pickSnapshot(snapshot)}>
+                <Button type="button" size="sm" variant="outline" disabled={busy} data-testid="snapshot-restore" onClick={() => void pickSnapshot(snapshot)}>
                   <Trans>Restore…</Trans>
                 </Button>
               </li>
