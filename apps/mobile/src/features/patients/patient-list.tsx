@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
-import type { ClinicState } from '@groundwork/clinic-core'
+import type { ClinicState, Sex, Species } from '@groundwork/clinic-core'
 import { formatAge } from '@groundwork/clinic-core/lib/format'
 import { EmptyState } from '../../components/empty-state'
 import { Field } from '../../components/field'
@@ -17,6 +17,22 @@ export interface PatientListProps {
   /** Pull-to-refresh (sync cycle): wired to the store's syncNow by the screen. */
   refreshing?: boolean
   onRefresh?: () => void
+}
+
+const SPECIES_LABEL: Record<Species, () => string> = {
+  Bird: () => translate('Bird'),
+  Cat: () => translate('Cat'),
+  Dog: () => translate('Dog'),
+  Other: () => translate('Other'),
+  Rabbit: () => translate('Rabbit'),
+}
+
+const SEX_LABEL: Record<Sex, () => string> = {
+  Female: () => translate('Female'),
+  'Female (spayed)': () => translate('Female (spayed)'),
+  Male: () => translate('Male'),
+  'Male (neutered)': () => translate('Male (neutered)'),
+  Unknown: () => translate('Unknown'),
 }
 
 /** Patient browser: search incl. full-chip quick-open, rows open the
@@ -92,7 +108,7 @@ export const PatientList = ({ data, onOpenPatient, onRegisterPatient, refreshing
           refreshControl={refreshControl}
           renderItem={({ item }) => {
             const owner = ownerById.get(item.ownerId)
-            const demographics = [translate(item.species), translate(item.sex), formatAge(item.birthDate)].filter(Boolean).join(' • ')
+            const demographics = [SPECIES_LABEL[item.species](), SEX_LABEL[item.sex](), formatAge(item.birthDate)].filter(Boolean).join(' • ')
             return (
               <ListRow
                 testID={`patient-row-${item.id}`}

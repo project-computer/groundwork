@@ -13,17 +13,14 @@ export const appointmentsOnDay = (data: ClinicState, day: string): Appointment[]
 export const waitingOnDay = (data: ClinicState, day: string): Appointment[] =>
   appointmentsOnDay(data, day).filter((appointment) => appointment.status === 'checked_in')
 
-const STATUS_SOURCES: Record<string, string> = {
-  booked: 'booked',
-  checked_in: 'checked in',
-  in_consult: 'in consultation',
-  completed: 'completed',
-  cancelled: 'cancelled',
-  no_show: 'no show',
+const STATUS_LABEL: Record<string, () => string> = {
+  booked: () => translate('booked'),
+  checked_in: () => translate('checked in'),
+  in_consult: () => translate('in consultation'),
+  completed: () => translate('completed'),
+  cancelled: () => translate('cancelled'),
+  no_show: () => translate('no show'),
 }
 
-/** Source strings match desktop `statusLabel`, so both PO catalogs already carry them. */
-export const appointmentStatusLabel = (status: string): string => {
-  const source = STATUS_SOURCES[status]
-  return source ? translate(source) : status.replace(/_/g, ' ')
-}
+export const appointmentStatusLabel = (status: string): string =>
+  STATUS_LABEL[status]?.() ?? status.replace(/_/g, ' ')

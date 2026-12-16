@@ -20,7 +20,7 @@ const sourceFiles = (dir: string): string[] =>
   })
 
 const LITERAL_CALL = /translate\(\s*(['"`])((?:\\.|(?!\1)[^\\])*?)\1\s*[,)]/g
-const INDIRECT_CALL = /translate\(\s*[A-Za-z_$][\w$]*(?:\[[^\]]+\])?\s*[,)]/g
+const INDIRECT_CALL = /translate\(\s*[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*|\[[^\]]+\])?\s*[,)]/g
 
 const unescapeLiteral = (raw: string): string =>
   raw.replace(/\\(.)/gs, (_match, ch: string) =>

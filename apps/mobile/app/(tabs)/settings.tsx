@@ -12,15 +12,15 @@ import { useTheme } from '../../src/components/theme'
 import { activateLocale, currentLocale, saveLocale, translate, type MobileLocale } from '../../src/lib/i18n'
 import { useMobileStore } from '../../src/store/mobile-store'
 
-const STATUS_LABEL: Record<SyncStatus, string> = {
-  disabled: 'Sync is off',
-  pending: 'Waiting to sync',
-  syncing: 'Syncing…',
-  synced: 'Synced',
-  offline: 'Offline — changes stay on this device',
-  failed: 'Sync failed — try again',
-  conflict: 'Sync conflict — review needed',
-  revoked: 'This device was revoked',
+const STATUS_LABEL: Record<SyncStatus, () => string> = {
+  disabled: () => translate('Sync is off'),
+  pending: () => translate('Waiting to sync'),
+  syncing: () => translate('Syncing…'),
+  synced: () => translate('Synced'),
+  offline: () => translate('Offline — changes stay on this device'),
+  failed: () => translate('Sync failed — try again'),
+  conflict: () => translate('Sync conflict — review needed'),
+  revoked: () => translate('This device was revoked'),
 }
 
 const formatSyncedAt = (iso: string): string =>
@@ -82,7 +82,7 @@ const SettingsScreen = () => {
   }
 
   const openSetup = (): void => router.push('/enroll')
-  const statusLabel = config ? translate(STATUS_LABEL[syncStatus]) + (syncDirty && syncStatus !== 'synced' ? ` • ${translate('unsynced changes')}` : '') : translate('Sync is off')
+  const statusLabel = config ? STATUS_LABEL[syncStatus]() + (syncDirty && syncStatus !== 'synced' ? ` • ${translate('unsynced changes')}` : '') : translate('Sync is off')
 
   return (
     <Screen title={translate('Settings')}>

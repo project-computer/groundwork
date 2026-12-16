@@ -325,11 +325,36 @@ msgstr "ข้อควรระวังทางการแพทย์"
 msgid "Next appointment"
 msgstr "นัดหมายถัดไป"
 
+#. mobile-only (apps/mobile): Thai translation pending review
+#: apps/mobile/src/features/appointments/day-list.tsx
+msgid "No appointments"
+msgstr ""
+
+#. mobile-only (apps/mobile): Thai translation pending review
+#: apps/mobile/src/features/appointments/day-list.tsx
+msgid "No appointments today"
+msgstr ""
+
 msgid "No upcoming appointment"
 msgstr "ยังไม่มีนัดหมายที่กำลังจะมาถึง"
 
 msgid "Patient not found"
 msgstr "ไม่พบผู้ป่วย"
+
+#. mobile-only (apps/mobile): Thai translation pending review
+#: apps/mobile/app/(tabs)/pharmacy.tsx
+msgid "Pharmacy arrives in Phase 4"
+msgstr ""
+
+#. mobile-only (apps/mobile): Thai translation pending review
+#: apps/mobile/app/(tabs)/pharmacy.tsx
+msgid "Stock and sales join this device after the clinical workflow, with the same settle-only-when-synced rule as the desktop app."
+msgstr ""
+
+#. mobile-only (apps/mobile): Thai translation pending review
+#: apps/mobile/app/(tabs)/index.tsx
+msgid "This clinic"
+msgstr ""
 
 msgid "This patient is not on this device yet. Sync and try again."
 msgstr "ผู้ป่วยรายนี้ยังไม่อยู่บนอุปกรณ์นี้ โปรดซิงก์แล้วลองอีกครั้ง"

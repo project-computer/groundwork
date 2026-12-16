@@ -325,11 +325,36 @@ msgstr "Medical alerts"
 msgid "Next appointment"
 msgstr "Next appointment"
 
+#. mobile-only (apps/mobile): Thai translation pending review
+#: apps/mobile/src/features/appointments/day-list.tsx
+msgid "No appointments"
+msgstr "No appointments"
+
+#. mobile-only (apps/mobile): Thai translation pending review
+#: apps/mobile/src/features/appointments/day-list.tsx
+msgid "No appointments today"
+msgstr "No appointments today"
+
 msgid "No upcoming appointment"
 msgstr "No upcoming appointment"
 
 msgid "Patient not found"
 msgstr "Patient not found"
+
+#. mobile-only (apps/mobile): Thai translation pending review
+#: apps/mobile/app/(tabs)/pharmacy.tsx
+msgid "Pharmacy arrives in Phase 4"
+msgstr "Pharmacy arrives in Phase 4"
+
+#. mobile-only (apps/mobile): Thai translation pending review
+#: apps/mobile/app/(tabs)/pharmacy.tsx
+msgid "Stock and sales join this device after the clinical workflow, with the same settle-only-when-synced rule as the desktop app."
+msgstr "Stock and sales join this device after the clinical workflow, with the same settle-only-when-synced rule as the desktop app."
+
+#. mobile-only (apps/mobile): Thai translation pending review
+#: apps/mobile/app/(tabs)/index.tsx
+msgid "This clinic"
+msgstr "This clinic"
 
 msgid "This patient is not on this device yet. Sync and try again."
 msgstr "This patient is not on this device yet. Sync and try again."
