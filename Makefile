@@ -38,7 +38,7 @@ SHELL := bash
 .PHONY: lint lint-ts lint-rust lint-mobile
 .PHONY: fmt fmt-rust
 .PHONY: test test-ts test-rust test-sync-e2e test-sync-e2e-mobile test-pages test-pwa test-screenshots test-mobile
-.PHONY: tauri tauri-build tauri-bundle server-build android-lib android android-release android-native android-native-release xcframework-ios ios-build ios-ipa release-local generate generate-check
+.PHONY: tauri tauri-build tauri-bundle server-build android-lib android android-release android-native android-native-release xcframework-ios ios ios-native-build ios-native-ipa release-local generate generate-check
 .PHONY: pages-init deploy deploy-clinic
 .PHONY: i18n-extract i18n-compile typecheck typecheck-mobile ci
 
@@ -146,10 +146,15 @@ server-build: ## build sync server release binary
 xcframework-ios: ## build VetCareFFI.xcframework for iOS (macOS only)
 	bash apps/ios/scripts/build-xcframework.sh ios-only
 
-ios-build: xcframework-ios ## build iOS simulator app, unsigned (macOS only; XcodeGen required)
+ios: ## build the Expo iOS simulator app, unsigned (macOS only; Xcode, no Rust)
+	pnpm -C $(MOBILE) exec expo prebuild -p ios --clean
+	cd $(MOBILE)/ios && xcodebuild build -workspace VetCare.xcworkspace -scheme VetCare -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+	@echo "Simulator app: $(abspath $(MOBILE))/ios/build/Build/Products/Debug-iphonesimulator/VetCare.app"
+
+ios-native-build: xcframework-ios ## (frozen app) build iOS simulator app, unsigned (macOS only; XcodeGen required)
 	cd apps/ios && xcodegen generate && xcodebuild build -scheme VetCare -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
 
-ios-ipa: xcframework-ios ## build iOS release app, unsigned (macOS only; XcodeGen required)
+ios-native-ipa: xcframework-ios ## (frozen app) build iOS release app, unsigned (macOS only; XcodeGen required)
 	cd apps/ios && xcodegen generate && xcodebuild build -scheme VetCare -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
 
 # ---------- codegen (Milestone 2: contracts/ -> all platforms) ----------
