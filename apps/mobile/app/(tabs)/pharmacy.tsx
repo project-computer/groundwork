@@ -1,17 +1,54 @@
-import { EmptyState } from '../../src/components/empty-state'
+import { Pressable, StyleSheet, Text } from 'react-native'
+import { useRouter } from 'expo-router'
+import { ListRow } from '../../src/components/list-row'
 import { Screen } from '../../src/components/screen'
+import { useTheme } from '../../src/components/theme'
 import { translate } from '../../src/lib/i18n'
+import { pharmacySyncStatusText, usePharmacyStore } from '../../src/store/pharmacy-store'
 
-/** Pharmacy placeholder (Phase 2): the pharmacy document joins in Phase 4
- * behind the sync-authority gate — no stock or money actions exist yet. */
-const PharmacyScreen = () => (
-  <Screen title={translate('Pharmacy')}>
-    <EmptyState
-      icon="medkit-outline"
-      title={translate('Pharmacy arrives in Phase 4')}
-      message={translate('Stock and sales join this device after the clinical workflow, with the same settle-only-when-synced rule as the desktop app.')}
-    />
-  </Screen>
-)
+/** Pharmacy tab (#89): the pharmacy document's own sync status — not set
+ * up / synced / unsynced — beside the clinic's. Catalog/POS screens join
+ * behind the sync-authority gate (`hasSyncAuthority`); no stock or money
+ * actions exist here yet. */
+const PharmacyScreen = () => {
+  const theme = useTheme()
+  const router = useRouter()
+  const { store, enrolled } = usePharmacyStore()
+  const statusText = pharmacySyncStatusText(enrolled, store.session.syncStatus, store.session.syncDirty)
+  const statusLabel = translate(statusText.label) + (statusText.unsynced ? ` • ${translate('unsynced changes')}` : '')
+
+  return (
+    <Screen title={translate('Pharmacy')}>
+      <ListRow title={translate('Pharmacy sync')} subtitle={statusLabel} testID="pharmacy-sync-status" />
+      {enrolled ? (
+        <Text style={[styles.body, { color: theme.mutedForeground }]} testID="pharmacy-sync-note">
+          {store.session.syncStatus === 'synced'
+            ? translate('Stock and sales sync with the pharmacy server. Settle-only-when-synced applies once shared.')
+            : translate('Changes stay on this device and sync when the pharmacy server is reachable.')}
+        </Text>
+      ) : (
+        <>
+          <Text style={[styles.body, { color: theme.mutedForeground }]} testID="pharmacy-sync-note">
+            {translate('Pharmacy sync is not set up on this device yet. Enroll the pharmacy to share stock and sales with the pharmacy server.')}
+          </Text>
+          <Pressable
+            testID="pharmacy-setup-sync"
+            accessibilityRole="button"
+            onPress={() => router.push('/enroll-pharmacy')}
+            style={[styles.button, { backgroundColor: theme.primary }]}
+          >
+            <Text style={[styles.buttonLabel, { color: theme.primaryForeground }]}>{translate('Set up pharmacy sync')}</Text>
+          </Pressable>
+        </>
+      )}
+    </Screen>
+  )
+}
+
+const styles = StyleSheet.create({
+  body: { fontSize: 14, lineHeight: 20 },
+  button: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  buttonLabel: { fontSize: 16, fontWeight: '700' },
+})
 
 export default PharmacyScreen

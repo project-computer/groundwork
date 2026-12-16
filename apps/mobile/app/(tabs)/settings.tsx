@@ -11,6 +11,7 @@ import { SegmentedControl } from '../../src/components/segmented-control'
 import { useTheme } from '../../src/components/theme'
 import { activateLocale, currentLocale, saveLocale, translate, type MobileLocale } from '../../src/lib/i18n'
 import { useMobileStore } from '../../src/store/mobile-store'
+import { pharmacySyncStatusText, usePharmacyStore } from '../../src/store/pharmacy-store'
 
 const STATUS_LABEL: Record<SyncStatus, () => string> = {
   disabled: () => translate('Sync is off'),
@@ -42,6 +43,7 @@ const SettingsScreen = () => {
   const theme = useTheme()
   const router = useRouter()
   const { store, dispatch, config, deviceId, syncNow, turnOffSync, tokenStore } = useMobileStore()
+  const pharmacy = usePharmacyStore()
   const [locale, setLocale] = useState<MobileLocale>(currentLocale())
   const [syncing, setSyncing] = useState(false)
   const { syncStatus, syncDirty, syncError, syncedAt } = store.session
@@ -83,6 +85,9 @@ const SettingsScreen = () => {
 
   const openSetup = (): void => router.push('/enroll')
   const statusLabel = config ? STATUS_LABEL[syncStatus]() + (syncDirty && syncStatus !== 'synced' ? ` • ${translate('unsynced changes')}` : '') : translate('Sync is off')
+  const pharmacyStatusText = pharmacySyncStatusText(pharmacy.enrolled, pharmacy.store.session.syncStatus, pharmacy.store.session.syncDirty)
+  const pharmacyStatusLabel =
+    translate(pharmacyStatusText.label) + (pharmacyStatusText.unsynced ? ` • ${translate('unsynced changes')}` : '')
 
   return (
     <Screen title={translate('Settings')}>
@@ -103,7 +108,7 @@ const SettingsScreen = () => {
       <Text style={[styles.section, { color: theme.mutedForeground }]} accessibilityRole="header">
         {translate('Sync')}
       </Text>
-      <ListRow title={translate('Sync status')} subtitle={statusLabel} />
+      <ListRow title={translate('Clinic sync')} subtitle={statusLabel} />
       {config ? (
         <>
           <ListRow title={translate('Server')} subtitle={config.url} />
@@ -173,6 +178,17 @@ const SettingsScreen = () => {
           </Pressable>
           <Text style={[styles.body, { color: theme.mutedForeground }]}>{translate("Sync is optional. Set it up to share this clinic's records with other devices.")}</Text>
         </>
+      )}
+      <ListRow title={translate('Pharmacy sync')} subtitle={pharmacyStatusLabel} testID="settings-pharmacy-sync-status" />
+      {pharmacy.enrolled ? null : (
+        <Pressable
+          testID="settings-setup-pharmacy-sync"
+          accessibilityRole="button"
+          onPress={() => router.push('/enroll-pharmacy')}
+          style={[styles.outlineButton, { borderColor: theme.border }]}
+        >
+          <Text style={[styles.outlineLabel, { color: theme.primary }]}>{translate('Set up pharmacy sync')}</Text>
+        </Pressable>
       )}
       <Text style={[styles.section, { color: theme.mutedForeground }]} accessibilityRole="header">
         {translate('Import records')}

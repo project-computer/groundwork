@@ -21,6 +21,11 @@ The TypeScript model lives in `packages/clinic-core/src/domain/types.ts`
   `audit`. Same reducer-owned discipline, synced as its own tenant.
 - **schema_migrations** — applied migration versions, written by the runner
   in `crates/vetcare/storage/src/db.rs`.
+- **mobile_migrations** (Expo app, `apps/mobile/src/platform/sqlite.ts`) —
+  the phone's own append-only migration record: v1 created `clinic_state`,
+  v2 (#89) added the phone's `pharmacy_state` row beside it, synced as its
+  own tenant with its own device registration (same table names, separate
+  database file).
 
 Legacy tables from 0001/0002 and the sidecar's `sync_meta` were dropped by
 migrations 0005 and 0006; the document store is the only store.

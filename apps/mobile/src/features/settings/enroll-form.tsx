@@ -4,19 +4,25 @@ import { Field } from '../../components/field'
 import { useTheme } from '../../components/theme'
 import { translate } from '../../lib/i18n'
 import { useMobileStore } from '../../store/mobile-store'
+import { usePharmacyStore } from '../../store/pharmacy-store'
 
 export interface EnrollFormProps {
   /** Called after a successful enrollment (the first pull has run). */
   onEnrolled?: () => void
+  /** Which tenant this device joins: the clinic (#R2) or the pharmacy
+   * (#89) — same phone, separate registration/token per tenant. */
+  target?: 'clinic' | 'pharmacy'
 }
 
 /** Device enrollment form (ADR-0040/0042): the clinic administrator's token
  * is entered once, traded for this device's own token, then forgotten.
  * Copy says "this device" — this is provisioning, not a user login. Shown
  * by the enroll route, which Settings opens as a modal. */
-export const EnrollForm = ({ onEnrolled }: EnrollFormProps) => {
+export const EnrollForm = ({ onEnrolled, target = 'clinic' }: EnrollFormProps) => {
   const theme = useTheme()
-  const { enroll } = useMobileStore()
+  const clinic = useMobileStore()
+  const pharmacy = usePharmacyStore()
+  const enroll = target === 'pharmacy' ? pharmacy.enroll : clinic.enroll
   const [url, setUrl] = useState('')
   const [adminToken, setAdminToken] = useState('')
   const [deviceName, setDeviceName] = useState('Phone')
