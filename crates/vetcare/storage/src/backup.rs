@@ -200,10 +200,7 @@ fn backfill_pharmacy_collections(mut state: Value) -> Value {
     state
 }
 
-/// Writes the clinic-only (v1) container: manifest, document and every
-/// photo file. Daily snapshots use this for now; the pharmacy document
-/// joins snapshots in a follow-up. A file that disappeared is listed in
-/// `missing`, never silently skipped.
+/// Writes the clinic-only (v1) container; missing files are listed in `missing`.
 pub fn create(state: &Value, store: &PhotoStore, path: &Path) -> Result<BackupManifest, String> {
     create_with_pharmacy(state, None, store, path)
 }
@@ -559,8 +556,7 @@ fn snapshot_dir(store: &PhotoStore) -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("snapshots"))
 }
 
-/// Once a day at startup: a local snapshot beside the database, the last
-/// seven kept (docs/BACKEND.md B1.3). Skipped when nothing is saved yet.
+/// Daily at startup, last seven kept; v2 when a pharmacy document is saved, else v1.
 pub fn create_daily_snapshot(db: &Db, store: &PhotoStore) -> Result<Option<PathBuf>, String> {
     let dir = snapshot_dir(store);
     let today = chrono::Utc::now().format("%Y-%m-%d");
@@ -572,7 +568,13 @@ pub fn create_daily_snapshot(db: &Db, store: &PhotoStore) -> Result<Option<PathB
     if state.is_null() {
         return Ok(None);
     }
-    create(&state, store, &target)?;
+    let pharmacy = stored_pharmacy(db)?;
+    let pharmacy = if pharmacy.is_null() {
+        None
+    } else {
+        Some(&pharmacy)
+    };
+    create_with_pharmacy(&state, pharmacy, store, &target)?;
     prune_snapshots(&dir)?;
     Ok(Some(target))
 }
@@ -672,7 +674,6 @@ mod tests {
         let backup_path = dir.path().join("vetcare-backup.zip");
         let manifest = create(&sample_state(), &store, &backup_path).expect("create");
         assert_eq!(manifest.format, FORMAT);
-        // The clinic-only creator (daily snapshots) stays a v1 container.
         assert_eq!(manifest.version, LEGACY_FORMAT_VERSION);
         assert!(manifest.pharmacy_sha256.is_none());
         assert!(manifest.pharmacy_counts.is_none());
@@ -1014,6 +1015,7 @@ mod tests {
         let store = photo_fixture(dir.path());
         let database = db::open(&dir.path().join("clinic.db")).expect("db");
         clinic::state_save(&database, &sample_state()).unwrap();
+        pharmacy::state_save(&database, &sample_pharmacy()).unwrap();
 
         let first = create_daily_snapshot(&database, &store).expect("snapshot");
         assert!(first.is_some(), "first snapshot of the day is taken");
@@ -1023,9 +1025,120 @@ mod tests {
         let listed = list_snapshots(&store).expect("list");
         assert_eq!(listed.len(), 1);
         assert!(listed[0].file.starts_with("snapshot-"));
-        // Snapshots stay clinic-only (v1) until the follow-up issue adds
-        // the pharmacy document to them.
+        assert_eq!(listed[0].manifest.version, FORMAT_VERSION);
+        assert!(listed[0].manifest.pharmacy_sha256.is_some());
+        assert_eq!(
+            listed[0].manifest.pharmacy_counts.as_ref().unwrap()["products"],
+            1
+        );
+        assert_eq!(
+            listed[0].manifest.pharmacy_counts.as_ref().unwrap()["sales"],
+            1
+        );
+        let path = first.expect("snapshot path");
+        let inspected = inspect(&path).expect("inspect snapshot");
+        assert_eq!(inspected.pharmacy.as_ref().unwrap()["id"], "ph-1");
+    }
+
+    #[test]
+    fn daily_snapshot_restores_both_documents() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = photo_fixture(dir.path());
+        let database = db::open(&dir.path().join("clinic.db")).expect("db");
+        clinic::state_save(&database, &sample_state()).unwrap();
+        pharmacy::state_save(&database, &sample_pharmacy()).unwrap();
+
+        let snapshot = create_daily_snapshot(&database, &store)
+            .expect("snapshot")
+            .expect("first snapshot of the day is taken");
+
+        let mut current = sample_state();
+        current["patients"] = json!([]);
+        clinic::state_save(&database, &current).unwrap();
+        let mut current_pharmacy = sample_pharmacy();
+        current_pharmacy["products"] = json!([]);
+        current_pharmacy["sales"] = json!([]);
+        pharmacy::state_save(&database, &current_pharmacy).unwrap();
+
+        let outcome = restore(&database, &store, &snapshot).expect("restore snapshot");
+        assert!(outcome.has_pharmacy_records);
+        assert_eq!(outcome.document["patients"][0]["mrn"], "PT-2026-0001");
+        assert_eq!(
+            outcome.pharmacy_document.as_ref().unwrap()["products"][0]["sku"],
+            "AMX-250"
+        );
+        assert_eq!(clinic::state_load(&database).unwrap(), sample_state());
+        assert_eq!(
+            pharmacy::state_load(&database).unwrap(),
+            sample_pharmacy(),
+            "restoring a new snapshot restores the pharmacy document"
+        );
+    }
+
+    #[test]
+    fn older_clinic_only_snapshot_leaves_the_pharmacy_untouched() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = photo_fixture(dir.path());
+        let database = db::open(&dir.path().join("clinic.db")).expect("db");
+        let current_pharmacy = sample_pharmacy();
+        pharmacy::state_save(&database, &current_pharmacy).unwrap();
+
+        let fixture: &[u8] =
+            include_bytes!("../../../../contracts/fixtures/clinic-only-backup.zip");
+        let dir = snapshot_dir(&store);
+        fs::create_dir_all(&dir).unwrap();
+        let snapshot = dir.join("snapshot-2026-01-01.zip");
+        fs::write(&snapshot, fixture).unwrap();
+
+        let listed = list_snapshots(&store).expect("list");
+        assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].manifest.version, LEGACY_FORMAT_VERSION);
+        assert!(listed[0].manifest.pharmacy_counts.is_none());
+
+        let outcome = restore(&database, &store, &snapshot).expect("restore snapshot");
+        assert!(!outcome.has_pharmacy_records);
+        assert!(outcome.pharmacy_document.is_none());
+        assert_eq!(outcome.document["patients"][0]["mrn"], "PT-2026-0001");
+        assert_eq!(
+            pharmacy::state_load(&database).unwrap(),
+            current_pharmacy,
+            "an older clinic-only snapshot leaves the pharmacy untouched"
+        );
+    }
+
+    #[test]
+    fn daily_snapshot_keeps_only_the_last_seven() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = photo_fixture(dir.path());
+        let database = db::open(&dir.path().join("clinic.db")).expect("db");
+        clinic::state_save(&database, &sample_state()).unwrap();
+        pharmacy::state_save(&database, &sample_pharmacy()).unwrap();
+
+        let dir_path = snapshot_dir(&store);
+        fs::create_dir_all(&dir_path).unwrap();
+        for day in 1..=7 {
+            let older = dir_path.join(format!("snapshot-2020-01-0{day}.zip"));
+            create(&sample_state(), &store, &older).expect("older snapshot");
+        }
+
+        let snapshot = create_daily_snapshot(&database, &store)
+            .expect("snapshot")
+            .expect("first snapshot of the day is taken");
+        let listed = list_snapshots(&store).expect("list");
+        assert_eq!(listed.len(), SNAPSHOT_KEEP);
+        assert!(
+            !dir_path.join("snapshot-2020-01-01.zip").exists(),
+            "the oldest snapshot is pruned"
+        );
+        assert!(
+            dir_path.join("snapshot-2020-01-02.zip").exists(),
+            "the next-oldest snapshot is kept"
+        );
+        assert!(snapshot.exists(), "today's snapshot is kept");
+        assert_eq!(
+            listed[0].manifest.version, FORMAT_VERSION,
+            "the newest snapshot is the v2 container with the pharmacy document"
+        );
     }
 
     #[test]
@@ -1062,5 +1175,8 @@ mod tests {
             snapshot.is_some(),
             "a clinic upgrading from an old build still gets a safety snapshot"
         );
+        let inspected = inspect(&snapshot.expect("snapshot path")).expect("inspect");
+        assert_eq!(inspected.version, LEGACY_FORMAT_VERSION);
+        assert!(inspected.pharmacy_counts.is_none());
     }
 }

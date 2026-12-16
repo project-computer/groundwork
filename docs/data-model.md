@@ -116,8 +116,9 @@ both sides so a backup made on one restores on the other:
 restore: the clinic document is replaced, the pharmacy document is left
 untouched, and the restore shows a "this backup has no pharmacy records"
 notice. The committed fixture `contracts/fixtures/clinic-only-backup.zip`
-pins that format on both sides. Daily snapshots remain v1 clinic-only for
-now; adding the pharmacy document to them is a follow-up.
+pins that format on both sides. Daily snapshots use the same v2 container
+(since DW5) when a pharmacy document is saved — older v1 snapshots in the
+folder still restore the clinic document only — and the last seven are kept.
 
 Restore verifies every hash and both document guards before replacing
 anything — a tampered backup is refused and nothing is replaced. A v2
