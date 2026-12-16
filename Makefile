@@ -1,9 +1,12 @@
 # Root task runner for the polyglot repo (TypeScript + Rust).
 #
-# JS lives in the root pnpm workspace (apps/desktop + packages/*, ADR-0039);
+# JS lives in the root pnpm workspace (apps/desktop Tauri/web +
+# apps/mobile Expo on the TS clinic-core, ADR-0039/0046 + packages/*);
 # Make is the one orchestrator that reaches across languages. `make help`
-# lists everything; targets with a language suffix (`lint-rust`, `test-ts`)
-# are the building blocks, the bare verbs (`lint`, `test`, `ci`) run them all.
+# lists everything; targets with a language suffix (`lint-rust`, `test-ts`,
+# `lint-mobile`) are the building blocks, the bare verbs (`lint`, `test`,
+# `ci`) run them all. Desktop stays Tauri (ADR-0036); mobile builds go
+# through expo prebuild + Gradle/Xcode (EAS later) per ADR-0046.
 
 CLINIC := apps/desktop
 CORE   := packages/clinic-core

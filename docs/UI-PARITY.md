@@ -9,6 +9,16 @@ app (`apps/desktop`, the former `apps/clinic`)?
 > web UI in a Tauri shell, so desktop/web parity is exact by
 > construction. Android/iOS columns remain the live parity surface;
 > app folders are `apps/*` (ADR-0045).
+>
+> **Dec 16 update (ADR-0046):** Android and iOS now move to the Expo
+> app (`apps/mobile`, running the TS `clinic-core`); the former
+> native mobile apps are frozen and will be retired once the Expo app
+> passes the parity and pilot gates. The **Android column below is
+> the parity bar** for the Expo app. The table and audit notes below
+> are the Dec 12–14 snapshot of the former shells (including the
+> deleted desktop shells) — read them as the historical record and
+> parity checklist, not as the current app inventory. Desktop/web
+> parity is unchanged (Tauri, ADR-0036).
 
 **Short answer:** the P0 workflows are functionally present in every
 native app — same domain rules (shared Rust core), same on-device
@@ -207,9 +217,10 @@ platforms unchanged by this pass):
   come from `crates/vetcare/domain` / the storage engine validators.
 - **Screens:** same six features everywhere (onboarding, patients,
   visits, appointments, pharmacy, settings) with the same fields and
-  lifecycle rules; presentation follows each platform's idioms
-  (GTK4, Material 3, SwiftUI, WinUI Fluent) rather than copying the
-  web DOM 1:1.
+  lifecycle rules; presentation followed each platform's idioms
+  rather than copying the web DOM 1:1. (Dec 16, ADR-0046: the Expo
+  app's presentation follows ADR-0041 — RN primitives, token-level
+  parity with web.)
 
 ## Known follow-ups (not release blockers for the P0 trial)
 

@@ -9,9 +9,12 @@ added only when a real use case justifies it.
 
 The current scope is the **P0 validation build**; see
 [`docs/PLAN.md`](docs/PLAN.md) for what is in and out. Desktop runs
-the web UI in a Tauri shell; Android/iOS keep native UIs — all on one
-shared Rust core with one Rust sync server (ADR-0034, amended by
-ADR-0036; [`docs/platforms.md`](docs/platforms.md)). The reasoning
+the web UI in a Tauri shell; Android and iOS run the Expo app
+(`apps/mobile`) on the shared TypeScript core — with one Rust sync
+server, and Rust storage behind the Tauri desktop (ADR-0034/0036,
+amended by ADR-0046; [`docs/platforms.md`](docs/platforms.md)). The
+former native mobile apps are frozen and will be retired once the
+Expo app passes its parity and pilot gates. The reasoning
 behind the scope reset is in [`docs/HISTORY.md`](docs/HISTORY.md).
 
 > **Note:** Agents and humans working in this repository should read
@@ -40,8 +43,9 @@ what ships to a user.
 
 | Path | Purpose |
 |---|---|
-| `apps/` | The three apps: `desktop` (web + Tauri), `android`, `ios` |
-| `crates/vetcare/` | Shared Rust core: `domain`, `storage` (SQLite + photos + backup), `ffi`, `wasm` |
+| `apps/` | The apps that ship: `desktop` (web + Tauri), `mobile` (Expo for Android + iOS); `android`/`ios` are the frozen former native apps pending retirement (ADR-0046) |
+| `packages/` | Shared TypeScript core: `clinic-core` (domain, reducers, sync), `design-tokens` |
+| `crates/vetcare/` | Rust core: `domain`, `storage` (SQLite + photos + backup; Tauri desktop), `ffi` (frozen apps only), `wasm` |
 | `server/` | The one sync server (Axum over SQLite or PostgreSQL) |
 | `contracts/` | What every platform agrees on: document-shape fixtures, design tokens, fonts, EN/TH catalogs |
 | `tools/` | Build-time only: the codegen that turns `contracts/` into each app's files |
@@ -53,8 +57,10 @@ what ships to a user.
 - Rust stable
 - GNU make (the task runner across all languages)
 
-Per-OS extras (Tauri/WebKit deps on Linux, Xcode on macOS, MSVC
-toolchain + WebView2 on Windows, JDK 17 + Android SDK/NDK for Android;
+Per-OS extras (Tauri/WebKit deps on Linux, Xcode on macOS for desktop
+and for Expo iOS builds, MSVC toolchain + WebView2 on Windows, JDK 17 +
+Android SDK for Expo Gradle builds; the frozen Android app additionally
+needs the NDK + Rust Android targets;
 Windows has a one-shot installer at `tools/setup-windows.ps1`):
 see [`docs/RUN.md`](docs/RUN.md).
 
@@ -62,43 +68,54 @@ see [`docs/RUN.md`](docs/RUN.md).
 
 `make` is the entrypoint for everything that crosses language boundaries;
 `make help` prints the current list. JS lives in the root pnpm workspace
-(`apps/desktop` plus `packages/clinic-core` and `packages/design-tokens`,
-ADR-0039); the lockfile is at the repository root.
+(`apps/desktop`, `apps/mobile`, plus `packages/clinic-core` and
+`packages/design-tokens`, ADR-0039/0046); the lockfile is at the root.
 
 **How to run each platform: [`docs/RUN.md`](docs/RUN.md)** — web, Linux,
-Android, iOS, macOS, Windows, and the sync server, one command each.
+mobile (Expo), macOS, Windows, and the sync server, one command each.
 
 ```bash
-make install       # pnpm install (apps/desktop) — once
+make install       # pnpm install (root workspace) — once
 make dev           # web app → http://localhost:1420
 make build         # web production build (apps/desktop/dist)
 make build-linux   # native Linux build (target/debug/vetcare-linux)
-make android       # Android debug APK (+ Rust core for arm64 + x86_64)
 make sync-server   # local Rust sync server (server/, port 8787)
+pnpm -C apps/mobile start  # Expo dev server (mobile app)
 
-make lint          # every linter (TS + Rust)
+make lint          # every linter (TS + Rust, incl. mobile)
 make fmt           # format everything (rustfmt)
 make typecheck     # tsc --noEmit
 make test          # TS + Rust tests
 make ci            # every check the CI workflow runs
 ```
 
-## Android (mobile)
+(`make android` still builds the frozen former Android app until the
+Expo `expo prebuild` + Gradle build is wired into it — ADR-0046
+Phase A; see `docs/RUN.md`.)
 
-The Android app is **local-only**: the on-device SQLite database and photo
-files in the app data directory, exactly like the desktop build. The theme
-follows the system setting (`isSystemInDarkTheme`).
+## Mobile — Android & iOS (Expo)
 
-Build and install it (JDK 17, Android SDK + NDK `27.2.12479018`, Rust
-targets `aarch64-linux-android` + `x86_64-linux-android`):
+The mobile app is **`apps/mobile`**: one Expo (React Native) codebase
+for Android and iOS, running the TypeScript `clinic-core` with Expo
+SQLite / SecureStore / FileSystem adapters behind ports (ADR-0046).
+It is **local-first**: onboarding creates the clinic on the device and
+the app works fully offline; sync to the Rust sync server is optional
+and is configured in Settings. The theme follows the system setting.
+
+Run it (Node + pnpm; JDK 17 + Android SDK for Gradle builds, macOS +
+Xcode for iOS builds):
 
 ```bash
-make android    # Rust core (.so, both ABIs) + debug APK
-adb install -r apps/android/app/build/outputs/apk/debug/app-debug.apk
+make install
+pnpm -C apps/mobile start   # Expo dev server (Metro)
 ```
 
-Signed release APKs and the release keystore: see
-[`apps/android/README.md`](apps/android/README.md). Full
+Production builds are generated with `expo prebuild` and built with
+Gradle / Xcode — no Expo account needed (EAS later, only if release
+needs it). Wiring that build into `make android` and CI is Phase A
+follow-up work; until then `make android` builds the frozen former
+native app. Signed release APKs for the frozen app and the release
+keystore: see [`apps/android/README.md`](apps/android/README.md). Full
 per-platform instructions: [`docs/RUN.md`](docs/RUN.md).
 
 ## Languages (English / Thai)
@@ -119,11 +136,12 @@ make i18n-compile   # validate ICU syntax of the catalogs (strict)
 To add a UI string: write the English source string inside a `Trans`/`t`
 macro, run `make i18n-extract`, then fill `msgstr` in
 `contracts/locales/th.po`. Untranslated Thai entries fall
-back to English.
+back to English. Mobile strings use `translate(...)` in `apps/mobile`
+and are added to both PO files directly.
 
 ## Where local data is stored
 
-Native apps (the shared Rust store) hold, in the OS app-data directory:
+Desktop Tauri (the shared Rust store) holds, in the OS app-data directory:
 
 - `clinic.db` — one JSON document in SQLite (clinic, owners, patients,
   appointments, visits, attachment metadata, pharmacy stock, audit)
@@ -132,8 +150,10 @@ Native apps (the shared Rust store) hold, in the OS app-data directory:
 
 Paths: Linux `~/.local/share/com.vetclinic.desktop/`, Windows
 `%APPDATA%\com.vetclinic.desktop\`, macOS
-`~/Library/Application Support/com.vetclinic.desktop/`; Android and iOS use
-their app data / sandbox containers. The browser build keeps the document
+`~/Library/Application Support/com.vetclinic.desktop/`. The Expo mobile
+app holds the same clinic document in on-device Expo SQLite and photo
+bytes in its app sandbox/files directory, behind the `clinic-core`
+persistence/photo ports (ADR-0042/0046). The browser build keeps the document
 and attachment bytes in IndexedDB (an old localStorage document is migrated
 once). Settings → Data exports the records as JSON, and Settings → Backup &
 restore writes or restores the complete backup (records and photos).
@@ -145,7 +165,7 @@ P0, and what comes next. The rest of the documentation is organised by kind:
 
 | Document | Read it for |
 |---|---|
-| [`docs/RUN.md`](docs/RUN.md) | How to run each platform (web, Linux, Android, iOS, macOS, Windows) and the sync server |
+| [`docs/RUN.md`](docs/RUN.md) | How to run each platform (web, Linux, mobile/Expo, macOS, Windows) and the sync server |
 | [`docs/PLAN.md`](docs/PLAN.md) | The active plan: goal, P0 scope, progress, next steps |
 | [`docs/HISTORY.md`](docs/HISTORY.md) | Why the scope was cut to P0 and what was removed (frozen) |
 | [`CONTEXT.md`](CONTEXT.md) | Domain language — the words to use in code and docs |

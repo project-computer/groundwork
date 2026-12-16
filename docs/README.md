@@ -6,7 +6,7 @@ acting on it.
 | Kind | Lives in | Rule |
 |---|---|---|
 | **Plan** | [`PLAN.md`](PLAN.md) | The single active plan: goal, P0 scope, progress, next steps. Update it when the plan changes. |
-| **Living reference** | [`RUN.md`](RUN.md), [`architecture.md`](architecture.md), [`data-model.md`](data-model.md), [`platforms.md`](platforms.md), [`design-system/`](design-system/), [`../CONTEXT.md`](../CONTEXT.md), [`../AGENT.md`](../AGENT.md) | Describe the system **as it is**. Update them in the same change as the code. |
+| **Living reference** | [`RUN.md`](RUN.md), [`architecture.md`](architecture.md), [`data-model.md`](data-model.md), [`platforms.md`](platforms.md), [`multiplatform/`](multiplatform/), [`design-system/`](design-system/), [`../CONTEXT.md`](../CONTEXT.md), [`../AGENT.md`](../AGENT.md) | Describe the system **as it is**. Update them in the same change as the code. |
 | **Decisions** | [`decisions/`](decisions/) | Technical choices that still bind the code. Append new numbers; never renumber; cite the number. |
 | **History** | [`HISTORY.md`](HISTORY.md) | Frozen record of the move to P0. Never update it to match later code. |
 
@@ -44,8 +44,10 @@ the placement rule are in [`../AGENT.md`](../AGENT.md).
 | Path | Contents |
 |---|---|
 | `apps/desktop` | The web app: React UI, Tauri shell (`src-tauri/`), tests |
-| `apps/android`, `apps/ios` | The native mobile apps |
-| `crates/vetcare/` | Shared Rust core: `domain`, `storage`, `ffi`, `wasm` |
+| `apps/mobile` | Mobile app for Android + iOS: Expo/React Native on the TS core (ADR-0046) |
+| `apps/android`, `apps/ios` | Frozen former native mobile apps, retired after the Expo parity + pilot gates |
+| `packages/` | Shared TS packages: `clinic-core`, `design-tokens` |
+| `crates/vetcare/` | Rust core: `domain`, `storage`, `ffi`, `wasm` |
 | `server/` | The one sync server |
 | `contracts/` | What every platform agrees on: `fixtures/` (document shapes), `design/`, `locales/` |
 | `tools/` | Build-time only: `vetcare-codegen`, `setup-windows.ps1` |
