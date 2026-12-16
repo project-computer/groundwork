@@ -4507,3 +4507,75 @@ msgstr "ไฟล์นี้ถูกนำเข้าไปเมื่อ"
 #: apps/mobile (settings import)
 msgid ". Importing it again adds nothing that already exists."
 msgstr " นำเข้าอีกครั้งจะไม่เพิ่มรายการที่มีอยู่แล้ว"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "Book anyway"
+msgstr "จองอยู่ดี"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "Change time"
+msgstr "เปลี่ยนเวลา"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "Reschedule anyway"
+msgstr "เลื่อนเวลาอยู่ดี"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "That time is already booked"
+msgstr "เวลานั้นถูกจองแล้ว"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "is already booked at"
+msgstr "จองไว้แล้วตอน"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "min"
+msgstr "นาที"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "Notes"
+msgstr "หมายเหตุ"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "Appointment not found"
+msgstr "ไม่พบการนัดหมาย"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "This appointment is not on this device yet. Sync and try again."
+msgstr "การนัดหมายนี้ยังไม่อยู่ในอุปกรณ์เครื่องนี้ ซิงค์แล้วลองอีกครั้ง"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "Back to appointments"
+msgstr "กลับไปรายการนัดหมาย"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "Give the appointment a valid date and time."
+msgstr "ใส่วันที่และเวลาในการนัดหมายให้ถูกต้อง"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "That patient no longer exists — the appointment cannot be booked."
+msgstr "ผู้ป่วยท่านนั้นไม่มีอยู่แล้ว — จองนัดหมายไม่ได้"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "That appointment no longer exists."
+msgstr "การนัดหมายนั้นไม่มีอยู่แล้ว"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "The appointment keeps its details — only the time changes."
+msgstr "การนัดหมายเก็บรายละเอียดเดิมไว้ — เปลี่ยนเฉพาะเวลาเท่านั้น"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "No appointments"
+msgstr "ไม่มีการนัดหมาย"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "Appointments synced to this device will appear here."
+msgstr "การนัดหมายที่ซิงค์มายังอุปกรณ์เครื่องนี้จะปรากฏที่นี่"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "No appointments today"
+msgstr "ไม่มีนัดหมายวันนี้"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "This clinic"
+msgstr "คลินิกนี้"

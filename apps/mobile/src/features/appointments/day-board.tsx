@@ -13,10 +13,10 @@ export interface DayBoardProps {
   data: ClinicState
   /** Pins clinic today in tests when set. */
   today?: string
+  onOpenAppointment?: (id: string) => void
 }
 
-/** Read-only: lifecycle actions land in later waves. */
-export const DayBoard = ({ data, today: todayProp }: DayBoardProps) => {
+export const DayBoard = ({ data, today: todayProp, onOpenAppointment }: DayBoardProps) => {
   const theme = useTheme()
   const today = todayProp ?? clinicTodayKey()
   const [selectedDay, setSelectedDay] = useState(today)
@@ -39,11 +39,12 @@ export const DayBoard = ({ data, today: todayProp }: DayBoardProps) => {
               testID={`queue-row-${appointment.id}`}
               appointment={appointment}
               patientName={patientName.get(appointment.patientId)}
+              onPress={onOpenAppointment ? () => onOpenAppointment(appointment.id) : undefined}
             />
           ))
         )}
       </View>
-      <DayAppointmentList data={data} day={selectedDay} today={today} />
+      <DayAppointmentList data={data} day={selectedDay} today={today} onOpenAppointment={onOpenAppointment} />
     </View>
   )
 }
