@@ -18,16 +18,16 @@ export interface AppointmentActionsOptions {
   onOpenVisit: (patientId: string, visitId: string) => void
 }
 
-const rejectionText = (code: string, fallback: string, patientMissing: string): string => {
+const rejectionText = (code: string, fallback: string, patientMissing: () => string): string => {
   if (code === 'appointment.not_found') return translate('That appointment no longer exists.')
-  if (code === 'patient.not_found') return translate(patientMissing)
+  if (code === 'patient.not_found') return patientMissing()
   if (code === 'appointment.invalid_transition') return translate('This appointment cannot move to that status.')
   if (code === 'appointment.not_startable') return translate('Only booked or checked-in appointments can start a visit.')
   return fallback
 }
 
-const PATIENT_MISSING_VISIT = 'That patient no longer exists — the visit cannot start.'
-const PATIENT_MISSING_WALK_IN = 'That patient no longer exists — the walk-in cannot be added.'
+const patientMissingVisit = (): string => translate('That patient no longer exists — the visit cannot start.')
+const patientMissingWalkIn = (): string => translate('That patient no longer exists — the walk-in cannot be added.')
 
 /** Store-bound lifecycle handlers for the Today board (issue #77): each one
  * simulates through the real reducer first (BookingForm precedent), dispatches
@@ -51,7 +51,7 @@ export const useAppointmentActions = ({ onOpenVisit }: AppointmentActionsOptions
     }
   }, [store.session.visitId, store.data.visits])
 
-  const run = (action: Action, haptic: 'confirm' | 'destructive', patientMissing: string): string | null => {
+  const run = (action: Action, haptic: 'confirm' | 'destructive', patientMissing: () => string): string | null => {
     const ports: ReducerPorts = { clock: { now: () => new Date() }, id: { newId } }
     const simulated = clinicReducer(store, action, ports)
     const rejection = simulated.session.lastRejection
@@ -65,22 +65,22 @@ export const useAppointmentActions = ({ onOpenVisit }: AppointmentActionsOptions
   }
 
   const onCheckIn = (appointmentId: string): string | null =>
-    run({ type: 'setAppointmentStatus', id: appointmentId, status: 'checked_in' }, 'confirm', PATIENT_MISSING_VISIT)
+    run({ type: 'setAppointmentStatus', id: appointmentId, status: 'checked_in' }, 'confirm', patientMissingVisit)
 
   const onStartVisit = (appointmentId: string): string | null => {
-    const message = run({ type: 'startEncounter', appointmentId }, 'confirm', PATIENT_MISSING_VISIT)
+    const message = run({ type: 'startEncounter', appointmentId }, 'confirm', patientMissingVisit)
     if (!message) pendingStart.current = appointmentId
     return message
   }
 
   const onComplete = (appointmentId: string): string | null =>
-    run({ type: 'setAppointmentStatus', id: appointmentId, status: 'completed' }, 'confirm', PATIENT_MISSING_VISIT)
+    run({ type: 'setAppointmentStatus', id: appointmentId, status: 'completed' }, 'confirm', patientMissingVisit)
 
   const onEndAppointment = (appointmentId: string, status: 'cancelled' | 'no_show'): string | null =>
-    run({ type: 'setAppointmentStatus', id: appointmentId, status }, 'destructive', PATIENT_MISSING_VISIT)
+    run({ type: 'setAppointmentStatus', id: appointmentId, status }, 'destructive', patientMissingVisit)
 
   const onWalkIn = (patientId: string, reason: string): string | null =>
-    run({ type: 'walkIn', patientId, reason }, 'confirm', PATIENT_MISSING_WALK_IN)
+    run({ type: 'walkIn', patientId, reason }, 'confirm', patientMissingWalkIn)
 
   return { onCheckIn, onStartVisit, onComplete, onEndAppointment, onWalkIn }
 }
