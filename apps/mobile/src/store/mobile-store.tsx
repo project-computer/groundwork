@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type ReactNode } from 'react'
 import {
   CLINIC_STATE_COLLECTIONS,
   createEmptyClinicState,
@@ -6,6 +6,7 @@ import {
   parseClinicState,
   reducer as clinicReducer,
   initialSession,
+  type Action,
   type ClinicState,
   type PersistencePort,
   type ReducerPorts,
@@ -22,9 +23,11 @@ import { registerDeviceWithAdminToken, type MobileSyncConfig } from '../platform
 /**
  * Mobile clinic store (Phase 2): the core clinic reducer (ADR-0043) driven
  * by a provider that owns session/sync effects — the same split as web.
- * Phase 2 is read-only: the provider hydrates from the document store,
- * enrolls the device, and pulls (engine dirty=false) on demand; screens
- * dispatch no mutation actions until Phase 3.
+ * The provider hydrates from the document store, pulls (engine
+ * dirty=false) on demand when a sync connection exists, and exposes the
+ * reducer's dispatch: onboarding (ADR-0046) is the first local mutation
+ * (`clinicUpdate` naming the clinic); other screens stay read-only until
+ * Phase 3.
  */
 
 const CONFIG_KEY = 'vetcare:mobile:sync:config:v1'
@@ -59,6 +62,7 @@ export type EnrollResult = { ok: true } | { ok: false; message: string }
 
 export interface MobileStoreValue {
   store: Store
+  dispatch: Dispatch<Action>
   hydrated: boolean
   enrolled: boolean
   config: MobileSyncConfig | null
@@ -156,8 +160,8 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     }
   }, [deps])
 
-  // Persist every adopted/committed document (Phase 2 has no local edits;
-  // Phase 3 adds the web-style debounce here).
+  // Persist every adopted/committed document (onboarding's clinicUpdate
+  // included); Phase 3 adds the web-style debounce here.
   useEffect(() => {
     if (hydrated) void deps.persistence.save(store.data)
   }, [deps.persistence, hydrated, store.data])
@@ -216,8 +220,8 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
   )
 
   const value = useMemo<MobileStoreValue>(
-    () => ({ store, hydrated, enrolled: config !== null, config, deviceId, tokenStore: deps.tokenStore, syncNow, enroll }),
-    [store, hydrated, config, deviceId, deps.tokenStore, syncNow, enroll],
+    () => ({ store, dispatch, hydrated, enrolled: config !== null, config, deviceId, tokenStore: deps.tokenStore, syncNow, enroll }),
+    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, syncNow, enroll],
   )
 
   return <MobileStoreContext.Provider value={value}>{children}</MobileStoreContext.Provider>

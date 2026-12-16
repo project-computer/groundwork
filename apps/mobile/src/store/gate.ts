@@ -1,9 +1,11 @@
-/** Enrollment gate decision (ADR-0040): pure, so the routing rule is
- * unit-testable without a router runtime. Copy throughout the app says
- * “this device” — enrollment provisions a device, it is not a user login. */
-export type GateRoute = 'loading' | 'enroll' | 'app'
+/** First-run gate decision (ADR-0046, amending ADR-0040): pure, so the
+ * routing rule is unit-testable without a router runtime. Onboarding
+ * comes first — the app is fully usable offline with no server — and
+ * sync enrollment is optional afterwards (Settings), never a wall in
+ * front of local use. */
+export type GateRoute = 'loading' | 'onboarding' | 'app'
 
-export const gateRoute = (hydrated: boolean, enrolled: boolean): GateRoute => {
+export const gateRoute = (hydrated: boolean, clinicName: string): GateRoute => {
   if (!hydrated) return 'loading'
-  return enrolled ? 'app' : 'enroll'
+  return clinicName.trim() ? 'app' : 'onboarding'
 }
