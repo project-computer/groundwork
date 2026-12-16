@@ -4523,3 +4523,75 @@ msgstr "This exact file was already imported on"
 #: apps/mobile (settings import)
 msgid ". Importing it again adds nothing that already exists."
 msgstr ". Importing it again adds nothing that already exists."
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "Book anyway"
+msgstr "Book anyway"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "Change time"
+msgstr "Change time"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "Reschedule anyway"
+msgstr "Reschedule anyway"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "That time is already booked"
+msgstr "That time is already booked"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "is already booked at"
+msgstr "is already booked at"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "min"
+msgstr "min"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "Notes"
+msgstr "Notes"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "Appointment not found"
+msgstr "Appointment not found"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "This appointment is not on this device yet. Sync and try again."
+msgstr "This appointment is not on this device yet. Sync and try again."
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "Back to appointments"
+msgstr "Back to appointments"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "Give the appointment a valid date and time."
+msgstr "Give the appointment a valid date and time."
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "That patient no longer exists — the appointment cannot be booked."
+msgstr "That patient no longer exists — the appointment cannot be booked."
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "That appointment no longer exists."
+msgstr "That appointment no longer exists."
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "The appointment keeps its details — only the time changes."
+msgstr "The appointment keeps its details — only the time changes."
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "No appointments"
+msgstr "No appointments"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "Appointments synced to this device will appear here."
+msgstr "Appointments synced to this device will appear here."
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "No appointments today"
+msgstr "No appointments today"
+
+#: apps/mobile/src/features/appointments/booking-form.tsx
+msgid "This clinic"
+msgstr "This clinic"

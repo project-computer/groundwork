@@ -9,17 +9,17 @@ export interface DayAppointmentsProps {
   data: ClinicState
   /** Pins clinic today in tests when set. */
   today?: string
+  onOpenAppointment?: (id: string) => void
 }
 
-/** Read-only; month calendar lands with booking in a later wave. */
-export const DayAppointments = ({ data, today: todayProp }: DayAppointmentsProps) => {
+export const DayAppointments = ({ data, today: todayProp, onOpenAppointment }: DayAppointmentsProps) => {
   const today = todayProp ?? clinicTodayKey()
   const [selectedDay, setSelectedDay] = useState(today)
 
   return (
     <View style={styles.root}>
       <DayNav day={selectedDay} today={today} onDayChange={setSelectedDay} />
-      <DayAppointmentList data={data} day={selectedDay} today={today} />
+      <DayAppointmentList data={data} day={selectedDay} today={today} onOpenAppointment={onOpenAppointment} />
     </View>
   )
 }

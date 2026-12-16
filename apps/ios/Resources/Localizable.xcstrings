@@ -1057,6 +1057,22 @@
         }
       }
     },
+    "Appointment not found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appointment not found"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่พบการนัดหมาย"
+          }
+        }
+      }
+    },
     "Appointments": {
       "localizations": {
         "en": {
@@ -1117,6 +1133,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "นัดหมายรายวัน — เลือกวันเพื่อเปิดดู"
+          }
+        }
+      }
+    },
+    "Appointments synced to this device will appear here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appointments synced to this device will appear here."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การนัดหมายที่ซิงค์มายังอุปกรณ์เครื่องนี้จะปรากฏที่นี่"
           }
         }
       }
@@ -1341,6 +1373,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "มูลค่าเฉลี่ยต่อบิล"
+          }
+        }
+      }
+    },
+    "Back to appointments": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to appointments"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กลับไปรายการนัดหมาย"
           }
         }
       }
@@ -1693,6 +1741,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "วันเกิด (YYYY-MM-DD ไม่บังคับ)"
+          }
+        }
+      }
+    },
+    "Book anyway": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Book anyway"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จองอยู่ดี"
           }
         }
       }
@@ -2157,6 +2221,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "เปลี่ยนธีม (ปัจจุบัน: {0}, สลับเป็น {1})"
+          }
+        }
+      }
+    },
+    "Change time": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change time"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปลี่ยนเวลา"
           }
         }
       }
@@ -4913,6 +4993,22 @@
         }
       }
     },
+    "Give the appointment a valid date and time.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the appointment a valid date and time."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใส่วันที่และเวลาในการนัดหมายให้ถูกต้อง"
+          }
+        }
+      }
+    },
     "Give the clinic a name to continue.": {
       "localizations": {
         "en": {
@@ -6737,6 +6833,38 @@
         }
       }
     },
+    "No appointments": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No appointments"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่มีการนัดหมาย"
+          }
+        }
+      }
+    },
+    "No appointments today": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No appointments today"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่มีนัดหมายวันนี้"
+          }
+        }
+      }
+    },
     "No audit events recorded.": {
       "localizations": {
         "en": {
@@ -7565,6 +7693,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ไม่ผูกกับการรักษา"
+          }
+        }
+      }
+    },
+    "Notes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หมายเหตุ"
           }
         }
       }
@@ -10305,6 +10449,22 @@
         }
       }
     },
+    "Reschedule anyway": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reschedule anyway"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เลื่อนเวลาอยู่ดี"
+          }
+        }
+      }
+    },
     "Reschedule appointment": {
       "localizations": {
         "en": {
@@ -12609,6 +12769,22 @@
         }
       }
     },
+    "That appointment no longer exists.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That appointment no longer exists."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การนัดหมายนั้นไม่มีอยู่แล้ว"
+          }
+        }
+      }
+    },
     "That file is not a VetCare clinic document.": {
       "localizations": {
         "en": {
@@ -12673,6 +12849,22 @@
         }
       }
     },
+    "That patient no longer exists — the appointment cannot be booked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That patient no longer exists — the appointment cannot be booked."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ผู้ป่วยท่านนั้นไม่มีอยู่แล้ว — จองนัดหมายไม่ได้"
+          }
+        }
+      }
+    },
     "That patient no longer exists.": {
       "localizations": {
         "en": {
@@ -12689,6 +12881,22 @@
         }
       }
     },
+    "That time is already booked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That time is already booked"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เวลานั้นถูกจองแล้ว"
+          }
+        }
+      }
+    },
     "That time is already booked. Pick another time or tick “Book anyway”.": {
       "localizations": {
         "en": {
@@ -12701,6 +12909,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ช่วงเวลานี้ถูกจองแล้ว เลือกเวลาอื่นหรือติ๊ก “จองต่อ”"
+          }
+        }
+      }
+    },
+    "The appointment keeps its details — only the time changes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The appointment keeps its details — only the time changes."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การนัดหมายเก็บรายละเอียดเดิมไว้ — เปลี่ยนเฉพาะเวลาเท่านั้น"
           }
         }
       }
@@ -13089,6 +13313,22 @@
         }
       }
     },
+    "This appointment is not on this device yet. Sync and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This appointment is not on this device yet. Sync and try again."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การนัดหมายนี้ยังไม่อยู่ในอุปกรณ์เครื่องนี้ ซิงค์แล้วลองอีกครั้ง"
+          }
+        }
+      }
+    },
     "This appointment starts in the past. Saving is allowed for record-keeping.": {
       "localizations": {
         "en": {
@@ -13133,6 +13373,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ไฟล์สำรองนี้ไม่มีข้อมูลร้านยา การกู้คืนนี้จะคงข้อมูลร้านยาในปัจจุบันไว้โดยไม่เปลี่ยนแปลง"
+          }
+        }
+      }
+    },
+    "This clinic": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This clinic"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คลินิกนี้"
           }
         }
       }
@@ -15537,6 +15793,22 @@
         }
       }
     },
+    "is already booked at": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "is already booked at"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จองไว้แล้วตอน"
+          }
+        }
+      }
+    },
     "left": {
       "localizations": {
         "en": {
@@ -15613,6 +15885,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ที่ตรงกัน"
+          }
+        }
+      }
+    },
+    "min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "min"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "นาที"
           }
         }
       }
