@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import type { Patient, Visit } from '@groundwork/clinic-core'
+import type { Diagnosis, Patient, Visit } from '@groundwork/clinic-core'
 import { formatClinicDate } from '@groundwork/clinic-core/lib/format'
 import { EmptyState } from '../../components/empty-state'
 import { Field } from '../../components/field'
+import { SegmentedControl } from '../../components/segmented-control'
 import { useTheme } from '../../components/theme'
 import { translate } from '../../lib/i18n'
 
@@ -16,7 +17,14 @@ export interface VisitViewProps {
   onBack?: () => void
   /** Section patches (route dispatches `visitPatch`); omitted renders read-only. */
   onPatch?: (patch: VisitPatch) => void
+  /** Mints ids for added Diagnosis/Treatment/RX rows (route passes the store's). */
+  newId?: () => string
 }
+
+const defaultNewId = (): string => crypto.randomUUID()
+
+type VitalKey = 'weightKg' | 'tempC' | 'heartRate' | 'respRate'
+type RxKey = keyof Visit['rx']['items'][number]
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
@@ -59,14 +67,15 @@ const VisitSection = ({ id, code, title, done, children }: VisitSectionProps) =>
 
 /**
  * The Visit page (CONTEXT.md: one page, seven labelled sections, never
- * locked): CC, Hx and Plan are editable when `onPatch` is wired — each
+ * locked): every section is editable when `onPatch` is wired — each
  * keystroke patches through the reducer's `visitPatch` (the no-audit
- * section-edit exception) and the store autosaves. PE, Assessment, TX
- * and RX stay read-only until their editors land; without `onPatch` the
+ * section-edit exception) and the store autosaves. Without `onPatch` the
  * whole page renders as reading text.
  */
-export const VisitView = ({ visit, patient, onBack, onPatch }: VisitViewProps) => {
+export const VisitView = ({ visit, patient, onBack, onPatch, newId = defaultNewId }: VisitViewProps) => {
   const theme = useTheme()
+  const [diagnosisDraft, setDiagnosisDraft] = useState('')
+  const [txDraft, setTxDraft] = useState('')
   const [followUpDraft, setFollowUpDraft] = useState(() => visit?.plan.followUpDate ?? '')
   const [followUpVisitId, setFollowUpVisitId] = useState(() => visit?.id ?? '')
   // The draft adopts a different Visit on arrival (the editor can mount
@@ -99,6 +108,27 @@ export const VisitView = ({ visit, patient, onBack, onPatch }: VisitViewProps) =
     else if (isCalendarDate(value)) onPatch({ plan: { ...visit.plan, followUpDate: value } })
   }
   const followUpInvalid = followUpDraft !== '' && !isCalendarDate(followUpDraft)
+
+  const removeButton = (testID: string, label: string, onPress: () => void): ReactNode => (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.removeButton}>
+      <Text style={[styles.removeLabel, { color: theme.destructive }]}>×</Text>
+    </Pressable>
+  )
+  const addButton = (testID: string, label: string, onPress: () => void): ReactNode => (
+    <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={[styles.addButton, { borderColor: theme.border }]}>
+      <Text style={[styles.addLabel, { color: theme.primary }]}>{label}</Text>
+    </Pressable>
+  )
+  const addDiagnosis = (): void => {
+    if (!onPatch || !diagnosisDraft.trim()) return
+    onPatch({ assessment: { ...visit.assessment, diagnoses: [...visit.assessment.diagnoses, { id: newId(), description: diagnosisDraft.trim(), status: 'provisional' }] } })
+    setDiagnosisDraft('')
+  }
+  const addTx = (): void => {
+    if (!onPatch || !txDraft.trim()) return
+    onPatch({ tx: { items: [...visit.tx.items, { id: newId(), description: txDraft.trim() }] } })
+    setTxDraft('')
+  }
 
   const peValue = [
     visit.pe.weightKg && `${translate('weight')} ${visit.pe.weightKg} kg`,
@@ -165,19 +195,111 @@ export const VisitView = ({ visit, patient, onBack, onPatch }: VisitViewProps) =
       </VisitSection>
 
       <VisitSection id="pe" code="PE" title={translate('PE — Physical examination')} done={[visit.pe.weightKg, visit.pe.tempC, visit.pe.heartRate, visit.pe.respRate, visit.pe.notes].some((value) => value.trim() !== '')}>
-        {readOnly(peValue)}
+        {onPatch ? (
+          <View style={styles.root}>
+            {(
+              [
+                { key: 'weightKg', label: translate('Weight (kg)'), testID: 'encounter-pe-weight' },
+                { key: 'tempC', label: translate('Temp (°C)'), testID: 'encounter-pe-temp' },
+                { key: 'heartRate', label: translate('Heart rate'), testID: 'encounter-pe-heart-rate' },
+                { key: 'respRate', label: translate('Resp rate'), testID: 'encounter-pe-resp-rate' },
+              ] as { key: VitalKey; label: string; testID: string }[]
+            ).map(({ key, label, testID }) => (
+              <Field key={key} label={label} value={visit.pe[key]} onChangeText={(value) => onPatch({ pe: { ...visit.pe, [key]: value } })} keyboardType="decimal-pad" accessibilityLabel={label} testID={testID} />
+            ))}
+            <Field label={translate('Findings')} value={visit.pe.notes} onChangeText={(notes) => onPatch({ pe: { ...visit.pe, notes } })} accessibilityLabel={translate('Findings')} testID="encounter-pe-notes" multiline />
+          </View>
+        ) : (
+          readOnly(peValue)
+        )}
       </VisitSection>
 
       <VisitSection id="assessment" code="A" title={translate('Assessment')} done={visit.assessment.diagnoses.length > 0 || visit.assessment.notes.trim() !== ''}>
-        {readOnly(assessmentValue)}
+        {onPatch ? (
+          <View style={styles.root}>
+            {visit.assessment.diagnoses.map((diagnosis) => (
+              <View key={diagnosis.id} style={styles.root}>
+                <View style={styles.itemRow}>
+                  <Text style={[styles.itemText, { color: theme.foreground }]}>{diagnosis.description}</Text>
+                  {removeButton(`encounter-diagnosis-remove-${diagnosis.id}`, translate('Remove diagnosis'), () =>
+                    onPatch({ assessment: { ...visit.assessment, diagnoses: visit.assessment.diagnoses.filter((row) => row.id !== diagnosis.id) } }),
+                  )}
+                </View>
+                <SegmentedControl<Diagnosis['status']>
+                  testID={`encounter-diagnosis-status-${diagnosis.id}`}
+                  options={[
+                    { label: translate('provisional'), value: 'provisional' },
+                    { label: translate('confirmed'), value: 'confirmed' },
+                  ]}
+                  value={diagnosis.status}
+                  onChange={(status) =>
+                    onPatch({ assessment: { ...visit.assessment, diagnoses: visit.assessment.diagnoses.map((row) => (row.id === diagnosis.id ? { ...row, status } : row)) } })
+                  }
+                />
+              </View>
+            ))}
+            <Field value={diagnosisDraft} onChangeText={setDiagnosisDraft} placeholder={translate('e.g. Parasitic otitis externa')} accessibilityLabel={translate('New diagnosis')} testID="encounter-diagnosis-input" />
+            {addButton('encounter-add-diagnosis', translate('Add diagnosis'), addDiagnosis)}
+            <Field label={translate('Clinical notes')} value={visit.assessment.notes} onChangeText={(notes) => onPatch({ assessment: { ...visit.assessment, notes } })} accessibilityLabel={translate('Clinical notes')} testID="encounter-assessment-notes" multiline />
+          </View>
+        ) : (
+          readOnly(assessmentValue)
+        )}
       </VisitSection>
 
       <VisitSection id="tx" code="TX" title={translate('TX — Treatment')} done={visit.tx.items.length > 0}>
-        {readOnly(visit.tx.items.map((item) => item.description).join('; '))}
+        {onPatch ? (
+          <View style={styles.root}>
+            {visit.tx.items.map((item) => (
+              <View key={item.id} style={styles.itemRow}>
+                <Text style={[styles.itemText, { color: theme.foreground }]}>{item.description}</Text>
+                {removeButton(`encounter-tx-remove-${item.id}`, translate('Remove'), () => onPatch({ tx: { items: visit.tx.items.filter((row) => row.id !== item.id) } }))}
+              </View>
+            ))}
+            <Field value={txDraft} onChangeText={setTxDraft} placeholder={translate('e.g. IV fluids 100 ml, wound dressing')} accessibilityLabel={translate('Treatment given at the clinic')} testID="encounter-tx-input" />
+            {addButton('encounter-add-tx', translate('Add'), addTx)}
+          </View>
+        ) : (
+          readOnly(visit.tx.items.map((item) => item.description).join('; '))
+        )}
       </VisitSection>
 
       <VisitSection id="rx" code="RX" title={translate('RX — Prescription')} done={visit.rx.items.length > 0}>
-        {readOnly(rxValue)}
+        {onPatch ? (
+          <View style={styles.root}>
+            {visit.rx.items.length === 0 ? <Text style={[styles.sectionBody, { color: theme.mutedForeground }]}>{translate('No medication prescribed yet.')}</Text> : null}
+            {visit.rx.items.map((row) => (
+              <View key={row.id} style={styles.rxRow}>
+                {(
+                  [
+                    { key: 'medication', label: translate('Medication') },
+                    { key: 'dose', label: translate('Dose') },
+                    { key: 'route', label: translate('Route') },
+                    { key: 'frequency', label: translate('Frequency') },
+                    { key: 'duration', label: translate('Duration') },
+                    { key: 'quantity', label: translate('Quantity') },
+                    { key: 'instructions', label: translate('Instructions') },
+                  ] as { key: RxKey; label: string }[]
+                ).map(({ key, label }) => (
+                  <Field
+                    key={key}
+                    label={label}
+                    value={row[key] ?? ''}
+                    onChangeText={(value) => onPatch({ rx: { items: visit.rx.items.map((item) => (item.id === row.id ? { ...item, [key]: value } : item)) } })}
+                    accessibilityLabel={label}
+                    testID={`encounter-rx-${key}-${row.id}`}
+                  />
+                ))}
+                {removeButton(`encounter-rx-remove-${row.id}`, translate('Remove medication'), () => onPatch({ rx: { items: visit.rx.items.filter((item) => item.id !== row.id) } }))}
+              </View>
+            ))}
+            {addButton('encounter-add-rx', translate('Add medication'), () =>
+              onPatch({ rx: { items: [...visit.rx.items, { id: newId(), medication: '', dose: '', route: '', frequency: '', duration: '' }] } }),
+            )}
+          </View>
+        ) : (
+          readOnly(rxValue)
+        )}
       </VisitSection>
 
       <VisitSection id="plan" code="Plan" title={translate('Plan')} done={visit.plan.text.trim() !== '' || Boolean(visit.plan.followUpDate)}>
@@ -227,4 +349,11 @@ const styles = StyleSheet.create({
   started: { fontSize: 14, fontWeight: '700' },
   sectionBody: { fontSize: 15 },
   error: { fontSize: 14, fontWeight: '600' },
+  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  itemText: { flex: 1, fontSize: 15 },
+  rxRow: { gap: 8 },
+  removeButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  removeLabel: { fontSize: 20, fontWeight: '700' },
+  addButton: { minHeight: 44, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  addLabel: { fontSize: 15, fontWeight: '600' },
 })

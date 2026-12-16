@@ -6,7 +6,7 @@ import { useMobileStore } from '../../../../../src/store/mobile-store'
 const VisitScreen = () => {
   const { id, visitId } = useLocalSearchParams<{ id: string; visitId: string }>()
   const router = useRouter()
-  const { store, dispatch } = useMobileStore()
+  const { store, dispatch, newId } = useMobileStore()
   const visit = store.data.visits.find((row) => row.id === visitId && row.patientId === id)
   const patient = store.data.patients.find((row) => row.id === id)
   return (
@@ -15,6 +15,7 @@ const VisitScreen = () => {
         visit={visit}
         patient={patient}
         onBack={() => router.back()}
+        newId={newId}
         onPatch={visit ? (patch) => dispatch({ type: 'visitPatch', visitId: visit.id, patch }) : undefined}
       />
     </Screen>
