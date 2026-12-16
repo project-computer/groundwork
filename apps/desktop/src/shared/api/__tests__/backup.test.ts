@@ -2,16 +2,22 @@ import { webcrypto } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { unzipSync, zipSync } from 'fflate'
+import { packBackupContainer } from '@groundwork/clinic-core/backup'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fingerprintPort } from '@/shared/lib/hash'
 import { createEmptyPharmacyState, type PharmacyState } from '@/shared/domain/pharmacy-document'
 import { createEmptyClinicState, type Attachment, type ClinicState } from '@/shared/domain/types'
 
 /**
- * The browser backup adapter (docs/BACKEND.md B1.1): pack the document and
- * photo bytes into the shared container, then restore it. The desktop packs
- * and unpacks the same schema in Rust. IndexedDB itself is the browser
- * boundary, so the photo-bytes seam is mocked here; the container logic is
- * the real code.
+ * The browser backup shim (docs/BACKEND.md B1.1): the container itself —
+ * pack, manifest, verify-before-replace — moved to
+ * `@groundwork/clinic-core/backup` in the Phase 1 extraction (issue #110)
+ * and its suite runs there. What stays here is the desktop binding: the
+ * download DOM, IndexedDB photo bytes through this adapter, the web
+ * attachment filter, the committed v1 fixture restore, and the Tauri
+ * snapshot/database commands. A parity test pins shim output to core
+ * output for the same fixture document. IndexedDB itself is the browser
+ * boundary, so the photo-bytes seam is mocked; the rest is real code.
  */
 
 const photoBytes = new Map<string, Uint8Array>()
@@ -148,7 +154,8 @@ describe('browser backup adapter', () => {
   it('restores the committed clinic-only (v1) fixture and leaves the pharmacy untouched', async () => {
     // contracts/fixtures/clinic-only-backup.zip is the pre-pharmacy
     // container the Rust tests read too: clinic document + one photo,
-    // no pharmacy entry, format version 1.
+    // no pharmacy entry, format version 1. A backup produced before
+    // the core extraction still restores through the shim.
     const fixture = new Uint8Array(readFileSync(resolve(process.cwd(), '../../contracts/fixtures/clinic-only-backup.zip')))
     const file = new File([fixture as BlobPart], 'clinic-only-backup.zip', { type: 'application/zip' })
     const outcome = await restoreBackup({ platform: 'web', file })
@@ -178,24 +185,35 @@ describe('browser backup adapter', () => {
     expect(photoBytes.get('att-1')).toEqual(sentinel)
   })
 
-  it('refuses a truncated backup', async () => {
-    const file = await packBackup(document(), pharmacyDocument())
-    const bytes = await file.arrayBuffer()
-    const truncated = new File([bytes.slice(0, Math.floor(bytes.byteLength / 2))], 'x.zip', { type: 'application/zip' })
-    await expect(restoreBackup({ platform: 'web', file: truncated })).rejects.toThrow(/not a readable backup/)
+  it('produces exactly the core container for the same fixture document (parity)', async () => {
+    const state = document()
+    const pharmacy = pharmacyDocument()
+    const file = await packBackup(state, pharmacy)
+    const shimEntries = unzipSync(new Uint8Array(await file.arrayBuffer()))
+    const shimManifest = JSON.parse(new TextDecoder().decode(shimEntries['manifest.json']))
+
+    const core = await packBackupContainer(fingerprintPort, {
+      state,
+      pharmacy,
+      appVersion: shimManifest.appVersion,
+      createdAt: shimManifest.createdAt,
+      photos: { loadPhotoBytes: async (att) => photoBytes.get(att.id) ?? null },
+    })
+    const coreEntries = unzipSync(core.archive)
+
+    expect(Object.keys(coreEntries).toSorted()).toEqual(Object.keys(shimEntries).toSorted())
+    for (const name of Object.keys(shimEntries)) {
+      expect(coreEntries[name]).toEqual(shimEntries[name])
+    }
+    expect(core.manifest).toEqual(shimManifest)
   })
 
-  it('lists attachments whose bytes are already gone instead of skipping them silently', async () => {
-    const state = { ...document(), attachments: [attachment('att-gone')] }
-    const file = await packBackup(state)
+  it('leaves non-local attachments out of a web backup entirely (not even missing)', async () => {
+    const cloud = { ...attachment('att-cloud'), storage: 'cloud' as const }
+    const file = await packBackup({ ...document(), attachments: [attachment('att-1'), cloud] })
     const outcome = await restoreBackup({ platform: 'web', file })
-    expect(outcome.manifest.missing).toEqual(['att-gone'])
-    expect(outcome.manifest.entries).toEqual([])
-  })
-
-  it('refuses a file that is not a backup', async () => {
-    const file = new File([new TextEncoder().encode('nope')], 'x.zip', { type: 'application/zip' })
-    await expect(restoreBackup({ platform: 'web', file })).rejects.toThrow(/not a readable backup|not a VetCare backup/)
+    expect(outcome.manifest.entries.map((entry) => entry.name)).toEqual(['photos/att-1.jpg'])
+    expect(outcome.manifest.missing).toEqual([])
   })
 
   it('database health and missing files come from the shell under Tauri, browser answers otherwise', async () => {
@@ -272,15 +290,5 @@ describe('browser backup adapter', () => {
     await expect(listSnapshots()).resolves.toEqual([])
     await expect(inspectSnapshot(summary)).rejects.toThrow(/desktop app/)
     await expect(restoreSnapshot(summary)).rejects.toThrow(/desktop app/)
-  })
-
-  it('refuses a tampered photo', async () => {
-    const file = await packBackup(document())
-    // Flip one byte inside the stored photo payload, then repack so the ZIP
-    // itself stays valid: the app's own hash check must be what refuses it.
-    const entries = unzipSync(new Uint8Array(await file.arrayBuffer()))
-    entries['photos/att-1.jpg'][0] ^= 0xff
-    const tampered = new File([zipSync(entries) as BlobPart], 'x.zip', { type: 'application/zip' })
-    await expect(restoreBackup({ platform: 'web', file: tampered })).rejects.toThrow(/integrity check/)
   })
 })

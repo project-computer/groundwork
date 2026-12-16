@@ -1,7 +1,18 @@
+import {
+  assertWithinDocumentLimit,
+  contentHashOf,
+  PHOTO_JPEG_QUALITY,
+  PhotoError,
+  photoKeyCandidates,
+  scaledPhotoSize,
+} from '@groundwork/clinic-core/photos'
 import type { Attachment } from '@/shared/domain/types'
+import { fingerprintPort } from '@/shared/lib/hash'
 import { isTauriRuntime } from '@/shared/lib/platform'
 import { withStore } from './idb'
 import { invokeTauri } from './tauri'
+
+export { PhotoError } from '@groundwork/clinic-core/photos'
 
 /**
  * Attachment bytes live beside the document, never in it: on the desktop in
@@ -11,39 +22,29 @@ import { invokeTauri } from './tauri'
  * committed — retrying never re-selects the file, and the content hash keeps
  * retries from duplicating rows.
  *
- * The cloud tier later adds a 'cloud' storage kind and an upload queue;
- * nothing else changes.
+ * The photo rules themselves (1600 px long edge, 5 MiB document limit,
+ * SHA-256 dedupe key, storage-key candidates) live in
+ * `@groundwork/clinic-core/photos` since the Phase 1 extraction; this
+ * module is the desktop adapter bound to IndexedDB/Tauri, plus the DOM
+ * downscale. The cloud tier later adds a 'cloud' storage kind and an
+ * upload queue; nothing else changes.
  */
 
 const IDB_NAME = 'vetcare-photos'
 const IDB_STORE = 'photos'
 
-/** Captured/selected photos are downscaled to this long edge before storage. */
-const MAX_EDGE = 1600
-const JPEG_QUALITY = 0.82
-/** Non-image attachments (documents) larger than this are refused. */
-const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
-
-export class PhotoError extends Error {}
-
-/** SHA-256 hex digest of a blob — the retry/dedup key. */
-const hashBlob = async (blob: Blob): Promise<string> => {
-  const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-/** Downscales an image file to `MAX_EDGE` long edge as JPEG. */
+/** Downscales an image file to the core long-edge cap as JPEG. */
 export const downscaleImage = async (file: File): Promise<Blob> => {
   const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height))
+  const size = scaledPhotoSize(bitmap.width, bitmap.height)
   const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bitmap.width * scale)
-  canvas.height = Math.round(bitmap.height * scale)
+  canvas.width = size.width
+  canvas.height = size.height
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new PhotoError('This browser cannot process images.')
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY))
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', PHOTO_JPEG_QUALITY))
   if (!blob) throw new PhotoError('This browser cannot process images.')
   return blob
 }
@@ -85,11 +86,6 @@ const dataUrlToBlob = (dataUrl: string): Blob => {
  * restored attachment may carry no `storageKey`, so try the known
  * extensions in order and take the first hit.
  */
-const photoKeyCandidates = (attachment: Attachment): string[] => {
-  const keys = [attachment.storageKey, ...['jpg', 'png', 'webp', 'gif', 'pdf', 'bin'].map((ext) => `${attachment.id}.${ext}`)]
-  return keys.filter((key, index): key is string => !!key && keys.indexOf(key) === index)
-}
-
 const loadTauriDataUrl = async (attachment: Attachment): Promise<string | null> => {
   for (const key of photoKeyCandidates(attachment)) {
     try {
@@ -104,10 +100,8 @@ const loadTauriDataUrl = async (attachment: Attachment): Promise<string | null> 
 
 /** Stores the bytes and returns the metadata the Attachment row should carry. */
 export const putPhoto = async (id: string, blob: Blob): Promise<StoredPhoto> => {
-  if (blob.size > MAX_DOCUMENT_BYTES) {
-    throw new PhotoError('File is larger than 5 MB — compress it or attach a photo instead.')
-  }
-  const contentHash = await hashBlob(blob)
+  assertWithinDocumentLimit(blob.size)
+  const contentHash = await contentHashOf(new Uint8Array(await blob.arrayBuffer()), fingerprintPort)
   if (isTauriRuntime()) {
     const storageKey = await invokeTauri<string>('photo_save_command', { id, dataUrl: await blobToDataUrl(blob) })
     return { storage: 'local-file', storageKey, mime: blob.type || 'application/octet-stream', bytes: blob.size, contentHash }
@@ -184,4 +178,3 @@ export const putPhotoBytes = async (id: string, blob: Blob): Promise<boolean> =>
     return false
   }
 }
-

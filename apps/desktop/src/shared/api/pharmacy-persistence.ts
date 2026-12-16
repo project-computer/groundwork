@@ -1,4 +1,5 @@
-import { PHARMACY_STATE_COLLECTIONS, createEmptyPharmacyState, type PharmacyState } from '@/shared/domain/pharmacy-document'
+import { parsePharmacyState } from '@groundwork/clinic-core/domain/guards'
+import { createEmptyPharmacyState, type PharmacyState } from '@/shared/domain/pharmacy-document'
 import { isTauriRuntime } from '@/shared/lib/platform'
 import { withStore } from './idb'
 import { invokeTauri } from './tauri'
@@ -15,28 +16,11 @@ const IDB_NAME = 'vetcare-pharmacy-document'
 const IDB_STORE = 'document'
 const IDB_KEY = 'state'
 
-/**
- * Strict structural guard: the pharmacy identity plus every collection.
- * Pinned to `contracts/fixtures/pharmacy-document.json`, alongside the Rust
- * `validate_pharmacy_state`.
- */
-const isPharmacyState = (value: unknown): value is PharmacyState => {
-  if (!value || typeof value !== 'object') return false
-  const candidate = value as Record<string, unknown>
-  return !!candidate.pharmacy && PHARMACY_STATE_COLLECTIONS.every((key) => Array.isArray(candidate[key]))
-}
-
-/** Backfills collections added after an older pharmacy document was saved. */
-export const parsePharmacyState = (raw: unknown): PharmacyState | null => {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
-  const candidate = raw as Record<string, unknown>
-  if (!candidate.pharmacy || typeof candidate.pharmacy !== 'object') return null
-  const filled: Record<string, unknown> = { ...candidate }
-  for (const key of PHARMACY_STATE_COLLECTIONS) {
-    if (filled[key] === undefined) filled[key] = []
-  }
-  return isPharmacyState(filled) ? (filled as PharmacyState) : null
-}
+// The pharmacy guard (isPharmacyState/parsePharmacyState) lives in
+// @groundwork/clinic-core/domain/guards since the backup/photo extraction
+// (issue #110); it is re-exported here for existing importers, as
+// parseClinicState is in persistence.ts.
+export { parsePharmacyState } from '@groundwork/clinic-core/domain/guards'
 
 /** The document to boot with when nothing valid is persisted. */
 export const initialPharmacyDocument = createEmptyPharmacyState

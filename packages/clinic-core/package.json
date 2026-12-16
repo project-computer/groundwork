@@ -18,7 +18,12 @@
     "./store/pharmacy-reducer": { "types": "./src/store/pharmacy-reducer.ts", "default": "./src/store/pharmacy-reducer.ts" },
     "./sync/engine": { "types": "./src/sync/engine.ts", "default": "./src/sync/engine.ts" },
     "./sync/types": { "types": "./src/sync/types.ts", "default": "./src/sync/types.ts" },
-    "./ports": { "types": "./src/ports.ts", "default": "./src/ports.ts" }
+    "./ports": { "types": "./src/ports.ts", "default": "./src/ports.ts" },
+    "./photos": { "types": "./src/photos.ts", "default": "./src/photos.ts" },
+    "./backup": { "types": "./src/backup.ts", "default": "./src/backup.ts" }
+  },
+  "dependencies": {
+    "fflate": "^0.8.4"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

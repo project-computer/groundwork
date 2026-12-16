@@ -1,5 +1,30 @@
 import { formatMrn } from '../lib/format'
+import { PHARMACY_STATE_COLLECTIONS, type PharmacyState } from './pharmacy-document'
 import { CLINIC_STATE_COLLECTIONS, normalizeVisit, type ClinicState, type Patient } from './types'
+
+/**
+ * Strict structural guard for the pharmacy document: the pharmacy
+ * identity plus every collection. Pinned to
+ * `contracts/fixtures/pharmacy-document.json`, alongside the Rust
+ * `validate_pharmacy_state`.
+ */
+const isPharmacyState = (value: unknown): value is PharmacyState => {
+  if (!value || typeof value !== 'object') return false
+  const candidate = value as Record<string, unknown>
+  return !!candidate.pharmacy && PHARMACY_STATE_COLLECTIONS.every((key) => Array.isArray(candidate[key]))
+}
+
+/** Backfills collections added after an older pharmacy document was saved. */
+export const parsePharmacyState = (raw: unknown): PharmacyState | null => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const candidate = raw as Record<string, unknown>
+  if (!candidate.pharmacy || typeof candidate.pharmacy !== 'object') return null
+  const filled: Record<string, unknown> = { ...candidate }
+  for (const key of PHARMACY_STATE_COLLECTIONS) {
+    if (filled[key] === undefined) filled[key] = []
+  }
+  return isPharmacyState(filled) ? (filled as PharmacyState) : null
+}
 
 /** Legacy documents (pre-P0 builds) carry collections that no longer exist
  * and patients/visits missing later fields — backfilled here so the reducer
