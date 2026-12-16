@@ -9,7 +9,7 @@ import { useMobileStore } from '../../src/store/mobile-store'
 
 /** Settings (ADR-0040): sync status/device, pull on demand, EN/TH toggle
  * (device-local, persisted — T2.6). */
-export default () => {
+const SettingsScreen = () => {
   const theme = useTheme()
   const { store, config, deviceId, syncNow, tokenStore } = useMobileStore()
   const [locale, setLocale] = useState<MobileLocale>(currentLocale())
@@ -62,3 +62,5 @@ const styles = StyleSheet.create({
   buttonLabel: { fontSize: 16, fontWeight: '700' },
   label: { fontSize: 13, fontWeight: '600' },
 })
+
+export default SettingsScreen

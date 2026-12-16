@@ -11,7 +11,7 @@ import { useMobileStore } from '../../src/store/mobile-store'
 
 /** Today board, read-only in Phase 2: today's appointments from the pulled
  * document (check-in/swipe actions are Phase 3, ADR-0041 named jobs). */
-export default () => {
+const TodayScreen = () => {
   const theme = useTheme()
   const { store } = useMobileStore()
   const { data } = store
@@ -42,3 +42,5 @@ export default () => {
     </Screen>
   )
 }
+
+export default TodayScreen

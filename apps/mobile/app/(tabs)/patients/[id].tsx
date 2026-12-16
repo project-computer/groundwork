@@ -3,7 +3,7 @@ import { Screen } from '../../../src/components/screen'
 import { PatientProfile } from '../../../src/features/patients/patient-profile'
 import { useMobileStore } from '../../../src/store/mobile-store'
 
-export default () => {
+const PatientProfileScreen = () => {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { store } = useMobileStore()
   return (
@@ -12,3 +12,5 @@ export default () => {
     </Screen>
   )
 }
+
+export default PatientProfileScreen
