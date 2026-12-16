@@ -18,6 +18,8 @@ SYNC   := server
 # workspace target dir (gitignored).
 SYNC_E2E_ADDR ?= 127.0.0.1:8799
 SYNC_E2E_DB   ?= target/sync-e2e.db
+SYNC_E2E_MOBILE_ADDR ?= 127.0.0.1:8800
+SYNC_E2E_MOBILE_DB   ?= target/sync-e2e-mobile.db
 
 # Cloudflare Pages hosting for the PoC: pinned wrangler, one Pages project.
 WRANGLER     := wrangler@4.156.0
@@ -35,7 +37,7 @@ SHELL := bash
 .PHONY: help install dev build build-clinic sync-server
 .PHONY: lint lint-ts lint-rust
 .PHONY: fmt fmt-rust
-.PHONY: test test-ts test-rust test-sync-e2e test-pages test-pwa test-screenshots
+.PHONY: test test-ts test-rust test-sync-e2e test-sync-e2e-mobile test-pages test-pwa test-screenshots
 .PHONY: tauri tauri-build tauri-bundle server-build android-lib android android-release xcframework-ios ios-build ios-ipa release-local generate generate-check
 .PHONY: pages-init deploy deploy-clinic
 .PHONY: i18n-extract i18n-compile typecheck ci
@@ -236,6 +238,23 @@ test-sync-e2e: ## clinic app syncing against a real sync server
 	status=$$?; kill $$server 2>/dev/null; wait $$server 2>/dev/null; \
 	rm -f $(SYNC_E2E_DB)*; exit $$status
 
+# Same throwaway-server shape for the mobile store wiring
+# (src/store/__tests__/sync.live.test.tsx, gated on SYNC_LIVE_MOBILE_URL).
+test-sync-e2e-mobile: ## mobile store syncing against a real sync server
+	cargo build --manifest-path $(SYNC)/Cargo.toml
+	@rm -f $(SYNC_E2E_MOBILE_DB)*
+	@SYNC_DB=$(SYNC_E2E_MOBILE_DB) SYNC_TOKEN=e2e-token SYNC_ADDR=$(SYNC_E2E_MOBILE_ADDR) \
+		target/debug/vetcare-sync >/dev/null 2>&1 & \
+		server=$$!; \
+	for _ in $$(seq 1 60); do \
+		node -e "fetch('http://$(SYNC_E2E_MOBILE_ADDR)/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" && break; \
+		sleep 0.5; \
+	done; \
+	SYNC_LIVE_MOBILE_URL=http://$(SYNC_E2E_MOBILE_ADDR) SYNC_LIVE_MOBILE_TOKEN=e2e-token \
+		pnpm -C $(MOBILE) exec jest sync.live --runInBand; \
+	status=$$?; kill $$server 2>/dev/null; wait $$server 2>/dev/null; \
+	rm -f $(SYNC_E2E_MOBILE_DB)*; exit $$status
+
 test-pages: ## Playwright page tests against the Vite dev server
 	pnpm -C $(CLINIC) test:pages
 
@@ -270,4 +289,4 @@ deploy-clinic: build-clinic ## upload the clinic app (browser/localStorage build
 
 # ---------- CI ----------
 
-ci: lint-ts typecheck i18n-compile build test-ts lint-rust test-rust test-sync-e2e test-pages test-pwa ## every check the CI workflow runs, in sequence (CI runs them as parallel jobs: TS/Rust/Android plus a dedicated sync-e2e job for this target)
+ci: lint-ts typecheck i18n-compile build test-ts lint-rust test-rust test-sync-e2e test-sync-e2e-mobile test-pages test-pwa ## every check the CI workflow runs, in sequence (CI runs them as parallel jobs: TS/Rust/Android plus a dedicated sync-e2e job for this target)
