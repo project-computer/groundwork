@@ -18,13 +18,13 @@ export interface SyncConflictSheetProps {
   onTryAgain: () => void
 }
 
-const COLLECTION_LABEL: Record<(typeof CLINIC_STATE_COLLECTIONS)[number], string> = {
-  owners: 'Owners',
-  patients: 'Patients',
-  appointments: 'Appointments',
-  visits: 'Visits',
-  attachments: 'Attachments',
-  audit: 'Audit events',
+const COLLECTION_LABEL: Record<(typeof CLINIC_STATE_COLLECTIONS)[number], () => string> = {
+  owners: () => translate('Owners'),
+  patients: () => translate('Patients'),
+  appointments: () => translate('Appointments'),
+  visits: () => translate('Visits'),
+  attachments: () => translate('Attachments'),
+  audit: () => translate('Audit events'),
 }
 
 /** Collections whose record counts differ between the two copies. */
@@ -88,7 +88,7 @@ export const SyncConflictSheet = ({
               <View style={styles.counts}>
                 {differences.map((key) => (
                   <View key={key} style={[styles.countRow, { borderBottomColor: theme.border }]}>
-                    <Text style={[styles.countLabel, { color: theme.foreground }]}>{translate(COLLECTION_LABEL[key])}</Text>
+                    <Text style={[styles.countLabel, { color: theme.foreground }]}>{COLLECTION_LABEL[key]()}</Text>
                     <Text style={[styles.countValue, { color: theme.mutedForeground }]}>
                       {`${translate('This device')}: ${localDocument[key].length} · ${translate('Other device')}: ${serverDocument[key].length}`}
                     </Text>
