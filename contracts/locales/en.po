@@ -316,7 +316,6 @@ msgstr "Age"
 msgid "Allergies"
 msgstr "Allergies"
 
-#. mobile-only (apps/mobile): Thai translation pending review
 #: apps/mobile/src/features/settings/backup-panel.tsx
 msgid "Back up now"
 msgstr "Back up now"

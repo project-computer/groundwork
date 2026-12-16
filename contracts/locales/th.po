@@ -316,10 +316,9 @@ msgstr "อายุ"
 msgid "Allergies"
 msgstr "การแพ้"
 
-#. mobile-only (apps/mobile): Thai translation pending review
 #: apps/mobile/src/features/settings/backup-panel.tsx
 msgid "Back up now"
-msgstr ""
+msgstr "สำรองข้อมูลตอนนี้"
 
 msgid "Coming in a later issue"
 msgstr "จะเปิดใช้ในเวอร์ชันถัดไป"
@@ -356,13 +355,10 @@ msgstr ""
 msgid "Stock and sales join this device after the clinical workflow, with the same settle-only-when-synced rule as the desktop app."
 msgstr ""
 
-#: apps/mobile (backup)
 #: apps/mobile/app/(tabs)/index.tsx
 #: apps/mobile/src/features/appointments/booking-form.tsx
 msgid "This clinic"
 msgstr "คลินิกนี้"
-msgid "Back up now"
-msgstr "สำรองข้อมูลตอนนี้"
 
 msgid "This patient is not on this device yet. Sync and try again."
 msgstr "ผู้ป่วยรายนี้ยังไม่อยู่บนอุปกรณ์นี้ โปรดซิงก์แล้วลองอีกครั้ง"
