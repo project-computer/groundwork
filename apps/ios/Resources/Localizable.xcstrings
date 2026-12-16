@@ -1425,6 +1425,22 @@
         }
       }
     },
+    "Back up now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back up now"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สำรองข้อมูลตอนนี้"
+          }
+        }
+      }
+    },
     "Backup": {
       "localizations": {
         "en": {
@@ -1485,6 +1501,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "พาธไฟล์ข้อมูลสำรอง"
+          }
+        }
+      }
+    },
+    "Backup is not available on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup is not available on this device."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สามารถสำรองข้อมูลบนอุปกรณ์นี้ได้"
           }
         }
       }
@@ -7889,6 +7921,22 @@
         }
       }
     },
+    "One file with the clinic records and every photo. Restore it on any device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One file with the clinic records and every photo. Restore it on any device."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์เดียวที่มีข้อมูลคลินิกและรูปภาพทุกไฟล์ กู้คืนได้บนอุปกรณ์ใดก็ได้"
+          }
+        }
+      }
+    },
     "One file with the clinic records, pharmacy records and every photo. Restore it on any device.": {
       "localizations": {
         "en": {
@@ -11777,6 +11825,22 @@
         }
       }
     },
+    "Sharing is not available on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharing is not available on this device."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สามารถแชร์ไฟล์บนอุปกรณ์นี้ได้"
+          }
+        }
+      }
+    },
     "Shown across the workspace and in exports.": {
       "localizations": {
         "en": {
@@ -12929,6 +12993,102 @@
         }
       }
     },
+    "The backup's pharmacy records are missing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup's pharmacy records are missing."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลสำรองขาดข้อมูลร้านขายยาไป"
+          }
+        }
+      }
+    },
+    "The backup's pharmacy records failed their integrity check.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup's pharmacy records failed their integrity check."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลร้านขายยาในข้อมูลสำรองไม่ผ่านการตรวจสอบความสมบูรณ์"
+          }
+        }
+      }
+    },
+    "The backup's records are missing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup's records are missing."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลสำรองขาดข้อมูลบันทึกไป"
+          }
+        }
+      }
+    },
+    "The backup's records are not a clinic document.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup's records are not a clinic document."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลบันทึกในข้อมูลสำรองไม่ใช่เอกสารคลินิก"
+          }
+        }
+      }
+    },
+    "The backup's records are not a pharmacy document.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup's records are not a pharmacy document."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลบันทึกในข้อมูลสำรองไม่ใช่เอกสารร้านขายยา"
+          }
+        }
+      }
+    },
+    "The backup's records failed their integrity check.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup's records failed their integrity check."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลบันทึกในข้อมูลสำรองไม่ผ่านการตรวจสอบความสมบูรณ์"
+          }
+        }
+      }
+    },
     "The bill stays in the records as voided. Nothing is deleted.": {
       "localizations": {
         "en": {
@@ -13345,6 +13505,22 @@
         }
       }
     },
+    "This backup also has pharmacy records. This device does not keep pharmacy records yet, so they will not be restored here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This backup also has pharmacy records. This device does not keep pharmacy records yet, so they will not be restored here."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลสำรองนี้ยังมีข้อมูลร้านขายยาด้วย อุปกรณ์นี้ยังไม่เก็บข้อมูลร้านขายยา จึงจะไม่กู้คืนข้อมูลส่วนนั้นที่นี่"
+          }
+        }
+      }
+    },
     "This backup has no pharmacy records, so the current pharmacy records were left unchanged.": {
       "localizations": {
         "en": {
@@ -13585,6 +13761,54 @@
         }
       }
     },
+    "This file is not a VetCare backup (manifest unreadable).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is not a VetCare backup (manifest unreadable)."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์นี้ไม่ใช่ข้อมูลสำรองของ VetCare (อ่านรายการไฟล์ไม่ได้)"
+          }
+        }
+      }
+    },
+    "This file is not a VetCare backup.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is not a VetCare backup."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์นี้ไม่ใช่ข้อมูลสำรองของ VetCare"
+          }
+        }
+      }
+    },
+    "This file is not a readable backup.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is not a readable backup."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อ่านไฟล์ข้อมูลสำรองนี้ไม่ได้"
+          }
+        }
+      }
+    },
     "This patient is not on this device yet. Sync and try again.": {
       "localizations": {
         "en": {
@@ -13709,6 +13933,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "การดำเนินการนี้จะแทนที่ข้อมูลทั้งหมดบนเครื่องนี้ด้วยข้อมูลสำรองจากวันที่ {0}"
+          }
+        }
+      }
+    },
+    "This will replace everything on this device with the backup from {0}.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This will replace everything on this device with the backup from {0}."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลทั้งหมดบนอุปกรณ์นี้จะถูกแทนที่ด้วยข้อมูลสำรองจาก {0}"
           }
         }
       }
@@ -16845,6 +17085,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "สัตว์ป่วย {0} รายมีอยู่แล้ว จึงไม่เพิ่มซ้ำ"
+          }
+        }
+      }
+    },
+    "{0} patients · {1} visits · {2} attachments": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} patients · {1} visits · {2} attachments"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} ผู้ป่วย · {1} การรักษา · {2} ไฟล์แนบ"
           }
         }
       }

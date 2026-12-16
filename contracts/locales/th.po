@@ -4595,3 +4595,66 @@ msgstr "ไม่มีนัดหมายวันนี้"
 #: apps/mobile/src/features/appointments/booking-form.tsx
 msgid "This clinic"
 msgstr "คลินิกนี้"
+#: apps/mobile (backup)
+msgid "Back up now"
+msgstr "สำรองข้อมูลตอนนี้"
+
+#: apps/mobile (backup)
+msgid "One file with the clinic records and every photo. Restore it on any device."
+msgstr "ไฟล์เดียวที่มีข้อมูลคลินิกและรูปภาพทุกไฟล์ กู้คืนได้บนอุปกรณ์ใดก็ได้"
+
+#: apps/mobile (backup)
+msgid "This will replace everything on this device with the backup from {0}."
+msgstr "ข้อมูลทั้งหมดบนอุปกรณ์นี้จะถูกแทนที่ด้วยข้อมูลสำรองจาก {0}"
+
+#: apps/mobile (backup)
+msgid "{0} patients · {1} visits · {2} attachments"
+msgstr "{0} ผู้ป่วย · {1} การรักษา · {2} ไฟล์แนบ"
+
+#: apps/mobile (backup)
+msgid "This backup also has pharmacy records. This device does not keep pharmacy records yet, so they will not be restored here."
+msgstr "ข้อมูลสำรองนี้ยังมีข้อมูลร้านขายยาด้วย อุปกรณ์นี้ยังไม่เก็บข้อมูลร้านขายยา จึงจะไม่กู้คืนข้อมูลส่วนนั้นที่นี่"
+
+#: apps/mobile (backup)
+msgid "Backup is not available on this device."
+msgstr "ไม่สามารถสำรองข้อมูลบนอุปกรณ์นี้ได้"
+
+#: apps/mobile (backup)
+msgid "Sharing is not available on this device."
+msgstr "ไม่สามารถแชร์ไฟล์บนอุปกรณ์นี้ได้"
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "This file is not a readable backup."
+msgstr "อ่านไฟล์ข้อมูลสำรองนี้ไม่ได้"
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "This file is not a VetCare backup."
+msgstr "ไฟล์นี้ไม่ใช่ข้อมูลสำรองของ VetCare"
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "This file is not a VetCare backup (manifest unreadable)."
+msgstr "ไฟล์นี้ไม่ใช่ข้อมูลสำรองของ VetCare (อ่านรายการไฟล์ไม่ได้)"
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "The backup's records are missing."
+msgstr "ข้อมูลสำรองขาดข้อมูลบันทึกไป"
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "The backup's records failed their integrity check."
+msgstr "ข้อมูลบันทึกในข้อมูลสำรองไม่ผ่านการตรวจสอบความสมบูรณ์"
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "The backup's records are not a clinic document."
+msgstr "ข้อมูลบันทึกในข้อมูลสำรองไม่ใช่เอกสารคลินิก"
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "The backup's pharmacy records are missing."
+msgstr "ข้อมูลสำรองขาดข้อมูลร้านขายยาไป"
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "The backup's pharmacy records failed their integrity check."
+msgstr "ข้อมูลร้านขายยาในข้อมูลสำรองไม่ผ่านการตรวจสอบความสมบูรณ์"
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "The backup's records are not a pharmacy document."
+msgstr "ข้อมูลบันทึกในข้อมูลสำรองไม่ใช่เอกสารร้านขายยา"

@@ -2,7 +2,7 @@
   "expo": {
     "name": "VetCare",
     "slug": "vetcare-companion",
-    "version": "0.0.0",
+    "version": "0.6.4",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -27,7 +27,8 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-sharing"
     ]
   }
 }

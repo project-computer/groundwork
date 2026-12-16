@@ -20,7 +20,7 @@ const AppointmentsScreen = () => {
       >
         <Text style={[styles.bookLabel, { color: theme.primaryForeground }]}>{translate('Book appointment')}</Text>
       </Pressable>
-      <DayAppointments data={store.data} onOpenAppointment={(id) => router.push(`/(tabs)/appointments/${id}`)} />
+      <DayAppointments data={store.data} onOpenAppointment={(id) => router.push(`/(tabs)/appointments/${id}`)} onBookAppointment={(day) => router.push(`/(tabs)/appointments/new?date=${day}`)} />
     </Screen>
   )
 }

@@ -1,6 +1,7 @@
-import { documentFingerprint, type FingerprintPort, type PersistencePort, type PhotoStorePort, type ReducerPorts, type TokenStorePort } from '@groundwork/clinic-core'
+import type { PersistencePort, PhotoStorePort, ReducerPorts, TokenStorePort } from '@groundwork/clinic-core'
 import type { DocumentPickerPort, PickedDocument } from '../store/import-tools'
-import { sha256Hex } from './sha256'
+import type { BackupFilePort } from '../store/mobile-store'
+import { mobileFingerprintPort, sha256Hex } from './sha256'
 
 /**
  * In-memory port implementations: the Jest/unit layer for mobile (Phase 2,
@@ -51,9 +52,28 @@ export const createMemoryPhotoStore = (): PhotoStorePort => {
 }
 
 /** FingerprintPort: core FNV fingerprint for sync ids + pure-TS SHA-256. */
-export const memoryFingerprintPort: FingerprintPort = {
-  fingerprint: (document) => documentFingerprint(document),
-  sha256Hex: async (bytes) => sha256Hex(bytes),
+export const memoryFingerprintPort = mobileFingerprintPort
+
+/** In-memory BackupFilePort for tests (no native modules). */
+export const createMemoryBackupFiles = (
+  picked: Uint8Array | null = null,
+): BackupFilePort & { snapshot: () => Uint8Array | null; setPicked: (bytes: Uint8Array | null) => void; shares: () => number } => {
+  let stored: Uint8Array | null = null
+  let nextPick = picked
+  let shareCount = 0
+  return {
+    shareBackupFile: async (bytes) => {
+      stored = bytes
+      shareCount += 1
+      return 'vetcare-backup.zip'
+    },
+    pickBackupFile: async () => nextPick,
+    snapshot: () => stored,
+    setPicked: (bytes) => {
+      nextPick = bytes
+    },
+    shares: () => shareCount,
+  }
 }
 
 export const createMemoryDocumentPicker = (

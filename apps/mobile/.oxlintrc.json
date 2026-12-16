@@ -31,6 +31,8 @@
                   "expo-crypto",
                   "expo-camera",
                   "expo-image-picker",
+                  "expo-sharing",
+                  "expo-document-picker",
                   "expo-notifications",
                   "expo-haptics",
                   "@react-native-community/netinfo"

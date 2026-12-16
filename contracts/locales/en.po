@@ -4595,3 +4595,66 @@ msgstr "No appointments today"
 #: apps/mobile/src/features/appointments/booking-form.tsx
 msgid "This clinic"
 msgstr "This clinic"
+#: apps/mobile (backup)
+msgid "Back up now"
+msgstr "Back up now"
+
+#: apps/mobile (backup)
+msgid "One file with the clinic records and every photo. Restore it on any device."
+msgstr "One file with the clinic records and every photo. Restore it on any device."
+
+#: apps/mobile (backup)
+msgid "This will replace everything on this device with the backup from {0}."
+msgstr "This will replace everything on this device with the backup from {0}."
+
+#: apps/mobile (backup)
+msgid "{0} patients · {1} visits · {2} attachments"
+msgstr "{0} patients · {1} visits · {2} attachments"
+
+#: apps/mobile (backup)
+msgid "This backup also has pharmacy records. This device does not keep pharmacy records yet, so they will not be restored here."
+msgstr "This backup also has pharmacy records. This device does not keep pharmacy records yet, so they will not be restored here."
+
+#: apps/mobile (backup)
+msgid "Backup is not available on this device."
+msgstr "Backup is not available on this device."
+
+#: apps/mobile (backup)
+msgid "Sharing is not available on this device."
+msgstr "Sharing is not available on this device."
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "This file is not a readable backup."
+msgstr "This file is not a readable backup."
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "This file is not a VetCare backup."
+msgstr "This file is not a VetCare backup."
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "This file is not a VetCare backup (manifest unreadable)."
+msgstr "This file is not a VetCare backup (manifest unreadable)."
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "The backup's records are missing."
+msgstr "The backup's records are missing."
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "The backup's records failed their integrity check."
+msgstr "The backup's records failed their integrity check."
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "The backup's records are not a clinic document."
+msgstr "The backup's records are not a clinic document."
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "The backup's pharmacy records are missing."
+msgstr "The backup's pharmacy records are missing."
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "The backup's pharmacy records failed their integrity check."
+msgstr "The backup's pharmacy records failed their integrity check."
+
+#: apps/mobile (backup errors, clinic-core BackupError)
+msgid "The backup's records are not a pharmacy document."
+msgstr "The backup's records are not a pharmacy document."

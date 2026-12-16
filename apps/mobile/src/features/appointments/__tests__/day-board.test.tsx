@@ -95,6 +95,10 @@ describe('DayBoard (mobile Today tab, read-only)', () => {
 })
 
 describe('DayAppointments (mobile Appointments tab, read-only)', () => {
+  afterEach(() => {
+    activateLocale('en')
+  })
+
   it('lists only the selected day, with navigation and no queue section', async () => {
     const screen = await render(<DayAppointments data={fixture()} today={TODAY} />)
 
@@ -113,5 +117,58 @@ describe('DayAppointments (mobile Appointments tab, read-only)', () => {
     expect(screen.getByText('No appointments today')).toBeTruthy()
     await fireEvent.press(screen.getByTestId('day-next'))
     expect(screen.getByText('No appointments')).toBeTruthy()
+  })
+
+  it('shows per-day counts and highlights today in the month grid', async () => {
+    const screen = await render(<DayAppointments data={fixture()} today={TODAY} />)
+
+    expect(screen.getByTestId('month-title').props.children).toBe('December 2026')
+    expect(screen.getByTestId('month-count-2026-12-13').props.children).toBe(2)
+    expect(screen.getByTestId('month-count-2026-12-14').props.children).toBe(1)
+    expect(screen.queryByTestId('month-count-2026-12-15')).toBeNull()
+    expect(screen.getByTestId('month-day-2026-11-30')).toBeTruthy()
+    expect(JSON.stringify(screen.getByTestId('month-day-2026-12-13').props.style)).toContain('#55785a')
+    expect(JSON.stringify(screen.getByTestId('month-day-2026-12-14').props.style)).not.toContain('#55785a')
+  })
+
+  it('tapping a month day selects it in the day list below', async () => {
+    const screen = await render(<DayAppointments data={fixture()} today={TODAY} />)
+
+    await fireEvent.press(screen.getByTestId('month-day-2026-12-14'))
+    expect(screen.getByTestId('day-label').props.children).toBe(dayLabel('2026-12-14'))
+    expect(screen.getByTestId('appointment-row-a-next-day')).toBeTruthy()
+    expect(screen.queryByTestId('appointment-row-a-booked')).toBeNull()
+
+    await fireEvent.press(screen.getByTestId('month-day-2026-12-12'))
+    expect(screen.getByTestId('appointment-row-a-prev-day')).toBeTruthy()
+  })
+
+  it('month navigation changes the visible month without changing the selected day', async () => {
+    const screen = await render(<DayAppointments data={fixture()} today={TODAY} />)
+
+    await fireEvent.press(screen.getByTestId('month-next'))
+    expect(screen.getByTestId('month-title').props.children).toBe('January 2027')
+    expect(screen.getByTestId('appointment-row-a-booked')).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId('month-prev'))
+    await fireEvent.press(screen.getByTestId('month-prev'))
+    expect(screen.getByTestId('month-title').props.children).toBe('November 2026')
+    expect(screen.getByTestId('month-day-2026-11-30')).toBeTruthy()
+  })
+
+  it('opens booking with the selected date prefilled', async () => {
+    const onBookAppointment = jest.fn()
+    const screen = await render(<DayAppointments data={fixture()} today={TODAY} onBookAppointment={onBookAppointment} />)
+
+    await fireEvent.press(screen.getByTestId('month-day-2026-12-14'))
+    await fireEvent.press(screen.getByTestId('month-new-appointment'))
+    expect(onBookAppointment).toHaveBeenCalledWith('2026-12-14')
+  })
+
+  it('localizes the month title in Thai', async () => {
+    activateLocale('th')
+    const screen = await render(<DayAppointments data={fixture()} today={TODAY} onBookAppointment={jest.fn()} />)
+    expect(screen.getByTestId('month-title').props.children).toBe('ธันวาคม 2569')
+    expect(screen.getByText('นัดหมายใหม่')).toBeTruthy()
   })
 })
