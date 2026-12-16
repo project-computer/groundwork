@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import type { Diagnosis, Patient, Visit } from '@groundwork/clinic-core'
 import { formatClinicDate } from '@groundwork/clinic-core/lib/format'
 import { EmptyState } from '../../components/empty-state'
 import { Field } from '../../components/field'
 import { SegmentedControl } from '../../components/segmented-control'
+import { Sheet } from '../../components/sheet'
 import { useTheme } from '../../components/theme'
 import { translate } from '../../lib/i18n'
 
@@ -19,6 +20,10 @@ export interface VisitViewProps {
   onPatch?: (patch: VisitPatch) => void
   /** Mints ids for added Diagnosis/Treatment/RX rows (route passes the store's). */
   newId?: () => string
+  /** Discards the Visit (route dispatches `visitDiscard`); the confirmation sheet only shows when wired. */
+  onDiscard?: () => void
+  /** Attachments on this Visit, shown in the review summary like the web dialog. */
+  attachmentCount?: number
 }
 
 const defaultNewId = (): string => crypto.randomUUID()
@@ -72,8 +77,10 @@ const VisitSection = ({ id, code, title, done, children }: VisitSectionProps) =>
  * section-edit exception) and the store autosaves. Without `onPatch` the
  * whole page renders as reading text.
  */
-export const VisitView = ({ visit, patient, onBack, onPatch, newId = defaultNewId }: VisitViewProps) => {
+export const VisitView = ({ visit, patient, onBack, onPatch, onDiscard, attachmentCount, newId = defaultNewId }: VisitViewProps) => {
   const theme = useTheme()
+  const [reviewing, setReviewing] = useState(false)
+  const [discarding, setDiscarding] = useState(false)
   const [diagnosisDraft, setDiagnosisDraft] = useState('')
   const [txDraft, setTxDraft] = useState('')
   const [followUpDraft, setFollowUpDraft] = useState(() => visit?.plan.followUpDate ?? '')
@@ -143,6 +150,23 @@ export const VisitView = ({ visit, patient, onBack, onPatch, newId = defaultNewI
   const assessmentValue = [visit.assessment.diagnoses.map((diagnosis) => diagnosis.description).join(', '), visit.assessment.notes].filter(Boolean).join(' — ')
   const rxValue = visit.rx.items.map((row) => [row.medication, row.dose, row.route, row.frequency, row.duration, row.quantity && `${row.quantity}`].filter(Boolean).join(' ')).join('; ')
   const planValue = [visit.plan.text, visit.plan.followUpDate ? `${translate('Follow-up')}: ${formatClinicDate(visit.plan.followUpDate)}` : ''].filter(Boolean).join(' — ')
+
+  // The web review dialog's rows (review-dialog.tsx), same labels and joins.
+  const summaryRows = [
+    { label: translate('CC — Chief complaint'), value: visit.cc },
+    { label: translate('Hx — History'), value: visit.hx },
+    { label: translate('PE — Physical examination'), value: peValue },
+    { label: translate('Assessment'), value: assessmentValue },
+    { label: translate('TX — Treatment'), value: visit.tx.items.map((item) => item.description).join('; ') },
+    { label: translate('RX — Prescription'), value: rxValue },
+    { label: translate('Plan'), value: planValue },
+    ...(attachmentCount === undefined ? [] : [{ label: translate('Photos & documents'), value: `${attachmentCount}` }]),
+  ]
+  const shareSummary = (): void => {
+    const identity = [patient?.name, patient?.mrn, patient?.species].filter(Boolean).join(' · ')
+    const lines = [identity, formatClinicDate(visit.openedAt), '', ...summaryRows.map((row) => `${row.label}: ${row.value || '—'}`)]
+    void Share.share({ message: lines.join('\n') })
+  }
 
   const readOnly = (value: string): ReactNode => <Text style={[styles.sectionBody, { color: theme.foreground }]}>{value || '—'}</Text>
 
@@ -330,6 +354,57 @@ export const VisitView = ({ visit, patient, onBack, onPatch, newId = defaultNewI
           readOnly(planValue)
         )}
       </VisitSection>
+
+      {onPatch ? (
+        <View style={styles.footer}>
+          <Pressable testID="visit-review" accessibilityRole="button" onPress={() => setReviewing(true)} style={[styles.footerButton, { borderColor: theme.border }]}>
+            <Text style={[styles.footerLabel, { color: theme.primary }]}>{translate('Review summary')}</Text>
+          </Pressable>
+          {onDiscard ? (
+            <Pressable testID="visit-discard" accessibilityRole="button" onPress={() => setDiscarding(true)} style={[styles.footerButton, { borderColor: theme.border }]}>
+              <Text style={[styles.footerLabel, { color: theme.destructive }]}>{translate('Discard visit')}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+
+      <Sheet visible={reviewing} onClose={() => setReviewing(false)} title={translate('Review visit')}>
+        <Text style={[styles.detail, { color: theme.mutedForeground }]}>
+          {patient ? `${patient.name} · ` : ''}
+          {formatClinicDate(visit.openedAt)}
+        </Text>
+        <ScrollView style={styles.reviewScroll} testID="review-summary">
+          {summaryRows.map((row) => (
+            <View key={row.label} style={styles.reviewRow}>
+              <Text style={[styles.reviewLabel, { color: theme.foreground }]}>{row.label}</Text>
+              <Text style={[styles.reviewValue, { color: theme.foreground }]}>{row.value || '—'}</Text>
+            </View>
+          ))}
+        </ScrollView>
+        <Pressable testID="review-share" accessibilityRole="button" onPress={shareSummary} style={[styles.footerButton, { borderColor: theme.border }]}>
+          <Text style={[styles.footerLabel, { color: theme.primary }]}>{translate('Share summary')}</Text>
+        </Pressable>
+      </Sheet>
+
+      <Sheet visible={discarding} onClose={() => setDiscarding(false)} title={translate('Discard visit')}>
+        <Text style={[styles.sectionBody, { color: theme.foreground }]}>{translate('The visit and its linked attachments are removed from this computer.')}</Text>
+        <View style={styles.footer}>
+          <Pressable testID="visit-discard-cancel" accessibilityRole="button" onPress={() => setDiscarding(false)} style={[styles.footerButton, { borderColor: theme.border }]}>
+            <Text style={[styles.footerLabel, { color: theme.foreground }]}>{translate('Keep editing')}</Text>
+          </Pressable>
+          <Pressable
+            testID="visit-discard-confirm"
+            accessibilityRole="button"
+            onPress={() => {
+              setDiscarding(false)
+              onDiscard?.()
+            }}
+            style={[styles.footerButton, { borderColor: theme.border }]}
+          >
+            <Text style={[styles.footerLabel, { color: theme.destructive }]}>{translate('Discard visit')}</Text>
+          </Pressable>
+        </View>
+      </Sheet>
     </View>
   )
 }
@@ -356,4 +431,11 @@ const styles = StyleSheet.create({
   removeLabel: { fontSize: 20, fontWeight: '700' },
   addButton: { minHeight: 44, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   addLabel: { fontSize: 15, fontWeight: '600' },
+  footer: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  footerButton: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  footerLabel: { fontSize: 15, fontWeight: '600' },
+  reviewScroll: { maxHeight: 320 },
+  reviewRow: { gap: 2, marginBottom: 8 },
+  reviewLabel: { fontSize: 13, fontWeight: '700' },
+  reviewValue: { fontSize: 15 },
 })

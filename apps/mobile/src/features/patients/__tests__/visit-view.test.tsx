@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { fireEvent, render } from '@testing-library/react-native'
+import { Share } from 'react-native'
+import { fireEvent, render, within } from '@testing-library/react-native'
 import { createEmptyClinicState, initialSession, newVisit, parseClinicState, reducer as clinicReducer, type Patient, type Visit } from '@groundwork/clinic-core'
 import { activateLocale } from '../../../lib/i18n'
 import { VisitView, type VisitPatch } from '../visit-view'
@@ -251,6 +252,41 @@ describe('VisitView (R5 read-only scaffold + encounter edits, #82)', () => {
     ])
     expect(visit.rx.items[0]?.medication).toBe('Otifree drops')
     expect(visit.rx.items[1]).toEqual({ id: 'row-3', medication: '', dose: '', route: '', frequency: '', duration: '' })
+  })
+
+  it('review summary mirrors the web review dialog and shares it as text', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction, activityType: undefined })
+    const { getByTestId, queryByTestId } = await render(<VisitView visit={populatedVisit()} patient={patientFixture()} onPatch={jest.fn()} attachmentCount={2} />)
+    expect(queryByTestId('review-summary')).toBeNull()
+    await fireEvent.press(getByTestId('visit-review'))
+    const summary = within(getByTestId('review-summary'))
+    expect(summary.getByText('CC — Chief complaint')).toBeTruthy()
+    expect(summary.getByText('Itchy ears')).toBeTruthy()
+    expect(summary.getByText('Otitis externa — Both ears affected')).toBeTruthy()
+    expect(summary.getByText('Otifree 2 drops both ears twice daily 7 days')).toBeTruthy()
+    expect(summary.getByText(/Recheck in a week/)).toBeTruthy()
+    expect(summary.getByText('2')).toBeTruthy()
+
+    await fireEvent.press(getByTestId('review-share'))
+    const message = share.mock.calls[0]?.[0].message as string
+    expect(message).toContain('Milo · PT-2026-0001 · Dog')
+    expect(message).toContain('CC — Chief complaint: Itchy ears')
+    expect(message).toContain('RX — Prescription: Otifree 2 drops both ears twice daily 7 days')
+    expect(message).toContain('Photos & documents: 2')
+    share.mockRestore()
+  })
+
+  it('discard only runs after the confirmation sheet', async () => {
+    const onDiscard = jest.fn()
+    const { getByTestId, queryByTestId } = await render(<VisitView visit={populatedVisit()} onPatch={jest.fn()} onDiscard={onDiscard} />)
+    expect(queryByTestId('visit-discard-confirm')).toBeNull()
+    await fireEvent.press(getByTestId('visit-discard'))
+    expect(onDiscard).not.toHaveBeenCalled()
+    await fireEvent.press(getByTestId('visit-discard-cancel'))
+    expect(onDiscard).not.toHaveBeenCalled()
+    await fireEvent.press(getByTestId('visit-discard'))
+    await fireEvent.press(getByTestId('visit-discard-confirm'))
+    expect(onDiscard).toHaveBeenCalledTimes(1)
   })
 
   it('renders section labels in Thai', async () => {
