@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { Redirect, Stack, useSegments } from 'expo-router'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { SyncBanner } from '../src/components/sync-banner'
+import { SaveStatus } from '../src/components/save-status'
 import { activateLocale, loadLocale } from '../src/lib/i18n'
 import { createMobileDeps } from '../src/platform/composition'
 import { startReachabilityWatch } from '../src/platform/reachability'
@@ -15,7 +16,7 @@ import { MobileStoreProvider, useMobileStore } from '../src/store/mobile-store'
  * Settings, as the enroll modal route), never a wall in front of local
  * use. Sync banner is app-level (all tabs + stacks). */
 const Gate = () => {
-  const { hydrated, store } = useMobileStore()
+  const { hydrated, store, retrySave } = useMobileStore()
   const segments = useSegments()
   const route = gateRoute(hydrated, store.data.clinic.name)
   if (route === 'loading') return null
@@ -29,10 +30,19 @@ const Gate = () => {
       <Stack.Screen name="enroll" options={{ presentation: 'modal' }} />
     </Stack>
   )
-  if (route === 'onboarding') return navigation
+  const saveStatus = <SaveStatus status={store.session.saveStatus} saveError={store.session.saveError} onRetry={retrySave} />
+  if (route === 'onboarding') {
+    return (
+      <View style={{ flex: 1 }}>
+        {saveStatus}
+        {navigation}
+      </View>
+    )
+  }
   return (
     <View style={{ flex: 1 }}>
       <SyncBanner status={store.session.syncStatus} dirty={store.session.syncDirty} />
+      {saveStatus}
       {navigation}
     </View>
   )

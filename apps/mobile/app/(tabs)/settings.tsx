@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, Text } from 'react-native'
 import { useRouter } from 'expo-router'
 import type { SyncStatus } from '@groundwork/clinic-core'
+import { Field } from '../../src/components/field'
 import { ListRow } from '../../src/components/list-row'
 import { Screen } from '../../src/components/screen'
 import { SegmentedControl } from '../../src/components/segmented-control'
@@ -29,18 +30,42 @@ const formatSyncedAt = (iso: string): string =>
     minute: '2-digit',
   })
 
-/** Settings (ADR-0040/0046): clinic, the Sync section (status, server,
+/** Settings (ADR-0040/0046): clinic-name edit (the thin end-to-end
+ * persistence path, R-2 — `clinicUpdate` through the reducer, debounced
+ * save, honest save status in _layout), the Sync section (status, server,
  * this device, last synced, turn off), and the EN/TH toggle (device-local,
  * persisted). Enrollment is optional — "Set up sync" opens the enroll
  * route as a modal; the same action re-enrolls a revoked device. */
 const SettingsScreen = () => {
   const theme = useTheme()
   const router = useRouter()
-  const { store, config, deviceId, syncNow, turnOffSync, tokenStore } = useMobileStore()
+  const { store, dispatch, config, deviceId, syncNow, turnOffSync, tokenStore } = useMobileStore()
   const [locale, setLocale] = useState<MobileLocale>(currentLocale())
   const [syncing, setSyncing] = useState(false)
   const { syncStatus, syncDirty, syncError, syncedAt } = store.session
   const revoked = syncStatus === 'revoked'
+  const persistedName = store.data.clinic.name
+  const [clinicName, setClinicName] = useState(persistedName)
+  const [nameError, setNameError] = useState<string | null>(null)
+  const [lastPersistedName, setLastPersistedName] = useState(persistedName)
+
+  // Keep the field in step with the persisted clinic (hydration, sync pull);
+  // typing alone never touches the store, so this cannot clobber an edit.
+  if (persistedName !== lastPersistedName) {
+    setLastPersistedName(persistedName)
+    setClinicName(persistedName)
+  }
+
+  const saveClinicName = (): void => {
+    const name = clinicName.trim()
+    if (!name) {
+      setNameError(translate('Give the clinic a name.'))
+      return
+    }
+    setNameError(null)
+    if (name === store.data.clinic.name) return
+    dispatch({ type: 'clinicUpdate', patch: { name } })
+  }
 
   const changeLocale = (next: MobileLocale): void => {
     setLocale(next)
@@ -59,7 +84,20 @@ const SettingsScreen = () => {
 
   return (
     <Screen title={translate('Settings')}>
-      <ListRow title={translate('Clinic')} subtitle={store.data.clinic.name || translate('Not set up yet')} />
+      <Field label={translate('Clinic name')} value={clinicName} onChangeText={setClinicName} testID="settings-clinic-name" />
+      {nameError ? (
+        <Text style={[styles.error, { color: theme.destructive }]} accessibilityRole="alert" testID="settings-clinic-error">
+          {nameError}
+        </Text>
+      ) : null}
+      <Pressable
+        testID="settings-save-clinic-name"
+        accessibilityRole="button"
+        onPress={saveClinicName}
+        style={[styles.button, { backgroundColor: theme.primary }]}
+      >
+        <Text style={[styles.buttonLabel, { color: theme.primaryForeground }]}>{translate('Save clinic name')}</Text>
+      </Pressable>
       <Text style={[styles.section, { color: theme.mutedForeground }]} accessibilityRole="header">
         {translate('Sync')}
       </Text>
@@ -142,6 +180,7 @@ const styles = StyleSheet.create({
   outlineButton: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   outlineLabel: { fontSize: 16, fontWeight: '700' },
   label: { fontSize: 13, fontWeight: '600' },
+  error: { fontSize: 14, fontWeight: '600' },
 })
 
 export default SettingsScreen

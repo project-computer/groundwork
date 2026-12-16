@@ -3,6 +3,7 @@ import { secureTokenStore } from './secure-store'
 import { mobileReducerPorts } from './reducer-ports'
 import { netInfoReachability } from './reachability'
 import { createSqlitePersistence, openMobileDb } from './sqlite'
+import { rnAppLifecycle } from './app-state'
 import type { MobileStoreDeps } from '../store/mobile-store'
 
 /** Device composition root: the Expo adapters behind the store's ports
@@ -13,4 +14,5 @@ export const createMobileDeps = (): MobileStoreDeps => ({
   tokenStore: secureTokenStore,
   reducerPorts: mobileReducerPorts,
   reachability: netInfoReachability,
+  lifecycle: rnAppLifecycle,
 })
