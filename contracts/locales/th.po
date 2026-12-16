@@ -1464,6 +1464,12 @@ msgstr "ตั้งชื่อคลินิกเพื่อไปต่อ
 msgid "Give the clinic a name."
 msgstr "ตั้งชื่อคลินิก"
 
+msgid "Give the owner a name."
+msgstr "ตั้งชื่อเจ้าของ"
+
+msgid "Give the owner a phone number."
+msgstr "ใส่เบอร์โทรศัพท์ของเจ้าของ"
+
 #: src/features/patients/register-dialog.tsx
 msgid "Give the patient a name."
 msgstr "ตั้งชื่อผู้ป่วย"
@@ -3397,6 +3403,12 @@ msgstr "ไฟล์นี้ไม่ใช่ JSON ที่ถูกต้อ
 
 msgid "That owner no longer exists — register the owner again."
 msgstr "เจ้าของคนนั้นไม่มีอยู่แล้ว — ลงทะเบียนเจ้าของอีกครั้ง"
+
+msgid "That owner no longer exists."
+msgstr "เจ้าของคนนั้นไม่มีอยู่แล้ว"
+
+msgid "That patient no longer exists."
+msgstr "ผู้ป่วยคนนั้นไม่มีอยู่แล้ว"
 
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "That time is already booked. Pick another time or tick “Book anyway”."

@@ -13,6 +13,7 @@ const PatientProfileScreen = () => {
         data={store.data}
         patientId={id ?? ''}
         onOpenVisit={(visitId) => router.push(`/(tabs)/patients/${id}/visits/${visitId}`)}
+        onEdit={() => router.push(`/(tabs)/patients/${id}/edit`)}
       />
     </Screen>
   )
