@@ -2109,8 +2109,8 @@ msgid "One box"
 msgstr "กล่องเดียว"
 
 #: src/features/settings/backup-panel.tsx
-msgid "One file with the records and every photo. Restore it on any device."
-msgstr "ไฟล์เดียวที่มีทั้งข้อมูลและรูปภาพทั้งหมด กู้คืนได้บนทุกอุปกรณ์"
+msgid "One file with the clinic records, pharmacy records and every photo. Restore it on any device."
+msgstr "ไฟล์เดียวที่มีข้อมูลคลินิก ข้อมูลร้านยา และรูปภาพทั้งหมด กู้คืนได้บนทุกอุปกรณ์"
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "One less"
@@ -3441,6 +3441,14 @@ msgstr "ธีม: {0} — สลับเป็น {1}"
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "This appointment starts in the past. Saving is allowed for record-keeping."
 msgstr "นัดหมายนี้เวลาเริ่มอยู่ในอดีต บันทึกได้เพื่อเก็บไว้เป็นหลักฐาน"
+
+#: src/features/settings/backup-panel.tsx
+msgid "This backup has no pharmacy records, so the current pharmacy records were left unchanged."
+msgstr "ไฟล์สำรองนี้ไม่มีข้อมูลร้านยา ข้อมูลร้านยาในปัจจุบันจึงไม่เปลี่ยนแปลง"
+
+#: src/features/settings/backup-panel.tsx
+msgid "This backup has no pharmacy records. Restoring it will leave the current pharmacy records unchanged."
+msgstr "ไฟล์สำรองนี้ไม่มีข้อมูลร้านยา การกู้คืนนี้จะคงข้อมูลร้านยาในปัจจุบันไว้โดยไม่เปลี่ยนแปลง"
 
 #: src/app/layouts/sync-conflict-banner.tsx
 #: src/features/settings/sync-panel.tsx

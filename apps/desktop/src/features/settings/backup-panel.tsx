@@ -11,17 +11,22 @@ import { Panel, Pill } from '@/shared/ui/patterns/fields'
 
 /**
  * Settings → Backup & restore (docs/BACKEND.md B1.1/B1.3). A backup is one
- * file holding the records and every photo; restoring it on any device
- * brings the clinic back. The panel only describes the flow — the store
- * verifies, restores and audits it.
+ * file holding the clinic and pharmacy records and every photo; restoring
+ * it on any device brings the clinic back. The panel only describes the
+ * flow — the store verifies, restores and audits it.
  */
 
 type Notice = { tone: 'ok' | 'bad'; text: string }
 
 const countLine = (manifest: RestorePreview['manifest']): string => {
   const counts = manifest.counts
-  return `${counts.patients ?? 0} patients · ${counts.visits ?? 0} visits · ${counts.attachments ?? 0} attachments`
+  const pharmacyCounts = manifest.pharmacyCounts
+  const pharmacyLine = pharmacyCounts ? ` · ${pharmacyCounts.products ?? 0} products · ${pharmacyCounts.sales ?? 0} sales` : ''
+  return `${counts.patients ?? 0} patients · ${counts.visits ?? 0} visits · ${counts.attachments ?? 0} attachments${pharmacyLine}`
 }
+
+const hasPharmacyRecords = (manifest: RestorePreview['manifest']): boolean =>
+  manifest.version >= 2 && !!manifest.pharmacySha256
 
 const BackupPanelBody = () => {
   const { data } = useClinic()
@@ -91,11 +96,14 @@ const BackupPanelBody = () => {
       if (!preview) return
       const report = await preview.confirm()
       setPreview(null)
+      const restoredText = report.rollbackPath
+        ? t`Records restored from the backup of ${formatDate(report.manifest.createdAt)}. The previous data was kept at ${report.rollbackPath}.`
+        : t`Records restored from the backup of ${formatDate(report.manifest.createdAt)}.`
       setNotice({
         tone: 'ok',
-        text: report.rollbackPath
-          ? t`Records restored from the backup of ${formatDate(report.manifest.createdAt)}. The previous data was kept at ${report.rollbackPath}.`
-          : t`Records restored from the backup of ${formatDate(report.manifest.createdAt)}.`,
+        text: report.hasPharmacyRecords
+          ? restoredText
+          : `${restoredText} ${t`This backup has no pharmacy records, so the current pharmacy records were left unchanged.`}`,
       })
       await refresh()
     })
@@ -119,7 +127,7 @@ const BackupPanelBody = () => {
             <Trans>Full backup</Trans>
           </strong>
           <span>
-            <Trans>One file with the records and every photo. Restore it on any device.</Trans>
+            <Trans>One file with the clinic records, pharmacy records and every photo. Restore it on any device.</Trans>
           </span>
         </div>
         <Button type="button" data-testid="backup-create" disabled={busy} onClick={() => void backup()}>
@@ -191,6 +199,11 @@ const BackupPanelBody = () => {
             {preview.manifest.missing.length > 0 && (
               <p className="form-hint is-bad" role="alert">
                 <Trans>{preview.manifest.missing.length} photo files were already missing when this backup was made.</Trans>
+              </p>
+            )}
+            {!hasPharmacyRecords(preview.manifest) && (
+              <p className="form-hint" role="status">
+                <Trans>This backup has no pharmacy records. Restoring it will leave the current pharmacy records unchanged.</Trans>
               </p>
             )}
             <p className="form-hint">

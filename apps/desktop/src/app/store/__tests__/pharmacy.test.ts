@@ -45,6 +45,19 @@ const withStock = () => {
   })
 }
 
+describe('restore', () => {
+  it('replaces the pharmacy document, audits the restore and marks it sync-dirty', () => {
+    const restored = withStock()
+    const next = reducer(baseStore(), { type: 'restore', data: restored.data })
+    expect(next.data.products.map((product) => product.sku)).toEqual(['AMOX-50'])
+    expect(next.data.batches).toHaveLength(1)
+    expect(next.data.audit[0].action).toBe('data.restore')
+    expect(next.data.audit[0].entityType).toBe('pharmacy')
+    expect(next.data.audit[0].summary).toContain('1 products')
+    expect(next.session.syncDirty).toBe(true)
+  })
+})
+
 describe('productCreate', () => {
   it('adds a versioned product and audits it', () => {
     const store = withProduct()

@@ -11,6 +11,14 @@ import { BackupPanel } from '../backup-panel'
  * file picker / transport is mocked, the panel itself is real.
  */
 const statusState = vi.hoisted(() => ({ value: { database: null, missingFiles: [] as string[] } }))
+const manifestState = vi.hoisted(() => ({
+  value: {
+    createdAt: '2026-12-01T10:00:00.000Z',
+    clinic: { name: 'Mock Clinic' },
+    counts: { patients: 1, visits: 2, attachments: 0 },
+    missing: [] as string[],
+  } as { createdAt: string; version?: number; pharmacySha256?: string; pharmacyCounts?: Record<string, number>; clinic: { name: string }; counts: Record<string, number>; missing: string[] },
+}))
 const snapshotsState = vi.hoisted(() => ({ value: [] as Array<{ file: string; path: string; manifest: never }> }))
 
 vi.mock('@/app/store/store', () => ({
@@ -18,19 +26,10 @@ vi.mock('@/app/store/store', () => ({
   useDataTools: () => ({
     backup: async () => null,
     previewRestore: async () => ({
-      manifest: {
-        createdAt: '2026-12-01T10:00:00.000Z',
-        clinic: { name: 'Mock Clinic' },
-        counts: { patients: 1, visits: 2, attachments: 0 },
-        missing: [],
-      },
+      manifest: manifestState.value,
       confirm: async () => ({
-        manifest: {
-          createdAt: '2026-12-01T10:00:00.000Z',
-          clinic: { name: 'Mock Clinic' },
-          counts: { patients: 1, visits: 2, attachments: 0 },
-          missing: [],
-        },
+        manifest: manifestState.value,
+        hasPharmacyRecords: (manifestState.value.version ?? 1) >= 2 && !!manifestState.value.pharmacySha256,
       }),
     }),
     previewSnapshot: async () => {
@@ -47,6 +46,12 @@ afterEach(() => {
   localStorage.clear()
   statusState.value = { database: null, missingFiles: [] }
   snapshotsState.value = []
+  manifestState.value = {
+    createdAt: '2026-12-01T10:00:00.000Z',
+    clinic: { name: 'Mock Clinic' },
+    counts: { patients: 1, visits: 2, attachments: 0 },
+    missing: [],
+  }
 })
 
 it('warns that restoring replaces the current data and keeps no browser rollback', async () => {
@@ -95,4 +100,38 @@ it('lists daily snapshots and previews a restore from one', async () => {
   expect(document.body.textContent ?? '').toContain('3 patients · 5 visits · 1 attachments')
   await page.getByTestId('snapshot-restore').click()
   await expect.poll(() => document.body.textContent ?? '').toContain('This will replace everything on this computer')
+})
+
+it('warns that a clinic-only backup has no pharmacy records, before and after restoring it', async () => {
+  await page.viewport(1280, 900)
+  await render(
+    <LocaleProvider>
+      <BackupPanel />
+    </LocaleProvider>,
+  )
+  await page.getByTestId('backup-restore').click()
+  await expect.poll(() => document.body.textContent ?? '').toContain('This backup has no pharmacy records')
+  await page.getByTestId('backup-restore-confirm').click()
+  await expect.poll(() => document.body.textContent ?? '').toContain('current pharmacy records were left unchanged')
+})
+
+it('shows the pharmacy counts for a v2 backup and no clinic-only warning', async () => {
+  manifestState.value = {
+    version: 2,
+    pharmacySha256: 'a'.repeat(64),
+    pharmacyCounts: { products: 4, sales: 7 },
+    createdAt: '2026-12-01T10:00:00.000Z',
+    clinic: { name: 'Mock Clinic' },
+    counts: { patients: 1, visits: 2, attachments: 0 },
+    missing: [],
+  }
+  await page.viewport(1280, 900)
+  await render(
+    <LocaleProvider>
+      <BackupPanel />
+    </LocaleProvider>,
+  )
+  await page.getByTestId('backup-restore').click()
+  await expect.poll(() => document.body.textContent ?? '').toContain('4 products · 7 sales')
+  expect(document.body.textContent ?? '').not.toContain('This backup has no pharmacy records')
 })

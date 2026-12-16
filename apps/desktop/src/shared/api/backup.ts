@@ -2,13 +2,17 @@ import { unzipSync, zipSync } from 'fflate'
 import { sha256Hex } from '@/shared/lib/hash'
 import { isTauriRuntime } from '@/shared/lib/platform'
 import { parseClinicState } from './persistence'
+import { loadPharmacyState, parsePharmacyState } from './pharmacy-persistence'
 import { loadPhotoBlob, putPhotoBytes } from './photos'
 import { invokeTauri } from './tauri'
+import type { PharmacyState } from '@/shared/domain/pharmacy-document'
 import type { Attachment, ClinicState } from '@/shared/domain/types'
 
 /**
- * Backup seam (docs/BACKEND.md B1.1): one file holding the clinic document
- * and every attachment file, restorable on any device. The browser build
+ * Backup seam (docs/BACKEND.md B1.1): one file holding the clinic document,
+ * the pharmacy document (format v2) and every attachment file, restorable
+ * on any device. A v1 clinic-only backup still restores and leaves the
+ * pharmacy document untouched. The browser build
  * packs and unpacks the container in TypeScript with fflate, storing photo
  * bytes in IndexedDB; the native apps pack the same container in Rust
  * (`core/vetcare-storage`). UI and store never see a ZIP.
@@ -22,7 +26,10 @@ import type { Attachment, ClinicState } from '@/shared/domain/types'
 const APP_VERSION = '0.6.4'
 
 const BACKUP_FORMAT = 'vetcare-backup'
-const BACKUP_FORMAT_VERSION = 1
+/** Current container version: clinic + pharmacy documents. Version 1 was
+ * clinic-only and still restores (see restoreWeb). */
+const BACKUP_FORMAT_VERSION = 2
+const PHARMACY_ENTRY = 'pharmacy.json'
 
 interface BackupEntry {
   /** `photos/<storageKey>` inside the container. */
@@ -38,7 +45,13 @@ export interface BackupManifest {
   appVersion: string
   clinic: { id: string; name: string }
   counts: Record<string, number>
+  /** The pharmacy identity; absent in v1 (clinic-only) backups. */
+  pharmacy?: { id: string; name: string } | null
+  /** Pharmacy collection counts; absent in v1 backups. */
+  pharmacyCounts?: Record<string, number> | null
   documentSha256: string
+  /** Hash of `pharmacy.json`; absent in v1 backups. */
+  pharmacySha256?: string | null
   entries: BackupEntry[]
   /** Attachment ids whose bytes were already gone when the backup was made. */
   missing: string[]
@@ -47,6 +60,11 @@ export interface BackupManifest {
 export interface RestoreOutcome {
   manifest: BackupManifest
   state: ClinicState
+  /** The restored pharmacy document, or null for a v1 clinic-only backup
+   * (which leaves the current pharmacy document untouched). */
+  pharmacyState?: PharmacyState | null
+  /** Whether the backup carried pharmacy records that were restored. */
+  hasPharmacyRecords: boolean
   /** Where the previous data was kept, when there was any. */
   rollbackPath?: string
 }
@@ -87,7 +105,7 @@ const blobBytes = async (blob: Blob): Promise<Uint8Array> => {
   })
 }
 
-const countsOf = (state: ClinicState): Record<string, number> =>
+const countsOf = (state: object): Record<string, number> =>
   Object.fromEntries(Object.entries(state).map(([key, value]) => [key, Array.isArray(value) ? value.length : 1]))
 
 /** The attachment a container entry belongs to: by storage key, else by id. */
@@ -99,9 +117,14 @@ const attachmentForEntry = (attachments: Attachment[], name: string): Attachment
 
 // --- the browser build -------------------------------------------------------
 
-/** Packs the document and the IndexedDB photo bytes into the same container
- * the desktop writes, then downloads it. */
-const createBackupWeb = async (state: ClinicState): Promise<string> => {
+/** Packs the documents and the IndexedDB photo bytes into the same container
+ * the desktop writes, then downloads it. The pharmacy document rides along
+ * (format v2) when one is passed in; callers that omit it get the persisted
+ * pharmacy document loaded, and only a truly absent one (or an explicit
+ * null) falls back to the v1 clinic-only container. */
+const createBackupWeb = async (state: ClinicState, pharmacy?: PharmacyState | null): Promise<string> => {
+  const pharmacyState = pharmacy === undefined ? await loadPharmacyState() : pharmacy
+  const pharmacyBytes = pharmacyState ? new TextEncoder().encode(JSON.stringify(pharmacyState, null, 2)) : undefined
   const documentJson = JSON.stringify(state, null, 2)
   const documentBytes = new TextEncoder().encode(documentJson)
   const files: Record<string, [Uint8Array, { level: 0 }]> = {}
@@ -129,11 +152,18 @@ const createBackupWeb = async (state: ClinicState): Promise<string> => {
   }
   const manifest: BackupManifest = {
     format: BACKUP_FORMAT,
-    version: BACKUP_FORMAT_VERSION,
+    version: pharmacyBytes ? BACKUP_FORMAT_VERSION : 1,
     createdAt: new Date().toISOString(),
     appVersion: APP_VERSION,
     clinic: { id: state.clinic.id, name: state.clinic.name },
     counts: countsOf(state),
+    ...(pharmacyState && pharmacyBytes
+      ? {
+          pharmacy: { id: pharmacyState.pharmacy.id, name: pharmacyState.pharmacy.name },
+          pharmacyCounts: countsOf(pharmacyState),
+          pharmacySha256: await sha256Hex(pharmacyBytes),
+        }
+      : {}),
     documentSha256: await sha256Hex(documentBytes),
     entries,
     missing,
@@ -142,6 +172,7 @@ const createBackupWeb = async (state: ClinicState): Promise<string> => {
     {
       'manifest.json': [new TextEncoder().encode(JSON.stringify(manifest, null, 2)), { level: 0 }],
       'document.json': [documentBytes, { level: 0 }],
+      ...(pharmacyBytes ? { [PHARMACY_ENTRY]: [pharmacyBytes, { level: 0 }] as [Uint8Array, { level: 0 }] } : {}),
       ...files,
     },
     { mtime: new Date() },
@@ -208,6 +239,27 @@ const restoreWeb = async (file: File): Promise<RestoreOutcome> => {
   const state = parseClinicState(JSON.parse(new TextDecoder().decode(documentBytes)))
   if (!state) throw new BackupError("The backup's records are not a clinic document.")
 
+  // A v2 backup must carry pharmacy records that pass their hash and the
+  // pharmacy guard before anything is written; a v1 backup has none, so
+  // the caller leaves the current pharmacy document untouched.
+  const hasPharmacyRecords = manifest.version >= BACKUP_FORMAT_VERSION
+  let pharmacyState: PharmacyState | null = null
+  if (hasPharmacyRecords) {
+    const pharmacyBytes = entries[PHARMACY_ENTRY]
+    if (!pharmacyBytes || !manifest.pharmacySha256) throw new BackupError("The backup's pharmacy records are missing.")
+    if ((await sha256Hex(pharmacyBytes)) !== manifest.pharmacySha256) {
+      throw new BackupError("The backup's pharmacy records failed their integrity check.")
+    }
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(new TextDecoder().decode(pharmacyBytes)) as unknown
+    } catch {
+      throw new BackupError("The backup's records are not a pharmacy document.")
+    }
+    pharmacyState = parsePharmacyState(parsed)
+    if (!pharmacyState) throw new BackupError("The backup's records are not a pharmacy document.")
+  }
+
   const verified = await Promise.all(
     manifest.entries.map(async (entry) => {
       const bytes = entries[entry.name]
@@ -235,14 +287,16 @@ const restoreWeb = async (file: File): Promise<RestoreOutcome> => {
   )
   // Photo bytes from the replaced document are left in place: the browser has
   // no rollback backup (the desktop keeps one), so nothing here is deleted.
-  return { manifest, state: restored }
+  return { manifest, state: restored, pharmacyState, hasPharmacyRecords }
 }
 
 // --- the public seam ---------------------------------------------------------
 
-/** Writes a backup of the current document and downloads it. */
-export const createBackup = async (state: ClinicState): Promise<string | null> =>
-  createBackupWeb(state)
+/** Writes a backup of the current documents and downloads it. Pass the live
+ * pharmacy document so the backup carries it (v2); omit it to load the
+ * persisted one. */
+export const createBackup = async (state: ClinicState, pharmacy?: PharmacyState | null): Promise<string | null> =>
+  createBackupWeb(state, pharmacy)
 
 /** Asks the clinic for a backup file; null when they cancel. */
 export const pickBackup = async (): Promise<BackupSource | null> => {
@@ -277,10 +331,18 @@ export const inspectSnapshot = async (snapshot: SnapshotSummary): Promise<Backup
 
 export const restoreSnapshot = async (snapshot: SnapshotSummary): Promise<RestoreOutcome> => {
   if (!isTauriRuntime()) throw new BackupError('Snapshots are kept by the desktop app, not the browser.')
-  const raw = await invokeTauri<{ manifest: BackupManifest; document: unknown; rollbackPath?: string | null }>('backup_restore_command', { path: snapshot.path })
+  const raw = await invokeTauri<{ manifest: BackupManifest; document: unknown; pharmacyDocument?: unknown; hasPharmacyRecords?: boolean; rollbackPath?: string | null }>('backup_restore_command', { path: snapshot.path })
   const state = parseClinicState(raw.document)
   if (!state) throw new BackupError("The backup's records are not a clinic document.")
-  return { manifest: raw.manifest, state, rollbackPath: raw.rollbackPath ?? undefined }
+  const pharmacyState = raw.pharmacyDocument ? parsePharmacyState(raw.pharmacyDocument) : null
+  if (raw.hasPharmacyRecords && !pharmacyState) throw new BackupError("The backup's records are not a pharmacy document.")
+  return {
+    manifest: raw.manifest,
+    state,
+    pharmacyState,
+    hasPharmacyRecords: raw.hasPharmacyRecords ?? pharmacyState !== null,
+    rollbackPath: raw.rollbackPath ?? undefined,
+  }
 }
 
 export interface DatabaseStatus {

@@ -59,7 +59,7 @@ The checked-in Appointments of the selected day, plus walk-ins — a checked-in 
 A tenant in the system. Every operational record (Patient, Visit, Appointment) belongs to exactly one Clinic. In the P0 build there is exactly one clinic per device, created on first run and edited in Settings.
 
 **Backup**:
-One file holding the clinic document and every Attachment file, restorable on any device. Local backups and restores are free; the planned cloud tier uploads the same file.
+One file holding the clinic document, the pharmacy document and every Attachment file, restorable on any device. Local backups and restores are free; the planned cloud tier uploads the same file.
 _Avoid_: export (that is the one-way JSON download), dump.
 
 **Snapshot**:

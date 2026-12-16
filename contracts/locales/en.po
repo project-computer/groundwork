@@ -2109,8 +2109,8 @@ msgid "One box"
 msgstr "One box"
 
 #: src/features/settings/backup-panel.tsx
-msgid "One file with the records and every photo. Restore it on any device."
-msgstr "One file with the records and every photo. Restore it on any device."
+msgid "One file with the clinic records, pharmacy records and every photo. Restore it on any device."
+msgstr "One file with the clinic records, pharmacy records and every photo. Restore it on any device."
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "One less"
@@ -3441,6 +3441,14 @@ msgstr "Theme: {0} — switch to {1}"
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "This appointment starts in the past. Saving is allowed for record-keeping."
 msgstr "This appointment starts in the past. Saving is allowed for record-keeping."
+
+#: src/features/settings/backup-panel.tsx
+msgid "This backup has no pharmacy records, so the current pharmacy records were left unchanged."
+msgstr "This backup has no pharmacy records, so the current pharmacy records were left unchanged."
+
+#: src/features/settings/backup-panel.tsx
+msgid "This backup has no pharmacy records. Restoring it will leave the current pharmacy records unchanged."
+msgstr "This backup has no pharmacy records. Restoring it will leave the current pharmacy records unchanged."
 
 #: src/app/layouts/sync-conflict-banner.tsx
 #: src/features/settings/sync-panel.tsx

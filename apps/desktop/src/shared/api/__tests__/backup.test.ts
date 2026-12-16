@@ -1,6 +1,9 @@
 import { webcrypto } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { unzipSync, zipSync } from 'fflate'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createEmptyPharmacyState, type PharmacyState } from '@/shared/domain/pharmacy-document'
 import { createEmptyClinicState, type Attachment, type ClinicState } from '@/shared/domain/types'
 
 /**
@@ -50,8 +53,48 @@ const document = (): ClinicState => ({
   attachments: [attachment('att-1')],
 })
 
+const pharmacyDocument = (): PharmacyState => ({
+  ...createEmptyPharmacyState(),
+  pharmacy: { ...createEmptyPharmacyState().pharmacy, id: 'ph-1', name: 'Baan Sathorn Pharmacy', setupComplete: true },
+  products: [
+    {
+      id: 'prod-1',
+      name: 'Amoxicillin',
+      sku: 'AMX-250',
+      category: 'medicine',
+      type: 'medicine',
+      regulatory: 'veterinary_medicine',
+      unit: 'tablet',
+      purchasePriceMinor: 500,
+      sellingPriceMinor: 900,
+      trackBatches: true,
+      trackExpiry: true,
+      minimumStock: 5,
+      version: 1,
+    },
+  ],
+  batches: [{ id: 'batch-1', productId: 'prod-1', batchNumber: 'L1', receivedAt: '2026-12-07T09:00:00.000Z', unitCostMinor: 500, version: 1 }],
+  stockMovements: [
+    { id: 'move-1', productId: 'prod-1', batchId: 'batch-1', type: 'purchase_received', quantityDelta: 10, occurredAt: '2026-12-07T09:00:00.000Z', sourceType: 'purchase', sourceId: 'pur-1', version: 1 },
+  ],
+  sales: [
+    {
+      id: 'sale-1',
+      number: 'SL-2026-0001',
+      kind: 'retail',
+      lines: [],
+      discountMinor: 0,
+      totalMinor: 900,
+      status: 'paid',
+      payments: [{ id: 'pay-1', method: 'cash', amountMinor: 900, paidAt: '2026-12-07T09:00:00.000Z', status: 'confirmed' }],
+      createdAt: '2026-12-07T09:00:00.000Z',
+      version: 1,
+    },
+  ],
+})
+
 /** Runs createBackup and captures the ZIP it would download. */
-const packBackup = async (state: ClinicState): Promise<File> => {
+const packBackup = async (state: ClinicState, pharmacy?: PharmacyState | null): Promise<File> => {
   let captured: Blob | null = null
   vi.spyOn(URL, 'createObjectURL').mockImplementation((blob: Blob | MediaSource) => {
     captured = blob as Blob
@@ -59,7 +102,7 @@ const packBackup = async (state: ClinicState): Promise<File> => {
   })
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
-  await createBackup(state)
+  await createBackup(state, pharmacy)
   expect(captured).not.toBeNull()
   const bytes = await captured!.arrayBuffer()
   return new File([bytes], 'vetcare-backup.zip', { type: 'application/zip' })
@@ -81,6 +124,65 @@ describe('browser backup adapter', () => {
     expect(outcome.state.clinic.name).toBe('Baan Sathorn')
     expect(outcome.state.attachments[0].storage).toBe('local-idb')
     expect(photoBytes.get('att-1')).toEqual(PHOTO_BYTES)
+  })
+
+  it('round-trips both documents: the backup carries the pharmacy document (v2)', async () => {
+    const file = await packBackup(document(), pharmacyDocument())
+    const packed = unzipSync(new Uint8Array(await file.arrayBuffer()))
+    expect(Object.keys(packed)).toContain('pharmacy.json')
+
+    const outcome = await restoreBackup({ platform: 'web', file })
+    expect(outcome.manifest.version).toBe(2)
+    expect(outcome.manifest.pharmacy?.id).toBe('ph-1')
+    expect(outcome.manifest.pharmacyCounts?.products).toBe(1)
+    expect(outcome.manifest.pharmacyCounts?.sales).toBe(1)
+    expect(outcome.manifest.pharmacySha256).toMatch(/^[0-9a-f]{64}$/)
+    expect(outcome.hasPharmacyRecords).toBe(true)
+    expect(outcome.pharmacyState?.products[0].sku).toBe('AMX-250')
+    expect(outcome.pharmacyState?.sales[0].number).toBe('SL-2026-0001')
+    expect(outcome.pharmacyState?.stockMovements).toHaveLength(1)
+    expect(outcome.state.clinic.name).toBe('Baan Sathorn')
+    expect(photoBytes.get('att-1')).toEqual(PHOTO_BYTES)
+  })
+
+  it('restores the committed clinic-only (v1) fixture and leaves the pharmacy untouched', async () => {
+    // contracts/fixtures/clinic-only-backup.zip is the pre-pharmacy
+    // container the Rust tests read too: clinic document + one photo,
+    // no pharmacy entry, format version 1.
+    const fixture = new Uint8Array(readFileSync(resolve(process.cwd(), '../../contracts/fixtures/clinic-only-backup.zip')))
+    const file = new File([fixture as BlobPart], 'clinic-only-backup.zip', { type: 'application/zip' })
+    const outcome = await restoreBackup({ platform: 'web', file })
+    expect(outcome.manifest.version).toBe(1)
+    expect(outcome.manifest.pharmacySha256).toBeUndefined()
+    expect(outcome.manifest.pharmacyCounts).toBeUndefined()
+    // No pharmacy document rides back, so the store never dispatches a
+    // pharmacy restore: the current pharmacy document stays untouched.
+    expect(outcome.hasPharmacyRecords).toBe(false)
+    expect(outcome.pharmacyState).toBeNull()
+    expect(outcome.state.clinic.name).toBe('Baan Sathorn Animal Clinic')
+    expect(outcome.state.patients[0].mrn).toBe('PT-2026-0001')
+    expect(outcome.state.attachments).toHaveLength(1)
+    expect(photoBytes.get('att-1')).toEqual(PHOTO_BYTES)
+  })
+
+  it('refuses a tampered pharmacy document and writes nothing', async () => {
+    const file = await packBackup(document(), pharmacyDocument())
+    const entries = unzipSync(new Uint8Array(await file.arrayBuffer()))
+    entries['pharmacy.json'][0] ^= 0xff
+    const tampered = new File([zipSync(entries) as BlobPart], 'x.zip', { type: 'application/zip' })
+    // A sentinel the restore would overwrite if it wrote anything before
+    // verifying the pharmacy document.
+    const sentinel = new Uint8Array([9, 9, 9])
+    photoBytes.set('att-1', sentinel)
+    await expect(restoreBackup({ platform: 'web', file: tampered })).rejects.toThrow(/pharmacy records failed their integrity check/)
+    expect(photoBytes.get('att-1')).toEqual(sentinel)
+  })
+
+  it('refuses a truncated backup', async () => {
+    const file = await packBackup(document(), pharmacyDocument())
+    const bytes = await file.arrayBuffer()
+    const truncated = new File([bytes.slice(0, Math.floor(bytes.byteLength / 2))], 'x.zip', { type: 'application/zip' })
+    await expect(restoreBackup({ platform: 'web', file: truncated })).rejects.toThrow(/not a readable backup/)
   })
 
   it('lists attachments whose bytes are already gone instead of skipping them silently', async () => {
@@ -153,6 +255,9 @@ describe('browser backup adapter', () => {
       const outcome = await restoreSnapshot(summary)
       expect(outcome.manifest).toEqual(manifest)
       expect(outcome.state.clinic.name).toBe('Baan Sathorn')
+      // Snapshots are clinic-only for now, so no pharmacy document rides back.
+      expect(outcome.hasPharmacyRecords).toBe(false)
+      expect(outcome.pharmacyState).toBeNull()
       expect(outcome.rollbackPath).toBe('/data/rollback.zip')
       expect(calls).toEqual([
         ['snapshots_list_command', undefined],

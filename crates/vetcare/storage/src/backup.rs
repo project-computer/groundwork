@@ -1,9 +1,12 @@
 //! The backup container (docs/BACKEND.md B1.1): one ZIP holding
-//! `manifest.json`, `document.json` and the photo files the document refers
-//! to. A backup is what the clinic copies to a USB stick, restores from, and
+//! `manifest.json`, `document.json`, the photo files the document refers
+//! to, and — since format v2 — `pharmacy.json`, the pharmacy document.
+//! A backup is what the clinic copies to a USB stick, restores from, and
 //! — in the cloud phase — what the server receives. Restore checks everything
 //! before changing anything, keeps a rollback backup of the current data, and
-//! rewrites the Attachment storage fields to fit this platform.
+//! rewrites the Attachment storage fields to fit this platform. A v1
+//! (clinic-only) backup still restores: it replaces the clinic document and
+//! leaves the pharmacy document untouched.
 
 use std::fs;
 use std::io::Read;
@@ -18,12 +21,18 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use crate::clinic;
 use crate::db::{self, Db};
+use crate::pharmacy;
 use crate::photos::{self, PhotoStore};
 
 pub const FORMAT: &str = "vetcare-backup";
-pub const FORMAT_VERSION: i64 = 1;
+/// Current container version: carries both the clinic and pharmacy documents.
+pub const FORMAT_VERSION: i64 = 2;
+/// The pre-pharmacy container: clinic document and photos only. Still
+/// restorable — the pharmacy document is left untouched.
+pub const LEGACY_FORMAT_VERSION: i64 = 1;
 const MANIFEST_ENTRY: &str = "manifest.json";
 const DOCUMENT_ENTRY: &str = "document.json";
+const PHARMACY_ENTRY: &str = "pharmacy.json";
 const PHOTO_PREFIX: &str = "photos/";
 /// Local snapshots kept beside the database (docs/BACKEND.md B1.3).
 const SNAPSHOT_KEEP: usize = 7;
@@ -61,7 +70,17 @@ pub struct BackupManifest {
     pub app_version: String,
     pub clinic: Value,
     pub counts: Value,
+    /// The pharmacy identity `{id, name}`; absent in v1 (clinic-only) backups.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pharmacy: Option<Value>,
+    /// Pharmacy collection counts, shown before a restore is confirmed;
+    /// absent in v1 backups.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pharmacy_counts: Option<Value>,
     pub document_sha256: String,
+    /// Hash of `pharmacy.json`; absent in v1 backups.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pharmacy_sha256: Option<String>,
     pub entries: Vec<BackupEntry>,
     #[serde(default)]
     pub missing: Vec<String>,
@@ -74,6 +93,13 @@ pub struct RestoreOutcome {
     pub manifest: BackupManifest,
     /// The restored document, for the store to hydrate with.
     pub document: Value,
+    /// The restored pharmacy document, when the backup carried one (v2).
+    /// A v1 backup restores the clinic document only and this stays `None`,
+    /// so the caller leaves the current pharmacy document untouched.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pharmacy_document: Option<Value>,
+    /// Whether the backup carried pharmacy records that were restored.
+    pub has_pharmacy_records: bool,
     /// Rollback backup written before anything was replaced, if there was
     /// data to roll back.
     pub rollback_path: Option<String>,
@@ -162,15 +188,57 @@ fn add_entry(writer: &mut ZipWriter<fs::File>, name: &str, bytes: &[u8]) -> Resu
         .map_err(|error| format!("backup container error: {error}"))
 }
 
-/// Writes the container: manifest, document and every photo file the
-/// document refers to. A file that disappeared is listed in `missing`, never
-/// silently skipped.
+/// Backfills pharmacy collections a legacy document predates, mirroring the
+/// frontend loader (`parsePharmacyState`): a stored pharmacy document from
+/// an older build must still be backed up, not block the backup.
+fn backfill_pharmacy_collections(mut state: Value) -> Value {
+    if let Some(obj) = state.as_object_mut() {
+        for key in pharmacy::collections() {
+            obj.entry(key.clone()).or_insert_with(|| json!([]));
+        }
+    }
+    state
+}
+
+/// Writes the clinic-only (v1) container: manifest, document and every
+/// photo file. Daily snapshots use this for now; the pharmacy document
+/// joins snapshots in a follow-up. A file that disappeared is listed in
+/// `missing`, never silently skipped.
 pub fn create(state: &Value, store: &PhotoStore, path: &Path) -> Result<BackupManifest, String> {
+    create_with_pharmacy(state, None, store, path)
+}
+
+/// Writes the container with an optional pharmacy document. When a pharmacy
+/// document is given the container is format v2 and carries `pharmacy.json`
+/// with its hash and counts in the manifest; without one it is the v1
+/// clinic-only container. The TypeScript side writes the same schema.
+pub fn create_with_pharmacy(
+    state: &Value,
+    pharmacy: Option<&Value>,
+    store: &PhotoStore,
+    path: &Path,
+) -> Result<BackupManifest, String> {
     clinic::validate_state(state)?;
     let document_json = serde_json::to_string_pretty(state)
         .map_err(|e| format!("failed to serialize the document: {e}"))?;
     let document_bytes = document_json.as_bytes();
     let document_sha256 = sha256_hex(document_bytes);
+
+    // The pharmacy document is serialized from its backfilled copy, so the
+    // bytes in the container always carry every collection.
+    let pharmacy_document =
+        pharmacy.map(|document| backfill_pharmacy_collections(document.clone()));
+    if let Some(document) = &pharmacy_document {
+        pharmacy::validate_state(document)?;
+    }
+    let pharmacy_json = match &pharmacy_document {
+        Some(document) => Some(
+            serde_json::to_string_pretty(document)
+                .map_err(|e| format!("failed to serialize the pharmacy document: {e}"))?,
+        ),
+        None => None,
+    };
+    let pharmacy_bytes = pharmacy_json.as_ref().map(|json| json.as_bytes());
 
     let mut entries = Vec::new();
     let mut missing = Vec::new();
@@ -213,7 +281,11 @@ pub fn create(state: &Value, store: &PhotoStore, path: &Path) -> Result<BackupMa
 
     let manifest = BackupManifest {
         format: FORMAT.to_string(),
-        version: FORMAT_VERSION,
+        version: if pharmacy_document.is_some() {
+            FORMAT_VERSION
+        } else {
+            LEGACY_FORMAT_VERSION
+        },
         created_at: db::utc_now(),
         app_version: app_version().to_string(),
         clinic: json!({
@@ -221,7 +293,15 @@ pub fn create(state: &Value, store: &PhotoStore, path: &Path) -> Result<BackupMa
             "name": state.get("clinic").and_then(|c| c.get("name")).and_then(Value::as_str).unwrap_or_default(),
         }),
         counts: counts_of(state),
+        pharmacy: pharmacy_document.as_ref().map(|document| {
+            json!({
+                "id": document.get("pharmacy").and_then(|p| p.get("id")).and_then(Value::as_str).unwrap_or_default(),
+                "name": document.get("pharmacy").and_then(|p| p.get("name")).and_then(Value::as_str).unwrap_or_default(),
+            })
+        }),
+        pharmacy_counts: pharmacy_document.as_ref().map(counts_of),
         document_sha256,
+        pharmacy_sha256: pharmacy_bytes.map(sha256_hex),
         entries,
         missing,
     };
@@ -231,6 +311,9 @@ pub fn create(state: &Value, store: &PhotoStore, path: &Path) -> Result<BackupMa
     write_zip(path, |writer| {
         add_entry(writer, MANIFEST_ENTRY, manifest_json.as_bytes())?;
         add_entry(writer, DOCUMENT_ENTRY, document_bytes)?;
+        if let Some(bytes) = pharmacy_bytes {
+            add_entry(writer, PHARMACY_ENTRY, bytes)?;
+        }
         for entry in &manifest.entries {
             let key = photo_key_from_entry(&entry.name)?;
             let bytes = photos::read_bytes(store, &key)?;
@@ -304,6 +387,11 @@ fn stored_state(db: &Db) -> Result<Value, String> {
     Ok(backfill_collections(clinic::state_load(db)?))
 }
 
+/// The stored pharmacy document, ready to back up (null when none saved yet).
+fn stored_pharmacy(db: &Db) -> Result<Value, String> {
+    Ok(backfill_pharmacy_collections(pharmacy::state_load(db)?))
+}
+
 /// Restores a backup after checking every byte. Order matters: validate the
 /// container and the document, keep the current data as a rollback backup,
 /// and only then replace the document and the photo files.
@@ -324,6 +412,27 @@ pub fn restore(db: &Db, store: &PhotoStore, path: &Path) -> Result<RestoreOutcom
     let mut document: Value = serde_json::from_slice(&document_bytes)
         .map_err(|_| "the backup's records are not a clinic document".to_string())?;
     clinic::validate_state(&document)?;
+
+    // A v2 backup must carry pharmacy records that pass their hash and the
+    // pharmacy guard before anything is replaced; a v1 backup has none, so
+    // the current pharmacy document is left untouched below.
+    let has_pharmacy_records = manifest.version >= FORMAT_VERSION;
+    let pharmacy_document: Option<Value> = if has_pharmacy_records {
+        let expected = manifest.pharmacy_sha256.as_deref().ok_or_else(|| {
+            "the backup's pharmacy records are missing from the manifest".to_string()
+        })?;
+        let pharmacy_bytes = read_entry(&mut archive, PHARMACY_ENTRY)?;
+        if sha256_hex(&pharmacy_bytes) != expected {
+            return Err("the backup's pharmacy records failed their integrity check".to_string());
+        }
+        let parsed: Value = serde_json::from_slice(&pharmacy_bytes)
+            .map_err(|_| "the backup's records are not a pharmacy document".to_string())?;
+        let document = backfill_pharmacy_collections(parsed);
+        pharmacy::validate_state(&document)?;
+        Some(document)
+    } else {
+        None
+    };
 
     // Every photo entry must belong to an Attachment in the document, and
     // every Attachment that expects a local file must have one (or be listed
@@ -374,7 +483,18 @@ pub fn restore(db: &Db, store: &PhotoStore, path: &Path) -> Result<RestoreOutcom
                 chrono::Utc::now().format("%Y%m%d-%H%M%S")
             );
             let path = snapshot_dir(store).join(name);
-            create(&current, store, &path)?;
+            // The rollback carries the current pharmacy document exactly
+            // when this restore is about to replace it (a v2 backup), so
+            // the restore stays reversible for both documents.
+            let current_pharmacy = if has_pharmacy_records {
+                match stored_pharmacy(db) {
+                    Ok(document) if !document.is_null() => Some(document),
+                    _ => None,
+                }
+            } else {
+                None
+            };
+            create_with_pharmacy(&current, current_pharmacy.as_ref(), store, &path)?;
             Some(path.to_string_lossy().to_string())
         }
         _ => None,
@@ -410,8 +530,13 @@ pub fn restore(db: &Db, store: &PhotoStore, path: &Path) -> Result<RestoreOutcom
         }
     }
 
-    // Everything is verified: replace the document, then the files.
+    // Everything is verified: replace the document, then the files. A v2
+    // backup also replaces the pharmacy document; a v1 backup leaves it
+    // exactly as it was.
     clinic::state_save(db, &document)?;
+    if let Some(pharmacy_document) = &pharmacy_document {
+        pharmacy::state_save(db, pharmacy_document)?;
+    }
     for (key, bytes) in &verified {
         photos::write_bytes(store, key, bytes)?;
     }
@@ -420,6 +545,8 @@ pub fn restore(db: &Db, store: &PhotoStore, path: &Path) -> Result<RestoreOutcom
     Ok(RestoreOutcome {
         manifest,
         document,
+        pharmacy_document,
+        has_pharmacy_records,
         rollback_path,
     })
 }
@@ -513,6 +640,23 @@ mod tests {
         })
     }
 
+    fn sample_pharmacy() -> Value {
+        json!({
+            "pharmacy": { "id": "ph-1", "name": "Baan Sathorn Pharmacy", "timezone": "Asia/Bangkok", "currency": "THB", "setupComplete": true },
+            "customers": [],
+            "prescriptions": [],
+            "products": [ { "id": "prod-1", "name": "Amoxicillin", "sku": "AMX-250", "version": 1 } ],
+            "suppliers": [],
+            "purchases": [],
+            "batches": [ { "id": "batch-1", "productId": "prod-1", "batchNumber": "L1", "version": 1 } ],
+            "stockMovements": [ { "id": "move-1", "productId": "prod-1", "batchId": "batch-1", "type": "purchase_received", "quantityDelta": 10, "sourceType": "purchase", "sourceId": "pur-1", "version": 1 } ],
+            "dispensings": [],
+            "sales": [ { "id": "sale-1", "number": "SL-2026-0001", "kind": "retail", "lines": [], "discountMinor": 0, "totalMinor": 900, "status": "paid", "payments": [ { "id": "pay-1", "method": "cash", "amountMinor": 900, "paidAt": "2026-12-07T09:00:00Z", "status": "confirmed" } ], "createdAt": "2026-12-07T09:00:00Z", "version": 1 } ],
+            "refunds": [],
+            "audit": []
+        })
+    }
+
     const JPEG_BYTES: &[u8] = b"jpegbytes";
 
     fn photo_fixture(dir: &Path) -> PhotoStore {
@@ -528,6 +672,10 @@ mod tests {
         let backup_path = dir.path().join("vetcare-backup.zip");
         let manifest = create(&sample_state(), &store, &backup_path).expect("create");
         assert_eq!(manifest.format, FORMAT);
+        // The clinic-only creator (daily snapshots) stays a v1 container.
+        assert_eq!(manifest.version, LEGACY_FORMAT_VERSION);
+        assert!(manifest.pharmacy_sha256.is_none());
+        assert!(manifest.pharmacy_counts.is_none());
         assert_eq!(manifest.entries.len(), 1);
         assert_eq!(manifest.entries[0].name, "photos/att-1.jpg");
         assert_eq!(manifest.entries[0].sha256, sha256_hex(JPEG_BYTES));
@@ -561,6 +709,143 @@ mod tests {
     }
 
     #[test]
+    fn create_with_pharmacy_round_trips_both_documents() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = photo_fixture(dir.path());
+        let backup_path = dir.path().join("vetcare-backup.zip");
+        let pharmacy = sample_pharmacy();
+        let manifest = create_with_pharmacy(&sample_state(), Some(&pharmacy), &store, &backup_path)
+            .expect("create");
+        assert_eq!(manifest.version, FORMAT_VERSION);
+        assert_eq!(manifest.pharmacy_counts.as_ref().unwrap()["products"], 1);
+        assert_eq!(manifest.pharmacy_counts.as_ref().unwrap()["sales"], 1);
+        assert!(manifest.pharmacy_sha256.is_some());
+        assert_eq!(manifest.pharmacy.as_ref().unwrap()["id"], "ph-1");
+
+        let database = db::open(&dir.path().join("clinic.db")).expect("db");
+        // Different current data in both documents.
+        let mut current_pharmacy = sample_pharmacy();
+        current_pharmacy["products"] = json!([]);
+        current_pharmacy["sales"] = json!([]);
+        pharmacy::state_save(&database, &current_pharmacy).unwrap();
+        let mut current = sample_state();
+        current["patients"] = json!([]);
+        clinic::state_save(&database, &current).unwrap();
+
+        let outcome = restore(&database, &store, &backup_path).expect("restore");
+        assert!(outcome.has_pharmacy_records);
+        assert_eq!(
+            outcome.pharmacy_document.as_ref().unwrap()["products"][0]["sku"],
+            "AMX-250"
+        );
+        assert_eq!(
+            outcome.pharmacy_document.as_ref().unwrap()["sales"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        assert!(
+            photos::read_bytes(&store, "att-1.jpg").is_ok(),
+            "restored photo present"
+        );
+
+        let loaded_pharmacy = pharmacy::state_load(&database).unwrap();
+        assert_eq!(loaded_pharmacy["products"][0]["sku"], "AMX-250");
+        assert_eq!(
+            loaded_pharmacy["stockMovements"][0]["batchId"], "batch-1",
+            "stock history came back with the pharmacy document"
+        );
+        // The rollback kept before replacing carries both current documents.
+        let rollback = outcome.rollback_path.clone().expect("rollback kept");
+        let rollback_manifest = inspect(Path::new(&rollback)).expect("inspect rollback");
+        assert_eq!(rollback_manifest.version, FORMAT_VERSION);
+        assert_eq!(
+            rollback_manifest.pharmacy_counts.as_ref().unwrap()["products"],
+            0
+        );
+    }
+
+    #[test]
+    fn restore_of_a_clinic_only_backup_leaves_the_pharmacy_untouched() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = photo_fixture(dir.path());
+        // The committed v1 fixture: the same container the pre-pharmacy
+        // builds wrote (clinic document + one photo, no pharmacy entry).
+        let fixture: &[u8] =
+            include_bytes!("../../../../contracts/fixtures/clinic-only-backup.zip");
+        let backup_path = dir.path().join("clinic-only-backup.zip");
+        fs::write(&backup_path, fixture).unwrap();
+
+        let database = db::open(&dir.path().join("clinic.db")).expect("db");
+        let current_pharmacy = sample_pharmacy();
+        pharmacy::state_save(&database, &current_pharmacy).unwrap();
+
+        let outcome = restore(&database, &store, &backup_path).expect("restore");
+        assert_eq!(outcome.manifest.version, LEGACY_FORMAT_VERSION);
+        assert!(!outcome.has_pharmacy_records);
+        assert!(outcome.pharmacy_document.is_none());
+        assert_eq!(outcome.document["patients"][0]["mrn"], "PT-2026-0001");
+        assert!(
+            photos::read_bytes(&store, "att-1.jpg").is_ok(),
+            "fixture photo restored"
+        );
+
+        let loaded_pharmacy = pharmacy::state_load(&database).unwrap();
+        assert_eq!(
+            loaded_pharmacy, current_pharmacy,
+            "a clinic-only backup must not touch the pharmacy document"
+        );
+    }
+
+    #[test]
+    fn restore_refuses_a_tampered_pharmacy_document() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = photo_fixture(dir.path());
+        let backup_path = dir.path().join("vetcare-backup.zip");
+        let manifest = create_with_pharmacy(
+            &sample_state(),
+            Some(&sample_pharmacy()),
+            &store,
+            &backup_path,
+        )
+        .expect("create");
+        let document_json = serde_json::to_string_pretty(&sample_state()).unwrap();
+        let mut tampered_pharmacy = sample_pharmacy();
+        tampered_pharmacy["products"][0]["sku"] = json!("HACKED-1");
+        let pharmacy_json = serde_json::to_string_pretty(&tampered_pharmacy).unwrap();
+
+        // Rebuild the container with the original manifest but different
+        // pharmacy bytes: the hash in the manifest no longer matches.
+        let manifest_json = serde_json::to_string_pretty(&manifest).unwrap();
+        write_zip(&backup_path, |writer| {
+            add_entry(writer, MANIFEST_ENTRY, manifest_json.as_bytes())?;
+            add_entry(writer, DOCUMENT_ENTRY, document_json.as_bytes())?;
+            add_entry(writer, PHARMACY_ENTRY, pharmacy_json.as_bytes())?;
+            add_entry(writer, "photos/att-1.jpg", JPEG_BYTES)?;
+            Ok(())
+        })
+        .unwrap();
+
+        let database = db::open(&dir.path().join("clinic.db")).expect("db");
+        let current_pharmacy = sample_pharmacy();
+        pharmacy::state_save(&database, &current_pharmacy).unwrap();
+        let current = sample_state();
+        clinic::state_save(&database, &current).unwrap();
+        let err = restore(&database, &store, &backup_path);
+        assert!(
+            err.is_err(),
+            "a tampered pharmacy document must fail its integrity check"
+        );
+        assert_eq!(
+            pharmacy::state_load(&database).unwrap(),
+            current_pharmacy,
+            "nothing is replaced when verification fails"
+        );
+        assert_eq!(clinic::state_load(&database).unwrap(), current);
+    }
+
+    #[test]
     fn restore_replaces_document_and_swaps_files() {
         let dir = tempfile::tempdir().unwrap();
         let store = photo_fixture(dir.path());
@@ -577,6 +862,10 @@ mod tests {
 
         let outcome = restore(&database, &store, &backup_path).expect("restore");
         assert_eq!(outcome.document["patients"][0]["mrn"], "PT-2026-0001");
+        assert!(
+            !outcome.has_pharmacy_records,
+            "a v1 backup carries no pharmacy records"
+        );
         assert!(
             outcome.rollback_path.is_some(),
             "current data must be kept as a rollback backup"
@@ -676,6 +965,9 @@ mod tests {
         // are not exported by the Rust creator, so simulate one directly.
         let document_json = serde_json::to_string_pretty(&state).unwrap();
         let document_sha256 = sha256_hex(document_json.as_bytes());
+        let pharmacy = sample_pharmacy();
+        let pharmacy_json = serde_json::to_string_pretty(&pharmacy).unwrap();
+        let pharmacy_sha256 = sha256_hex(pharmacy_json.as_bytes());
         let manifest = BackupManifest {
             format: FORMAT.to_string(),
             version: FORMAT_VERSION,
@@ -683,7 +975,10 @@ mod tests {
             app_version: app_version().to_string(),
             clinic: json!({ "id": "clinic-01", "name": "Baan Sathorn Animal Clinic" }),
             counts: counts_of(&state),
+            pharmacy: Some(json!({ "id": "ph-1", "name": "Baan Sathorn Pharmacy" })),
+            pharmacy_counts: Some(counts_of(&pharmacy)),
             document_sha256,
+            pharmacy_sha256: Some(pharmacy_sha256),
             entries: vec![BackupEntry {
                 name: "photos/att-1.jpg".to_string(),
                 bytes: JPEG_BYTES.len() as u64,
@@ -695,6 +990,7 @@ mod tests {
         write_zip(&backup_path, |writer| {
             add_entry(writer, MANIFEST_ENTRY, manifest_json.as_bytes())?;
             add_entry(writer, DOCUMENT_ENTRY, document_json.as_bytes())?;
+            add_entry(writer, PHARMACY_ENTRY, pharmacy_json.as_bytes())?;
             add_entry(writer, "photos/att-1.jpg", JPEG_BYTES)?;
             Ok(())
         })
@@ -708,6 +1004,8 @@ mod tests {
             "att-1.jpg"
         );
         assert!(photos::read_bytes(&store, "att-1.jpg").is_ok());
+        assert!(outcome.has_pharmacy_records);
+        assert_eq!(pharmacy::state_load(&database).unwrap(), pharmacy);
     }
 
     #[test]
@@ -725,6 +1023,9 @@ mod tests {
         let listed = list_snapshots(&store).expect("list");
         assert_eq!(listed.len(), 1);
         assert!(listed[0].file.starts_with("snapshot-"));
+        // Snapshots stay clinic-only (v1) until the follow-up issue adds
+        // the pharmacy document to them.
+        assert_eq!(listed[0].manifest.version, LEGACY_FORMAT_VERSION);
     }
 
     #[test]
