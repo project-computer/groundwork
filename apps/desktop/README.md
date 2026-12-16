@@ -28,7 +28,7 @@ lockfile, not a root-workspace member).
 
 Run: `make dev` · `make tauri` · Build: `make build` ·
 Tests: `make test-ts`, `make test-pages`, `make test-pwa`.
-Side-by-side with the mobile apps: `docs/UI-PARITY.md`.
+Side-by-side with the mobile apps: `docs/platforms.md` (§ Parity).
 Known issue: Tauri *release* mode renders blank on Linux
 WebKitGTK 2.54 (upstream wry issue; dev mode works) — see
 `docs/RUN.md`.

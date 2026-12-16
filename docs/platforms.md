@@ -140,3 +140,34 @@ cargo build --manifest-path apps/desktop/src-tauri/Cargo.toml  # Tauri desktop s
 make test-sync-e2e                                            # web app ↔ server/ live sync
 make lint-rust                                                # fmt + clippy over all crates
 ```
+
+## Parity across apps
+
+Desktop hosts the web UI (Tauri), so desktop/web parity is exact by
+construction; Android/iOS are native. "Same build" means:
+
+- **Data:** identical — same SQLite document + `photos/` via
+  `crates/vetcare/storage`; backup ZIPs restore across apps unchanged.
+- **Rules:** identical where it matters — document guards, MRN
+  sequencing, appointment transitions + clash warnings, FEFO stock
+  allocation, ledger-derived quantities, CSV import semantics, all
+  from `crates/vetcare/domain` / the storage engine validators.
+- **Screens:** same six features with the same fields and lifecycle
+  rules; presentation follows platform idioms (Material 3, SwiftUI).
+
+Core-action parity: patient registration, appointment
+book/transition/walk-in, visit-start and all pharmacy mutations are
+applied by the Rust core — shells send intents and adopt the returned
+document. Load failure ≠ empty store; failed MRN/quantity calls
+surface errors (no fabricated `PT-…-0001`); stable error codes ride
+beside messages; the version handshake is enforced at engine open;
+the FFI boundary panic-guards calls; sync runs off the UI thread
+(Android IO dispatcher, Swift detached tasks).
+
+Known follow-ups (not P0-trial blockers): calendar month/time-grid
+in natives (day list interim); photo thumbnails in natives (Android
+done); pharmacy compliance workspace parity (reports + compliance
+sections on natives); full TH localization for iOS form labels
+(Android done); snapshot list/restore UI in natives (Android done;
+core keeps them everywhere); visit review print output on natives
+(VetCare-file merge import done on Android via core `import.merge`).

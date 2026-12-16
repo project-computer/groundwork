@@ -1,9 +1,6 @@
 //! The storage engine every native shell drives (ADR-0034): opens the
-//! on-device store once (SQLite document + photo files + daily snapshot)
-//! and exposes the document, attachment, and backup operations as plain
-//! functions over JSON values. The FFI/WASM bridges and the Linux app are
-//! thin adapters over this type; the legacy Tauri shell calls the same
-//! modules directly until Phase 1.
+//! on-device store once and exposes document/attachment/backup operations
+//! over JSON values; FFI/WASM/Tauri adapters are thin wrappers over it.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -27,10 +24,8 @@ struct PendingPush {
     document_hash: String,
 }
 
-/// Sync state machine (Milestone 1): config, base version, last synced
-/// document hash, pending push, and conflict — owned by the engine and
-/// persisted in `sync-state.json` beside the database, replacing the
-/// per-shell ad-hoc sync bookkeeping.
+/// Sync state machine: config, base version, last synced hash, pending
+/// push and conflict — persisted in `sync-state.json` beside the database.
 #[derive(Clone, Debug, Default)]
 struct SyncState {
     config: Option<SyncConfig>,

@@ -26,18 +26,14 @@ it("does not call onClick when disabled", async () => {
   expect(onClick).not.toHaveBeenCalled();
 });
 
-it("applies variant classes", async () => {
-  const screen = await render(<Button variant="destructive">Delete</Button>);
-  const button = screen.getByRole("button", { name: "Delete" }).element();
-
-  expect(button.className).toContain("bg-destructive/10");
-  expect(button.getAttribute("data-slot")).toBe("button");
-});
-
-it("renders a custom element via the render prop", async () => {
+it("renders a custom element via the render prop, keeping slot and variant hooks", async () => {
   const screen = await render(
-    <Button render={<a href="/patients">Patients</a>} />,
+    <Button variant="destructive" render={<a href="/patients">Patients</a>} />,
   );
 
-  await expect.element(screen.getByRole("link", { name: "Patients" })).toBeVisible();
+  const link = screen.getByRole("link", { name: "Patients" });
+  await expect.element(link).toBeVisible();
+  const element = link.element();
+  expect(element.className).toContain("bg-destructive/10");
+  expect(element.getAttribute("data-slot")).toBe("button");
 });

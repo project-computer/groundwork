@@ -21,15 +21,15 @@
 
 | # | Document | Answers |
 |---|---|---|
-| 1 | [`01-architecture-assessment.md`](01-architecture-assessment.md) | What actually exists, what the brief assumed wrongly, what is reusable, what blocks mobile |
-| 2 | [`02-adr-proposed.md`](02-adr-proposed.md) | Proposed ADRs 0037–0044 (Expo vs WebView/Tauri, packages, sync, state, DB, UI, navigation, native modules) with trade-offs |
-| 3 | [`03-folder-structure.md`](03-folder-structure.md) | Target tree: minimal change from today, one new app, at most two shared packages |
-| 4 | [`04-dependency-map.md`](04-dependency-map.md) | Mermaid dependency diagram, allowed/forbidden directions, dependency compatibility report |
+| 1 | *(removed)* | Architecture assessment snapshot — superseded by the landed layout and code; still-open unknowns carried below |
+| 2 | [`../decisions/`](../decisions/README.md) | ADRs 0037–0044 (Expo vs WebView/Tauri, packages, sync, state, DB, UI, navigation, native modules) — filed individually; the combined proposal doc was removed as a duplicate |
+| 3 | *(removed)* | Target folder structure — landed as ADR-0045 + `AGENT.md` placement rules; non-decisions in ADR-0038/0039 |
+| 4 | *(removed)* | Dependency map — boundaries now in ADR-0044 + `architecture.md`; forward mobile-dependency table preserved as appendix in `05` |
 | 5 | [`05-implementation-roadmap.md`](05-implementation-roadmap.md) | Phases 0–7 with per-task objective, files, dependencies, approach, tests, acceptance criteria, risks |
 | 6 | [`06-testing-and-reliability-plan.md`](06-testing-and-reliability-plan.md) | Test layers, failure simulations, measurable release gates, performance budgets |
 | 7 | [`07-migration-plan.md`](07-migration-plan.md) | How mobile joins without breaking web/desktop, data-join rules, rollback per phase |
 | 8 | [`08-phase0-spike-notes.md`](08-phase0-spike-notes.md) | Phase 0 spike verdicts (Expo tooling, i18n fallback, crypto, SQLite), decision-freeze errata, G0 gate record |
-| 9 | [`09-phase1-notes.md`](09-phase1-notes.md) | Phase 1 extraction record: clinic-core + design-tokens in the root pnpm workspace, ports, T1.4 dispositions, G1 gate |
+| 9 | *(removed)* | Phase 1 extraction record — landed (ADR-0039/0044, G1 gate all green); rollback = revert the extraction commit |
 | 10 | [`10-phase2-notes.md`](10-phase2-notes.md) | Phase 2 record: Expo scaffold, platform adapters, enrollment, read-only patients, toolchain decisions (no babel.config, Jest 30), G2 gate (device items pending) |
 
 ## Decisions that need your approval (summary)
@@ -60,3 +60,12 @@
 Everything else in these documents follows from those five decisions plus the
 repository’s existing invariants (reducer-owned rules, fixture-pinned document
 shapes, append-only migrations, EN/TH Lingui).
+
+## Carried-forward unknowns (from former `01`)
+
+- Real clinic document sizes/growth rates (trial not yet run) — decides
+  record-level sync timing. **Unknown.**
+- Whether trial clinics want >1 device, and which (phone companion vs second
+  full workstation) — decides Tauri-Android retirement. **Unknown.**
+- PDPA applicability once owner data leaves the clinic device — legal check
+  before hosted sign-ups. **Unknown.**

@@ -3,7 +3,6 @@
 - Status: accepted
 - Date: 2026-12-13
 - Amends: ADR-0034 (native apps per platform on a shared Rust core)
-- Plan: `docs/PARALLEL-ARCHITECTURE-PLAN.md` (Milestones 1–5)
 
 ## Context
 

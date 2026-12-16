@@ -1,21 +1,8 @@
-//! Clinic actions applied by the core (ADR-0034 follow-up): intent in,
-//! new document out. The native shells send an action instead of
-//! hand-building records, so patient registration / appointment booking
-//! and lifecycle rules exist exactly once (`vetcare-domain`), and the
-//! storage engine applies + saves atomically (see
-//! `vetcare_storage::engine::Engine::apply_clinic_action`). Errors are
-//! `"<code>: <message>"` strings the FFI layer maps to stable codes.
-//!
-//! Supported actions (JSON):
-//! - `patient.register` {ownerName, ownerPhone, ownerEmail?, ownerAddress?,
-//!   patient:{name,species,breed,sex,birthDate,weightKg?,microchip?,
-//!   allergies?,medicalAlerts?}, year?}
-//!   → `{patientId, ownerId, mrn}` (owner found by phone or created)
-//! - `appointment.book` {patientId, startsAt, durationMin?, reason,
-//!   vetName, allowClash?} → `{appointmentId}` (`appointment_clash` error)
-//! - `appointment.transition` {appointmentId, to} → `{appointmentId, visitId?}`
-//! - `appointment.walkIn` {patientId, reason} → `{appointmentId}` (checked_in)
-//! - `visit.start` {patientId, appointmentId?} → `{visitId}`
+//! Clinic/pharmacy actions applied by the core (ADR-0034): intent in, new
+//! document out — shells send actions instead of hand-building records, and
+//! the engine applies + saves atomically. Errors are `"<code>: <message>"`
+//! strings the FFI layer maps to stable codes. Action shapes: the
+//! `ClinicAction`/`PharmacyAction` enums below are the single contract.
 
 use serde_json::{Value, json};
 
@@ -76,12 +63,8 @@ fn push_audit(
     document["audit"] = json!(events);
 }
 
-// ---------------------------------------------------------------------------
-// Typed action schema (Milestone 3): the single contract every shell
-// sends. `apply_*_action` parses the incoming JSON into these enums
-// first (unknown/mistyped fields fail here with `invalid_request`),
-// then runs the legacy Value logic on the re-serialized action. The
-// codegen mirrors these shapes for shell DTOs.
+// Typed action schema: `apply_*_action` parses JSON into these enums first
+// (unknown/mistyped fields fail with `invalid_request`), then runs the logic.
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -2589,7 +2572,6 @@ mod tests {
 
     #[test]
     fn pharmacy_receive_dispense_adjust_flow() {
-        // Create a product.
         let created = apply_pharmacy_action(
             &seeded_pharmacy(),
             &json!({
@@ -2640,7 +2622,6 @@ mod tests {
             .unwrap()
             .to_string();
 
-        // Dispense 7: 5 from the early batch, 2 from the late one.
         let dispensed = apply_pharmacy_action(
             &doc,
             &json!({

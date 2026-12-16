@@ -1,11 +1,13 @@
 import '@/shared/styles/index.css'
 import { afterEach, expect, it } from 'vitest'
-import { cleanup, render } from 'vitest-browser-react'
 import { page } from 'vitest/browser'
-import { App } from '@/app/App'
-import { createEmptyPharmacyState, type PharmacyState } from '@/shared/domain/pharmacy-document'
-import { seedDocument as persistDocument } from '@/test/document'
-import { clearPharmacyDocument, seedPharmacyDocument } from '@/test/pharmacy-document'
+import {
+  cleanupPharmacy,
+  openPharmacy,
+  openPharmacyTab as openTab,
+  pharmacyProduct as product,
+  seedPharmacy as seed,
+} from '@/test/pharmacy-page'
 
 /**
  * The pharmacy workspace in the real app shell: the landing summary, the
@@ -13,41 +15,6 @@ import { clearPharmacyDocument, seedPharmacyDocument } from '@/test/pharmacy-doc
  * sale, and the dispensing journey from a visit's prescription to its bill.
  */
 
-
-const product = (overrides: Record<string, unknown> = {}) => ({
-  id: 'pr-1',
-  name: 'Amoxicillin 50 mg',
-  sku: 'AMOX-50',
-  category: 'medicine',
-  type: 'medicine',
-  regulatory: 'veterinary_medicine',
-  unit: 'box',
-  purchasePriceMinor: 12000,
-  sellingPriceMinor: 18000,
-  trackBatches: true,
-  trackExpiry: true,
-  minimumStock: 5,
-  version: 1,
-  ...overrides,
-})
-
-/** The clinic shell: enough to skip first-run onboarding. */
-const seedShell = () =>
-  persistDocument({
-    clinic: { id: 'c-1', name: 'Consistency Clinic', timezone: 'Asia/Bangkok', currency: 'THB', setupComplete: true },
-    owners: [],
-    patients: [],
-    appointments: [],
-    visits: [],
-    attachments: [],
-    audit: [],
-  })
-
-/** Seeds the pharmacy's own document, which is where its workspace reads from. */
-const seed = async (overrides: Partial<PharmacyState> = {}) => {
-  await seedShell()
-  await seedPharmacyDocument({ ...createEmptyPharmacyState(), ...overrides })
-}
 
 /** Two products with stock: one near expiry, one below its minimum. */
 const seeded = async () =>
@@ -65,24 +32,7 @@ const seeded = async () =>
     purchases: [{ id: 'pu-1', supplierId: 's-1', invoiceNumber: 'INV-001', receivedAt: '2026-12-01T10:00:00Z', totalMinor: 1_010_000, lines: [], version: 1 }],
   })
 
-const openPharmacy = async () => {
-  await page.viewport(1280, 900)
-  await render(<App />)
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  await page.getByRole('button', { name: 'Pharmacy', exact: true }).click()
-  await new Promise((resolve) => setTimeout(resolve, 50))
-}
-
-const openTab = async (name: string) => {
-  await page.getByRole('tab', { name }).click()
-  await new Promise((resolve) => setTimeout(resolve, 50))
-}
-
-afterEach(async () => {
-  cleanup()
-  localStorage.clear()
-  await clearPharmacyDocument()
-})
+afterEach(cleanupPharmacy)
 
 it('lands on an operational summary and lets a product be edited from the catalog', async () => {
   await seeded()

@@ -5,7 +5,8 @@ acceptance criteria pass. Estimates are order-of-magnitude for one engineer
 already familiar with the repo (S ≤ ½ day, M 1–2 days, L 3–5 days), for
 planning only. Every task lists Objective / Files / Dependencies / Approach /
 Tests / Acceptance / Risks. **This is a plan: no task here is started without
-approval of `02-adr-proposed.md`.**
+approval of ADR-0037…0044 (`../decisions/`) — the combined proposal doc
+(`02-adr-proposed.md`) was removed once the ADRs were filed individually.**
 
 Global constraints inherited from `AGENT.md` (apply to every task): arrow
 functions only; mutations only through reducers; invariants in reducers with
@@ -141,3 +142,23 @@ Phase 6 hardening/release ──► Phase 7 re-evaluation gates
 Existing web/desktop ship throughout: every phase ends with `make ci` green
 and no behavior change to them except the deliberate, test-pinned fixes
 (T3.5 restore-dirty, T5.2 pharmacy backup, T5.1 byte-ordering in core).
+
+## Appendix — new mobile dependencies (from former `04-dependency-map.md`)
+
+| Package | Introduced in | Named job |
+|---|---|---|
+| `expo`, `expo-router` | T2.1 | App runtime + file navigation (ADR-0040) |
+| `react-native-reanimated`, `react-native-gesture-handler` | T2.1 | Router peers; only for ADR-0041 interactions |
+| `expo-sqlite` | T2.3 | Document persistence port (ADR-0042) |
+| `expo-secure-store` | T2.3 | Device-token port (never SQLite/plaintext) |
+| `expo-file-system` | T2.3 | Photo bytes port |
+| `expo-camera` | T3.4 (scan) / T5.1 (capture) | Barcode SKU/MRN scan; visit photos |
+| `expo-image-picker` | T5.1 | Photo/document attach from library |
+| `expo-notifications` | T6.1 | Local reminders (appointment 1h, sync conflict) |
+| `expo-haptics` | T3.2 | Confirm/destructive feedback on Today board |
+| `expo-linking`, `expo-constants` | T2.1 | Deep links, runtime version pinning |
+| `expo-crypto` (if spike requires) | T0.4 | UUID/SHA-256 ports on Hermes |
+
+No other native dependencies in v1. Anything else needs a roadmap-task
+justification (ADR-0044) — in particular no bottom-sheet, database-engine, or
+state/query libraries (ADR-0043).

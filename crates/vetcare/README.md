@@ -10,7 +10,7 @@ over this code; business rules live here exactly once
 | `domain/` | `vetcare-domain` | Pure domain logic: document guards derived from `contracts/fixtures/`, typed actions (`patient.register`, `sale.create`, …), read projections (search, day board, pharmacy overview). No I/O. |
 | `storage/` | `vetcare-storage` | The on-device store: SQLite clinic + pharmacy documents, photo files, ZIP backup/snapshots, append-only migrations, sync client, and the `Engine` handle everyone calls. |
 | `ffi/` | `vetcare-ffi` | UniFFI bridge (`UniEngine`) that generates the Kotlin/Swift bindings Android and iOS use. Version handshake + panic guards at the boundary. |
-| `wasm/` | `vetcare-wasm` | wasm-bindgen mirror of the document guards for the web app. |
+| `wasm/` | `vetcare-wasm` | wasm-bindgen mirror of the document guards for the web app (collection lists pinned to `contracts/fixtures/` by tests on both sides); the web app still runs its TypeScript reducer/store. |
 
 Dependency direction: `vetcare-domain` ← `vetcare-storage` ←
 `vetcare-ffi` / `vetcare-wasm` / `server` / Tauri shell. Apps never

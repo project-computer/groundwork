@@ -75,6 +75,10 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
   replaced, and the desktop keeps the replaced data as a rollback backup.
   Daily snapshots are taken at startup (last seven kept) and a corrupt
   database is moved aside, never deleted, so the clinic is never locked out.
+- Import is one audited reducer transition per file: the reducer owns
+  owner matching, patient dedupe and MRN sequencing, so a crash can
+  never leave a half-imported clinic (parsing lives in
+  `src/shared/lib/import/`; vocabulary in `CONTEXT.md`).
 - Schema: migrations are append-only under `crates/vetcare/storage/migrations/` and
   registered explicitly in `crates/vetcare/storage/src/db.rs`. 0001–0005 are history
   (0003 introduced the document store); 0006 dropped the retired normalized
@@ -103,6 +107,21 @@ Store (src/app/store/store.tsx — reducer owns every invariant; debounced
   (`SYNC_MAX_BODY_BYTES`, default 64 MiB): the document grows monotonically
   (append-only audit, stock ledger), and crossing the cap would strand a
   clinic out of sync — and with it every shared stock and money action.
+
+## Tracing one change (booking an appointment)
+
+Every mutation follows this shape:
+
+1. **UI dispatches** `{ type: 'bookAppointment', appointment }` — it
+   never writes state itself.
+2. **Reducer validates.** If the patient no longer exists it records
+   `session.lastRejection` with a stable code (ADR-0015) and the
+   banner explains it. The reducer is the bouncer; buttons are decor.
+3. **Reducer commits.** Record change + audit event land in the same
+   transition, so record and history can never disagree.
+4. **Save effect persists.** The provider debounces the change and
+   saves through the persistence seam only.
+5. **UI re-renders** from the new store value.
 
 ## Migration history
 

@@ -11,7 +11,7 @@ All three share: the Rust core (`../crates/vetcare/`), design tokens and locales
 same on-device store layout (SQLite document + `photos/`).
 
 How to run each one: [`../docs/RUN.md`](../docs/RUN.md).
-UI/requirement parity between them: [`../docs/UI-PARITY.md`](../docs/UI-PARITY.md).
+UI/requirement parity between them: [`../docs/platforms.md`](../docs/platforms.md) (§ Parity).
 
 Not here anymore: the former native desktop shells (Linux GTK,
 Windows WinUI, macOS Swift) were deleted Dec 14 — desktop is Tauri

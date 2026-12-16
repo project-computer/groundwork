@@ -1,15 +1,9 @@
 import type { PullFailure, PullResult, PushResult, SyncConfig, SyncMeta } from './types'
 
 /**
- * One sync step against the server. A document is the unit of sync, so every
- * collection travels together and two devices can never merge stock
- * quantities on their own: a push only succeeds against the exact server
- * version the device last saw, and anything else becomes an explicit conflict
- * for the user to resolve.
- *
- * The cycle is generic over the document through a `SyncAdapter`: the clinic
- * and the pharmacy each describe their own document and read their own copy,
- * but share this one protocol. Nothing here touches React state.
+ * Generic whole-document sync cycle via `SyncAdapter`: a push succeeds only
+ * against the last-seen server version; anything else is an explicit
+ * conflict. Protocol narrative: docs/BACKEND.md §7.2.
  */
 
 export type SyncStatus = 'disabled' | 'pending' | 'syncing' | 'synced' | 'offline' | 'failed' | 'conflict' | 'revoked'
@@ -91,12 +85,7 @@ export interface SyncTransport {
   pushDocument: (config: SyncConfig, meta: SyncMeta, requestId: string, document: unknown) => Promise<PushResult>
 }
 
-/**
- * Binds the generic engine to one platform transport. The desktop app
- * passes its fetch transport (app/store/sync shim); mobile passes an Expo
- * transport with SecureStore token storage (Phase 2). Behavior is the
- * pre-extraction runSync, unchanged.
- */
+/** Binds the engine to one platform transport (ADR-0044 ports). */
 export const createRunSync = (transport: SyncTransport) => {
   interface ReadPull<T> {
     version: number

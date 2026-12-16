@@ -1,11 +1,4 @@
-/**
- * The clinic document (ADR 0012): one JSON document in the local store —
- * SQLite on the desktop, IndexedDB in the browser. Patients, Visits (the
- * clinical encounter), Appointments and Settings have shipped, as have the
- * pharmacy document (pharmacy-document.ts), billing, scheduling and
- * whole-document sync; user accounts/RBAC remain absent by design (device
- * tokens are the machine credential, ADR-0042).
- */
+/** Clinic document (ADR-0012): the one JSON document in the local store. Domain words: CONTEXT.md. */
 
 /** Clinic identity — the tenant record shown across the workspace. */
 interface Clinic {
@@ -63,12 +56,7 @@ export type AppointmentStatus =
   | 'cancelled'
   | 'no_show'
 
-/**
- * A scheduled future encounter between a Patient and a veterinarian
- * (see CONTEXT.md). The veterinarian is recorded as a free-text name —
- * the P0 build has no staff directory; the identity field returns when
- * accounts do.
- */
+/** A scheduled encounter (CONTEXT.md); `vetName` is free text — no staff directory in P0. */
 export interface Appointment {
   id: string
   patientId: string
@@ -113,12 +101,8 @@ export interface Diagnosis {
 }
 
 /**
- * A single clinical encounter (see CONTEXT.md). One page, seven labelled
- * sections — CC, Hx, PE, Assessment, TX, RX, Plan. The encounter saves
- * continuously and stays editable: corrections happen in place (the
- * immutable-records policy returns with the amendment feature, if clinics
- * need one). A review dialog offers a readable summary; the appointment
- * lifecycle (not the record) tracks whether the day's work is finished.
+ * One clinical encounter (CONTEXT.md): seven sections (CC…Plan), saved
+ * continuously and editable in place; appointment status tracks the day's work.
  */
 export interface Visit {
   id: string
@@ -143,13 +127,7 @@ export interface Visit {
   version: number
 }
 
-/**
- * A photo or document attached to a patient (optionally to one visit).
- * Metadata lives in the document; the image bytes live beside it — the
- * filesystem under the desktop app's data directory ('local-file'),
- * IndexedDB in the browser ('local-idb') — see shared/api/photos.ts. The cloud
- * tier later adds 'cloud' plus an upload queue without a migration.
- */
+/** Attachment metadata; bytes live beside the document (filesystem/IndexedDB — shared/api/photos.ts). */
 export interface Attachment {
   id: string
   patientId: string
@@ -186,13 +164,7 @@ export interface ClinicState {
   audit: AuditEvent[]
 }
 
-/**
- * The collection keys every clinic document must carry. The fixture
- * (`contracts/fixtures/clinic-document.json`) is the single source: the Rust guards
- * (`validate_state`, the sync server) derive their lists from its top-level
- * arrays, and tests pin this list to the fixture in both directions — a
- * collection added here without the fixture, or there without here, fails CI.
- */
+/** Fixture-derived collection list (AGENT.md rule 6): tests pin both directions. */
 export const CLINIC_STATE_COLLECTIONS = [
   'owners',
   'patients',

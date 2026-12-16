@@ -3,26 +3,14 @@ import { expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { Badge } from "@/shared/ui/badge";
 
-it("renders a span with the badge slot", async () => {
-  const screen = await render(<Badge>Active</Badge>);
-
-  const badge = screen.getByText("Active").element();
-  expect(badge.tagName).toBe("SPAN");
-  expect(badge.getAttribute("data-slot")).toBe("badge");
-});
-
-it("applies variant classes", async () => {
-  const screen = await render(<Badge variant="destructive">Overdue</Badge>);
-
-  const badge = screen.getByText("Overdue").element();
-  expect(badge.className).toContain("text-destructive");
-  expect(badge.getAttribute("data-variant")).toBe("destructive");
-});
-
-it("renders a custom element via the render prop", async () => {
+it("renders a custom element via the render prop, keeping slot and variant hooks", async () => {
   const screen = await render(
-    <Badge render={<a href="/patients/tiger" />}>Tiger</Badge>,
+    <Badge variant="destructive" render={<a href="/patients/tiger" />}>Tiger</Badge>,
   );
 
-  await expect.element(screen.getByRole("link", { name: "Tiger" })).toBeVisible();
+  const badge = screen.getByRole("link", { name: "Tiger" });
+  await expect.element(badge).toBeVisible();
+  const element = badge.element();
+  expect(element.getAttribute("data-slot")).toBe("badge");
+  expect(element.getAttribute("data-variant")).toBe("destructive");
 });

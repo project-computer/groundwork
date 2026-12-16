@@ -8,13 +8,7 @@ import { normalizeDate, normalizeSex, normalizeSpecies, type ImportReport, type 
 import type { SyncConfig } from '../sync/types'
 import type { SyncOutcome, SyncResolution, SyncStatus } from '../sync/engine'
 
-/**
- * The clinic reducer, split from the provider (multiplatform plan T1.1,
- * ADR-0039 after renumbering): pure transitions only — no React, no
- * persistence effects, no sync cycles. The provider in store.tsx owns
- * hydration, debounced saves and polling. Clock/id sources become
- * injected ports when this module moves to a shared core package.
- */
+/** Pure transitions only (ADR-0039) — no React, persistence or sync; the provider owns those. */
 
 export type View = 'patients' | 'visits' | 'appointments' | 'pharmacy' | 'settings'
 
@@ -159,13 +153,7 @@ const mapVisit = (data: ClinicState, id: string, fn: (visit: Visit) => Visit): C
   visits: data.visits.map((visit) => (visit.id === id ? { ...fn(visit), version: visit.version + 1 } : visit)),
 })
 
-/**
- * The reducer is the only writer of the clinic document and the place where
- * every invariant lives: encounters stay editable, MRNs are unique per year,
- * appointments move through their lifecycle. Disabled buttons are
- * presentation only; enforcement happens here and is explained via
- * `lastRejection`.
- */
+/** Only writer of the clinic document; invariants live here (AGENT.md rule 5), explained via `lastRejection`. */
 export const reducer = (store: Store, action: Action, ports: ReducerPorts = defaultReducerPorts): Store => {
   const { data, session } = store
   const commitHere = (nextData: ClinicState, entry: { action: string; entityType: string; entityId: string; summary: string }): Store => commit(store, nextData, entry, ports)

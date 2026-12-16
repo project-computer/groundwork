@@ -18,3 +18,9 @@ per ADR-0036; desktop is Tauri now. iOS is its only consumer.)
 
 Local storage: the shared Rust store in the App Sandbox container —
 same `clinic.db` + `photos/` layout as desktop/Android.
+
+The thin app target (`../Sources/App`, `../Resources/`) hosts generated
+`Localizable.xcstrings` (EN/TH) and bundled fonts; CI compiles on macOS
+(`make xcframework-ios`, simulator build) and packages unsigned — needs
+macOS + Xcode to run (`docs/RUN.md`). Parity vs the web app:
+`docs/platforms.md` (§ Parity).

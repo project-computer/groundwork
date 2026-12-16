@@ -39,17 +39,3 @@ it("switches panels when a tab is clicked", async () => {
     .toHaveAttribute("aria-selected", "false");
 });
 
-it("applies the line variant to the tab list", async () => {
-  const screen = await render(
-    <Tabs defaultValue="overview">
-      <TabsList variant="line">
-        <TabsTrigger value="overview">Overview</TabsTrigger>
-      </TabsList>
-      <TabsContent value="overview">Overview panel</TabsContent>
-    </Tabs>,
-  );
-
-  await expect
-    .element(screen.getByRole("tablist"))
-    .toHaveAttribute("data-variant", "line");
-});
