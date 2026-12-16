@@ -178,6 +178,12 @@ jobs:
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Official Playwright image: browsers + OS deps preinstalled, so CI never
+    # downloads Chromium (the CDN rate-limited us). Keep the tag in step with
+    # the `playwright` version resolved in pnpm-lock.yaml (currently 1.66.0).
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --ipc=host
     steps:
       - uses: actions/checkout@v7
       - name: Install pnpm
@@ -192,6 +198,8 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Install JS deps
         run: pnpm install --frozen-lockfile
+      - name: Install make (absent from the Playwright image)
+        run: apt-get update && apt-get install -y make
       - name: Lint + typecheck + i18n
         run: |
           make lint-ts
@@ -199,13 +207,6 @@ jobs:
           make i18n-compile
       - name: Build (tsc + vite)
         run: make build
-      - name: Cache Playwright browsers
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - name: Install Playwright Chromium
-        run: pnpm -C apps/desktop exec playwright install --with-deps chromium
       - name: Tests (unit + component)
         run: make test-ts
       - name: Page tests (Playwright)
