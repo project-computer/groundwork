@@ -1644,7 +1644,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Batches"
+            "value": "ล็อตสินค้า"
           }
         }
       }
@@ -3420,7 +3420,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Controlled"
+            "value": "ประเภทควบคุม"
           }
         }
       }
@@ -3628,7 +3628,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Customer return"
+            "value": "รับคืนจากลูกค้า"
           }
         }
       }
@@ -5148,7 +5148,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "General retail"
+            "value": "สินค้าทั่วไป"
           }
         }
       }
@@ -6476,7 +6476,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Medical supply"
+            "value": "เวชภัณฑ์"
           }
         }
       }
@@ -7676,7 +7676,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "No stock movements yet."
+            "value": "ยังไม่มีการเคลื่อนไหวสต็อก"
           }
         }
       }
@@ -7692,7 +7692,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "No stock received for this product."
+            "value": "ยังไม่ได้รับสต็อกสำหรับสินค้านี้"
           }
         }
       }
@@ -8092,7 +8092,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "On hand"
+            "value": "คงเหลือในคลัง"
           }
         }
       }
@@ -9601,6 +9601,22 @@
         }
       }
     },
+    "Product not found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Product not found"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่พบสินค้า"
+          }
+        }
+      }
+    },
     "Product sections": {
       "localizations": {
         "en": {
@@ -9661,6 +9677,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "สินค้า"
+          }
+        }
+      }
+    },
+    "Products synced to this device will appear here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Products synced to this device will appear here."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สินค้าที่ซิงก์มายังอุปกรณ์นี้จะแสดงที่นี่"
           }
         }
       }
@@ -9756,7 +9788,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Purchase received"
+            "value": "รับสินค้าเข้าคลัง"
           }
         }
       }
@@ -11665,6 +11697,22 @@
         }
       }
     },
+    "Search by name, SKU or barcode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search by name, SKU or barcode"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ค้นหาด้วยชื่อ SKU หรือบาร์โค้ด"
+          }
+        }
+      }
+    },
     "Search by name, SKU or barcode.": {
       "localizations": {
         "en": {
@@ -12492,7 +12540,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stock count"
+            "value": "นับสต็อก"
           }
         }
       }
@@ -12525,6 +12573,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "สุขภาพสต็อก"
+          }
+        }
+      }
+    },
+    "Stock movements": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stock movements"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การเคลื่อนไหวสต็อก"
           }
         }
       }
@@ -12796,7 +12860,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supplier return"
+            "value": "ส่งคืนผู้จำหน่าย"
           }
         }
       }
@@ -14369,6 +14433,22 @@
         }
       }
     },
+    "This product is not on this device yet. Sync and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This product is not on this device yet. Sync and try again."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สินค้านี้ยังไม่อยู่ในอุปกรณ์นี้ ซิงก์แล้วลองอีกครั้ง"
+          }
+        }
+      }
+    },
     "This profile is where the first one starts.": {
       "localizations": {
         "en": {
@@ -14721,6 +14801,22 @@
         }
       }
     },
+    "Try a different name, SKU or barcode.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try a different name, SKU or barcode."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลองชื่อ SKU หรือบาร์โค้ดอื่น"
+          }
+        }
+      }
+    },
     "Try a different name, SKU, barcode or ingredient.": {
       "localizations": {
         "en": {
@@ -14892,7 +14988,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unclassified"
+            "value": "ไม่ระบุประเภท"
           }
         }
       }
@@ -15212,7 +15308,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Veterinary food"
+            "value": "อาหารสำหรับสัตว์"
           }
         }
       }
@@ -15228,7 +15324,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Veterinary medicine"
+            "value": "ยาสำหรับสัตว์"
           }
         }
       }
