@@ -1,9 +1,3 @@
-/**
- * @groundwork/clinic-core — framework-free domain, reducers, sync engine and
- * platform ports shared by the desktop web app and the Expo companion
- * (ADR-0039/0043/0044, multiplatform Phase 1). No React, DOM, Tauri, Expo or
- * Node imports: platform capabilities enter only through ./ports.
- */
 export * from './domain/types'
 export * from './domain/pharmacy-document'
 export * from './domain/pharmacy'

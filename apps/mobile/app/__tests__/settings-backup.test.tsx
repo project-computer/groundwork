@@ -72,7 +72,6 @@ const desktopState = (): ClinicState => ({
   ],
 })
 
-// The container the desktop writes (same clinic-core pack its shim calls).
 const packDesktop = async (state: ClinicState, options?: { pharmacy?: PharmacyState; photoBytes?: Uint8Array | null }): Promise<Uint8Array> => {
   const packed = await packBackupContainer(memoryFingerprintPort, {
     state,

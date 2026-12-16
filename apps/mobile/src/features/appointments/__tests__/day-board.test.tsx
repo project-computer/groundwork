@@ -25,7 +25,6 @@ const fixture = (): ClinicState => ({
     { id: 'p2', ownerId: 'o1', mrn: 'PT-2026-0002', name: 'Luna', species: 'Cat', breed: '', sex: 'Female', birthDate: '2023-05-01', allergies: [], medicalAlerts: [], version: 1 },
   ],
   appointments: [
-    // Reducer walk-in shape: checked_in, clinic-offset 00:30 stamp.
     appt({ id: 'a-walk-in', patientId: 'p2', startsAt: '2026-12-13T00:30:00+07:00', status: 'checked_in', reason: 'Walk-in' }),
     appt({ id: 'a-booked', startsAt: '2026-12-13T09:00:00+07:00' }),
     appt({ id: 'a-prev-day', startsAt: '2026-12-12T10:00:00+07:00' }),

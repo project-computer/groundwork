@@ -9,14 +9,6 @@ import {
   seedPharmacy as seed,
 } from '@/test/pharmacy-page'
 
-/**
- * The pharmacy workspace in the real app shell: the landing summary, the
- * catalog dialog, the receiving flow that feeds the stock ledger, the counter
- * sale, and the dispensing journey from a visit's prescription to its bill.
- */
-
-
-/** Two products with stock: one near expiry, one below its minimum. */
 const seeded = async () =>
   await seed({
     products: [product(), product({ id: 'pr-2', name: 'Recovery kibble', sku: 'FOOD-01', category: 'pet_food', type: 'food', regulatory: 'general_retail', trackExpiry: false, trackBatches: false, minimumStock: 5 })],
@@ -41,7 +33,6 @@ it('lands on an operational summary and lets a product be edited from the catalo
   const chips = document.querySelector('.stat-chips')?.textContent ?? ''
   expect(chips).toContain('products')
   expect(chips).toContain('units on hand')
-  // The near-expiry batch and the low-stock product both surface on the landing.
   const attention = document.querySelector('.dashboard-grid')?.textContent ?? ''
   expect(attention).toContain('Amoxicillin 50 mg')
   expect(attention).toContain('Recovery kibble')
@@ -51,17 +42,14 @@ it('lands on an operational summary and lets a product be edited from the catalo
   expect(document.querySelectorAll('.products-table .table-row')).toHaveLength(2)
 
   await page.getByRole('row').filter({ hasText: 'Amoxicillin 50 mg' }).click()
-  // A catalog row opens the product detail; editing starts from there.
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Amoxicillin 50 mg')
   await page.getByRole('button', { name: 'Edit product' }).click()
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Edit product')
 
-  // The dialog catches an empty SKU before the store ever sees it…
   await page.getByLabelText('SKU').fill('')
   await page.getByRole('button', { name: 'Save changes' }).click()
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Give the product an SKU.')
 
-  // …and a valid edit goes through the reducer into the table.
   await page.getByLabelText('SKU').fill('AMOX-51')
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect.poll(() => document.querySelector('.products-table')?.textContent ?? '').toContain('AMOX-51')
@@ -103,23 +91,17 @@ it('sells a product at the POS and shows the paid bill in the history', async ()
 
   await page.getByTestId('pos-charge').click()
 
-  // The cart empties and the sale is in the history as paid.
   await expect.poll(() => document.querySelector('.pos-grid')?.textContent ?? '').toContain('Add a product to start the sale.')
   await page.getByRole('button', { name: 'Sales history' }).click()
   const history = document.querySelector('.bills-table')?.textContent ?? ''
   expect(history).toContain('SL-')
   expect(history).toContain('Paid')
 
-  // The ledger, not the screen total, is what changed the batch.
   await openTab('Inventory')
   expect(document.querySelector('.batches-table .table-row')?.textContent).toContain('99 box')
 })
 
 it('dispenses a prescription with its bill, and the ledger follows', async () => {
-  // A prescription is waiting at the pharmacy with one RX row. The pharmacist
-  // confirms the suggested product and quantity and supplies it with a bill —
-  // one user flow across the dispensing panel, the sale ledger and the stock
-  // report.
   await seed({
     prescriptions: [{
       id: 'rx-1',
@@ -135,29 +117,21 @@ it('dispenses a prescription with its bill, and the ledger follows', async () =>
   await openPharmacy()
 
   await openTab('Dispensing')
-  // The prescription is waiting, with the product matched from the RX row and
-  // the outstanding quantity (2 boxes) prefilled for confirmation.
   const productSupplied = page.getByRole('combobox', { name: 'Product supplied for Amoxicillin 50 mg' })
   await expect(productSupplied).toBeVisible()
-  // The RX row matched the catalog product by name — the pharmacist confirms it.
   await expect.poll(() => document.querySelector('[aria-label="Product supplied for Amoxicillin 50 mg"]')?.textContent ?? '').toContain('Amoxicillin 50 mg')
   await expect.poll(() => (document.querySelector('input[aria-label="Quantity supplied for Amoxicillin 50 mg"]') as HTMLInputElement | null)?.value ?? '').toBe('2')
 
   await page.getByRole('button', { name: 'Dispense & bill' }).click()
 
-  // The prescription leaves the pending list; the history carries the
-  // dispensing with its bill number.
   await expect.poll(() => document.querySelector('.dispensing-table')?.textContent ?? '').toContain('Amoxicillin 50 mg')
   const history = document.querySelector('.dispensing-table')?.textContent ?? ''
   expect(history).toContain('SL-')
-  // The prescription has been fully supplied: the pending panel is gone.
   await expect.poll(() => document.querySelector('.pharmacy-dispense-row')).toBeNull()
 
-  // The bill waits at the counter as an open sale.
   await openTab('Billing')
   expect(document.querySelector('.bills-table')?.textContent).toContain('SL-')
 
-  // And the ledger — not the screen — moved the stock: 100 − 2 dispensed.
   await openTab('Inventory')
   expect(document.querySelector('.batches-table .table-row')?.textContent).toContain('98 box')
 })

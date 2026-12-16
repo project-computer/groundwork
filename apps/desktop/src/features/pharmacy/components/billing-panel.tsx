@@ -12,11 +12,6 @@ import { BillStatusPill, PaymentStatusPill, SaleDetailDialog } from './sale-dial
 
 type BillFilter = 'all' | SaleStatus
 
-/**
- * Money side of the pharmacy: every bill, what was paid and what came back.
- * Refunds never rewrite the original sale; payments and refunds are appended
- * records and the bill keeps its history.
- */
 export const BillingPanel = () => {
   const { data } = usePharmacy()
   const { t } = useLingui()

@@ -1,28 +1,3 @@
-<#
-.SYNOPSIS
-  Installs everything needed to develop VetCare on Windows:
-  Git, Node.js LTS + pnpm, Rust (MSVC), Visual Studio Build Tools
-  (for linking), WebView2 runtime (Tauri desktop), and MSYS2 with
-  GNU make + zip (the Makefile runs under bash).
-
-.DESCRIPTION
-  Idempotent: already-installed tools are detected and skipped.
-  With -Android it also installs Temurin JDK 17 and prints the
-  sdkmanager commands for the Android SDK/NDK packages.
-
-  Run from PowerShell (normal user shell is enough; long-paths
-  registry tweak is best-effort and may need admin):
-
-      powershell -ExecutionPolicy Bypass -File tools\setup-windows.ps1
-      powershell -ExecutionPolicy Bypass -File tools\setup-windows.ps1 -Android
-
-  After it finishes, open a NEW terminal (PATH is refreshed there)
-  and run make targets from Git Bash or MSYS2 bash — the Makefile
-  invokes `bash` (SHELL := bash).
-
-  Not needed: Xcode/iOS (macOS only), .NET (the WinUI shell was
-  deleted in ADR-0036).
-#>
 param(
     [switch]$Android,
     [switch]$SkipBuildTools
@@ -56,7 +31,6 @@ if (-not (Test-Cmd winget)) {
     exit 1
 }
 
-# --- Core toolchain -----------------------------------------------------------
 if (-not (Test-Cmd git)) { Install-Winget 'Git.Git' }
 if (-not (Test-Cmd node)) { Install-Winget 'OpenJS.NodeJS.LTS' }
 
@@ -85,10 +59,8 @@ if (-not $SkipBuildTools) {
     }
 }
 
-# WebView2 runtime (Tauri desktop; preinstalled on Windows 11)
 Install-Winget 'Microsoft.EdgeWebView2Runtime'
 
-# --- GNU make + bash (MSYS2) --------------------------------------------------
 if (-not (Test-Cmd make)) {
     Install-Winget 'MSYS2.MSYS2'
     $msysBash = "$env:SystemRoot\system32\bash.exe"
@@ -105,7 +77,6 @@ if (-not (Test-Cmd make)) {
     }
 }
 
-# --- Long paths (Rust target dirs can get deep) -------------------------------
 try {
     Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' `
         -Name LongPathsEnabled -Value 1 -ErrorAction Stop
@@ -115,7 +86,6 @@ catch {
     Write-Host "Could not enable long paths (needs admin). Alternative: clone into a short path like C:\dev\groundwork and/or enable Windows Developer Mode."
 }
 
-# --- Android (optional) ---------------------------------------------------------
 if ($Android) {
     if (-not (Test-Cmd java)) {
         Install-Winget 'EclipseAdoptium.Temurin.17.JDK'
@@ -140,7 +110,6 @@ if ($Android) {
     Write-Host "Android Studio (Google.AndroidStudio via winget) is the easy GUI route."
 }
 
-# --- Verify ---------------------------------------------------------------------
 Refresh-Path
 Write-Host ""
 Write-Host "=== Verification ==="

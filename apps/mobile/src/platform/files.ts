@@ -3,8 +3,6 @@ import { extensionForMime, type PhotoStorePort } from '@groundwork/clinic-core'
 import { sha256Hex } from './sha256'
 import { base64ToBytes, bytesToBase64 } from './base64'
 
-// Content-addressed keys; local-only until bytes-sync (ADR-0042(5)).
-
 const photosDir = (): string => {
   const base = FileSystem.documentDirectory ?? ''
   return `${base}photos/`

@@ -7,7 +7,6 @@ import { bootSeededApp, calendarDocument as documentFor, cleanupClinicTest, clin
 const warningText = () => document.querySelector('[role="alert"]')?.textContent ?? ""
 const saveButton = () => document.querySelector<HTMLButtonElement>('[data-testid="save-appointment"]')
 
-/** Dr. Pim already has a checked-in patient at 10:00–10:20 today. */
 const seedDocument = () =>
   documentFor([
     { id: "a-1", patientId: "p-1", startsAt: slot("10:00"), durationMin: 20, reason: "Follow-up injection", vetName: "Dr. Pim", status: "checked_in", version: 1 },
@@ -26,7 +25,6 @@ it("warns before double-booking a vet and saves once acknowledged", async () => 
   await expect.poll(warningText).toContain(`already booked at ${formatClinicTime(slot("10:00"))}`)
   await expect.poll(warningText).toContain("Moo Daeng")
 
-  // Saving is refused while the clash stands: the dialog explains and stays open.
   saveButton()?.click()
   await expect.poll(() => document.querySelector("#booking-error")?.textContent ?? "").toContain("already booked")
   expect((await savedAppointments()).length, "nothing is written before the clash is acknowledged").toBe(1)

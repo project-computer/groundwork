@@ -6,12 +6,6 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Field, Panel, Pill } from '@/shared/ui/patterns/fields'
 
-/**
- * The pharmacy's own sync connection: its own server address, token and device
- * id, separate from the clinic's. The whole pharmacy document is the unit of
- * sync, and a conflict is always resolved by an explicit choice.
- */
-
 interface FieldsProps {
   url: string
   deviceName: string

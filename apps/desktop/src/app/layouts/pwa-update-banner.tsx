@@ -3,12 +3,6 @@ import { Trans } from '@lingui/react/macro'
 import { registerServiceWorker } from '@/shared/lib/pwa'
 import { Button } from '@/shared/ui/button'
 
-/**
- * The web shell's "new version" notice. It appears only when an installed
- * service worker is waiting; applying it flushes a pending save (the store's
- * pagehide handler), lets the worker take over and reloads once it controls
- * the page.
- */
 export const PwaUpdateBanner = () => {
   const [apply, setApply] = useState<(() => void) | null>(null)
 

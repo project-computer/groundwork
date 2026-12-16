@@ -3,7 +3,6 @@ import { Screen } from '../../../../src/components/screen'
 import { EditPatient } from '../../../../src/features/patients/edit-patient'
 import { translate } from '../../../../src/lib/i18n'
 
-// Replace (not push) on save so back skips the submitted form.
 const EditPatientScreen = () => {
   const { id } = useLocalSearchParams<{ id: string }>()
   const router = useRouter()

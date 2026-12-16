@@ -20,8 +20,6 @@ const syncTriggers = {
   subscribeOnline: subscribeReachability,
 }
 
-/** Both documents' deps over ONE database handle (migration v2 opens the
- * pharmacy table beside the clinic one; see sqlite.ts). */
 export const createMobileComposition = (): { clinicDeps: MobileStoreDeps; pharmacyDeps: PharmacyStoreDeps } => {
   const db = openMobileDb()
   return {
@@ -39,7 +37,6 @@ export const createMobileComposition = (): { clinicDeps: MobileStoreDeps; pharma
       documentPicker: expoDocumentPicker,
       haptics: expoHaptics,
       backupFiles: expoBackupFiles,
-      // app.json `version`, on the product release train so desktop backups aren't refused as newer.
       appVersion: Constants.expoConfig?.version ?? '0.0.0',
     },
     pharmacyDeps: {
@@ -54,6 +51,4 @@ export const createMobileComposition = (): { clinicDeps: MobileStoreDeps; pharma
   }
 }
 
-/** Device composition root: the Expo adapters behind the store's ports
- * (ADR-0044). Tests compose the same deps from memory.ts instead. */
 export const createMobileDeps = (): MobileStoreDeps => createMobileComposition().clinicDeps

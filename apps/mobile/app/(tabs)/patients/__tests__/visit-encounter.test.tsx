@@ -32,8 +32,6 @@ const fixtureState = (): ClinicState => ({
   ],
 })
 
-/** Mirrors the app-level indicator in app/_layout.tsx (W1), which is the
- * always-visible save status above every screen, encounter included. */
 const SaveProbe = () => {
   const { store, retrySave } = useMobileStore()
   return <SaveStatus status={store.session.saveStatus} saveError={store.session.saveError} onRetry={retrySave} />
@@ -70,7 +68,6 @@ describe('mobile encounter (#82)', () => {
     const screen = await renderEncounter(persistence)
     expect(screen.getByTestId('visit-patient-name').props.children).toBe('Milo')
     expect(screen.queryByTestId('visit-section-started-cc')).toBeNull()
-    // PE/Assessment stay read-only text in the editor (W9 owns their editors).
     expect(screen.getByText(/Otitis externa/)).toBeTruthy()
     expect(screen.queryByTestId('encounter-pe')).toBeNull()
 
@@ -89,7 +86,6 @@ describe('mobile encounter (#82)', () => {
     expect(saved?.hx).toBe('Since yesterday')
     expect(saved?.plan).toEqual({ text: 'Recheck in 3 days', followUpDate: '2027-01-20' })
 
-    // Kill + relaunch over the same local store: typed text is still there.
     await screen.unmount()
     const relaunched = await renderEncounter(persistence)
     expect(relaunched.getByTestId('encounter-cc').props.value).toBe('Sneezing')

@@ -4,12 +4,6 @@ import type { ImportRow } from '@/shared/domain/import'
 import { clinicBaseStore as baseStore } from '@/test/factories'
 import { reducer } from '../store'
 
-/**
- * The import path (docs/architecture.md): one audited transition per file,
- * owner matching by phone, patient dedupe, MRN sequencing, and a by-id merge
- * that never overwrites local records or the clinic identity.
- */
-
 const patient = (id: string, name: string, mrn: string) => ({
   id,
   ownerId: 'o-1',

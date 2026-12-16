@@ -8,7 +8,6 @@ export interface EmptyStateProps {
   icon?: keyof typeof Ionicons.glyphMap
 }
 
-/** Centered nothing-here-yet state (web `empty-state` parity, ADR-0041). */
 export const EmptyState = ({ title, message, icon = 'information-circle-outline' }: EmptyStateProps) => {
   const theme = useTheme()
   return (

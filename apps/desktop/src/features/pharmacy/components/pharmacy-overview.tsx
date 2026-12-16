@@ -17,10 +17,6 @@ interface PharmacyOverviewProps {
   onOpenTab: (tab: 'products' | 'inventory' | 'purchasing' | 'suppliers') => void
 }
 
-/**
- * The pharmacy landing: what the store has, what needs a hand, and the next
- * action. Deliberately operational, not an analytics wall.
- */
 export const PharmacyOverview = ({ onAddProduct, onReceive, onOpenTab }: PharmacyOverviewProps) => {
   const { data } = usePharmacy()
   const { t } = useLingui()

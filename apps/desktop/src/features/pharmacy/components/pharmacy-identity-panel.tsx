@@ -5,13 +5,6 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Field, Panel } from '@/shared/ui/patterns/fields'
 
-/**
- * The pharmacy's printed identity (BUG-22): the name, phone and address on
- * every receipt, and the currency its money is formatted in. A pharmacy
- * created in the web build starts unnamed, which used to print a blank
- * receipt header; these fields write the same `pharmacyUpdate` the license
- * profile and payment methods use.
- */
 export const PharmacyIdentityPanel = () => {
   const { data, dispatch } = usePharmacy()
   const { t } = useLingui()

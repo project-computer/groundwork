@@ -29,12 +29,6 @@ export { initialSession, reducer, type Action, type Store, type View } from './c
 
 const now = () => new Date().toISOString()
 
-/**
- * Provider: reducers own transitions; this module owns hydration, debounced
- * saves and sync polling, and reports save/sync status honestly.
- * Layering: AGENT.md rule 3, docs/architecture.md.
- */
-
 export const clinicSyncAdapter: SyncAdapter<ClinicState> = {
   describe: (document) => ({
     id: document.clinic.id,
@@ -57,73 +51,55 @@ const ClinicContext = createContext<ClinicContextValue>({
   dispatch: () => {},
 })
 
-/** Debounce window for persisting after the last change (ms). */
 const SAVE_DEBOUNCE_MS = 400
 
-/**
- * Synchronous page-hide journal (BUG-18): the pending document is written
- * to localStorage on `pagehide` (atomic, unlike starting an async
- * IndexedDB put during unload) and replayed into the store on boot when
- * the debounced save never landed. Cleared when a save completes.
- */
 const DRAFT_STAGING_KEY = 'vetcare-clinic-draft-staging'
 
-/** How often an idle, visible device asks whether another device changed the document. */
 const SYNC_POLL_MS = 60_000
+
+const readStagedDraft = (): ClinicState | null => {
+  try {
+    const raw = window.localStorage.getItem(DRAFT_STAGING_KEY)
+    if (!raw) return null
+    window.localStorage.removeItem(DRAFT_STAGING_KEY)
+    return parseClinicState(JSON.parse(raw) as unknown)
+  } catch {
+    return null
+  }
+}
+
+const stageDraft = (data: ClinicState): void => {
+  try {
+    window.localStorage.setItem(DRAFT_STAGING_KEY, JSON.stringify(data))
+  } catch {}
+}
 
 export const ClinicProvider = ({ children }: { children: ReactNode }) => {
   const [store, dispatch] = useReducer((state, action) => reducer(state, action), { data: initialDocument(), session: initialSession })
   const { session } = store
   const [hydrated, setHydrated] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // The latest store for callbacks and the page-hide flush (kept out of effect
-  // deps; synced after every render rather than during it).
   const latest = useRef<Store>(store)
   useEffect(() => {
     latest.current = store
   })
-  // Eagerly tracked dispatch: the next state is computed synchronously so
-  // `latest` is current the instant an action lands — a burst typed and
-  // immediately closed is already visible to the page-hide flush (BUG-18),
-  // without writing refs during render.
   const trackedDispatch = useCallback((action: Action) => {
     latest.current = reducer(latest.current, action)
     dispatch(action)
   }, [])
-  // The last document known to be durably saved; the flush journals only
-  // when the live document differs from it.
   const lastSaved = useRef<ClinicState | null>(null)
-  // Last sync connection identity seen this session, for BUG-12 meta resets.
   const syncIdentity = useRef<string | null>(null)
-  // Device-local sync bookkeeping: this computer's id, the server version it
-  // last matched and the change still awaiting the server. It describes the
-  // computer, never the clinic, so it stays out of the document.
   const syncMeta = useRef<SyncMeta | null>(null)
-  // At most one sync cycle runs at a time; a trigger that lands mid-cycle
-  // re-runs when the cycle settles.
   const syncRunning = useRef(false)
 
-  // Restore the persisted document before the first paint of clinic data —
-  // the boot screen holds until this resolves (ADR 0012).
   useEffect(() => {
     let alive = true
     void loadState().then((state) => {
       if (!alive) return
       const meta = loadSyncMeta()
       syncMeta.current = meta
-      // Replay a page-hide journal whose debounced save never landed (BUG-18).
-      let staged: ClinicState | null = null
-      try {
-        const raw = window.localStorage.getItem(DRAFT_STAGING_KEY)
-        if (raw) {
-          window.localStorage.removeItem(DRAFT_STAGING_KEY)
-          staged = parseClinicState(JSON.parse(raw) as unknown)
-        }
-      } catch {
-        staged = null
-      }
+      const staged = readStagedDraft()
       lastSaved.current = state
-      // A change that never reached the server before the app closed is still pending.
       dispatch({ type: 'hydrate', data: staged ?? state ?? initialDocument(), syncConfig: loadSyncConfig(), unsynced: meta.dirty || staged !== null, deviceId: meta.deviceId })
       setHydrated(true)
     })
@@ -132,15 +108,11 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [])
 
-  // The sync connection outlives the app session; it is saved whenever it changes.
   useEffect(() => {
     if (!hydrated) return
     saveSyncConfig(store.session.syncConfig ?? null)
   }, [store.session.syncConfig, hydrated])
 
-  // Re-pointing the connection at a different server/clinic invalidates the
-  // persisted bookkeeping for the old one (BUG-12, meta side): forget its
-  // version and mark dirty so the local document is pushed to the new server.
   useEffect(() => {
     if (!hydrated) return
     const config = store.session.syncConfig
@@ -153,13 +125,9 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     syncIdentity.current = identity
   }, [store.session.syncConfig, hydrated])
 
-  // Persist every committed document change (debounced). The session is
-  // intentionally not a dependency: save-state updates never re-trigger.
   useEffect(() => {
     if (!hydrated) return
     if (timer.current) clearTimeout(timer.current)
-    // An edit counts as unsynced from the moment it happens, not from when a
-    // push succeeds: a crash before the next sync still finds it on restart.
     if (latest.current.session.syncDirty && syncMeta.current && !syncMeta.current.dirty) {
       syncMeta.current = { ...syncMeta.current, dirty: true }
       saveSyncMeta(syncMeta.current)
@@ -167,7 +135,6 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     dispatch({ type: 'session', patch: { saveStatus: 'saving' } })
     timer.current = setTimeout(() => {
       timer.current = null
-      // The effect re-runs on every data change, so this is always the latest document.
       saveState(store.data, (error) => {
         if (error) {
           dispatch({ type: 'session', patch: { saveStatus: 'failed', saveError: error } })
@@ -175,8 +142,6 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
         }
         lastSaved.current = store.data
         dispatch({ type: 'session', patch: { saveStatus: 'saved', savedAt: now(), saveError: undefined } })
-        // Local first: only once the record is safely on disk is it offered to
-        // the server. Sync being off, or nothing being unacknowledged, is a no-op.
         if (latest.current.session.syncConfig && (latest.current.session.syncDirty || syncMeta.current?.dirty)) dispatch({ type: 'syncRequest' })
       })
     }, SAVE_DEBOUNCE_MS)
@@ -185,8 +150,6 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [store.data, hydrated])
 
-  // One sync cycle per trigger (push if unsynced, else pull); the reducer
-  // applies the outcome. Status is the trigger, so "pending" always re-runs.
   useEffect(() => {
     if (!hydrated || !session.syncConfig || session.syncStatus !== 'pending' || syncRunning.current) return
     const config = session.syncConfig
@@ -198,15 +161,11 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     dispatch({ type: 'session', patch: { syncStatus: 'syncing' } })
     void runSync({ config, meta, document: sent, dirty, online: navigator.onLine, resolution: session.syncResolution, adapter: clinicSyncAdapter }).then((result) => {
       syncRunning.current = false
-      // The server's newer copy is never adopted over an edit made while it
-      // was being fetched: the bookkeeping stays as it was, so the pending
-      // push meets that copy as a visible conflict instead of overwriting it.
       const editedSince = latest.current.data !== sent
       if (result.outcome.type === 'pulled' && editedSince) {
         dispatch({ type: 'syncSettled', outcome: result.outcome, sent })
         return
       }
-      // An edit made during the cycle stays unsynced whatever the cycle achieved.
       const stillDirty = result.meta.dirty || (editedSince && latest.current.session.syncDirty)
       syncMeta.current = stillDirty ? { ...result.meta, dirty: true } : result.meta
       saveSyncMeta(syncMeta.current)
@@ -214,8 +173,6 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     })
   }, [hydrated, session.syncConfig, session.syncStatus, session.syncResolution])
 
-  // Other devices change the document while this one sits open: catch up when
-  // the network returns, when the page becomes visible, and periodically.
   useEffect(() => {
     const refresh = () => dispatch({ type: 'syncRequest' })
     const onVisibility = () => {
@@ -231,18 +188,11 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [])
 
-  // Page-hide flush: recover drafts on close instead of waiting out the debounce (BUG-18 journal above).
   useEffect(() => {
     const flush = () => {
       const data = latest.current.data
       if (data === lastSaved.current) return
-      // Journal synchronously first: an async IndexedDB put started during
-      // unload may never run, and saveStatus itself lags a render (BUG-18).
-      try {
-        window.localStorage.setItem(DRAFT_STAGING_KEY, JSON.stringify(data))
-      } catch {
-        // Quota/full: fall through to the best-effort async save below.
-      }
+      stageDraft(data)
       saveState(data, () => {})
     }
     const onVisibility = () => {
@@ -262,11 +212,6 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
 
 export const useClinic = () => useContext(ClinicContext)
 
-/**
- * The devices registered against the same clinic document, for the sync
- * panel. `devices` is null until the list arrives — and stays null when the
- * server cannot be reached, so the panel never shows a stale list as current.
- */
 export const useSyncDevices = () => {
   const { data, session, dispatch } = useClinic()
   const [devices, setDevices] = useState<SyncDevice[] | null>(null)
@@ -288,17 +233,11 @@ export const useSyncDevices = () => {
 
   const revoke = async (deviceId: string) => {
     if (!config) return
-    // Revoking blocks a device from the server; its own records stay on it.
     const revoked = await revokeDevice(config, clinicId, deviceId)
     setNotice(revoked ? 'revoked' : 'failed')
     if (revoked) setDevices(await listDevices(config, clinicId))
   }
 
-  /**
-   * Trades the administrator token in the connection for this device's own
-   * token. The device id is the one stored on this computer, so the token can
-   * only ever act as this device.
-   */
   const register = async () => {
     if (!config || !session.syncDeviceId) return
     const result = await registerDevice(config, clinicId, session.syncDeviceId, config.deviceName)
@@ -309,55 +248,33 @@ export const useSyncDevices = () => {
     }
     setNotice('registered')
     setRegistrationError(null)
-    // Saving the connection refreshes the device list and syncs with the new token.
     dispatch({ type: 'syncConfigure', url: config.url, deviceName: config.deviceName, token: result.registration.token, clinicId })
   }
 
   return { devices, notice, revoke, register, registrationError }
 }
 
-/** What a confirmed restore reports back to the clinic. */
 interface RestoreReport {
   manifest: BackupManifest
-  /** Whether the backup carried pharmacy records that were restored. A
-   * clinic-only (v1) backup leaves the current pharmacy document untouched. */
   hasPharmacyRecords: boolean
-  /** Where the data that was replaced now lives, when there was any. */
   rollbackPath?: string
 }
 
-/** A backup the clinic is about to restore: what it holds, and the action
- * that applies it once they confirm. */
 export interface RestorePreview {
   manifest: BackupManifest
   confirm: () => Promise<RestoreReport>
 }
 
 export interface DataTools {
-  /** Writes a backup; resolves to where it went, or null when cancelled. */
   backup: () => Promise<string | null>
-  /** Asks for a backup file and reads its manifest; null when cancelled. */
   previewRestore: () => Promise<RestorePreview | null>
-  /** The same preview for one of the local daily snapshots. */
   previewSnapshot: (snapshot: SnapshotSummary) => Promise<RestorePreview>
   snapshots: () => Promise<SnapshotSummary[]>
-  /** Local database health and attachment files that have disappeared. */
   status: () => Promise<{ database: DatabaseStatus | null; missingFiles: string[] }>
 }
 
-/**
- * Data safety for Settings (docs/data-model.md): backup, restore and local
- * snapshot access. The UI never touches the backup transport; the restore is
- * dispatched as one reducer action, so the document and its audit event
- * change together.
- */
 export const useDataTools = (): DataTools => {
   const { data, dispatch } = useClinic()
-  // A backup carries both documents and a restore replaces both, so the
-  // tools read the live pharmacy document and only dispatch its restore
-  // when the backup carried one — a clinic-only (v1) backup leaves the
-  // pharmacy store exactly as it was. The panel renders inside both
-  // providers (App.tsx), so both hooks are live there.
   const { data: pharmacyData, dispatch: pharmacyDispatch } = usePharmacy()
   return useMemo(() => {
     const apply = (outcome: RestoreOutcome): RestoreReport => {
@@ -385,30 +302,20 @@ export const useDataTools = (): DataTools => {
   }, [data, dispatch, pharmacyData, pharmacyDispatch])
 }
 
-/** A parsed file waiting for the clinic to confirm the import. */
 export interface ImportPreview {
   kind: 'csv' | 'document'
   fileName: string
   sourceHash: string
-  /** When the same file was imported before (from the audit trail). */
   alreadyImportedAt?: string
-  /** CSV: the rows the reducer will import. */
   rows?: ImportRow[]
-  /** CSV: rows that cannot be imported, with a reason code. */
   skipped?: ImportSkipped[]
-  /** CSV: headers no column matched. */
   unmatchedHeaders?: string[]
-  /** VetCare file: the raw document, validated again by the reducer. */
   document?: unknown
-  /** VetCare file: record counts per collection, for the preview. */
   counts?: Record<string, number>
 }
 
 export interface ImportTools {
-  /** Reads and parses a file without changing anything. Throws an Error
-   * whose message is a stable code (`import.invalid_json`, …). */
   preview: (file: File) => Promise<ImportPreview>
-  /** Applies a reviewed preview as one audited reducer transition. */
   apply: (preview: ImportPreview) => void
 }
 
@@ -449,4 +356,3 @@ export const useImportTools = (): ImportTools => {
     [data.audit, dispatch],
   )
 }
-

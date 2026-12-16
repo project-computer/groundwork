@@ -1,10 +1,3 @@
-//! The same HTTP protocol against the PostgreSQL store.
-//!
-//! Skipped unless `TEST_DATABASE_URL` points at a disposable database (CI
-//! provides one; locally, for example:
-//! `TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres cargo test`).
-//! Tests share the database, so every test uses its own clinic id.
-
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
@@ -125,8 +118,6 @@ async fn push_document(
     .await
 }
 
-/// The fixture document renamed, so pushes carry observably different
-/// payloads while staying valid clinic documents.
 fn named_document(clinic: &str, name: &str) -> Value {
     let mut doc = document(clinic);
     doc["clinic"]["name"] = json!(name);
@@ -245,9 +236,6 @@ async fn a_device_token_is_scoped_and_revocation_stops_it() {
 
 #[tokio::test]
 async fn a_request_id_reused_for_a_different_push_is_refused() {
-    // BUG-11 on PostgreSQL: another device (or the same device with a
-    // different document) reusing an accepted requestId is refused, while
-    // an identical retry stays a duplicate.
     let Some(client) = client().await else {
         return;
     };
@@ -308,8 +296,6 @@ async fn a_request_id_reused_for_a_different_push_is_refused() {
 
 #[tokio::test]
 async fn revisions_are_pruned_to_the_configured_keep() {
-    // BUG-20 on PostgreSQL: keep = 3, eight pushes leave 3 revisions and
-    // the latest document still pulls whole.
     let Some(url) = database_url() else {
         return;
     };

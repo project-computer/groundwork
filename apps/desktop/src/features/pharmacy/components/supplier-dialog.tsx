@@ -12,7 +12,6 @@ interface SupplierDialogProps {
   onClose: () => void
 }
 
-/** Create or edit a supplier. The store rejects a duplicate name. */
 export const SupplierDialog = ({ supplier, onClose }: SupplierDialogProps) => {
   const { dispatch } = usePharmacy()
   const { t } = useLingui()

@@ -13,7 +13,6 @@ const renderAppointments = async (appointments: object[] = []) => {
 
 const tick = () => new Promise((r) => setTimeout(r, 20))
 
-/** Pointer event as the browser would deliver it (React listens at the root). */
 const firePointer = (target: Element, type: string, clientX: number, clientY: number) => {
   target.dispatchEvent(
     new PointerEvent(type, {
@@ -31,7 +30,6 @@ const firePointer = (target: Element, type: string, clientX: number, clientY: nu
   )
 }
 
-/** Y coordinate of a clock time inside the (scrolled) day column. */
 const yFor = (column: HTMLElement, minutes: number) => {
   const rect = column.getBoundingClientRect()
   return rect.top + (minutes / 60) * HOUR_HEIGHT
@@ -147,7 +145,6 @@ it("the waiting queue offers the same exits for a checked-in patient (BUG-15)", 
   const queue = document.querySelector(".appointment-list")
   expect(queue?.textContent).toContain("Moo Daeng")
   await page.getByRole("button", { name: "Reschedule" }).click()
-  // The reschedule dialog opens for this appointment.
   await expect.element(page.getByRole("dialog", { name: /Reschedule/ })).toBeVisible()
   await page.getByRole("button", { name: "Close dialog" }).click()
   await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull()

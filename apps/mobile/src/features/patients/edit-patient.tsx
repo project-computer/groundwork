@@ -50,7 +50,6 @@ export const EditPatient = ({ patientId, onSaved, onCancel }: EditPatientProps) 
   const [ownerDraft, setOwnerDraftState] = useState<OwnerDraft>(() => (owner ? draftOfOwner(owner) : emptyOwnerDraft()))
   const [prefilledId, setPrefilledId] = useState<string | null>(patient?.id ?? null)
   const [error, setError] = useState<string | null>(null)
-  // Mount can precede hydration; adopt records on first arrival.
   if (patient && prefilledId !== patient.id) {
     setPrefilledId(patient.id)
     setDraft(draftOfPatient(patient))
@@ -93,7 +92,6 @@ export const EditPatient = ({ patientId, onSaved, onCancel }: EditPatientProps) 
       }
     }
     actions.push({ type: 'patientUpdate', id: patient.id, patch: patientPatch(draft) })
-    // Simulate first so a refusal saves nothing, Owner included.
     const simulationPorts: ReducerPorts = { clock: { now: () => new Date() }, id: { newId } }
     const simulated = actions.reduce((state, action) => clinicReducer(state, action, simulationPorts), store)
     const rejection = simulated.session.lastRejection

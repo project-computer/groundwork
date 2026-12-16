@@ -24,7 +24,6 @@ interface ProductsPanelProps {
   onReceive: () => void
 }
 
-/** The catalog: every sellable or stock-tracked item, with its live balance. */
 export const ProductsPanel = ({ onAddProduct, onEditProduct, onReceive }: ProductsPanelProps) => {
   const { data } = usePharmacy()
   const { t } = useLingui()

@@ -6,12 +6,6 @@ import { formatDate } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Panel } from '@/shared/ui/patterns/fields'
 
-/**
- * Settings → Import records (docs/architecture.md). A spreadsheet of owners,
- * patients and visits, or a VetCare export file. The file is parsed and
- * reported first; only an explicit confirm dispatches the one audited import.
- */
-
 const MAX_LISTED = 8
 
 const ImportPanelBody = () => {

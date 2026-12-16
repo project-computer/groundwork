@@ -9,8 +9,6 @@ export interface SheetProps {
   children: ReactNode
 }
 
-/** Bottom sheet shell on RN Modal (T2.2: a sheet library only if this
- * proves insufficient — avoid-library rule). Backdrop tap closes. */
 export const Sheet = ({ visible, onClose, title, children }: SheetProps) => {
   const theme = useTheme()
   return (

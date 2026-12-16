@@ -27,11 +27,6 @@ const emptyLine = (): LineDraft => ({ key: crypto.randomUUID(), medication: '', 
 
 const optional = (value: string): string | undefined => value.trim() || undefined
 
-/**
- * Records the prescription a customer presents. It is the pharmacy's own
- * record of what was written, not a clinic Visit, so the store stays
- * standalone.
- */
 export const PrescriptionDialog = ({ onClose }: PrescriptionDialogProps) => {
   const { dispatch } = usePharmacy()
   const { t } = useLingui()

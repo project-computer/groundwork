@@ -3,11 +3,6 @@ import { createEmptyClinicState, newVisit } from '@/shared/domain/types'
 import { clinicBaseStore as baseStore } from '@/test/factories'
 import { reducer } from '../store'
 
-/**
- * The restore path (docs/data-model.md, Backup format): a verified backup replaces the
- * document in one reducer step and is itself recorded in the audit trail.
- */
-
 const restoredDocument = () => {
   const state = createEmptyClinicState()
   state.clinic = { ...state.clinic, name: 'Restored Clinic', setupComplete: true }
@@ -40,7 +35,6 @@ describe('restore', () => {
     expect(next.data.visits[0].id).toBe('v-1')
     expect(next.data.audit[0].action).toBe('data.restore')
     expect(next.data.audit[0].summary).toContain('1 patients')
-    // The restored document keeps its own history, newest event first.
     expect(next.data.audit[1].id).toBe('old-event')
   })
 

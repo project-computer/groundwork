@@ -14,10 +14,8 @@ import type { AppointmentActionHandlers } from './today-actions'
 
 export interface DayBoardProps {
   data: ClinicState
-  /** Pins clinic today in tests when set. */
   today?: string
   onOpenAppointment?: (id: string) => void
-  /** When set, rows gain swipe + button actions and the queue gains walk-ins. */
   actionHandlers?: AppointmentActionHandlers
 }
 

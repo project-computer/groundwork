@@ -15,7 +15,6 @@ export interface PickedDocument {
   bytes: Uint8Array
 }
 
-/** null = canceled. */
 export interface DocumentPickerPort {
   pickDocument(): Promise<PickedDocument | null>
 }
@@ -30,7 +29,6 @@ export interface MobileImportPreview {
   unmatchedHeaders?: string[]
   document?: unknown
   counts?: Record<string, number>
-  /** Added Patients whose MRN duplicates an existing one (reducer renumbers). */
   renumberedPatients?: number
 }
 
@@ -48,7 +46,6 @@ const countRenumberedPatients = (local: Patient[], incoming: Patient[]): number 
   return renumbered
 }
 
-/** Throws stable `import.*` codes. */
 export const buildImportPreview = async (
   picked: PickedDocument,
   data: ClinicState,

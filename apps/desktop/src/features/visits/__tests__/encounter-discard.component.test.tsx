@@ -8,11 +8,6 @@ import { deletePhoto } from '@/shared/api/photos'
 import { Encounter } from '@/features/visits/encounter'
 import { readDocument, seedDocument as persistDocument } from '@/test/document'
 
-/**
- * Discarding a visit removes its attachments' bytes from this computer,
- * exactly as the discard dialog promises (BUG-16). Only the photo
- * transport is mocked; the store and reducer are real.
- */
 vi.mock('@/shared/api/photos', () => ({
   PhotoError: class PhotoError extends Error {},
   putPhoto: vi.fn(async () => ({ storage: 'local-idb', mime: 'application/pdf', bytes: 10, contentHash: 'hash-1' })),

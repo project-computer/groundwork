@@ -1,12 +1,6 @@
 import { useColorScheme } from 'react-native'
 import { darkTokens, lightTokens } from '@groundwork/design-tokens'
 
-/**
- * RN theme from @groundwork/design-tokens (ADR-0041): token-level parity
- * with web, not pixel parity. Only literal color tokens map to RN styles;
- * web-only alias values (`var(--x)`) fall back to their literal base token.
- */
-
 export interface ThemeColors {
   background: string
   foreground: string

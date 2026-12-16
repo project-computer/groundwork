@@ -1,37 +1,5 @@
 import type { Visit } from '@/shared/domain/types'
 
-/**
- * The "one box" note: the whole visit as plain text, so a clinician can type
- * the encounter like a document. Every structured value the record carries
- * has a line of its own, and parsing only touches the fields whose section is
- * present — deleting a header leaves that field as it was.
- *
- * Format (one block per section, in this order):
- *
- *   CC: …
- *   Hx: …
- *   PE vitals: Wt 12.4 kg | T 38.6 °C | HR 92 | RR 24
- *   PE findings: …
- *   Assessment: …
- *   Diagnoses:
- *   - Gastroenteritis (provisional)
- *   TX:
- *   - Subcutaneous fluids 200 ml
- *   RX:
- *   - Maropitant citrate | 1 mg/kg | SC | SID | 3 days | 3 ml | with food
- *   Plan: …
- *   Follow-up: 2026-12-07
- *
- * Round-trip safety (BUG-05): a multi-line value indents every continuation
- * line with one space, so a continuation that itself starts with a header
- * word (e.g. a "CC:" line inside the complaint) can never be mistaken for a
- * section header; parsing strips exactly one leading space back off.
- * Vitals are free text: the whole segment after the label is the value
- * (only the unit the serializer itself appended is removed again). And a
- * literal "|" or "\" in an RX field is escaped ("\|", "\\") so it cannot
- * shift the following fields.
- */
-
 const HEADERS = [
   'CC',
   'Hx',
@@ -53,9 +21,6 @@ const splitSections = (text: string): Map<Header, string[]> => {
   const sections = new Map<Header, string[]>()
   let current: Header | null = null
   for (const line of text.split('\n')) {
-    // An indented line is a continuation of the current section's value,
-    // never a header — this is what the serializer emits for every line
-    // after the first, so a value line starting "CC:" stays data.
     if (current && line.startsWith(' ')) {
       sections.get(current)?.push(line)
       continue
@@ -71,7 +36,6 @@ const splitSections = (text: string): Map<Header, string[]> => {
   return sections
 }
 
-/** Strips the one-space continuation indent the serializer added. */
 const deindented = (lines: string[]): string =>
   lines.map((line, index) => (index > 0 && line.startsWith(' ') ? line.slice(1) : line)).join('\n').trim()
 
@@ -81,8 +45,6 @@ const listLines = (sections: Map<Header, string[]>, header: Header): string[] =>
   const items: string[] = []
   for (const raw of sections.get(header) ?? []) {
     if (raw.startsWith(' ')) {
-      // Continuation of the previous entry (an indented line of a
-      // multi-line item), with exactly one indent space removed.
       const continuation = raw.slice(1)
       if (items.length > 0) {
         items[items.length - 1] += `\n${continuation}`
@@ -99,13 +61,6 @@ const listLines = (sections: Map<Header, string[]>, header: Header): string[] =>
   return items.filter(Boolean)
 }
 
-/**
- * One vitals segment's free-text value: everything after the label, to the
- * end of the segment. Values such as "12.4 (approx)", "-1.5", "92 bpm" or
- * "24/min" survive verbatim; only the unit the serializer appended itself
- * (" kg" / " °C") is removed again, so text serialized by older versions
- * ("Wt 12.4 kg") still parses to the same plain number.
- */
 const vitalsValue = (segments: string[], label: string, unit?: string): string => {
   for (const segment of segments) {
     const trimmed = segment.trim()
@@ -119,10 +74,8 @@ const vitalsValue = (segments: string[], label: string, unit?: string): string =
   return ''
 }
 
-/** Escapes a field for the pipe-separated RX line. */
 const escapeField = (value: string): string => value.replace(/\\/g, '\\\\').replace(/\|/g, '\\|')
 
-/** Splits an RX line on unescaped pipes, unescaping each field. */
 const splitEscapedFields = (line: string): string[] => {
   const parts: string[] = []
   let part = ''
@@ -152,13 +105,11 @@ const vitalsLine = (pe: Visit['pe']): string =>
     .filter(Boolean)
     .join(' | ')
 
-/** First line rides on the header line; later lines are indented one space. */
 const scalarBlock = (header: string, value: string): string[] => {
   const [first = '', ...rest] = value.split('\n')
   return [`${header}: ${first}`, ...rest.map((line) => ` ${line}`)]
 }
 
-/** Each entry keeps its own lines: "- first", then indented continuations. */
 const listBlock = (header: string, items: string[]): string[] => [
   `${header}:`,
   ...items.flatMap((item) => {

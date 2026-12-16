@@ -13,8 +13,6 @@ import { SyncConflictSheet } from '../../components/sync-conflict-sheet'
 import { createMemoryPersistence, createMemoryTokenStore, memoryReducerPorts } from '../../platform/memory'
 import { MobileStoreProvider, useMobileStore, type MobileStoreDeps } from '../mobile-store'
 
-/** Real store wiring against an in-memory versioned server (W7). */
-
 const CONFIG_KEY = 'vetcare:mobile:sync:config:v1'
 const TOKEN_KEY = 'vetcare:mobile:sync:token:v1'
 const META_KEY = 'vetcare:mobile:sync:meta:v1'
@@ -23,7 +21,6 @@ interface FakeServer {
   transport: MobileStoreDeps['transport']
   document: () => ClinicState
   version: () => number
-  /** Desktop publishes while the phone is away. */
   publish: (document: ClinicState) => void
   pushCalls: () => number
 }
@@ -115,7 +112,6 @@ const setup = async () => {
   return { base, server, screen, tokenStore }
 }
 
-/** Phone edits, desktop publishes v2, phone syncs into a conflict. */
 const conflictedPhone = async () => {
   const ctx = await setup()
   addOwnerTarget = { id: 'owner-phone', name: 'Phone Owner' }
@@ -145,16 +141,13 @@ describe('mobile push + conflict sheet (W7)', () => {
   it('shows the conflict with both copies intact and never auto-resolves it', async () => {
     const { server, screen } = await conflictedPhone()
 
-    // Sheet open; local edits intact, server untouched.
     expect(screen.getByText('Sync conflict: another device changed the clinic data')).toBeTruthy()
     expect(screen.getByText('This device: 2 · Other device: 3')).toBeTruthy()
     expect(screen.getByText('Audit events')).toBeTruthy()
     expect(String(screen.getByTestId('probe-owners').props.children)).toContain('Phone Owner')
     expect(String(screen.getByTestId('probe-owners').props.children)).not.toContain('Desktop Owner')
-    // The server still holds only the desktop edit.
     expect(ownerNames(server.document())).toEqual(['Desktop Owner', 'Nan', 'Second Desktop Owner'])
 
-    // No further push while unanswered.
     const pushes = server.pushCalls()
     await act(async () => {
       await fireEvent.press(screen.getByTestId('probe-sync'))
@@ -179,7 +172,6 @@ describe('mobile push + conflict sheet (W7)', () => {
     const { server, screen, tokenStore } = await conflictedPhone()
 
     await fireEvent.press(screen.getByTestId('sync-conflict-use-theirs'))
-    // Confirm step: still conflicted.
     expect(screen.getByTestId('probe-status').props.children).toBe('conflict')
     expect(ownerNames(server.document())).toEqual(['Desktop Owner', 'Nan', 'Second Desktop Owner'])
 
@@ -188,7 +180,6 @@ describe('mobile push + conflict sheet (W7)', () => {
     await waitFor(() => expect(screen.getByTestId('probe-status').props.children).toBe('synced'))
     expect(String(screen.getByTestId('probe-owners').props.children)).toContain('Desktop Owner')
     expect(String(screen.getByTestId('probe-owners').props.children)).not.toContain('Phone Owner')
-    // Phone edit never reached the server.
     expect(ownerNames(server.document())).toEqual(['Desktop Owner', 'Nan', 'Second Desktop Owner'])
     const meta = JSON.parse(tokenStore.snapshot()[META_KEY]) as { serverVersion: number; dirty: boolean }
     expect(meta).toMatchObject({ serverVersion: 2, dirty: false })

@@ -13,12 +13,6 @@ import { Field, Panel, Pill } from '@/shared/ui/patterns/fields'
 
 type Section = 'license' | 'registers' | 'audit'
 
-/**
- * Records the pharmacy is expected to keep, in one workspace. It shows what the
- * app knows and what is missing; it does not decide that the pharmacy is
- * compliant, and it invents no statutory form. The license profile lives on the
- * clinic record, and every register is the same data the rest of the app writes.
- */
 export const CompliancePanel = () => {
   const { data, dispatch } = usePharmacy()
   const { t } = useLingui()
@@ -90,7 +84,6 @@ export const CompliancePanel = () => {
     anchor.click()
     anchor.remove()
     window.setTimeout(() => URL.revokeObjectURL(url), 0)
-    // The export itself is an event worth keeping in the trail.
     dispatch({
       type: 'auditRecord',
       action: 'compliance.export',

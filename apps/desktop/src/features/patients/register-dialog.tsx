@@ -9,19 +9,12 @@ import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { DatePicker } from '@/shared/ui/patterns/date-picker'
 
-/**
- * Registration and editing for patients. Search-first per the design plan:
- * a clear path to register when no result is found, owner context captured
- * once and reused for every patient they bring in.
- */
-
 const listField = (value: string) =>
   value
     .split(',')
     .map((item) => item.trim())
     .filter(Boolean)
 
-/** The label + input pair repeated across both forms. */
 const TextField = ({ label, id, ...input }: { label: string; id: string } & ComponentProps<typeof Input>) => (
   <Field label={label} htmlFor={id}>
     <Input id={id} {...input} />
@@ -76,7 +69,6 @@ const toPatient = (draft: PatientDraft) => ({
   medicalAlerts: listField(draft.medicalAlerts),
 })
 
-/** The patient fieldset shared by registration and editing. */
 const PatientFields = ({ draft, setDraft, errorField }: { draft: PatientDraft; setDraft: (draft: PatientDraft) => void; errorField?: string | null }) => {
   const { t } = useLingui()
   const set = (patch: Partial<PatientDraft>) => setDraft({ ...draft, ...patch })
@@ -103,11 +95,9 @@ const PatientFields = ({ draft, setDraft, errorField }: { draft: PatientDraft; s
 
 interface RegisterDialogProps {
   onClose: () => void
-  /** Opens the fresh patient's profile after registration. */
   onRegistered: (patientId: string) => void
 }
 
-/** Owner + patient registration in one dialog: a new owner or an existing one. */
 export const RegisterDialog = ({ onClose, onRegistered }: RegisterDialogProps) => {
   const { data, session, dispatch } = useClinic()
   const { t } = useLingui()
@@ -151,9 +141,6 @@ export const RegisterDialog = ({ onClose, onRegistered }: RegisterDialogProps) =
     }
     const patientId = crypto.randomUUID()
     actions.push({ type: 'patientCreate', ownerId, patient: { id: patientId, ...toPatient(draft) } })
-    // Dispatch-and-see (BUG-04 pattern): a reducer refusal (e.g. duplicate
-    // microchip) must not orphan the new Owner or navigate to a Patient
-    // that was never created — show the rejection in the dialog instead.
     const simulated = actions.reduce((state, action) => reducer(state, action), { data, session })
     const rejection = simulated.session.lastRejection
     if (rejection && rejection !== session.lastRejection) {
@@ -220,7 +207,6 @@ interface EditPatientDialogProps {
   onClose: () => void
 }
 
-/** Edits the patient record (identity fields only — the owner is separate). */
 export const EditPatientDialog = ({ patient, onClose }: EditPatientDialogProps) => {
   const { dispatch } = useClinic()
   const [draft, setDraft] = useState<PatientDraft>(draftOfPatient(patient))

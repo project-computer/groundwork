@@ -33,12 +33,6 @@ const formatSyncedAt = (iso: string): string =>
     minute: '2-digit',
   })
 
-/** Settings (ADR-0040/0046): clinic-name edit (the thin end-to-end
- * persistence path, R-2 — `clinicUpdate` through the reducer, debounced
- * save, honest save status in _layout), the Sync section (status, server,
- * this device, last synced, turn off), and the EN/TH toggle (device-local,
- * persisted). Enrollment is optional — "Set up sync" opens the enroll
- * route as a modal; the same action re-enrolls a revoked device. */
 const SettingsScreen = () => {
   const theme = useTheme()
   const router = useRouter()
@@ -53,8 +47,6 @@ const SettingsScreen = () => {
   const [nameError, setNameError] = useState<string | null>(null)
   const [lastPersistedName, setLastPersistedName] = useState(persistedName)
 
-  // Keep the field in step with the persisted clinic (hydration, sync pull);
-  // typing alone never touches the store, so this cannot clobber an edit.
   if (persistedName !== lastPersistedName) {
     setLastPersistedName(persistedName)
     setClinicName(persistedName)

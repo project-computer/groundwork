@@ -4,7 +4,6 @@ import { useLocale } from '@/shared/lib/i18n'
 
 const LOCALE_CYCLE = { en: 'th', th: 'en' } as const
 
-/** Cycles the UI language between English and Thai (EN/TH). */
 export const LanguageToggle = () => {
   const { t } = useLingui()
   const { locale, setLocale } = useLocale()

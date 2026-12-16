@@ -4,25 +4,13 @@ import { isTauriRuntime } from '@/shared/lib/platform'
 import { withStore } from './idb'
 import { invokeTauri } from './tauri'
 
-/**
- * Persistence seam for the pharmacy document. It is deliberately separate
- * from the clinic's: its own SQLite row on the desktop (`pharmacy_state`),
- * its own IndexedDB database in the browser, and its own localStorage
- * fallback. The two systems can be backed up, synced or reset independently.
- */
-
 const LEGACY_STORAGE_KEY = 'vetcare:pharmacy-state:v1'
 const IDB_NAME = 'vetcare-pharmacy-document'
 const IDB_STORE = 'document'
 const IDB_KEY = 'state'
 
-// The pharmacy guard (isPharmacyState/parsePharmacyState) lives in
-// @groundwork/clinic-core/domain/guards since the backup/photo extraction
-// (issue #110); it is re-exported here for existing importers, as
-// parseClinicState is in persistence.ts.
 export { parsePharmacyState } from '@groundwork/clinic-core/domain/guards'
 
-/** The document to boot with when nothing valid is persisted. */
 export const initialPharmacyDocument = createEmptyPharmacyState
 
 const readLegacy = (): unknown => {
@@ -46,9 +34,7 @@ const loadWebDocument = async (): Promise<unknown> => {
     try {
       await withStore(IDB_NAME, IDB_STORE, 'readwrite', (store) => store.put(legacy, IDB_KEY))
       window.localStorage.removeItem(LEGACY_STORAGE_KEY)
-    } catch {
-      // Keep the old copy if the move fails.
-    }
+    } catch {}
   }
   return legacy
 }

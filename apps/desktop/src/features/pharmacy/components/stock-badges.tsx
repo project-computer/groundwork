@@ -4,8 +4,6 @@ import type { RegulatoryClassification } from '@/shared/domain/pharmacy-document
 import { formatExpiry, regulatoryLabel } from '@/shared/lib/format'
 import { Pill } from '@/shared/ui/patterns/fields'
 
-/** Shared pharmacy status pills so every surface reads the same state alike. */
-
 export const StockPill = ({ available, minimumStock }: { available: number; minimumStock: number }) => {
   const level = stockLevel(available, minimumStock)
   if (level === 'out') {
@@ -33,7 +31,6 @@ export const RegulatoryPill = ({ value }: { value: RegulatoryClassification }) =
   <Pill tone={value === 'unclassified' ? 'warn' : value === 'controlled' ? 'bad' : 'muted'}>{regulatoryLabel[value]}</Pill>
 )
 
-/** Expiry text that turns into a warning pill near the month and a bad one after it. */
 export const ExpiryText = ({ expiry, today }: { expiry?: string; today: string }) => {
   if (!expiry) return <span>—</span>
   if (isExpired(expiry, today)) {

@@ -9,12 +9,6 @@ import { dayLabel, monthLabel } from '@/shared/lib/schedule'
 
 const WEEKDAY_HEADERS = [msg`Mon`, msg`Tue`, msg`Wed`, msg`Thu`, msg`Fri`, msg`Sat`, msg`Sun`]
 
-/**
- * Compact month calendar in the day view's side stack (the Google Calendar
- * mini calendar): browse months with the arrows, click any day to jump the
- * board there. Dots mark days that already have appointments. The parent keys
- * it by the selected month so browsing follows the toolbar date.
- */
 export const MiniCalendar = ({
   dayIso,
   daysWithAppointments,

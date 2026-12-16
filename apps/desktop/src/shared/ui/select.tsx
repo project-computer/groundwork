@@ -22,12 +22,6 @@ interface SelectProps<Value extends string | number> {
   'aria-invalid'?: boolean
 }
 
-/**
- * Styled single-choice dropdown. Built on the Base UI select so the open list
- * is ours to style (the browser paints a native `<select>` popup), while
- * keyboard navigation, typeahead, focus management and ARIA come from the
- * primitive.
- */
 export const Select = <Value extends string | number,>({
   id,
   name,

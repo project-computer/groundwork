@@ -2,11 +2,6 @@ import { Trans } from '@lingui/react/macro'
 import { PawPrintIcon } from '@solar-icons/react/linear/paw-print'
 import { Button } from '@/shared/ui/button'
 
-/**
- * A second tab of the web build. Only one tab may write the document (see
- * `tab-lease.ts`); this one waits read-only and becomes the app automatically
- * when the writing tab closes.
- */
 export const ReadOnlyTab = () => (
   <div className="boot-screen">
     <div className="brand-mark" aria-hidden>

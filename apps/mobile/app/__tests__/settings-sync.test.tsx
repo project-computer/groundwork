@@ -18,8 +18,6 @@ const ADMIN_TOKEN = 'admin-secret-never-stored'
 const DEVICE_TOKEN = 'device-token-123'
 const SERVER_URL = 'https://sync.example.test'
 
-/** Probe so tests can wait for hydration and read the live device id /
- * configured server the real store holds. */
 const StoreProbe = () => {
   const { hydrated, config, deviceId } = useMobileStore()
   return <Text testID="store-probe">{`${hydrated}:${deviceId ?? ''}:${config?.url ?? ''}`}</Text>
@@ -120,13 +118,10 @@ describe('mobile Settings → Sync enrollment (R2)', () => {
     const stored = Object.values(tokenStore.snapshot()).join('\n')
     expect(stored).toContain(DEVICE_TOKEN)
     expect(stored).not.toContain(ADMIN_TOKEN)
-    // First pull ran immediately after enrollment, authorized with the
-    // device token — the administrator token never reached the transport.
     await waitFor(() => expect(pullDocument).toHaveBeenCalled())
     const pullConfig = pullDocument.mock.calls[0][0] as SyncConfig
     expect(pullConfig.token).toBe(DEVICE_TOKEN)
     expect(pullConfig.url).toBe(SERVER_URL)
-    // Settings now shows the configured device and the settled sync.
     expect(screen.getByText(SERVER_URL)).toBeTruthy()
     expect(screen.getByText('Front desk Phone')).toBeTruthy()
     const deviceId = String(screen.getByTestId('store-probe').props.children).split(':')[1]

@@ -74,7 +74,6 @@ describe('mobile Settings → Import (CSV + VetCare file with preview)', () => {
     expect(screen.getByText('1 rows ready to import. 1 rows will be skipped.')).toBeTruthy()
     expect(screen.getByText('Columns not used: Mystery')).toBeTruthy()
     expect(screen.getByText('Row 3: No patient name')).toBeTruthy()
-    // Preview-then-confirm: nothing has changed yet.
     expect(screen.getByTestId('store-probe').props.children).toBe('true:0:0')
     expect(persistence.snapshot()?.patients).toHaveLength(0)
 
@@ -132,7 +131,6 @@ describe('mobile Settings → Import (CSV + VetCare file with preview)', () => {
     expect(report).toContain('1 records were kept as they were.')
     await waitFor(() => expect(persistence.snapshot()?.patients).toHaveLength(2), { timeout: 3000 })
     const saved = persistence.snapshot()
-    // The existing record was never overwritten and the clinic identity held.
     expect(saved?.clinic.name).toBe('Local Clinic')
     expect(saved?.patients.find((entry) => entry.id === 'p-local')?.name).toBe('Local')
     expect(saved?.patients.find((entry) => entry.id === 'p-local')?.mrn).toBe(mrn)

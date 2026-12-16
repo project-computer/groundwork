@@ -33,7 +33,8 @@ interface NavEntry {
   icon: typeof PawPrintIcon
 }
 
-/** Navigation stays shallow — the main task is completing a visit. */
+const OPEN_APPOINTMENT_STATUSES: ReadonlySet<string> = new Set(['booked', 'checked_in', 'in_consult'])
+
 const nav: readonly NavEntry[] = [
   { id: 'patients', label: msg`Patients`, icon: PawPrintIcon },
   { id: 'visits', label: msg`Visits`, icon: StethoscopeIcon },
@@ -56,17 +57,11 @@ export const ClinicApp = () => {
     menuButtonRef.current?.focus()
   }
 
-  // Badge on the Appointments nav: how many of today's appointments still
-  // need a hand (booked, waiting or in consult). Cancelled / done stay quiet.
   const openToday = data.appointments.filter(
     (appointment) =>
-      apptDay(appointment.startsAt) === todayKey() &&
-      (appointment.status === 'booked' || appointment.status === 'checked_in' || appointment.status === 'in_consult'),
+      apptDay(appointment.startsAt) === todayKey() && OPEN_APPOINTMENT_STATUSES.has(appointment.status),
   ).length
 
-  // The mobile drawer is a temporary surface: Escape closes it, focus moves
-  // into it on open, Tab wraps inside it, and focus returns to the menu
-  // button on close.
   useEffect(() => {
     if (!mobileNav) return
     closeButtonRef.current?.focus()
@@ -94,7 +89,6 @@ export const ClinicApp = () => {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [mobileNav])
 
-  // Keep the document title in step with the active view (2.4.2).
   const previousView = useRef(session.view)
   useEffect(() => {
     if (previousView.current === session.view) return
@@ -103,16 +97,11 @@ export const ClinicApp = () => {
     document.title = entry ? `${i18n._(entry.label)} — VetCare` : 'VetCare'
   }, [session.view, i18n])
 
-  // Never paint clinic data before the persisted document is restored.
   if (!hydrated) return <BootScreen />
 
-  // A document that has not completed first run renders the identity form
-  // instead of the workspace (issue 0006).
   if (data.clinic.setupComplete === false) return <Onboarding />
 
   const setView: SetView = (view) => {
-    // Entering Visits starts from the picker rather than reopening whichever
-    // encounter was last viewed; Patients starts from search.
     const patch: { view: View; visitId?: string; patientId?: string } = { view }
     if (view === 'visits') patch.visitId = undefined
     if (view === 'patients') patch.patientId = undefined
@@ -120,8 +109,6 @@ export const ClinicApp = () => {
     if (mobileNav) {
       setMobileNav(false)
     }
-    // The view is now the context: focus the workspace so keyboard and
-    // screen-reader users land in it, not on the button that opened it.
     requestAnimationFrame(() => document.getElementById('main-content')?.focus())
   }
 

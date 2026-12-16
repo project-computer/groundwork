@@ -1,9 +1,3 @@
-/**
- * One IndexedDB object-store operation, shared by the two browser adapters:
- * the clinic document (`persistence.ts`) and the attachment bytes
- * (`photos.ts`). A connection is opened per call and closed after it, so a
- * browser never leaves a stale handle behind and tests can reset the store.
- */
 export const withStore = async <T>(
   dbName: string,
   storeName: string,

@@ -52,13 +52,6 @@ export default defineConfig({
         "src/test/**",
         "src/main.tsx",
       ],
-      // Floor just under the current unit-suite coverage: a regression fails
-      // the run. Raise the numbers as tests land; never lower them silently.
-      // Recalibrated at the Phase 1 extraction (ADR-0039): the well-covered
-      // pure domain/reducer code moved to packages/clinic-core (outside this
-      // root, so v8 no longer counts it here; its suites run via
-      // `pnpm -C packages/clinic-core test`), which lowered this scope's
-      // percentages without any coverage actually being lost.
       thresholds: {
         statements: 36,
         branches: 20,

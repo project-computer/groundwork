@@ -21,7 +21,6 @@ import { MobileStoreProvider, useMobileStore, type MobileStoreDeps } from '../..
 
 const PHOTO_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
 const APP_VERSION = '0.6.4'
-// 20:00 UTC is 03:00 the next day at +07:00: the clinic day is 2026-12-08, not the UTC day.
 const CLOCK_ISO = '2026-12-07T20:00:00.000Z'
 const TODAY_FILE = 'snapshot-2026-12-08.zip'
 

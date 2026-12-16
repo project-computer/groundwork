@@ -11,16 +11,10 @@ import { Modal } from '@/shared/ui/patterns/modal'
 import { Select } from '@/shared/ui/select'
 
 interface AdjustStockDialogProps {
-  /** Preselected when opened from a batch row; omitted for a blank adjustment. */
   batch?: Batch
   onClose: () => void
 }
 
-/**
- * Manual stock movement. A count enters the counted quantity (the store
- * computes the delta); every other reason removes a quantity. The reducer
- * refuses a removal below the batch balance and requires a reason.
- */
 export const AdjustStockDialog = ({ batch, onClose }: AdjustStockDialogProps) => {
   const { data, dispatch } = usePharmacy()
   const { t } = useLingui()

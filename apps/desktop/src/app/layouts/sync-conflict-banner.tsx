@@ -5,7 +5,6 @@ import { useClinic } from '@/app/store/store'
 import { CLINIC_STATE_COLLECTIONS, type ClinicState } from '@/shared/domain/types'
 import { Button } from '@/shared/ui/button'
 
-/** Human names for the document collections, as translatable elements. */
 const collectionLabels = {
   owners: <Trans>Owners</Trans>,
   patients: <Trans>Patients</Trans>,
@@ -15,15 +14,9 @@ const collectionLabels = {
   audit: <Trans>Audit events</Trans>,
 } as const satisfies Record<(typeof CLINIC_STATE_COLLECTIONS)[number], ReactNode>
 
-/** Collections whose record counts differ between the two copies. */
 const differingCollections = (local: ClinicState, server: ClinicState) =>
   CLINIC_STATE_COLLECTIONS.filter((key) => local[key].length !== server[key].length)
 
-/**
- * Another device changed the clinic document while this one had unsynced
- * edits. Nothing is merged automatically: the user sees which collections
- * differ and chooses one copy — theirs or the other device's — explicitly.
- */
 export const SyncConflictBanner = () => {
   const { data, session, dispatch } = useClinic()
   const { t } = useLingui()

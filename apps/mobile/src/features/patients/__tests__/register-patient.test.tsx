@@ -5,8 +5,6 @@ import { RegisterPatient } from '../register-patient'
 import { createMemoryPersistence, createMemoryTokenStore, memoryReducerPorts } from '../../../platform/memory'
 import { MobileStoreProvider, useMobileStore, type MobileStoreDeps } from '../../../store/mobile-store'
 
-/** Reads the live store so tests can wait for hydration and observe the
- * owners/patients the real reducer produced (onboarding-test pattern). */
 const StoreProbe = () => {
   const { hydrated, store } = useMobileStore()
   const patients = store.data.patients.map((patient) => `${patient.name}@${patient.mrn}`).join(',')
@@ -93,7 +91,6 @@ describe('RegisterPatient (mobile Owner + Patient registration)', () => {
       medicalAlerts: ['Heart murmur'],
     })
     expect(onRegistered).toHaveBeenCalledWith(saved?.patients[0].id)
-    // The real reducer audited both creations, newest first.
     expect(saved?.audit.map((event) => event.action)).toEqual(['patient.create', 'owner.create'])
   })
 

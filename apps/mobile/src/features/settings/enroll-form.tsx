@@ -7,17 +7,10 @@ import { useMobileStore } from '../../store/mobile-store'
 import { usePharmacyStore } from '../../store/pharmacy-store'
 
 export interface EnrollFormProps {
-  /** Called after a successful enrollment (the first pull has run). */
   onEnrolled?: () => void
-  /** Which tenant this device joins: the clinic (#R2) or the pharmacy
-   * (#89) — same phone, separate registration/token per tenant. */
   target?: 'clinic' | 'pharmacy'
 }
 
-/** Device enrollment form (ADR-0040/0042): the clinic administrator's token
- * is entered once, traded for this device's own token, then forgotten.
- * Copy says "this device" — this is provisioning, not a user login. Shown
- * by the enroll route, which Settings opens as a modal. */
 export const EnrollForm = ({ onEnrolled, target = 'clinic' }: EnrollFormProps) => {
   const theme = useTheme()
   const clinic = useMobileStore()
@@ -38,7 +31,6 @@ export const EnrollForm = ({ onEnrolled, target = 'clinic' }: EnrollFormProps) =
       setError(result.message)
       return
     }
-    // Write-then-forget ends here: the administrator token leaves the form.
     setAdminToken('')
     onEnrolled?.()
   }

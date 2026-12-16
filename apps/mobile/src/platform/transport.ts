@@ -1,14 +1,5 @@
 import type { PullFailure, PullResult, PushResult, SyncConfig, SyncDevice, SyncMeta, SyncTransport } from '@groundwork/clinic-core'
 
-/**
- * Fetch sync transport for mobile (Phase 2): the same protocol v1 contract
- * as the desktop transport (shared/api/sync) — push against the seen
- * version, pull since, device registration trades the admin token for a
- * device token — but configuration resolves through an injected loader
- * (SecureStore-backed, see secure-store.ts) instead of localStorage, and
- * timeouts use AbortController (portable to Hermes) not AbortSignal.timeout.
- */
-
 export interface MobileSyncConfig {
   url: string
   deviceName: string
@@ -35,7 +26,6 @@ const headersFor = (token: string): Record<string, string> => ({
   Authorization: `Bearer ${token}`,
 })
 
-/** One request; a network failure is folded into the result, never thrown. */
 const request = async (url: string, token: string, path: string, init: RequestInit): Promise<TransportResponse | NetworkFailure> => {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
@@ -65,8 +55,6 @@ export interface RegisterResult {
   deviceId: string
 }
 
-/** Provisions this device with the administrator token (enrollment, once).
- * The returned device token replaces the admin token in stored config. */
 export const registerDeviceWithAdminToken = async (
   admin: MobileSyncConfig & { token: string },
   clinicId: string,
@@ -146,9 +134,6 @@ const pullDocument = async (config: SyncConfig, clinicId: string | null, since: 
   }
 }
 
-/** The SyncTransport the mobile store binds into createRunSync. The store
- * loads MobileSyncConfig + token from the TokenStore and passes the built
- * SyncConfig in, exactly like the desktop provider does. */
 export const mobileTransport: SyncTransport = { pullDocument, pushDocument }
 
 export const listDevices = async (config: MobileSyncConfig & { token: string }, clinicId: string): Promise<SyncDevice[] | null> => {

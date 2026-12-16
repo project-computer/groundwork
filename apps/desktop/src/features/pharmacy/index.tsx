@@ -24,11 +24,6 @@ import { SuppliersPanel } from './components/suppliers-panel'
 
 type PharmacyTab = 'overview' | 'pos' | 'inventory' | 'products' | 'dispensing' | 'billing' | 'purchasing' | 'suppliers' | 'reports' | 'compliance' | 'settings'
 
-/**
- * The pharmacy workspace. One shared catalog and stock ledger with the clinic,
- * laid out as a landing overview plus the operational surfaces: the counter,
- * stock, dispensing, billing, purchasing, reports and records.
- */
 export const PharmacyView = () => {
   const { t } = useLingui()
   const [tab, setTab] = useState<PharmacyTab>('overview')

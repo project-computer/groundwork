@@ -1,11 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isMobilePlatform, isTauriRuntime } from '../platform'
 
-/**
- * The mobile flag decides whether the theme follows the system (locked on
- * phones) or the in-app toggle. Pin the user-agent detection here.
- */
-
 const setUserAgent = (userAgent: string) => {
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent)
 }

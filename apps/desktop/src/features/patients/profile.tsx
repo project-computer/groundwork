@@ -17,11 +17,6 @@ import { Button } from '@/shared/ui/button'
 
 type ProfileTab = 'overview' | 'history' | 'files'
 
-/**
- * Patient profile (design-plan §6.2): identity, owner, recent visits and
- * alerts give context before starting a visit; the full history and the
- * document/photo library are one tab away. Primary action: Start visit.
- */
 export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: () => void }) => {
   const { data, session, dispatch } = useClinic()
   const { t } = useLingui()
@@ -30,8 +25,6 @@ export const PatientProfile = ({ patient, onBack }: { patient: Patient; onBack: 
   const visits = data.visits.filter((visit) => visit.patientId === patient.id).toSorted((a, b) => Date.parse(b.openedAt) - Date.parse(a.openedAt))
   const tab: ProfileTab = session.profileTab ?? 'overview'
 
-  // One separator and one fallback rule for every field: absent optional
-  // values are omitted instead of leaving a dangling '·'.
   const summary = [
     patient.breed,
     sexLabel[patient.sex],

@@ -1,11 +1,3 @@
-//! Tauri desktop shell (ADR-0036): hosts the `apps/desktop` React app
-//! and exposes the shared Rust storage engine (`vetcare-storage`) as
-//! commands. The webview talks only to these commands — SQLite via the
-//! engine is the operational store, photo files live beside it, and the
-//! data directory is the same `com.vetclinic.desktop` the native apps
-//! use, so existing installs migrate in place. Command names match the
-//! pre-ADR-0034 shell so the TypeScript adapters stay familiar.
-
 use std::path::Path;
 use std::sync::Arc;
 
@@ -85,7 +77,6 @@ fn photo_delete_command(engine: tauri::State<'_, Arc<Engine>>, key: String) -> R
     engine.delete_photo(&key)
 }
 
-/// Attachment files that have disappeared (Settings → Data).
 #[tauri::command]
 fn photos_missing_command(engine: tauri::State<'_, Arc<Engine>>) -> Result<Vec<String>, String> {
     Ok(match engine.load_clinic_document()? {
@@ -94,19 +85,16 @@ fn photos_missing_command(engine: tauri::State<'_, Arc<Engine>>) -> Result<Vec<S
     })
 }
 
-/// Local database health, for Settings → Data.
 #[tauri::command]
 fn database_status_command(engine: tauri::State<'_, Arc<Engine>>) -> Value {
     engine.database_status()
 }
 
-/// Daily snapshots on this computer (Settings → Backup & restore).
 #[tauri::command]
 fn snapshots_list_command(engine: tauri::State<'_, Arc<Engine>>) -> Result<Value, String> {
     engine.snapshots()
 }
 
-/// Reads one backup/snapshot manifest without changing anything.
 #[tauri::command]
 fn backup_inspect_command(
     engine: tauri::State<'_, Arc<Engine>>,
@@ -115,7 +103,6 @@ fn backup_inspect_command(
     engine.backup_inspect(Path::new(&path))
 }
 
-/// Restores one backup/snapshot after the engine verifies it.
 #[tauri::command]
 fn backup_restore_command(
     engine: tauri::State<'_, Arc<Engine>>,

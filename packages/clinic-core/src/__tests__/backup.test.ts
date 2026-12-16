@@ -11,16 +11,6 @@ import { createEmptyPharmacyState, type PharmacyState } from '../domain/pharmacy
 import { createEmptyClinicState, type Attachment, type ClinicState } from '../domain/types'
 import type { FingerprintPort } from '../ports'
 
-/**
- * The backup container (docs/BACKEND.md B1.1), moved here from the desktop
- * adapter in the Phase 1 extraction (issue #110): pack the documents and
- * photo bytes into the shared ZIP, then verify and unpack it. The desktop
- * packs and unpacks the same schema in Rust, and a committed clinic-only
- * (v1) fixture pins the pre-pharmacy format — that fixture restore runs
- * in the desktop shim suite, which also reads files. Hashing goes through
- * the injected `FingerprintPort` (here: the runtime's WebCrypto).
- */
-
 const fingerprint: FingerprintPort = {
   fingerprint: () => '',
   sha256Hex: async (bytes) => {
@@ -189,8 +179,6 @@ describe('backup container', () => {
 
   it('refuses a tampered photo', async () => {
     const { archive } = await pack(document())
-    // Flip one byte inside the stored photo payload, then repack so the ZIP
-    // itself stays valid: the app's own hash check must be what refuses it.
     const entries = unzipSync(archive)
     entries['photos/att-1.jpg'][0] ^= 0xff
     await expect(unpackBackupContainer(fingerprint, zipSync(entries), APP_VERSION)).rejects.toThrow(/integrity check/)

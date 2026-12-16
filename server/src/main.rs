@@ -17,12 +17,8 @@ async fn main() {
         _ => vetcare_sync::DEFAULT_MAX_BODY_BYTES,
     };
 
-    // Revisions kept per clinic (`SYNC_REVISION_KEEP`, default 50, 0 = all);
-    // pruned on every accepted push.
     let revision_keep = vetcare_sync::store::revision_keep_from_env();
 
-    // PostgreSQL when a connection string is given (the shared deployment);
-    // SQLite otherwise (the embedded default).
     let store = match std::env::var("SYNC_DATABASE_URL") {
         Ok(url) if !url.trim().is_empty() => {
             Store::open_postgres_with_revision_keep(url.trim(), revision_keep)

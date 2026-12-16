@@ -26,8 +26,6 @@ fn sample_state() -> serde_json::Value {
     })
 }
 
-/// contracts/fixtures/clinic-document.json is the canonical document the TS
-/// isClinicState guard is pinned to as well.
 const FIXTURE_STATE: &str = include_str!("../../../../contracts/fixtures/clinic-document.json");
 
 #[test]
@@ -105,9 +103,6 @@ fn migrations_apply_through_version_6() {
     assert_eq!(db::applied_versions(&conn).unwrap(), vec![1, 2, 3, 5, 6, 7]);
 }
 
-/// The validator derives its list from the fixture itself, so this pin holds
-/// in both directions: every collection the fixture carries must be required
-/// (by name), and a document missing one can never save.
 #[test]
 fn validate_state_requires_every_collection_the_fixture_carries() {
     let fixture: serde_json::Value = serde_json::from_str(FIXTURE_STATE).expect("fixture parses");

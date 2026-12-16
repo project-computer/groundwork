@@ -5,8 +5,6 @@ import { PHOTO_JPEG_QUALITY, scaledPhotoSize } from '@groundwork/clinic-core'
 import type { PhotoCandidate, PhotoSourcePort } from '../store/mobile-store'
 import { base64ToBytes } from './base64'
 
-// Only mobile layer importing expo-camera/image-picker/manipulator (ADR-0044).
-
 const toCandidate = async (uri: string, width: number, height: number): Promise<PhotoCandidate> => {
   const scaled = scaledPhotoSize(width, height)
   const manipulated = await ImageManipulator.manipulateAsync(uri, [{ resize: scaled }], {

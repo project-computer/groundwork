@@ -5,8 +5,6 @@ import OnboardingScreen from '../onboarding'
 import { createMemoryPersistence, createMemoryTokenStore, memoryReducerPorts } from '../../src/platform/memory'
 import { MobileStoreProvider, useMobileStore, type MobileStoreDeps } from '../../src/store/mobile-store'
 
-/** Reads the live store so the test can wait for hydration and observe
- * the clinic the real reducer produced. */
 const StoreProbe = () => {
   const { hydrated, store } = useMobileStore()
   return <Text testID="store-probe">{`${hydrated}:${store.data.clinic.name}`}</Text>
@@ -45,9 +43,6 @@ describe('mobile onboarding (ADR-0046)', () => {
     await fireEvent.press(screen.getByTestId('onboarding-start'))
     expect(screen.getByText('Give the clinic a name to continue.')).toBeTruthy()
     expect(screen.getByTestId('store-probe').props.children).toBe('true:')
-    // Nothing was created: the refused edit never committed, and the empty
-    // initial document is not written until the first real change (the
-    // debounced persist effect skips the already-saved document).
     expect(persistence.snapshot()?.clinic.name ?? '').toBe('')
   })
 
@@ -70,7 +65,6 @@ describe('mobile onboarding (ADR-0046)', () => {
         setupComplete: true,
       }),
     )
-    // The real reducer committed (and audited) the clinicUpdate.
     expect(persistence.snapshot()?.audit[0]?.action).toBe('clinic.update')
   })
 
@@ -80,8 +74,6 @@ describe('mobile onboarding (ADR-0046)', () => {
       clinic: { id: 'clinic-1', name: 'Baan Sathorn Animal Clinic', timezone: 'Asia/Bangkok', currency: 'THB', setupComplete: true },
     }
     const { screen } = await renderOnboarding(persisted)
-    // gateRoute(true, this name) is 'app' (covered in gate.test.ts), so
-    // the gate routes a relaunch straight to the tabs, never onboarding.
     expect(screen.getByTestId('store-probe').props.children).toBe('true:Baan Sathorn Animal Clinic')
   })
 })

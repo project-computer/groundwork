@@ -7,14 +7,10 @@ import { useTheme } from './theme'
 
 export interface SyncConflictSheetProps {
   visible: boolean
-  /** This device's document, with its unsynced edits still in it. */
   localDocument: ClinicState
-  /** The other device's copy, or null when it could not be fetched. */
   serverDocument: ClinicState | null
   onClose: () => void
-  /** The user's explicit choice; the store dispatches `syncResolve`. */
   onResolve: (choice: SyncResolution['choice']) => void
-  /** Re-fetch the other copy (shown when it could not be fetched). */
   onTryAgain: () => void
 }
 
@@ -27,11 +23,9 @@ const COLLECTION_LABEL: Record<(typeof CLINIC_STATE_COLLECTIONS)[number], () => 
   audit: () => translate('Audit events'),
 }
 
-/** Collections whose record counts differ between the two copies. */
 const differingCollections = (local: ClinicState, server: ClinicState) =>
   CLINIC_STATE_COLLECTIONS.filter((key) => local[key].length !== server[key].length)
 
-/** ADR-0032: counts per differing collection; "use theirs" confirms before dropping local edits. */
 export const SyncConflictSheet = ({
   visible,
   localDocument,

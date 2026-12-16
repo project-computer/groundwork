@@ -7,11 +7,6 @@ import { Button } from '@/shared/ui/button'
 import { Panel } from '@/shared/ui/patterns/fields'
 import { Switch } from '@/shared/ui/switch'
 
-/**
- * Which payment methods the counter offers. The choice is part of the
- * pharmacy record, and the reducer refuses a payment with a method that is
- * turned off.
- */
 export const PaymentMethodsPanel = () => {
   const { data, dispatch } = usePharmacy()
   const { t } = useLingui()

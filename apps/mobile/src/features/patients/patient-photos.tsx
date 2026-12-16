@@ -37,7 +37,6 @@ const refusalMessage = (error: unknown): string => {
   return translate('Could not store the photo. Try again.')
 }
 
-// Non-URI keys name bytes absent from this device.
 const attachmentUri = (attachment: Attachment): string | null => {
   const key = attachment.storageKey
   return key && key.includes('://') ? key : null
@@ -47,7 +46,6 @@ interface PhotoTileProps {
   attachment: Attachment
   onPress: () => void
 }
-
 
 const PhotoTile = ({ attachment, onPress }: PhotoTileProps) => {
   const theme = useTheme()
@@ -84,7 +82,6 @@ const PhotoTile = ({ attachment, onPress }: PhotoTileProps) => {
   )
 }
 
-// Local-only bytes (ADR-0042(5)): validate → store → attachmentAdd.
 export const PatientPhotos = ({ patientId }: PatientPhotosProps) => {
   const theme = useTheme()
   const { store, dispatch, newId, photoStore, photoSource, fingerprint } = useMobileStore()
@@ -104,9 +101,7 @@ export const PatientPhotos = ({ patientId }: PatientPhotosProps) => {
     if (sharesStoredBytes(store.data.attachments, attachment)) return
     try {
       await photoStore.deletePhoto(attachment.storageKey)
-    } catch {
-      // Row already gone; a failed delete only orphans the file.
-    }
+    } catch {}
   }
 
   const addFromSource = async (source: 'camera' | 'library'): Promise<void> => {
@@ -146,7 +141,6 @@ export const PatientPhotos = ({ patientId }: PatientPhotosProps) => {
         contentHash: stored.contentHash,
         createdAt: new Date().toISOString(),
       }
-      // Reducer refusal must not leave just-stored bytes behind.
       const simulationPorts: ReducerPorts = { clock: { now: () => new Date() }, id: { newId } }
       const simulated = clinicReducer(store, { type: 'attachmentAdd', attachment }, simulationPorts)
       dispatch({ type: 'attachmentAdd', attachment })

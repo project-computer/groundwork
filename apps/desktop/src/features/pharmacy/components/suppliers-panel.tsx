@@ -10,7 +10,6 @@ import { DataTable, TableRow } from '@/shared/ui/patterns/data-table'
 import { EmptyState } from '@/shared/ui/patterns/fields'
 import { SupplierDialog } from './supplier-dialog'
 
-/** Suppliers behind purchases; a supplier row opens its edit dialog. */
 export const SuppliersPanel = () => {
   const { data } = usePharmacy()
   const { t } = useLingui()

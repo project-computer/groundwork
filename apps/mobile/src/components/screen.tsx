@@ -5,17 +5,12 @@ import { useTheme } from './theme'
 
 export interface ScreenProps {
   title?: string
-  /** false when the child manages its own scroll (FlatList screens). */
   scroll?: boolean
-  /** Pull-to-refresh (sync cycle): wire onRefresh to the store's syncNow. */
   refreshing?: boolean
   onRefresh?: () => void
   children: ReactNode
 }
 
-/** Page shell for every mobile screen: safe area, themed background,
- * optional header title, scrolling padded content (ADR-0041 primitives).
- * Pass `onRefresh` for pull-to-refresh on the scrolling variant. */
 export const Screen = ({ title, scroll = true, refreshing = false, onRefresh, children }: ScreenProps) => {
   const theme = useTheme()
   const refreshControl = onRefresh ? (

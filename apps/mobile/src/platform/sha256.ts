@@ -1,13 +1,5 @@
 import { documentFingerprint, type FingerprintPort } from '@groundwork/clinic-core'
 
-/**
- * SHA-256 over bytes, pure TypeScript (FIPS 180-4). Hermes has no
- * `crypto.subtle`, and expo-crypto's string digest hashes UTF-8 text — not
- * raw bytes — so attachment/backup hashes (FingerprintPort.sha256Hex) need
- * this. Small and allocation-light enough for photo-sized inputs in chunks
- * only if ever needed; Phase 2 hashes are tiny.
- */
-
 const K = [
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
   0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -28,7 +20,6 @@ export const sha256Hex = (bytes: Uint8Array): string => {
   padded.set(bytes)
   padded[bytes.length] = 0x80
   const view = new DataView(padded.buffer)
-  // 64-bit big-endian bit length (messages here are far below 2^32 bits).
   view.setUint32(paddedLength - 4, bitLength, false)
   view.setUint32(paddedLength - 8, Math.floor(bitLength / 0x100000000), false)
 
@@ -86,12 +77,10 @@ export const sha256Hex = (bytes: Uint8Array): string => {
   return [h0, h1, h2, h3, h4, h5, h6, h7].map((word) => (word >>> 0).toString(16).padStart(8, '0')).join('')
 }
 
-/** UTF-8 bytes of a string (TextEncoder is global in Hermes; fallback keeps tests honest). */
 export const utf8Bytes = (text: string): Uint8Array => new TextEncoder().encode(text)
 
 export const sha256OfString = (text: string): string => sha256Hex(utf8Bytes(text))
 
-/** Pure-TS SHA-256 because Hermes has no `crypto.subtle`. */
 export const mobileFingerprintPort: FingerprintPort = {
   fingerprint: (document) => documentFingerprint(document),
   sha256Hex: async (bytes) => sha256Hex(bytes),

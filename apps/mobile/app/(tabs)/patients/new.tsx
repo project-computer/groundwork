@@ -3,8 +3,6 @@ import { Screen } from '../../../src/components/screen'
 import { RegisterPatient } from '../../../src/features/patients/register-patient'
 import { translate } from '../../../src/lib/i18n'
 
-/** Modal registration (W2): success replaces the form with the new
- * Patient's profile so back never returns to the submitted form. */
 const NewPatientScreen = () => {
   const router = useRouter()
   return (

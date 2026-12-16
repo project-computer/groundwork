@@ -66,7 +66,6 @@ describe("i18n", () => {
     renderProbe();
     click(container.querySelector("button[aria-label='switch']")!);
 
-    // Switching waits for the Thai catalog chunk to load.
     await vi.waitFor(() => {
       expect(container.querySelector("[data-testid='message']")?.textContent).toBe("การตั้งค่า");
     });

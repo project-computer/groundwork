@@ -1,13 +1,3 @@
-//! The backup container (docs/BACKEND.md B1.1): one ZIP holding
-//! `manifest.json`, `document.json`, the photo files the document refers
-//! to, and — since format v2 — `pharmacy.json`, the pharmacy document.
-//! A backup is what the clinic copies to a USB stick, restores from, and
-//! — in the cloud phase — what the server receives. Restore checks everything
-//! before changing anything, keeps a rollback backup of the current data, and
-//! rewrites the Attachment storage fields to fit this platform. A v1
-//! (clinic-only) backup still restores: it replaces the clinic document and
-//! leaves the pharmacy document untouched.
-
 use std::fs;
 use std::io::Read;
 use std::io::Write;
@@ -25,16 +15,12 @@ use crate::pharmacy;
 use crate::photos::{self, PhotoStore};
 
 pub const FORMAT: &str = "vetcare-backup";
-/// Current container version: carries both the clinic and pharmacy documents.
 pub const FORMAT_VERSION: i64 = 2;
-/// The pre-pharmacy container: clinic document and photos only. Still
-/// restorable — the pharmacy document is left untouched.
 pub const LEGACY_FORMAT_VERSION: i64 = 1;
 const MANIFEST_ENTRY: &str = "manifest.json";
 const DOCUMENT_ENTRY: &str = "document.json";
 const PHARMACY_ENTRY: &str = "pharmacy.json";
 const PHOTO_PREFIX: &str = "photos/";
-/// Local snapshots kept beside the database (docs/BACKEND.md B1.3).
 const SNAPSHOT_KEEP: usize = 7;
 
 fn app_version() -> &'static str {
@@ -50,17 +36,13 @@ fn sha256_hex(bytes: &[u8]) -> String {
     out
 }
 
-/// One file inside the container, with the hash that restore re-checks.
 #[derive(Serialize, Deserialize, Clone)]
 pub struct BackupEntry {
-    /// `photos/<storageKey>` — always the attachment id plus an extension.
     pub name: String,
     pub bytes: u64,
     pub sha256: String,
 }
 
-/// `manifest.json`: what the backup holds and how to verify it. The web
-/// build (TypeScript) produces the same schema — see shared/api/backup.ts.
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct BackupManifest {
@@ -70,15 +52,11 @@ pub struct BackupManifest {
     pub app_version: String,
     pub clinic: Value,
     pub counts: Value,
-    /// The pharmacy identity `{id, name}`; absent in v1 (clinic-only) backups.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pharmacy: Option<Value>,
-    /// Pharmacy collection counts, shown before a restore is confirmed;
-    /// absent in v1 backups.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pharmacy_counts: Option<Value>,
     pub document_sha256: String,
-    /// Hash of `pharmacy.json`; absent in v1 backups.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pharmacy_sha256: Option<String>,
     pub entries: Vec<BackupEntry>,
@@ -86,29 +64,20 @@ pub struct BackupManifest {
     pub missing: Vec<String>,
 }
 
-/// What a restore did, for the UI to report to the clinic.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RestoreOutcome {
     pub manifest: BackupManifest,
-    /// The restored document, for the store to hydrate with.
     pub document: Value,
-    /// The restored pharmacy document, when the backup carried one (v2).
-    /// A v1 backup restores the clinic document only and this stays `None`,
-    /// so the caller leaves the current pharmacy document untouched.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pharmacy_document: Option<Value>,
-    /// Whether the backup carried pharmacy records that were restored.
     pub has_pharmacy_records: bool,
-    /// Rollback backup written before anything was replaced, if there was
-    /// data to roll back.
     pub rollback_path: Option<String>,
 }
 
 #[derive(Serialize)]
 pub struct SnapshotSummary {
     pub file: String,
-    /// Full path, so the UI can hand it straight back to inspect/restore.
     pub path: String,
     pub manifest: BackupManifest,
 }
@@ -117,7 +86,6 @@ fn photo_entry_name(storage_key: &str) -> String {
     format!("{PHOTO_PREFIX}{storage_key}")
 }
 
-/// Collection counts for the manifest, shown before a restore is confirmed.
 fn counts_of(state: &Value) -> Value {
     let mut counts = serde_json::Map::new();
     if let Some(obj) = state.as_object() {
@@ -129,8 +97,6 @@ fn counts_of(state: &Value) -> Value {
     Value::Object(counts)
 }
 
-/// Parses `photos/<storageKey>` into the storage key, rejecting anything that
-/// would escape the photo directory.
 fn photo_key_from_entry(name: &str) -> Result<String, String> {
     let key = name
         .strip_prefix(PHOTO_PREFIX)
@@ -146,7 +112,6 @@ fn photo_key_from_entry(name: &str) -> Result<String, String> {
     Ok(key.to_string())
 }
 
-/// Attachment ids that must have bytes on this platform.
 fn referenced_keys(state: &Value) -> Vec<String> {
     let mut keys = Vec::new();
     if let Some(list) = state.get("attachments").and_then(Value::as_array) {
@@ -172,7 +137,6 @@ fn write_zip(
     let file = fs::File::create(path).map_err(|e| format!("failed to create backup file: {e}"))?;
     let mut writer = ZipWriter::new(file);
     build(&mut writer)?;
-    // `finish` hands the underlying file back; the backup is its bytes.
     writer.finish().map_err(zip_error).map(|_| ())
 }
 
@@ -188,9 +152,6 @@ fn add_entry(writer: &mut ZipWriter<fs::File>, name: &str, bytes: &[u8]) -> Resu
         .map_err(|error| format!("backup container error: {error}"))
 }
 
-/// Backfills pharmacy collections a legacy document predates, mirroring the
-/// frontend loader (`parsePharmacyState`): a stored pharmacy document from
-/// an older build must still be backed up, not block the backup.
 fn backfill_pharmacy_collections(mut state: Value) -> Value {
     if let Some(obj) = state.as_object_mut() {
         for key in pharmacy::collections() {
@@ -200,15 +161,10 @@ fn backfill_pharmacy_collections(mut state: Value) -> Value {
     state
 }
 
-/// Writes the clinic-only (v1) container; missing files are listed in `missing`.
 pub fn create(state: &Value, store: &PhotoStore, path: &Path) -> Result<BackupManifest, String> {
     create_with_pharmacy(state, None, store, path)
 }
 
-/// Writes the container with an optional pharmacy document. When a pharmacy
-/// document is given the container is format v2 and carries `pharmacy.json`
-/// with its hash and counts in the manifest; without one it is the v1
-/// clinic-only container. The TypeScript side writes the same schema.
 pub fn create_with_pharmacy(
     state: &Value,
     pharmacy: Option<&Value>,
@@ -221,8 +177,6 @@ pub fn create_with_pharmacy(
     let document_bytes = document_json.as_bytes();
     let document_sha256 = sha256_hex(document_bytes);
 
-    // The pharmacy document is serialized from its backfilled copy, so the
-    // bytes in the container always carry every collection.
     let pharmacy_document =
         pharmacy.map(|document| backfill_pharmacy_collections(document.clone()));
     if let Some(document) = &pharmacy_document {
@@ -350,13 +304,11 @@ fn read_manifest(path: &Path) -> Result<(BackupManifest, ZipArchive<fs::File>), 
     Ok((manifest, archive))
 }
 
-/// Reads the manifest without verifying hashes — for the confirm dialog.
 pub fn inspect(path: &Path) -> Result<BackupManifest, String> {
     let (manifest, _) = read_manifest(path)?;
     Ok(manifest)
 }
 
-/// "1.2.3" → (1, 2, 3); a backup from a newer app must not be restored.
 fn version_tuple(version: &str) -> (u64, u64, u64) {
     let mut parts = [0u64; 3];
     for (index, part) in version.split('.').take(3).enumerate() {
@@ -365,11 +317,6 @@ fn version_tuple(version: &str) -> (u64, u64, u64) {
     (parts[0], parts[1], parts[2])
 }
 
-/// An old document may predate a collection; the frontend loader backfills
-/// them on open (`parseClinicState`), and so does every read from storage here
-/// — a clinic upgrading from an old build still gets a safety snapshot and a
-/// rollback backup before it edits anything. A present but non-array
-/// collection is still refused by `validate_state`.
 fn backfill_collections(mut state: Value) -> Value {
     if let Some(obj) = state.as_object_mut() {
         for key in crate::clinic::collections() {
@@ -379,19 +326,14 @@ fn backfill_collections(mut state: Value) -> Value {
     state
 }
 
-/// The stored document, ready to back up (null when nothing is saved yet).
 fn stored_state(db: &Db) -> Result<Value, String> {
     Ok(backfill_collections(clinic::state_load(db)?))
 }
 
-/// The stored pharmacy document, ready to back up (null when none saved yet).
 fn stored_pharmacy(db: &Db) -> Result<Value, String> {
     Ok(backfill_pharmacy_collections(pharmacy::state_load(db)?))
 }
 
-/// Restores a backup after checking every byte. Order matters: validate the
-/// container and the document, keep the current data as a rollback backup,
-/// and only then replace the document and the photo files.
 pub fn restore(db: &Db, store: &PhotoStore, path: &Path) -> Result<RestoreOutcome, String> {
     let (manifest, mut archive) = read_manifest(path)?;
     if version_tuple(&manifest.app_version) > version_tuple(app_version()) {
@@ -410,9 +352,6 @@ pub fn restore(db: &Db, store: &PhotoStore, path: &Path) -> Result<RestoreOutcom
         .map_err(|_| "the backup's records are not a clinic document".to_string())?;
     clinic::validate_state(&document)?;
 
-    // A v2 backup must carry pharmacy records that pass their hash and the
-    // pharmacy guard before anything is replaced; a v1 backup has none, so
-    // the current pharmacy document is left untouched below.
     let has_pharmacy_records = manifest.version >= FORMAT_VERSION;
     let pharmacy_document: Option<Value> = if has_pharmacy_records {
         let expected = manifest.pharmacy_sha256.as_deref().ok_or_else(|| {
@@ -431,9 +370,6 @@ pub fn restore(db: &Db, store: &PhotoStore, path: &Path) -> Result<RestoreOutcom
         None
     };
 
-    // Every photo entry must belong to an Attachment in the document, and
-    // every Attachment that expects a local file must have one (or be listed
-    // as missing when the backup was made).
     let mut verified: Vec<(String, Vec<u8>)> = Vec::new();
     for entry in &manifest.entries {
         let key = photo_key_from_entry(&entry.name)?;
@@ -471,8 +407,6 @@ pub fn restore(db: &Db, store: &PhotoStore, path: &Path) -> Result<RestoreOutcom
         return Err("the backup is missing photo files it promises".to_string());
     }
 
-    // Rollback first: the current records become a backup file, so a restore
-    // is always reversible.
     let rollback_path = match stored_state(db) {
         Ok(current) if !current.is_null() => {
             let name = format!(
@@ -480,9 +414,6 @@ pub fn restore(db: &Db, store: &PhotoStore, path: &Path) -> Result<RestoreOutcom
                 chrono::Utc::now().format("%Y%m%d-%H%M%S")
             );
             let path = snapshot_dir(store).join(name);
-            // The rollback carries the current pharmacy document exactly
-            // when this restore is about to replace it (a v2 backup), so
-            // the restore stays reversible for both documents.
             let current_pharmacy = if has_pharmacy_records {
                 match stored_pharmacy(db) {
                     Ok(document) if !document.is_null() => Some(document),
@@ -497,8 +428,6 @@ pub fn restore(db: &Db, store: &PhotoStore, path: &Path) -> Result<RestoreOutcom
         _ => None,
     };
 
-    // Rewrite where the bytes live: after a restore they are local files on
-    // this platform, whatever the backup came from.
     if let Some(list) = document
         .get_mut("attachments")
         .and_then(Value::as_array_mut)
@@ -518,7 +447,6 @@ pub fn restore(db: &Db, store: &PhotoStore, path: &Path) -> Result<RestoreOutcom
                     obj.insert("storageKey".to_string(), json!(key));
                 }
             } else if attachment.get("storage").and_then(Value::as_str) == Some("local-idb") {
-                // Bytes that stayed in the browser build are not on this device.
                 if let Some(obj) = attachment.as_object_mut() {
                     obj.insert("storage".to_string(), json!("cloud"));
                     obj.remove("storageKey");
@@ -527,9 +455,6 @@ pub fn restore(db: &Db, store: &PhotoStore, path: &Path) -> Result<RestoreOutcom
         }
     }
 
-    // Everything is verified: replace the document, then the files. A v2
-    // backup also replaces the pharmacy document; a v1 backup leaves it
-    // exactly as it was.
     clinic::state_save(db, &document)?;
     if let Some(pharmacy_document) = &pharmacy_document {
         pharmacy::state_save(db, pharmacy_document)?;
@@ -556,7 +481,6 @@ fn snapshot_dir(store: &PhotoStore) -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("snapshots"))
 }
 
-/// Daily at startup, last seven kept; v2 when a pharmacy document is saved, else v1.
 pub fn create_daily_snapshot(db: &Db, store: &PhotoStore) -> Result<Option<PathBuf>, String> {
     let dir = snapshot_dir(store);
     let today = chrono::Utc::now().format("%Y-%m-%d");
@@ -596,7 +520,6 @@ fn prune_snapshots(dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// The local snapshots, newest first, with their manifests for the list UI.
 pub fn list_snapshots(store: &PhotoStore) -> Result<Vec<SnapshotSummary>, String> {
     let dir = snapshot_dir(store);
     let mut summaries = Vec::new();
@@ -724,7 +647,6 @@ mod tests {
         assert_eq!(manifest.pharmacy.as_ref().unwrap()["id"], "ph-1");
 
         let database = db::open(&dir.path().join("clinic.db")).expect("db");
-        // Different current data in both documents.
         let mut current_pharmacy = sample_pharmacy();
         current_pharmacy["products"] = json!([]);
         current_pharmacy["sales"] = json!([]);
@@ -757,7 +679,6 @@ mod tests {
             loaded_pharmacy["stockMovements"][0]["batchId"], "batch-1",
             "stock history came back with the pharmacy document"
         );
-        // The rollback kept before replacing carries both current documents.
         let rollback = outcome.rollback_path.clone().expect("rollback kept");
         let rollback_manifest = inspect(Path::new(&rollback)).expect("inspect rollback");
         assert_eq!(rollback_manifest.version, FORMAT_VERSION);
@@ -771,8 +692,6 @@ mod tests {
     fn restore_of_a_clinic_only_backup_leaves_the_pharmacy_untouched() {
         let dir = tempfile::tempdir().unwrap();
         let store = photo_fixture(dir.path());
-        // The committed v1 fixture: the same container the pre-pharmacy
-        // builds wrote (clinic document + one photo, no pharmacy entry).
         let fixture: &[u8] =
             include_bytes!("../../../../contracts/fixtures/clinic-only-backup.zip");
         let backup_path = dir.path().join("clinic-only-backup.zip");
@@ -816,8 +735,6 @@ mod tests {
         tampered_pharmacy["products"][0]["sku"] = json!("HACKED-1");
         let pharmacy_json = serde_json::to_string_pretty(&tampered_pharmacy).unwrap();
 
-        // Rebuild the container with the original manifest but different
-        // pharmacy bytes: the hash in the manifest no longer matches.
         let manifest_json = serde_json::to_string_pretty(&manifest).unwrap();
         write_zip(&backup_path, |writer| {
             add_entry(writer, MANIFEST_ENTRY, manifest_json.as_bytes())?;
@@ -854,7 +771,6 @@ mod tests {
         create(&sample_state(), &store, &backup_path).expect("create");
 
         let database = db::open(&dir.path().join("clinic.db")).expect("db");
-        // Different current data, plus a photo file the backup does not have.
         let mut current = sample_state();
         current["patients"] = json!([]);
         current["attachments"] = json!([]);
@@ -907,8 +823,6 @@ mod tests {
         let manifest = create(&sample_state(), &store, &backup_path).expect("create");
         let document_json = serde_json::to_string_pretty(&sample_state()).unwrap();
 
-        // Rebuild the container with the original manifest but different
-        // photo bytes: the hash in the manifest no longer matches.
         let manifest_json = serde_json::to_string_pretty(&manifest).unwrap();
         write_zip(&backup_path, |writer| {
             add_entry(writer, MANIFEST_ENTRY, manifest_json.as_bytes())?;
@@ -954,16 +868,12 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = photos::init(dir.path()).expect("photo store");
         let backup_path = dir.path().join("web-backup.zip");
-        // A browser backup stores bytes under photos/<id>.<ext> with storage
-        // local-idb and no storageKey.
         let mut state = sample_state();
         state["attachments"][0]["storage"] = json!("local-idb");
         state["attachments"][0]
             .as_object_mut()
             .unwrap()
             .remove("storageKey");
-        // Build the container the way the web build does: local-idb entries
-        // are not exported by the Rust creator, so simulate one directly.
         let document_json = serde_json::to_string_pretty(&state).unwrap();
         let document_sha256 = sha256_hex(document_json.as_bytes());
         let pharmacy = sample_pharmacy();
@@ -1155,8 +1065,6 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = photo_fixture(dir.path());
         let database = db::open(&dir.path().join("clinic.db")).expect("db");
-        // An old build saved a document before `visits` existed: write it raw,
-        // exactly as that build would have.
         let mut legacy = sample_state();
         legacy.as_object_mut().unwrap().remove("visits");
         {

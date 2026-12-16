@@ -4,10 +4,6 @@ import { useClinic } from '@/app/store/store'
 import { formatClinicDate, formatClinicTime, initials } from '@/shared/lib/format'
 import type { Appointment } from '@/shared/domain/types'
 
-/**
- * Upcoming side panel (2026-10-30 plan, phase C): the next booked
- * appointments after the selected day, extracted from the ScheduleView body.
- */
 export const UpcomingList = ({ upcoming, onReschedule }: { upcoming: Appointment[]; onReschedule: (appointmentId: string) => void }) => {
   const { t } = useLingui()
   const { data } = useClinic()

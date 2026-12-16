@@ -3,9 +3,6 @@ import { App } from '@/app/App'
 import { todayKey } from '@/shared/lib/format'
 import { readDocument, seedDocument } from './document'
 
-/** Shared harness for the appointment/calendar component tests. */
-
-/** Today at the given local slot time in the clinic offset (+07:00). */
 export const clinicSlot = (time: string): string => `${todayKey()}T${time}:00+07:00`
 
 export const savedAppointments = async (): Promise<{ startsAt: string; status: string }[]> => {
@@ -13,7 +10,6 @@ export const savedAppointments = async (): Promise<{ startsAt: string; status: s
   return document?.appointments ?? []
 }
 
-/** Seeded clinic document ("Calendar Clinic"); second owner/patient on request. */
 export const calendarDocument = (appointments: object[] = [], withSecondPatient = false) => ({
   clinic: { id: 'c-1', name: 'Calendar Clinic', timezone: 'Asia/Bangkok', currency: 'THB', setupComplete: true },
   owners: [
@@ -32,7 +28,6 @@ export const calendarDocument = (appointments: object[] = [], withSecondPatient 
   audit: [],
 })
 
-/** Seeds the document, renders the real app and waits a beat for boot. */
 export const bootSeededApp = async (document: unknown): Promise<void> => {
   await seedDocument(document)
   await render(<App />)

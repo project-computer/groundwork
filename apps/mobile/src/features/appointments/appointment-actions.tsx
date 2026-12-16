@@ -19,8 +19,6 @@ const LEGAL_ACTIONS: Record<string, AppointmentActionKind[]> = {
   no_show: [],
 }
 
-/** Mirrors the reducer's transition table (desktop parity): starting a visit
- * is the only path from checked_in to in_consult, never a bare status button. */
 export const legalAppointmentActions = (status: string): AppointmentActionKind[] => LEGAL_ACTIONS[status] ?? []
 
 const ACTION_LABELS: Record<AppointmentActionKind, () => string> = {
@@ -39,7 +37,6 @@ export interface ActionableAppointmentRowProps {
   testID?: string
   onPress?: () => void
   handlers: AppointmentActionHandlers
-  /** Prefixes every action testID (`appointment-…` in the day list, `queue-…` in the waiting queue). */
   actionTestIdPrefix: string
 }
 

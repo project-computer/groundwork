@@ -4,14 +4,6 @@ import type { SQLiteDatabase } from 'expo-sqlite'
 import { createEmptyClinicState, createEmptyPharmacyState } from '@groundwork/clinic-core'
 import { createSqlitePersistence, createSqlitePharmacyPersistence, MOBILE_MIGRATIONS, runMigrations } from '../sqlite'
 
-/**
- * #89 migration v1 → v2: a v1 database (clinic_state only) migrates once,
- * in order, recorded in mobile_migrations, and its clinic document stays
- * intact beside the new pharmacy_state table. The fake implements exactly
- * the SQL subset runMigrations + the two persistence ports issue, over
- * in-memory tables (device proof is the Phase 2 device gate, sqlite.ts).
- */
-
 const createFakeDb = () => {
   const tables = new Set<string>()
   const versions: number[] = []
@@ -59,7 +51,6 @@ describe('mobile SQLite migrations (#89)', () => {
 
   it('migrates a v1 database to v2 once, keeping the clinic document intact', async () => {
     const fake = createFakeDb()
-    // A v1 database as shipped: v1 SQL applied and recorded, clinic row present.
     fake.db.execSync('CREATE TABLE IF NOT EXISTS mobile_migrations (version INTEGER PRIMARY KEY)')
     fake.db.execSync(MOBILE_MIGRATIONS[0].sql)
     fake.db.runSync('INSERT INTO mobile_migrations (version) VALUES (?)', 1)
@@ -74,14 +65,12 @@ describe('mobile SQLite migrations (#89)', () => {
     expect(loadedClinic?.clinic.id).toBe('clinic-1')
     expect(loadedClinic?.clinic.name).toBe('Baan Sathorn Animal Clinic')
 
-    // The pharmacy port round-trips its own row without disturbing the clinic one.
     const pharmacy = createSqlitePharmacyPersistence(fake.db)
     expect(await pharmacy.load()).toBeNull()
     await pharmacy.save(pharmacyDocument())
     expect((await pharmacy.load())?.pharmacy.id).toBe('pharmacy-1')
     expect((await clinic.load())?.clinic.name).toBe('Baan Sathorn Animal Clinic')
 
-    // Re-running applies nothing twice and records nothing twice.
     runMigrations(fake.db)
     expect(fake.versions).toEqual([1, 2])
     expect((await clinic.load())?.clinic.name).toBe('Baan Sathorn Animal Clinic')

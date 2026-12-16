@@ -8,7 +8,6 @@ import { searchPatients } from '../patients/search'
 
 export interface WalkInFormProps {
   data: ClinicState
-  /** Returns the message to show, or null once the walk-in is queued. */
   onSubmit: (patientId: string, reason: string) => string | null
   onCancel: () => void
 }

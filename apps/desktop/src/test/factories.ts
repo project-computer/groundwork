@@ -3,8 +3,6 @@ import { createEmptyClinicState, type ClinicState } from '@/shared/domain/types'
 import { initialPharmacySession, type PharmacyStore } from '@/app/store/pharmacy-store'
 import { initialSession, type Store } from '@/app/store/store'
 
-/** Shared store factories for reducer tests (one per document kind). */
-
 export const clinicBaseStore = (data?: Partial<ClinicState>): Store => ({
   data: { ...createEmptyClinicState(), ...data },
   session: { ...initialSession },

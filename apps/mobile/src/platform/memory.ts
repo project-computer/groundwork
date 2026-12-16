@@ -3,13 +3,6 @@ import type { DocumentPickerPort, PickedDocument } from '../store/import-tools'
 import type { BackupFilePort, HapticsPort } from '../store/mobile-store'
 import { mobileFingerprintPort, sha256Hex } from './sha256'
 
-/**
- * In-memory port implementations: the Jest/unit layer for mobile (Phase 2,
- * roadmap T2.3 "in-memory fallback for CI") and the wiring tests use these;
- * the device uses the Expo adapters (sqlite.ts, secure-store.ts, files.ts).
- */
-
-/** In-memory whole-document persistence with a test-visible snapshot. */
 export const createMemoryPersistence = <T,>(initial: T | null = null): PersistencePort<T> & { snapshot: () => T | null } => {
   let stored = initial
   return {
@@ -51,10 +44,8 @@ export const createMemoryPhotoStore = (): PhotoStorePort => {
   }
 }
 
-/** FingerprintPort: core FNV fingerprint for sync ids + pure-TS SHA-256. */
 export const memoryFingerprintPort = mobileFingerprintPort
 
-/** In-memory BackupFilePort for tests (no native modules). */
 export const createMemoryBackupFiles = (
   picked: Uint8Array | null = null,
 ): BackupFilePort & {
@@ -107,7 +98,6 @@ export const createMemoryDocumentPicker = (
   }
 }
 
-/** In-memory HapticsPort for tests: records confirm/destructive calls. */
 export const createMemoryHaptics = (): HapticsPort & { calls: string[] } => {
   const calls: string[] = []
   return {
@@ -121,7 +111,6 @@ export const createMemoryHaptics = (): HapticsPort & { calls: string[] } => {
   }
 }
 
-/** Reducer ports for tests/web-export: real clock, Node/Hermes crypto ids. */
 export const memoryReducerPorts: ReducerPorts = {
   clock: { now: () => new Date() },
   id: { newId: () => crypto.randomUUID() },

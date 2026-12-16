@@ -1,7 +1,5 @@
 import { createSyncCycle, nextPollDelayMs } from '../sync-cycle'
 
-/** Fake event-source harness: `runSync` stands in for the store's pull,
- * `online`/`enabled` are the flags the real wiring reads. */
 const setup = (initialOnline = true) => {
   let online = initialOnline
   let enabled = true
@@ -111,14 +109,12 @@ describe('sync cycle triggers (R3)', () => {
     jest.advanceTimersByTime(60_000)
     await flush()
     expect(runSync).toHaveBeenCalledTimes(1)
-    // After one failure the next poll is 120 s out, not 60 s.
     jest.advanceTimersByTime(60_000)
     await flush()
     expect(runSync).toHaveBeenCalledTimes(1)
     jest.advanceTimersByTime(60_000)
     await flush()
     expect(runSync).toHaveBeenCalledTimes(2)
-    // Success resets the backoff to the plain 60 s poll.
     runSync.mockResolvedValue(true)
     jest.advanceTimersByTime(240_000)
     await flush()
@@ -153,7 +149,6 @@ describe('sync cycle triggers (R3)', () => {
     coalescing.notifyForeground()
     gate.release?.()
     await flush()
-    // The pending re-run is the second call — not one per trigger.
     expect(runSync).toHaveBeenCalledTimes(2)
     gate.release?.()
     await flush()

@@ -9,7 +9,6 @@ import type { AppointmentActionHandlers } from './today-actions'
 
 export interface DayAppointmentsProps {
   data: ClinicState
-  /** Pins clinic today in tests when set. */
   today?: string
   onOpenAppointment?: (id: string) => void
   onBookAppointment?: (day: string) => void

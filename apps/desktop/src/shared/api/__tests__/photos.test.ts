@@ -4,13 +4,6 @@ import 'fake-indexeddb/auto'
 import { loadPhotoUrl, putPhoto } from '../photos'
 import type { Attachment } from '@/shared/domain/types'
 
-/**
- * The desktop (Tauri) photo adapter (ADR-0036): bytes go to the Rust
- * file store as a data URL and come back as one; the browser build
- * keeps its IndexedDB path. The Tauri bridge is the process boundary,
- * so it is the only thing stubbed here.
- */
-
 const installTauriStub = (invoke: ReturnType<typeof vi.fn>) => {
   const target = window as unknown as Record<string, unknown>
   target.__TAURI_INTERNALS__ = {}

@@ -13,13 +13,6 @@ import {
 import type { Attachment } from '../domain/types'
 import type { FingerprintPort } from '../ports'
 
-/**
- * Attachment rules, moved here from the desktop `photos.ts` adapter in the
- * Phase 1 extraction (issue #110): the 1600 px long edge, the 5 MiB
- * document limit, the SHA-256 dedupe key and the storage-key candidates.
- * Byte storage itself stays behind `PhotoStorePort` on each platform.
- */
-
 const attachment = (overrides: Partial<Attachment> = {}): Attachment => ({
   id: 'att-1',
   patientId: 'p-1',
@@ -120,7 +113,6 @@ describe('contentHashOf', () => {
     await expect(contentHashOf(bytes, fingerprint)).resolves.toBe('hash-1')
     expect(seen).toEqual([bytes])
 
-    // The same bytes hash the same on every platform: retries never duplicate.
     await expect(contentHashOf(bytes, fingerprint)).resolves.toBe('hash-1')
   })
 })

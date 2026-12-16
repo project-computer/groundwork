@@ -1,8 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// Page tests: render each app view in a real browser against the Vite dev
-// server. They exercise the shell + view wiring (nav, forms, tables) — not the
-// Tauri shell, which stays covered by cargo tests.
 export default defineConfig({
   testDir: './e2e/pages',
   testMatch: '**/*.spec.ts',

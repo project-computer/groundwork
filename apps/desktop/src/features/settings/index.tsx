@@ -14,12 +14,6 @@ import { SyncPanel } from './sync-panel'
 import { BackupPanel } from './backup-panel'
 import { ImportPanel } from './import-panel'
 
-/**
- * Settings (design-plan IA): clinic profile and basic preferences. The
- * clinic identity is shown across the workspace; preferences cover the
- * language and the theme. Export gives the clinic its records as a JSON
- * file — data portability is a free feature, never a paywall.
- */
 export const SettingsView = () => {
   const { data, session, dispatch } = useClinic()
   const { t } = useLingui()
@@ -31,7 +25,6 @@ export const SettingsView = () => {
   const [profileNotice, setProfileNotice] = useState<string | null>(null)
   const [dataNotice, setDataNotice] = useState<string | null>(null)
   const [theme, setThemeChoice] = useState<ThemeChoice>(getTheme)
-  // The topbar toggle edits the same preference; mirror its changes here.
   useEffect(() => subscribeTheme(() => setThemeChoice(getTheme())), [])
 
   const saveClinic = () => {

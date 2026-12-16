@@ -4,8 +4,6 @@ import * as Sharing from 'expo-sharing'
 import type { BackupFilePort } from '../store/mobile-store'
 import { base64ToBytes, bytesToBase64 } from './base64'
 
-/** BackupFilePort on device (ADR-0047); only moves bytes — the store verifies before replacing. */
-
 const writeBackupFile = async (bytes: Uint8Array, fileName: string): Promise<string> => {
   const base = FileSystem.cacheDirectory ?? FileSystem.documentDirectory ?? ''
   const uri = `${base}${fileName}`

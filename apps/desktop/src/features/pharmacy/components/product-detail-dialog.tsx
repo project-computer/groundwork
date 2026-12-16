@@ -27,11 +27,6 @@ const Detail = ({ label, value }: { label: string; value: ReactNode }) => (
   </div>
 )
 
-/**
- * Everything known about one product, grouped by the question being asked:
- * what it is, what is on the shelf, where it came from, what it sold for.
- * Actions stay here; the forms they open are the same dialogs used elsewhere.
- */
 export const ProductDetailDialog = ({ product, onClose, onEdit, onReceive }: ProductDetailDialogProps) => {
   const { data } = usePharmacy()
   const { t } = useLingui()

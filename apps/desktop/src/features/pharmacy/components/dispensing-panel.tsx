@@ -20,7 +20,6 @@ interface LineDraft {
   quantity: string
 }
 
-/** The number in a free-text prescribed quantity ("10 tablets" → 10), if any. */
 const prescribedQuantity = (quantity: string | undefined): number | null => {
   const match = quantity?.match(/\d+(\.\d+)?/)
   if (!match) return null
@@ -28,7 +27,6 @@ const prescribedQuantity = (quantity: string | undefined): number | null => {
   return Number.isFinite(value) ? value : null
 }
 
-/** Best-effort product match for a free-text RX row; the user always confirms. */
 const suggestedProduct = (medication: string, products: Product[]): Product | undefined => {
   const needle = medication.trim().toLowerCase()
   if (!needle) return undefined
@@ -39,19 +37,12 @@ const suggestedProduct = (medication: string, products: Product[]): Product | un
   )
 }
 
-/**
- * What was prescribed versus what was supplied. A prescription is recorded at
- * the pharmacy; a dispensing moves stock exactly once; a bill is a third
- * record created from it on demand.
- */
 export const DispensingPanel = () => {
   const { data, dispatch } = usePharmacy()
   const { t } = useLingui()
   const [drafts, setDrafts] = useState<Record<string, LineDraft>>({})
   const [detail, setDetail] = useState<Sale | null>(null)
   const [recording, setRecording] = useState(false)
-  // Which prescription's drafts an accepted dispense clears; a refused one
-  // (insufficient stock, over-dispense) keeps them and shows why (BUG-04).
   const clearingRef = useRef<string[]>([])
   const { submit, error: rejection } = usePharmacySubmit(() => {
     const clearing = clearingRef.current
@@ -169,9 +160,6 @@ export const DispensingPanel = () => {
                         aria-label={t`Quantity supplied for ${line.medication}`}
                         type="number"
                         min="0"
-                        // Never offer more than the prescription still owes
-                        // (BUG-07 presentation clamp; the reducer refuses
-                        // over-dispensing regardless).
                         max={prescribed !== null ? outstanding : undefined}
                         step="any"
                         value={draft.quantity}

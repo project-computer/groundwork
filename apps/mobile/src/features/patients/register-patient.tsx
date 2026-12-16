@@ -13,27 +13,14 @@ import { emptyPatientDraft, patientPatch, PatientFields, rejectionMessage, type 
 import { useMobileStore } from '../../store/mobile-store'
 
 export interface RegisterPatientProps {
-  /** Opens the fresh Patient's profile after registration. */
   onRegistered: (patientId: string) => void
   onCancel: () => void
 }
 
-/**
- * Register an Owner + Patient (W2): the mobile mirror of the web register
- * dialog. The Owner section creates a new Owner or picks an existing one;
- * submit dispatches `ownerCreate` then `patientCreate` through the real
- * reducer. The verdict is learned synchronously by simulating the same
- * actions first (the web pharmacy/encounter dispatch-and-see pattern), so
- * a refusal — duplicate microchip, blank name — shows inline and nothing
- * is created, not even the Owner. Works fully offline; the store's
- * persist effect saves the document locally and sync picks it up later.
- */
 export const RegisterPatient = ({ onRegistered, onCancel }: RegisterPatientProps) => {
   const theme = useTheme()
   const { store, dispatch, newId } = useMobileStore()
   const owners = store.data.owners
-  // Derived defaults follow the loaded owners until the user picks a mode /
-  // owner explicitly (the form can mount before hydration completes).
   const [modeOverride, setModeOverride] = useState<'new' | 'existing' | null>(null)
   const mode = modeOverride ?? (owners.length === 0 ? 'new' : 'existing')
   const [selectedOwnerId, setSelectedOwnerId] = useState<string | null>(null)
@@ -84,7 +71,6 @@ export const RegisterPatient = ({ onRegistered, onCancel }: RegisterPatientProps
         ...patientPatch(draft),
       },
     })
-    // Simulate first so a refusal creates nothing, Owner included.
     const simulationPorts: ReducerPorts = { clock: { now: () => new Date() }, id: { newId } }
     const simulated = actions.reduce((state, action) => clinicReducer(state, action, simulationPorts), store)
     const rejection = simulated.session.lastRejection

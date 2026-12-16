@@ -5,11 +5,6 @@ import { page } from 'vitest/browser'
 import { LocaleProvider } from '@/shared/lib/i18n'
 import { BackupPanel } from '../backup-panel'
 
-/**
- * The restore confirmation must not promise a rollback backup the browser
- * build never creates (BUG-17). The data-tools seam is stubbed: only the
- * file picker / transport is mocked, the panel itself is real.
- */
 const statusState = vi.hoisted(() => ({ value: { database: null, missingFiles: [] as string[] } }))
 const manifestState = vi.hoisted(() => ({
   value: {

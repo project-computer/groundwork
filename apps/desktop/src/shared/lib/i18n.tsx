@@ -23,17 +23,6 @@ const getStoredLocale = (): Locale => {
   return preferred ? 'th' : 'en'
 }
 
-/**
- * Catalog loading. English is the source locale, but production strips the
- * macro `message` fallbacks — English lookups go by the compiled hash id, so
- * the *compiled* catalog (`contracts/locales/en.mjs`, id -> English) must be
- * loaded just like Thai's. An empty `{ en: {} }` seed made every English
- * string render as its raw id on the Cloudflare deploy (dev/tests masked it:
- * the un-stripped fallback still returned the source text). The Thai catalog
- * is loaded on first use to keep it out of the main bundle. A locale may be
- * activated before its catalog arrives — Lingui then falls back to ids until
- * `initI18n` resolves (main.tsx renders only after that).
- */
 i18n.load({ en: {} })
 const loadedLocales = new Set<Locale>([])
 
@@ -49,7 +38,6 @@ const loadLocale = async (locale: Locale): Promise<void> => {
   loadedLocales.add(locale)
 }
 
-/** Loads the catalog for the stored locale, then activates it. Call once before mounting. */
 export const initI18n = async (): Promise<void> => {
   const locale = getStoredLocale()
   await loadLocale(locale)

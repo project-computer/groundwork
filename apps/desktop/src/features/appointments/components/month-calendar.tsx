@@ -9,14 +9,8 @@ import type { Appointment, Patient } from '@/shared/domain/types'
 import { anchorOf, Popover, type AnchorPoint } from './popover'
 
 const WEEKDAY_HEADERS = [msg`Mon`, msg`Tue`, msg`Wed`, msg`Thu`, msg`Fri`, msg`Sat`, msg`Sun`]
-/** Event chips shown per day before collapsing into "+N more". */
 const CHIPS_PER_DAY = 2
 
-/**
- * Month calendar: a Google-Calendar-style month where each day lists its
- * appointment chips. Chips open the appointment popover, "+N more" opens the
- * rest of the day in a popover, and the day number opens the day view.
- */
 export const MonthCalendar = ({
   dayIso,
   byDay,
@@ -92,8 +86,6 @@ export const MonthCalendar = ({
                       </button>
                     )}
                   </div>
-                  {/* Narrow screens cannot fit chip text; the day button
-                      already announces the count, this keeps it visible. */}
                   {list.length > 0 && (
                     <span className="month-count" aria-hidden="true">
                       {list.length}

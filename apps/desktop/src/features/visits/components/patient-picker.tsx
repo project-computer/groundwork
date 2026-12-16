@@ -13,11 +13,6 @@ const recentVisitDate = (visits: Visit[], patientId: string): string => {
   return last ? formatDate(last.openedAt) : '—'
 }
 
-/**
- * New-visit patient picker: search by patient, MRN, owner or phone, with the
- * owner contact and last visit beside each row so the right patient is
- * obvious. Picking a row starts the encounter.
- */
 export const PatientPicker = ({ onClose, onPick }: { onClose: () => void; onPick: (patient: Patient) => void }) => {
   const { data } = useClinic()
   const { t } = useLingui()

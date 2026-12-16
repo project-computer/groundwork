@@ -23,7 +23,6 @@ describe('formatAge', () => {
 
 describe('compareTime', () => {
   it('orders ISO timestamps numerically, not lexically', () => {
-    // 09:42+07:00 (= 02:42Z) is earlier than 08:56Z even though the string sorts after.
     expect(compareTime('2026-12-07T09:42:00+07:00', '2026-12-07T08:56:00Z')).toBeLessThan(0)
     expect(compareTime('2026-12-07T08:00:00Z', '2026-12-07T09:00:00Z')).toBeLessThan(0)
   })
@@ -37,8 +36,6 @@ describe('todayKey', () => {
 
 describe('statusLabel', () => {
   it('resolves known statuses and falls back to the raw value', () => {
-    // The source locale resolves to the English source text (test setup
-    // activates `en` without compiled catalogs).
     expect(statusLabel('checked_in')).toBe('checked in')
     expect(statusLabel('mystery')).toBe('mystery')
   })
@@ -46,7 +43,6 @@ describe('statusLabel', () => {
 
 describe('formatClinicTime / formatClinicDate', () => {
   it('shows the wall time/date as written in a clinic-offset timestamp, in any device timezone', () => {
-    // 10:00 at +07:00 is 03:00Z — the rendered label must stay 10:00 (CI runs in UTC).
     expect(formatClinicTime('2026-12-07T10:00:00+07:00')).toBe('10:00')
     expect(formatClinicTime('2026-12-07T09:05:00+07:00')).toBe('09:05')
     expect(formatClinicDate('2026-12-07T10:00:00+07:00')).toBe('7 Dec 2026')

@@ -1,11 +1,3 @@
-/**
- * One writer per browser. Two tabs of the web build each hold the whole
- * clinic document and save it whole, so without a lease the last tab to save
- * silently wins. The Web Locks API gives the first tab the lease; a second
- * tab waits (read-only) and takes over when the first closes. Browsers
- * without Web Locks keep today's behaviour: no lease, both tabs write.
- */
-
 export interface TabLease {
   release: () => void
 }
@@ -20,9 +12,7 @@ interface LockManagerLike {
 
 export interface TabLeaseOptions {
   name?: string
-  /** Resolve null instead of waiting when another tab holds the lease. */
   ifAvailable?: boolean
-  /** Injectable for tests; defaults to `navigator.locks`. */
   locks?: LockManagerLike | null
 }
 
@@ -47,7 +37,6 @@ export const acquireTabLease = (options: TabLeaseOptions = {}): Promise<TabLease
         return Promise.resolve()
       }
       resolve({ release: () => releaseLock() })
-      // Holding the callback's promise holds the lock; releasing resolves it.
       return new Promise<void>((release) => {
         releaseLock = release
       })

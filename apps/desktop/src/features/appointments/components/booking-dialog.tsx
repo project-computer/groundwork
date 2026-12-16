@@ -17,7 +17,6 @@ export interface BookingDraft {
   time: string
   durationMin: number
   reason: string
-  /** Free-text veterinarian name — the P0 build has no staff directory. */
   vetName: string
 }
 
@@ -28,12 +27,6 @@ export interface BookingDialogState {
   override: boolean
 }
 
-/**
- * Book / reschedule dialog (2026-10-30 plan, phase C), extracted from the
- * ScheduleView body. Owns the live clash check — a double-booking only saves
- * once the user acknowledges it — and the book/reschedule dispatches; the
- * grids own the draft state and open the dialog.
- */
 export const BookingDialog = ({
   state,
   onChange,
@@ -68,7 +61,6 @@ export const BookingDialog = ({
       setError(t`Choose a patient, a date and a time.`)
       return
     }
-    // A clash is only saved once the user has explicitly acknowledged it.
     if (conflict && !state.override) {
       setError(t`That time is already booked. Pick another time or tick “Book anyway”.`)
       return

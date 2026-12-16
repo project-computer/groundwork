@@ -3,11 +3,6 @@ import { ShieldWarningIcon } from '@solar-icons/react/linear/shield-warning'
 import { useLingui } from '@lingui/react/macro'
 import { useClinic } from '@/app/store/store'
 
-/**
- * Explains the last dispatch the reducer refused (ADR-0015): stock floors,
- * payment rules, RBAC. The reducer clears it on the next successful commit,
- * so the banner disappears as soon as the clinic does something that works.
- */
 export const RejectionBanner = () => {
   const { session, dispatch } = useClinic()
   const { t } = useLingui()

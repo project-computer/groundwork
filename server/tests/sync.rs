@@ -7,8 +7,6 @@ use tower::ServiceExt;
 use vetcare_sync::store::Store;
 use vetcare_sync::{DEFAULT_MAX_BODY_BYTES, app, document_collections};
 
-/// contracts/fixtures/clinic-document.json is the canonical document every guard
-/// (TS `isClinicState`, Tauri `validate_state`, this server) is pinned to.
 const FIXTURE_STATE: &str = include_str!("../../contracts/fixtures/clinic-document.json");
 
 fn client() -> axum::Router {
@@ -106,8 +104,6 @@ async fn push_document(
     .await
 }
 
-/// The fixture document renamed, so two pushes carry observably different
-/// payloads while both stay valid clinic documents.
 fn named_document(clinic_id: &str, name: &str) -> Value {
     let mut doc = document(clinic_id);
     doc["clinic"]["name"] = json!(name);
@@ -128,7 +124,6 @@ async fn pull_clinic(router: &axum::Router, bearer: Option<&str>, clinic_id: &st
     .await
 }
 
-/// A server with an administrator token, so device tokens are actually scoped.
 const ADMIN: &str = "admin-token";
 
 fn admin_client() -> axum::Router {
@@ -139,7 +134,6 @@ fn admin_client() -> axum::Router {
     )
 }
 
-/// Provisions a device as the administrator and returns the one-time token.
 async fn register_device(router: &axum::Router, clinic_id: &str, device_id: &str) -> String {
     let response = request(
         router,
@@ -233,7 +227,6 @@ async fn pharmacy_stock_survives_the_round_trip() {
 async fn a_device_that_does_not_know_the_clinic_is_told_which_one_the_server_holds() {
     let client = admin_client();
 
-    // An empty server answers with nothing to adopt, not with an error.
     let empty =
         json_body(request(&client, "GET", "/v1/sync/pull?since=0", None, Some(ADMIN)).await).await;
     assert_eq!(empty["version"], 0);
@@ -241,7 +234,6 @@ async fn a_device_that_does_not_know_the_clinic_is_told_which_one_the_server_hol
 
     push_with(&client, Some(ADMIN), "c-1", "d-1", 0, "r-1").await;
 
-    // A device token already names the clinic, so the device can ask without it.
     let token = register_device(&client, "c-1", "d-9").await;
     let found =
         json_body(request(&client, "GET", "/v1/sync/pull?since=0", None, Some(&token)).await).await;
@@ -251,7 +243,6 @@ async fn a_device_that_does_not_know_the_clinic_is_told_which_one_the_server_hol
         "Baan Sathorn Animal Clinic"
     );
 
-    // A device that already has that version is told so, not re-sent the document.
     let current =
         json_body(request(&client, "GET", "/v1/sync/pull?since=1", None, Some(&token)).await).await;
     assert_eq!(current["clinicId"], "c-1");
@@ -264,7 +255,6 @@ async fn a_device_can_only_reach_its_own_clinic() {
     push_with(&client, Some(ADMIN), "c-1", "d-1", 0, "r-1").await;
     push_with(&client, Some(ADMIN), "c-2", "d-2", 0, "r-2").await;
 
-    // The administrator names the clinic it wants…
     let named = json_body(
         request(
             &client,
@@ -278,12 +268,10 @@ async fn a_device_can_only_reach_its_own_clinic() {
     .await;
     assert_eq!(named["clinicId"], "c-2");
 
-    // …and without a name, several clinics are refused rather than guessed between.
     let ambiguous = request(&client, "GET", "/v1/sync/pull?since=0", None, Some(ADMIN)).await;
     assert_eq!(ambiguous.status(), StatusCode::CONFLICT);
     assert_eq!(json_body(ambiguous).await["error"], "clinic_ambiguous");
 
-    // …but a device token cannot be pointed at another clinic.
     let token = register_device(&client, "c-1", "d-9").await;
     let mismatch = request(
         &client,
@@ -342,8 +330,6 @@ async fn retry_of_the_same_request_is_idempotent() {
 
 #[tokio::test]
 async fn same_device_same_payload_retry_is_a_duplicate() {
-    // BUG-11 (the genuine-retry half): same device, same document, same
-    // requestId must stay idempotent.
     let client = admin_client();
     let token = register_device(&client, "c-1", "dev-1").await;
     let alpha = named_document("c-1", "Alpha Clinic");
@@ -376,8 +362,6 @@ async fn same_device_same_payload_retry_is_a_duplicate() {
 
 #[tokio::test]
 async fn a_request_id_reused_by_another_device_is_refused() {
-    // BUG-11: dev-2 reusing dev-1's requestId with a different document
-    // must be refused loudly, never acknowledged as a stored duplicate.
     let client = admin_client();
     let token1 = register_device(&client, "c-1", "dev-1").await;
     let token2 = register_device(&client, "c-1", "dev-2").await;
@@ -395,7 +379,6 @@ async fn a_request_id_reused_by_another_device_is_refused() {
     assert_eq!(accepted.status(), StatusCode::OK);
     assert_eq!(json_body(accepted).await["duplicate"], false);
 
-    // Correct baseVersion, so only the requestId scope can refuse this.
     let refused = push_document(
         &client,
         Some(&token2),
@@ -421,7 +404,6 @@ async fn a_request_id_reused_by_another_device_is_refused() {
 
 #[tokio::test]
 async fn same_device_different_payload_reusing_a_request_id_is_refused() {
-    // BUG-11: the same device cannot reuse a requestId for a new document.
     let client = admin_client();
     let token = register_device(&client, "c-1", "dev-1").await;
 
@@ -462,8 +444,6 @@ async fn same_device_different_payload_reusing_a_request_id_is_refused() {
 
 #[tokio::test]
 async fn revisions_are_pruned_to_the_configured_keep() {
-    // BUG-20: with keep = 3, eight accepted pushes leave at most 3
-    // revisions, and the current document still pulls whole.
     let store = Store::open_in_memory_with_revision_keep(3).expect("store");
     let client = app(store.clone(), None, DEFAULT_MAX_BODY_BYTES);
 
@@ -500,7 +480,6 @@ async fn revisions_are_pruned_to_the_configured_keep() {
 
 #[tokio::test]
 async fn revision_keep_zero_keeps_every_revision() {
-    // BUG-20: SYNC_REVISION_KEEP=0 disables pruning.
     let store = Store::open_in_memory_with_revision_keep(0).expect("store");
     let client = app(store.clone(), None, DEFAULT_MAX_BODY_BYTES);
 
@@ -529,14 +508,12 @@ async fn a_stale_base_version_is_a_conflict_not_a_silent_merge() {
     let client = client();
     push(&client, "d-1", 0, "r-1").await;
 
-    // Device 2 never saw version 1, so its push must be refused.
     let stale = push(&client, "d-2", 0, "r-2").await;
     assert_eq!(stale.status(), StatusCode::CONFLICT);
     let body = json_body(stale).await;
     assert_eq!(body["error"], "version_conflict");
     assert_eq!(body["version"], 1);
 
-    // After pulling, the same device pushes against the current version.
     let fresh = push(&client, "d-2", 1, "r-3").await;
     assert_eq!(fresh.status(), StatusCode::OK);
     assert_eq!(json_body(fresh).await["version"], 2);
@@ -726,24 +703,20 @@ async fn a_device_token_is_scoped_to_its_device_and_clinic() {
         DEFAULT_MAX_BODY_BYTES,
     );
 
-    // Provisioning needs the administrator token.
     let refused = register(&client, Some("wrong"), "c-1", "d-1").await;
     assert_eq!(refused.status(), StatusCode::UNAUTHORIZED);
 
     let token = registered_token(&client, "c-1", "d-1").await;
 
-    // The device may push as itself...
     let accepted = push_with(&client, Some(&token), "c-1", "d-1", 0, "r-1").await;
     assert_eq!(accepted.status(), StatusCode::OK);
 
-    // ...but not claim another device or clinic.
     let other_device = push_with(&client, Some(&token), "c-1", "d-2", 1, "r-2").await;
     assert_eq!(other_device.status(), StatusCode::FORBIDDEN);
     assert_eq!(json_body(other_device).await["error"], "device_mismatch");
     let other_clinic = push_with(&client, Some(&token), "c-2", "d-1", 1, "r-3").await;
     assert_eq!(other_clinic.status(), StatusCode::FORBIDDEN);
 
-    // Pull is confined to the device's clinic too.
     let pulled = request(
         &client,
         "GET",
@@ -763,7 +736,6 @@ async fn a_device_token_is_scoped_to_its_device_and_clinic() {
     .await;
     assert_eq!(wrong.status(), StatusCode::FORBIDDEN);
 
-    // A device cannot mint tokens for other devices.
     let mint = register(&client, Some(&token), "c-1", "d-2").await;
     assert_eq!(mint.status(), StatusCode::FORBIDDEN);
 }
@@ -828,11 +800,6 @@ async fn registering_again_rotates_the_token() {
 
 #[tokio::test]
 async fn a_push_over_the_old_two_mib_default_is_accepted() {
-    // The document is the whole sync unit and grows monotonically (append-only
-    // audit, stock ledger). Axum's extractor default caps a request body at
-    // 2 MiB — a clinic crossing that line would lose sync, and with it every
-    // stock- or money-changing action (`requireSyncAuthority`). This is the
-    // regression test for that ceiling: the body here is well over it.
     let client = client();
     let mut doc = document("c-1");
     let event = json!({
@@ -865,7 +832,6 @@ async fn a_push_over_the_old_two_mib_default_is_accepted() {
     );
     assert_eq!(json_body(response).await["version"], 1);
 
-    // And the big document pulls back whole.
     let pulled = json_body(
         request(
             &client,
@@ -885,10 +851,6 @@ async fn a_push_over_the_old_two_mib_default_is_accepted() {
 
 #[test]
 fn document_collections_are_the_fixture_collections() {
-    // The guard derives its list from the fixture (see `document_collections`);
-    // this pin keeps the derivation honest: the list must be exactly the
-    // fixture's top-level arrays, so a collection added to the fixture and
-    // types.ts cannot be missed by this server, and one removed cannot linger.
     let fixture: Value = serde_json::from_str(FIXTURE_STATE).expect("fixture parses");
     let mut from_fixture: Vec<String> = fixture
         .as_object()

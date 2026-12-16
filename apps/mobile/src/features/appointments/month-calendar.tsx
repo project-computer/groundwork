@@ -10,7 +10,6 @@ import { monthTitle, monthWeeks, weekdayHeaders } from './month'
 
 export interface MonthCalendarProps {
   data: ClinicState
-  /** Any day in the month on screen. */
   anchorDay: string
   selectedDay: string
   today: string

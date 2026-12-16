@@ -6,8 +6,6 @@ import 'fake-indexeddb/auto'
 import { isClinicState, loadState, parseClinicState, saveState } from '../persistence'
 import { CLINIC_STATE_COLLECTIONS, createEmptyClinicState, type ClinicState } from '@/shared/domain/types'
 
-/** fixtures/clinic-document.json is the canonical document the Rust guard is
- * pinned to as well; read it directly — it lives outside the Vite root. */
 const fixtureDocument = (): ClinicState =>
   JSON.parse(readFileSync(resolve(process.cwd(), '../../contracts/fixtures/clinic-document.json'), 'utf-8'))
 
@@ -50,9 +48,6 @@ describe('isClinicState / parseClinicState', () => {
   })
 
   it('CLINIC_STATE_COLLECTIONS and the fixture agree exactly', () => {
-    // The fixture is the single source: the Rust guards derive their list from
-    // it, so this test keeps the TS list honest in both directions — a
-    // collection added here without the fixture (or there without here) fails.
     const fixture = fixtureDocument() as Record<string, unknown>
     const keys = Object.entries(fixture)
       .filter(([, value]) => Array.isArray(value))
@@ -109,7 +104,6 @@ describe('loadState (web adapter)', () => {
     const loaded = await loadState()
     expect(loaded?.clinic.name).toBe('Baan Sathorn')
     expect(window.localStorage.getItem('vetcare:state:v1')).toBeNull()
-    // The migrated copy is what the next load reads.
     expect((await loadState())?.clinic.name).toBe('Baan Sathorn')
   })
 })

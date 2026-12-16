@@ -7,12 +7,6 @@ import { Input } from '@/shared/ui/input'
 import { DataTable } from '@/shared/ui/patterns/data-table'
 import { Field, Panel, Pill } from '@/shared/ui/patterns/fields'
 
-/**
- * Settings → Synchronization. One clinic document shared by every computer:
- * each device saves locally first and then offers its change to the server.
- * The status shown here is what the server acknowledged, never the local save.
- */
-
 interface ConnectionFieldsProps {
   url: string
   deviceName: string
@@ -67,7 +61,6 @@ const ConnectionFields = ({ url, deviceName, token, clinicId, invalidUrl, onUrl,
 
 const invalidUrlRejected = (code?: string) => code === 'sync.invalid_url'
 
-/** The connection form shown while sync is off. */
 const ConnectForm = () => {
   const { session, dispatch } = useClinic()
   const [url, setUrl] = useState('')
@@ -101,7 +94,6 @@ const ConnectForm = () => {
   )
 }
 
-/** Every computer allowed to write this clinic document. */
 const DevicesSection = () => {
   const { session } = useClinic()
   const { t } = useLingui()
@@ -214,7 +206,6 @@ const DevicesSection = () => {
   )
 }
 
-/** Status, connection and device management once a server is configured. */
 const ConnectedPanel = () => {
   const { session, dispatch } = useClinic()
   const { t } = useLingui()
@@ -223,9 +214,6 @@ const ConnectedPanel = () => {
   const [deviceName, setDeviceName] = useState(config?.deviceName ?? '')
   const [token, setToken] = useState(config?.token ?? '')
   const [clinicId, setClinicId] = useState(config?.clinicId ?? '')
-  // Registering this device replaces the administrator token in the store.
-  // Adjust the form field during render (the React pattern for state derived
-  // from props) so saving the form cannot write the old token back.
   const [savedToken, setSavedToken] = useState(config?.token)
   if (config && config.token !== savedToken) {
     setSavedToken(config.token)

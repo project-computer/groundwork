@@ -14,7 +14,6 @@ export interface FieldProps {
   accessibilityLabel?: string
 }
 
-/** Labeled text input shell (ADR-0041): one Field shape everywhere. */
 export const Field = ({ label, value, onChangeText, placeholder, keyboardType, secureTextEntry, autoCapitalize, testID, multiline, accessibilityLabel }: FieldProps) => {
   const theme = useTheme()
   return (

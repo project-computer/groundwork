@@ -13,15 +13,9 @@ import { gateRoute } from '../src/store/gate'
 import { MobileStoreProvider, useMobileStore } from '../src/store/mobile-store'
 import { PharmacyStoreProvider } from '../src/store/pharmacy-store'
 
-/** First-run gate (ADR-0046, amending ADR-0040): not hydrated → nothing;
- * no clinic name → onboarding; named clinic → the tab app. Sync
- * enrollment is no longer an entry requirement (it returns inside
- * Settings, as the enroll modal route), never a wall in front of local
- * use. Sync banner is app-level (all tabs + stacks). */
 const Gate = () => {
   const { hydrated, store, retrySave, resolveSync, retrySync } = useMobileStore()
   const segments = useSegments()
-  // Dismissing parks this version; the banner tap reopens it.
   const [dismissedConflictVersion, setDismissedConflictVersion] = useState<number | null>(null)
   const conflict = store.session.syncConflict
   const conflictSheetVisible =

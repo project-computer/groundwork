@@ -5,12 +5,6 @@ import { pharmacyBaseStore as baseStore, pharmacyProductDraft as productDraft } 
 import { todayKey } from '@/shared/lib/format'
 import { pharmacyReducer as reducer } from '../pharmacy-store'
 
-/**
- * Pharmacy reducer tests: the stock ledger is append-only, batches merge per
- * lot, supplier invoices never receive twice, and a manual adjustment can
- * never take a batch below zero.
- */
-
 const withProduct = () => reducer(baseStore(), { type: 'productCreate', product: productDraft })
 
 const withSupplier = () => reducer(baseStore(), { type: 'supplierCreate', supplier: { name: 'Vet Supply Co' } })
@@ -94,7 +88,6 @@ describe('purchaseReceive', () => {
     expect(second.data.batches).toHaveLength(1)
     expect(second.data.stockMovements).toHaveLength(2)
     expect(batchRemaining(second.data.stockMovements, second.data.batches[0].id)).toBe(150)
-    // (100 × 10,000 + 50 × 20,000) / 150 = 13,333.33 → 13,333
     expect(second.data.batches[0].unitCostMinor).toBe(13333)
     expect(stockValueMinor(second.data)).toBe(150 * 13333)
   })

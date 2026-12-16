@@ -9,14 +9,8 @@ import { PatientPicker } from './components/patient-picker'
 import { VisitAgenda } from './components/visit-agenda'
 import { Button } from '@/shared/ui/button'
 
-/** Visits sort by recency of `openedAt`; every visit stays editable. */
 const byRecency = (a: Visit, b: Visit) => Date.parse(b.openedAt) - Date.parse(a.openedAt)
 
-/**
- * Visits (design-plan IA): the clinical encounter is the main task, so the
- * picker stays minimal — the agenda reopens any past visit, and a new one
- * starts by picking the patient.
- */
 export const VisitsView = () => {
   const { data, session, dispatch } = useClinic()
 
@@ -32,8 +26,6 @@ export const VisitsView = () => {
       />
     )
   }
-  // A visit whose patient record is gone falls back to the picker — an
-  // encounter is never rendered without its patient context.
 
   return <VisitPicker />
 }

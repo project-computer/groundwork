@@ -13,7 +13,6 @@ export interface SegmentedControlProps<T extends string> {
   testID?: string
 }
 
-/** Segmented picker (e.g. EN/TH language, Phase 2 T2.6). */
 export const SegmentedControl = <T extends string>({ options, value, onChange, testID }: SegmentedControlProps<T>) => {
   const theme = useTheme()
   return (

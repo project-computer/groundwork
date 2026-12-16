@@ -64,7 +64,6 @@ describe('PatientList (read-only browser)', () => {
     const data: ClinicState = { ...fixture(), patients }
     const { getByTestId, getByText, queryByText } = await render(<PatientList data={data} onOpenPatient={jest.fn()} />)
     expect(getByText('Patient 0000')).toBeTruthy()
-    // Windowed FlatList: rows past the initial window are not mounted yet.
     expect(queryByText('Patient 0999')).toBeNull()
     await fireEvent.changeText(getByTestId('patient-search'), 'Patient 0999')
     expect(getByText('Patient 0999')).toBeTruthy()

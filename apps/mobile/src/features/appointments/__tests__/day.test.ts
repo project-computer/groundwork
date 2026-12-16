@@ -13,7 +13,6 @@ const appt = (overrides: Partial<Appointment> & { id: string }): Appointment => 
   ...overrides,
 })
 
-// 17:30Z is the 00:30 ICT walk-in instant, stamped UTC.
 const fixture = (): ClinicState => ({
   ...createEmptyClinicState(() => 'clinic-1'),
   patients: [
@@ -25,7 +24,6 @@ const fixture = (): ClinicState => ({
     appt({ id: 'a-completed', startsAt: '2026-12-13T08:00:00+07:00', status: 'completed' }),
     appt({ id: 'a-booked', startsAt: '2026-12-13T09:00:00+07:00' }),
     appt({ id: 'a-checked-in', startsAt: '2026-12-13T10:00:00+07:00', status: 'checked_in' }),
-    // 08:56Z sorts before 09:00+07:00 lexically, after it chronologically.
     appt({ id: 'a-utc', startsAt: '2026-12-13T08:56:00Z' }),
     appt({ id: 'a-prev-day', startsAt: '2026-12-12T23:30:00+07:00' }),
     appt({ id: 'a-next-day', startsAt: '2026-12-14T09:00:00+07:00' }),
