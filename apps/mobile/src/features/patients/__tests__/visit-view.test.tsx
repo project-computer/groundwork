@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { fireEvent, render } from '@testing-library/react-native'
-import { newVisit, type Patient, type Visit } from '@groundwork/clinic-core'
+import { createEmptyClinicState, initialSession, newVisit, parseClinicState, reducer as clinicReducer, type Patient, type Visit } from '@groundwork/clinic-core'
 import { activateLocale } from '../../../lib/i18n'
-import { VisitView } from '../visit-view'
+import { VisitView, type VisitPatch } from '../visit-view'
 
 const patientFixture = (): Patient => ({
   id: 'p1',
@@ -89,18 +90,19 @@ describe('VisitView (R5 read-only scaffold + encounter edits, #82)', () => {
     expect(getByText('Visit not found')).toBeTruthy()
   })
 
-  it('with onPatch: CC, Hx and Plan patch the Visit; PE/Assessment/TX/RX stay read-only', async () => {
+  it('with onPatch: CC, Hx and Plan patch the Visit; PE/Assessment/TX/RX render their editors', async () => {
     const onPatch = jest.fn()
-    const { getByTestId, getByText, queryByTestId } = await render(<VisitView visit={populatedVisit()} patient={patientFixture()} onPatch={onPatch} />)
+    const { getByTestId, getByText } = await render(<VisitView visit={populatedVisit()} patient={patientFixture()} onPatch={onPatch} />)
     expect(getByTestId('visit-patient-name').props.children).toBe('Milo')
     expect(getByTestId('encounter-cc').props.value).toBe('Itchy ears')
     expect(getByTestId('encounter-hx').props.value).toBe('Scratching since Monday')
     expect(getByTestId('encounter-plan').props.value).toBe('Recheck in a week')
     expect(getByTestId('encounter-follow-up-date').props.value).toBe('2027-01-15')
-    // W9 sections render their recorded content as text, with no editors.
+    expect(getByTestId('encounter-pe-weight').props.value).toBe('4.2')
+    expect(getByTestId('encounter-pe-notes').props.value).toBe('Slight redness in both ears')
     expect(getByText(/Otitis externa/)).toBeTruthy()
     expect(getByText(/Ear cleaning/)).toBeTruthy()
-    expect(queryByTestId('encounter-pe')).toBeNull()
+    expect(getByTestId('encounter-rx-medication-r1').props.value).toBe('Otifree')
 
     await fireEvent.changeText(getByTestId('encounter-cc'), 'Sneezing')
     expect(onPatch).toHaveBeenCalledWith({ cc: 'Sneezing' })
@@ -132,6 +134,123 @@ describe('VisitView (R5 read-only scaffold + encounter edits, #82)', () => {
     expect(blank.queryByTestId('visit-section-started-cc')).toBeNull()
     expect(blank.queryByTestId('visit-section-started-plan')).toBeNull()
     expect(queryByTestId('visit-section-started-cc')).toBeTruthy()
+  })
+
+  it('PE: each vital and the findings patch the whole pe object (desktop Vitals parity)', async () => {
+    const onPatch = jest.fn()
+    const { getByTestId } = await render(<VisitView visit={populatedVisit()} onPatch={onPatch} />)
+    await fireEvent.changeText(getByTestId('encounter-pe-weight'), '4.8')
+    expect(onPatch).toHaveBeenLastCalledWith({ pe: { weightKg: '4.8', tempC: '38.5', heartRate: '120', respRate: '24', notes: 'Slight redness in both ears' } })
+    await fireEvent.changeText(getByTestId('encounter-pe-temp'), '39.1')
+    expect(onPatch).toHaveBeenLastCalledWith({ pe: { weightKg: '4.2', tempC: '39.1', heartRate: '120', respRate: '24', notes: 'Slight redness in both ears' } })
+    await fireEvent.changeText(getByTestId('encounter-pe-heart-rate'), '132')
+    expect(onPatch).toHaveBeenLastCalledWith({ pe: { weightKg: '4.2', tempC: '38.5', heartRate: '132', respRate: '24', notes: 'Slight redness in both ears' } })
+    await fireEvent.changeText(getByTestId('encounter-pe-resp-rate'), '28')
+    expect(onPatch).toHaveBeenLastCalledWith({ pe: { weightKg: '4.2', tempC: '38.5', heartRate: '120', respRate: '28', notes: 'Slight redness in both ears' } })
+    await fireEvent.changeText(getByTestId('encounter-pe-notes'), 'Ear canals clear')
+    expect(onPatch).toHaveBeenLastCalledWith({ pe: { weightKg: '4.2', tempC: '38.5', heartRate: '120', respRate: '24', notes: 'Ear canals clear' } })
+  })
+
+  it('Assessment: add (blank ignored), status switch, remove and notes patch the diagnosis list', async () => {
+    const onPatch = jest.fn()
+    const { getByTestId, getByText } = await render(<VisitView visit={populatedVisit()} onPatch={onPatch} newId={() => 'd-new'} />)
+    await fireEvent.press(getByTestId('encounter-add-diagnosis'))
+    expect(onPatch).not.toHaveBeenCalled()
+    await fireEvent.changeText(getByTestId('encounter-diagnosis-input'), '  Parasitic otitis externa  ')
+    await fireEvent.press(getByTestId('encounter-add-diagnosis'))
+    expect(onPatch).toHaveBeenLastCalledWith({
+      assessment: { notes: 'Both ears affected', diagnoses: [...populatedVisit().assessment.diagnoses, { id: 'd-new', description: 'Parasitic otitis externa', status: 'provisional' }] },
+    })
+    await fireEvent.press(getByText('provisional'))
+    expect(onPatch).toHaveBeenLastCalledWith({
+      assessment: { notes: 'Both ears affected', diagnoses: [{ id: 'd1', description: 'Otitis externa', status: 'provisional' }] },
+    })
+    await fireEvent.press(getByTestId('encounter-diagnosis-remove-d1'))
+    expect(onPatch).toHaveBeenLastCalledWith({ assessment: { notes: 'Both ears affected', diagnoses: [] } })
+    await fireEvent.changeText(getByTestId('encounter-assessment-notes'), 'Left ear worse')
+    expect(onPatch).toHaveBeenLastCalledWith({ assessment: { notes: 'Left ear worse', diagnoses: populatedVisit().assessment.diagnoses } })
+  })
+
+  it('TX: add (blank ignored) and remove patch the items list', async () => {
+    const onPatch = jest.fn()
+    const { getByTestId } = await render(<VisitView visit={populatedVisit()} onPatch={onPatch} newId={() => 't-new'} />)
+    await fireEvent.press(getByTestId('encounter-add-tx'))
+    expect(onPatch).not.toHaveBeenCalled()
+    await fireEvent.changeText(getByTestId('encounter-tx-input'), 'Wound dressing')
+    await fireEvent.press(getByTestId('encounter-add-tx'))
+    expect(onPatch).toHaveBeenLastCalledWith({ tx: { items: [...populatedVisit().tx.items, { id: 't-new', description: 'Wound dressing' }] } })
+    await fireEvent.press(getByTestId('encounter-tx-remove-t1'))
+    expect(onPatch).toHaveBeenLastCalledWith({ tx: { items: [] } })
+  })
+
+  it('RX: add appends a blank row, each field patches its row, remove drops it', async () => {
+    const onPatch = jest.fn()
+    const { getByTestId } = await render(<VisitView visit={populatedVisit()} onPatch={onPatch} newId={() => 'r-new'} />)
+    await fireEvent.press(getByTestId('encounter-add-rx'))
+    expect(onPatch).toHaveBeenLastCalledWith({
+      rx: { items: [...populatedVisit().rx.items, { id: 'r-new', medication: '', dose: '', route: '', frequency: '', duration: '' }] },
+    })
+    await fireEvent.changeText(getByTestId('encounter-rx-dose-r1'), '3 drops')
+    expect(onPatch).toHaveBeenLastCalledWith({ rx: { items: [{ ...populatedVisit().rx.items[0], dose: '3 drops' }] } })
+    await fireEvent.changeText(getByTestId('encounter-rx-frequency-r1'), 'once daily')
+    expect(onPatch).toHaveBeenLastCalledWith({ rx: { items: [{ ...populatedVisit().rx.items[0], frequency: 'once daily' }] } })
+    await fireEvent.press(getByTestId('encounter-rx-remove-r1'))
+    expect(onPatch).toHaveBeenLastCalledWith({ rx: { items: [] } })
+  })
+
+  it('RX on a blank Visit: the empty hint shows and Add medication starts the first row', async () => {
+    const onPatch = jest.fn()
+    const { getByTestId, getByText } = await render(<VisitView visit={newVisit('v-blank', 'p1', '2026-02-01T09:00:00Z')} onPatch={onPatch} newId={() => 'r-first'} />)
+    expect(getByText('No medication prescribed yet.')).toBeTruthy()
+    await fireEvent.press(getByTestId('encounter-add-rx'))
+    expect(onPatch).toHaveBeenCalledWith({ rx: { items: [{ id: 'r-first', medication: '', dose: '', route: '', frequency: '', duration: '' }] } })
+  })
+
+  it('guard round-trip: section patches applied through the reducer pass parseClinicState unchanged', async () => {
+    const patches: VisitPatch[] = []
+    let sequence = 0
+    const StatefulVisit = () => {
+      const [visit, setVisit] = useState<Visit>(populatedVisit)
+      return (
+        <VisitView
+          visit={visit}
+          onPatch={(patch) => {
+            patches.push(patch)
+            setVisit((current) => ({ ...current, ...patch }))
+          }}
+          newId={() => `row-${++sequence}`}
+        />
+      )
+    }
+    const { getByTestId } = await render(<StatefulVisit />)
+    await fireEvent.changeText(getByTestId('encounter-pe-weight'), '5.1')
+    await fireEvent.changeText(getByTestId('encounter-pe-notes'), 'Both ears still red')
+    await fireEvent.changeText(getByTestId('encounter-diagnosis-input'), 'Parasitic otitis externa')
+    await fireEvent.press(getByTestId('encounter-add-diagnosis'))
+    await fireEvent.changeText(getByTestId('encounter-assessment-notes'), 'Review in a week')
+    await fireEvent.changeText(getByTestId('encounter-tx-input'), 'Ear cleaning, repeat')
+    await fireEvent.press(getByTestId('encounter-add-tx'))
+    await fireEvent.press(getByTestId('encounter-add-rx'))
+    await fireEvent.changeText(getByTestId('encounter-rx-medication-r1'), 'Otifree drops')
+
+    const data = { ...createEmptyClinicState(), patients: [patientFixture()], visits: [populatedVisit()] }
+    const applied = patches.reduce((store, patch) => clinicReducer(store, { type: 'visitPatch', visitId: 'v1', patch }), { data, session: initialSession })
+    const parsed = parseClinicState(JSON.parse(JSON.stringify(applied.data)))
+    expect(parsed).not.toBeNull()
+    expect(parsed?.visits[0]).toEqual(applied.data.visits[0])
+    const visit = parsed?.visits[0] as Visit
+    expect(visit.pe).toEqual({ weightKg: '5.1', tempC: '38.5', heartRate: '120', respRate: '24', notes: 'Both ears still red' })
+    expect(visit.assessment.diagnoses).toEqual([
+      { id: 'd1', description: 'Otitis externa', status: 'confirmed' },
+      { id: 'row-1', description: 'Parasitic otitis externa', status: 'provisional' },
+    ])
+    expect(visit.assessment.notes).toBe('Review in a week')
+    expect(visit.tx.items).toEqual([
+      { id: 't1', description: 'Ear cleaning' },
+      { id: 'row-2', description: 'Ear cleaning, repeat' },
+    ])
+    expect(visit.rx.items[0]?.medication).toBe('Otifree drops')
+    expect(visit.rx.items[1]).toEqual({ id: 'row-3', medication: '', dose: '', route: '', frequency: '', duration: '' })
   })
 
   it('renders section labels in Thai', async () => {
