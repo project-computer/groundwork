@@ -7745,6 +7745,22 @@
         }
       }
     },
+    "No suppliers yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No suppliers yet."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยังไม่มีผู้จำหน่าย"
+          }
+        }
+      }
+    },
     "No upcoming appointment": {
       "localizations": {
         "en": {

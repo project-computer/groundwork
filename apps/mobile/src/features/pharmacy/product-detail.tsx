@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { FlatList, StyleSheet, Text, View } from 'react-native'
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import {
   isExpired,
   productAvailable,
@@ -19,13 +19,15 @@ import { REGULATORY_LABEL, STOCK_MOVEMENT_LABEL } from './labels'
 export interface ProductDetailProps {
   data: PharmacyState
   productId: string
+  /** Opens the edit form (route pushes it); omitted renders read-only. */
+  onEdit?: () => void
 }
 
 const quantityText = (value: number, unit: string): string => `${formatQuantity(value)} ${unit}`
 const deltaText = (value: number): string => (value > 0 ? `+${formatQuantity(value)}` : formatQuantity(value))
 const qtyRemaining = (remaining: number, unit: string): string => `${formatQuantity(remaining)} ${unit}`
 
-export const ProductDetail = ({ data, productId }: ProductDetailProps) => {
+export const ProductDetail = ({ data, productId, onEdit }: ProductDetailProps) => {
   const theme = useTheme()
   const today = todayKey()
   const product = data.products.find((row) => row.id === productId)
@@ -85,6 +87,11 @@ export const ProductDetail = ({ data, productId }: ProductDetailProps) => {
           {detail(translate('On hand'), quantityText(productOnHand(data.stockMovements, product.id), product.unit))}
           {detail(translate('Minimum stock'), formatQuantity(product.minimumStock))}
           {product.barcode ? detail(translate('Barcode'), product.barcode) : null}
+          {onEdit ? (
+            <Pressable testID="product-edit" accessibilityRole="button" onPress={onEdit} style={[styles.editButton, { borderColor: theme.border }]}>
+              <Text style={[styles.editLabel, { color: theme.primary }]}>{translate('Edit product')}</Text>
+            </Pressable>
+          ) : null}
 
           {sectionTitle(translate('Batches'))}
           {batches.length === 0 ? (
@@ -136,4 +143,6 @@ const styles = StyleSheet.create({
   section: { fontSize: 17, fontWeight: '600', marginTop: 12 },
   badge: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 },
   badgeLabel: { fontSize: 12, fontWeight: '600' },
+  editButton: { minHeight: 44, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  editLabel: { fontSize: 15, fontWeight: '600' },
 })

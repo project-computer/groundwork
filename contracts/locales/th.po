@@ -2101,6 +2101,10 @@ msgstr "ยังไม่มีการเคลื่อนไหวสต็
 msgid "No stock received for this product."
 msgstr "ยังไม่ได้รับสต็อกสำหรับสินค้านี้"
 
+#: apps/mobile (suppliers, issue #93)
+msgid "No suppliers yet."
+msgstr "ยังไม่มีผู้จำหน่าย"
+
 #: src/features/pharmacy/components/inventory-panel.tsx
 msgid "No stock received yet"
 msgstr "ยังไม่มีการรับสินค้าเข้า"

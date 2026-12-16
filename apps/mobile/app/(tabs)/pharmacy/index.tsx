@@ -39,6 +39,14 @@ const PharmacyScreen = () => {
             </Pressable>
           </>
         )}
+        <View style={styles.actions}>
+          <Pressable testID="pharmacy-add-product" accessibilityRole="button" onPress={() => router.push('/(tabs)/pharmacy/new')} style={[styles.actionButton, { backgroundColor: theme.primary }]}>
+            <Text style={[styles.actionLabel, { color: theme.primaryForeground }]}>{translate('Add product')}</Text>
+          </Pressable>
+          <Pressable testID="pharmacy-suppliers" accessibilityRole="button" onPress={() => router.push('/(tabs)/pharmacy/suppliers')} style={[styles.actionButton, styles.actionOutline, { borderColor: theme.border }]}>
+            <Text style={[styles.actionLabel, { color: theme.primary }]}>{translate('Suppliers')}</Text>
+          </Pressable>
+        </View>
         <ProductList
           data={store.data}
           onOpenProduct={(id) => router.push(`/(tabs)/pharmacy/${id}`)}
@@ -55,6 +63,10 @@ const styles = StyleSheet.create({
   body: { fontSize: 14, lineHeight: 20 },
   button: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   buttonLabel: { fontSize: 16, fontWeight: '700' },
+  actions: { flexDirection: 'row', gap: 8 },
+  actionButton: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  actionOutline: { borderWidth: 1 },
+  actionLabel: { fontSize: 15, fontWeight: '600' },
 })
 
 export default PharmacyScreen
