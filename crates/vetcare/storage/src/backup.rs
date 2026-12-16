@@ -114,7 +114,8 @@ fn photo_key_from_entry(name: &str) -> Result<String, String> {
 
 fn photo_key_matches_attachment(key: &str, attachment: &Value) -> bool {
     attachment.get("storageKey").and_then(Value::as_str) == Some(key)
-        || attachment.get("id").and_then(Value::as_str) == key.rsplit_once('.').map(|(stem, _)| stem)
+        || attachment.get("id").and_then(Value::as_str)
+            == key.rsplit_once('.').map(|(stem, _)| stem)
 }
 
 fn referenced_keys(state: &Value) -> Vec<String> {
@@ -443,11 +444,11 @@ pub fn restore(db: &Db, store: &PhotoStore, path: &Path) -> Result<RestoreOutcom
                     obj.insert("storage".to_string(), json!("local-file"));
                     obj.insert("storageKey".to_string(), json!(key));
                 }
-            } else if attachment.get("storage").and_then(Value::as_str) == Some("local-idb") {
-                if let Some(obj) = attachment.as_object_mut() {
-                    obj.insert("storage".to_string(), json!("cloud"));
-                    obj.remove("storageKey");
-                }
+            } else if attachment.get("storage").and_then(Value::as_str) == Some("local-idb")
+                && let Some(obj) = attachment.as_object_mut()
+            {
+                obj.insert("storage".to_string(), json!("cloud"));
+                obj.remove("storageKey");
             }
         }
     }

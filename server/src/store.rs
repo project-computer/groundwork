@@ -55,16 +55,9 @@ pub struct DeviceRegistration {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum PushOutcome {
-    Accepted {
-        version: i64,
-        duplicate: bool,
-    },
-    Conflict {
-        version: i64,
-    },
-    RequestIdConflict {
-        version: i64,
-    },
+    Accepted { version: i64, duplicate: bool },
+    Conflict { version: i64 },
+    RequestIdConflict { version: i64 },
     DeviceRevoked,
 }
 
