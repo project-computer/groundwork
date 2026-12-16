@@ -49,6 +49,22 @@
         }
       }
     },
+    ". Importing it again adds nothing that already exists.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ". Importing it again adds nothing that already exists."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " นำเข้าอีกครั้งจะไม่เพิ่มรายการที่มีอยู่แล้ว"
+          }
+        }
+      }
+    },
     "A bill held at the counter waits here until it is settled or voided.": {
       "localizations": {
         "en": {
@@ -61,6 +77,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "A bill held at the counter waits here until it is settled or voided."
+          }
+        }
+      }
+    },
+    "A clinic file with": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A clinic file with"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์คลินิกที่มี"
           }
         }
       }
@@ -2881,6 +2913,22 @@
         }
       }
     },
+    "Columns not used:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columns not used:"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คอลัมน์ที่ไม่ได้ใช้:"
+          }
+        }
+      }
+    },
     "Columns not used: {0}": {
       "localizations": {
         "en": {
@@ -5101,6 +5149,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "นำเข้าข้อมูล"
+          }
+        }
+      }
+    },
+    "Imported": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "นำเข้าแล้ว"
           }
         }
       }
@@ -10561,6 +10625,22 @@
         }
       }
     },
+    "Row": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Row"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แถวที่"
+          }
+        }
+      }
+    },
     "Row {0}: ": {
       "localizations": {
         "en": {
@@ -13169,6 +13249,22 @@
         }
       }
     },
+    "This exact file was already imported on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This exact file was already imported on"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์นี้ถูกนำเข้าไปเมื่อ"
+          }
+        }
+      }
+    },
     "This exact file was already imported on {0}. Importing it again adds nothing that already exists.": {
       "localizations": {
         "en": {
@@ -14769,6 +14865,22 @@
         }
       }
     },
+    "attachments. Records that already exist here are kept as they are.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "attachments. Records that already exist here are kept as they are."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์แนบ รายการที่มีอยู่แล้วในเครื่องนี้จะคงเดิมไว้"
+          }
+        }
+      }
+    },
     "average sale": {
       "localizations": {
         "en": {
@@ -15457,6 +15569,22 @@
         }
       }
     },
+    "more.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "more."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รายการ"
+          }
+        }
+      }
+    },
     "need stock attention": {
       "localizations": {
         "en": {
@@ -15565,6 +15693,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "ผู้ป่วย"
+          }
+        }
+      }
+    },
+    "patients already existed and were not duplicated.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "patients already existed and were not duplicated."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ผู้ป่วยมีอยู่แล้วและไม่ถูกสร้างซ้ำ"
+          }
+        }
+      }
+    },
+    "patients and": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "patients and"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ผู้ป่วย และ"
+          }
+        }
+      }
+    },
+    "patients have an MRN that already exists here and will be renumbered to a new MRN.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "patients have an MRN that already exists here and will be renumbered to a new MRN."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ผู้ป่วยมีเลขประจำตัว (MRN) ที่ซ้ำกับที่มีอยู่แล้วและจะได้รับเลขใหม่"
+          }
+        }
+      }
+    },
+    "patients,": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "patients,"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ผู้ป่วย,"
           }
         }
       }
@@ -15713,6 +15905,22 @@
         }
       }
     },
+    "records were kept as they were.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "records were kept as they were."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รายการถูกคงไว้ตามเดิม"
+          }
+        }
+      }
+    },
     "refunded": {
       "localizations": {
         "en": {
@@ -15757,6 +15965,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "รายการพร้อมนำเข้า"
+          }
+        }
+      }
+    },
+    "rows will be skipped.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rows will be skipped."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แถวจะถูกข้าม"
           }
         }
       }
@@ -16029,6 +16253,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "การรักษา"
+          }
+        }
+      }
+    },
+    "visits and": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "visits and"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ครั้งเข้ารับบริการ และ"
+          }
+        }
+      }
+    },
+    "visits.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "visits."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ครั้งเข้ารับบริการ"
           }
         }
       }
@@ -16461,6 +16717,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ข.ย.3 license profile"
+          }
+        }
+      }
+    },
+    "…and": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "…and"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "…และ"
           }
         }
       }

@@ -4439,3 +4439,71 @@ msgstr "ที่อยู่เซิร์ฟเวอร์"
 #: apps/mobile (settings sync)
 msgid "Administrator token"
 msgstr "โทเคนผู้ดูแลระบบ"
+
+#: apps/mobile (settings import)
+msgid "rows will be skipped."
+msgstr "แถวจะถูกข้าม"
+
+#: apps/mobile (settings import)
+msgid "Columns not used:"
+msgstr "คอลัมน์ที่ไม่ได้ใช้:"
+
+#: apps/mobile (settings import)
+msgid "Row"
+msgstr "แถวที่"
+
+#: apps/mobile (settings import)
+msgid "…and"
+msgstr "…และ"
+
+#: apps/mobile (settings import)
+msgid "more."
+msgstr "รายการ"
+
+#: apps/mobile (settings import)
+msgid "A clinic file with"
+msgstr "ไฟล์คลินิกที่มี"
+
+#: apps/mobile (settings import)
+msgid "patients,"
+msgstr "ผู้ป่วย,"
+
+#: apps/mobile (settings import)
+msgid "visits and"
+msgstr "ครั้งเข้ารับบริการ และ"
+
+#: apps/mobile (settings import)
+msgid "attachments. Records that already exist here are kept as they are."
+msgstr "ไฟล์แนบ รายการที่มีอยู่แล้วในเครื่องนี้จะคงเดิมไว้"
+
+#: apps/mobile (settings import)
+msgid "patients have an MRN that already exists here and will be renumbered to a new MRN."
+msgstr "ผู้ป่วยมีเลขประจำตัว (MRN) ที่ซ้ำกับที่มีอยู่แล้วและจะได้รับเลขใหม่"
+
+#: apps/mobile (settings import)
+msgid "Imported"
+msgstr "นำเข้าแล้ว"
+
+#: apps/mobile (settings import)
+msgid "patients and"
+msgstr "ผู้ป่วย และ"
+
+#: apps/mobile (settings import)
+msgid "visits."
+msgstr "ครั้งเข้ารับบริการ"
+
+#: apps/mobile (settings import)
+msgid "patients already existed and were not duplicated."
+msgstr "ผู้ป่วยมีอยู่แล้วและไม่ถูกสร้างซ้ำ"
+
+#: apps/mobile (settings import)
+msgid "records were kept as they were."
+msgstr "รายการถูกคงไว้ตามเดิม"
+
+#: apps/mobile (settings import)
+msgid "This exact file was already imported on"
+msgstr "ไฟล์นี้ถูกนำเข้าไปเมื่อ"
+
+#: apps/mobile (settings import)
+msgid ". Importing it again adds nothing that already exists."
+msgstr " นำเข้าอีกครั้งจะไม่เพิ่มรายการที่มีอยู่แล้ว"
