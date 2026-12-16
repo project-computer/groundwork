@@ -196,9 +196,9 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
   const lastSaved = useRef<ClinicState | null>(null)
   const saveSeq = useRef(0)
   const dailySnapshot = useRef<Promise<void> | null>(null)
-  const latest = useRef(store)
+  const latestStore = useRef(store)
   useEffect(() => {
-    latest.current = store
+    latestStore.current = store
   })
 
   const syncNowRef = useRef<() => Promise<void>>(async () => undefined)
@@ -323,7 +323,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       }
       if (seq !== saveSeq.current) return
       lastSaved.current = document
-      if (latest.current.data === document) {
+      if (latestStore.current.data === document) {
         dispatch({ type: 'session', patch: { saveStatus: 'saved', savedAt: new Date().toISOString(), saveError: undefined } })
       }
     },
@@ -335,7 +335,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       clearTimeout(saveTimer.current)
       saveTimer.current = null
     }
-    const document = latest.current.data
+    const document = latestStore.current.data
     if (document === lastSaved.current) return
     dispatch({ type: 'session', patch: { saveStatus: 'saving' } })
     void persistNow(document)
@@ -348,7 +348,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
   useEffect(() => {
     if (!hydrated) return
     if (store.data === lastSaved.current) return
-    if (latest.current.session.syncDirty && metaRef.current && !metaRef.current.dirty) {
+    if (latestStore.current.session.syncDirty && metaRef.current && !metaRef.current.dirty) {
       void saveMeta({ ...metaRef.current, dirty: true })
     }
     dispatch({ type: 'session', patch: { saveStatus: 'saving' } })
@@ -369,33 +369,33 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
   useEffect(() => deps.lifecycle?.onBackground(flushPendingSave), [deps.lifecycle, flushPendingSave])
 
   const performSync = useCallback(async (): Promise<boolean> => {
-    const loaded = configRef.current
+    const loadedConfig = configRef.current
     const meta = metaRef.current
-    if (!loaded || !meta) return false
-    if (latest.current.session.syncStatus === 'revoked') return false
-    const resolution = pendingResolutionRef.current ?? latest.current.session.syncResolution
+    if (!loadedConfig || !meta) return false
+    if (latestStore.current.session.syncStatus === 'revoked') return false
+    const resolution = pendingResolutionRef.current ?? latestStore.current.session.syncResolution
     const forced = forceNextSyncRef.current
-    if (latest.current.session.syncStatus === 'conflict' && !resolution && !forced) return false
+    if (latestStore.current.session.syncStatus === 'conflict' && !resolution && !forced) return false
     forceNextSyncRef.current = false
-    const syncConfig: SyncConfig = { url: loaded.url, deviceName: loaded.deviceName, token: loaded.token, clinicId: loaded.clinicId }
+    const syncConfig: SyncConfig = { url: loadedConfig.url, deviceName: loadedConfig.deviceName, token: loadedConfig.token, clinicId: loadedConfig.clinicId }
     if (!deps.reachability.isOnline()) {
       dispatch({ type: 'session', patch: { syncStatus: 'offline', syncConfig } })
       return false
     }
-    const sent = latest.current.data
+    const sent = latestStore.current.data
     dispatch({ type: 'session', patch: { syncStatus: 'syncing', syncConfig } })
     const result = await runSync({
       config: syncConfig,
       meta,
       document: sent,
-      dirty: meta.dirty || latest.current.session.syncDirty,
+      dirty: meta.dirty || latestStore.current.session.syncDirty,
       online: deps.reachability.isOnline(),
       resolution,
       adapter: clinicSyncAdapter,
     })
     if (resolution && pendingResolutionRef.current === resolution) pendingResolutionRef.current = null
-    const editedSince = latest.current.data !== sent
-    await saveMeta(editedSince && latest.current.session.syncDirty ? { ...result.meta, dirty: true } : result.meta)
+    const editedSince = latestStore.current.data !== sent
+    await saveMeta(editedSince && latestStore.current.session.syncDirty ? { ...result.meta, dirty: true } : result.meta)
     dispatch({ type: 'syncSettled', outcome: result.outcome, sent })
     return result.outcome.type === 'pulled' || result.outcome.type === 'pushed' || result.outcome.type === 'up-to-date'
   }, [deps.reachability, runSync, saveMeta])
@@ -410,7 +410,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
 
   const resolveSync = useCallback(
     async (choice: SyncResolution['choice']): Promise<void> => {
-      const conflict = latest.current.session.syncConflict
+      const conflict = latestStore.current.session.syncConflict
       if (!conflict) return
       pendingResolutionRef.current = { choice, version: conflict.version }
       dispatch({ type: 'syncResolve', choice })
@@ -429,7 +429,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     const cycle = createSyncCycle({
       runSync: performSync,
       isOnline: () => deps.reachability.isOnline(),
-      isEnabled: () => configRef.current !== null && latest.current.session.syncStatus !== 'revoked',
+      isEnabled: () => configRef.current !== null && latestStore.current.session.syncStatus !== 'revoked',
     })
     syncCycleRef.current = cycle
     const sources = deps.syncTriggers
@@ -442,7 +442,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
         cycle.notifyOnline()
       } else {
         cycle.notifyOffline()
-        if (configRef.current && latest.current.session.syncStatus !== 'revoked') {
+        if (configRef.current && latestStore.current.session.syncStatus !== 'revoked') {
           dispatch({ type: 'session', patch: { syncStatus: 'offline' } })
         }
       }
@@ -469,7 +469,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       const registerDevice = deps.registerDevice ?? registerDeviceWithAdminToken
       const result = await registerDevice(
         { url: input.url, deviceName: input.deviceName, token: input.adminToken },
-        latest.current.data.clinic.id,
+        latestStore.current.data.clinic.id,
         meta.deviceId,
         input.deviceName,
       )
@@ -507,14 +507,14 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
   }, [deps.documentPicker])
 
   const previewImport = useCallback(
-    async (picked: PickedDocument): Promise<MobileImportPreview> => buildImportPreview(picked, latest.current.data, sha256Hex),
+    async (picked: PickedDocument): Promise<MobileImportPreview> => buildImportPreview(picked, latestStore.current.data, sha256Hex),
     [],
   )
 
   const createBackup = useCallback(async (): Promise<string> => {
     const backupFiles = deps.backupFiles
     if (!backupFiles) throw backupUnavailable()
-    const packed = await packClinicDocument(latest.current.data)
+    const packed = await packClinicDocument(latestStore.current.data)
     const fileName = `vetcare-backup-${new Date().toISOString().slice(0, 10)}.zip`
     await backupFiles.shareBackupFile(packed.archive, fileName)
     return fileName

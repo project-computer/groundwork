@@ -79,16 +79,16 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
   const { session } = store
   const [hydrated, setHydrated] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const latest = useRef<Store>(store)
+  const latestStore = useRef<Store>(store)
   useEffect(() => {
-    latest.current = store
+    latestStore.current = store
   })
   const trackedDispatch = useCallback((action: Action) => {
-    latest.current = reducer(latest.current, action)
+    latestStore.current = reducer(latestStore.current, action)
     dispatch(action)
   }, [])
   const lastSaved = useRef<ClinicState | null>(null)
-  const syncIdentity = useRef<string | null>(null)
+  const syncConnectionKey = useRef<string | null>(null)
   const syncMeta = useRef<SyncMeta | null>(null)
   const syncRunning = useRef(false)
 
@@ -118,17 +118,17 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     const config = store.session.syncConfig
     if (!config) return
     const identity = `${config.url}\n${config.clinicId ?? ''}`
-    if (syncIdentity.current !== null && identity !== syncIdentity.current && syncMeta.current) {
+    if (syncConnectionKey.current !== null && identity !== syncConnectionKey.current && syncMeta.current) {
       syncMeta.current = { ...syncMeta.current, serverVersion: 0, dirty: true }
       saveSyncMeta(syncMeta.current)
     }
-    syncIdentity.current = identity
+    syncConnectionKey.current = identity
   }, [store.session.syncConfig, hydrated])
 
   useEffect(() => {
     if (!hydrated) return
     if (timer.current) clearTimeout(timer.current)
-    if (latest.current.session.syncDirty && syncMeta.current && !syncMeta.current.dirty) {
+    if (latestStore.current.session.syncDirty && syncMeta.current && !syncMeta.current.dirty) {
       syncMeta.current = { ...syncMeta.current, dirty: true }
       saveSyncMeta(syncMeta.current)
     }
@@ -142,7 +142,7 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
         }
         lastSaved.current = store.data
         dispatch({ type: 'session', patch: { saveStatus: 'saved', savedAt: now(), saveError: undefined } })
-        if (latest.current.session.syncConfig && (latest.current.session.syncDirty || syncMeta.current?.dirty)) dispatch({ type: 'syncRequest' })
+        if (latestStore.current.session.syncConfig && (latestStore.current.session.syncDirty || syncMeta.current?.dirty)) dispatch({ type: 'syncRequest' })
       })
     }, SAVE_DEBOUNCE_MS)
     return () => {
@@ -155,18 +155,18 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     const config = session.syncConfig
     const meta = syncMeta.current
     if (!meta) return
-    const sent = latest.current.data
-    const dirty = latest.current.session.syncDirty || meta.dirty
+    const sent = latestStore.current.data
+    const dirty = latestStore.current.session.syncDirty || meta.dirty
     syncRunning.current = true
     dispatch({ type: 'session', patch: { syncStatus: 'syncing' } })
     void runSync({ config, meta, document: sent, dirty, online: navigator.onLine, resolution: session.syncResolution, adapter: clinicSyncAdapter }).then((result) => {
       syncRunning.current = false
-      const editedSince = latest.current.data !== sent
+      const editedSince = latestStore.current.data !== sent
       if (result.outcome.type === 'pulled' && editedSince) {
         dispatch({ type: 'syncSettled', outcome: result.outcome, sent })
         return
       }
-      const stillDirty = result.meta.dirty || (editedSince && latest.current.session.syncDirty)
+      const stillDirty = result.meta.dirty || (editedSince && latestStore.current.session.syncDirty)
       syncMeta.current = stillDirty ? { ...result.meta, dirty: true } : result.meta
       saveSyncMeta(syncMeta.current)
       dispatch({ type: 'syncSettled', outcome: result.outcome, sent })
@@ -190,7 +190,7 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const flush = () => {
-      const data = latest.current.data
+      const data = latestStore.current.data
       if (data === lastSaved.current) return
       stageDraft(data)
       saveState(data, () => {})
@@ -277,7 +277,7 @@ export const useDataTools = (): DataTools => {
   const { data, dispatch } = useClinic()
   const { data: pharmacyData, dispatch: pharmacyDispatch } = usePharmacy()
   return useMemo(() => {
-    const apply = (outcome: RestoreOutcome): RestoreReport => {
+    const applyRestore = (outcome: RestoreOutcome): RestoreReport => {
       dispatch({ type: 'restore', data: outcome.state })
       if (outcome.hasPharmacyRecords && outcome.pharmacyState) {
         pharmacyDispatch({ type: 'restore', data: outcome.pharmacyState })
@@ -290,11 +290,11 @@ export const useDataTools = (): DataTools => {
         const source = await pickBackup()
         if (!source) return null
         const manifest = await readBackupManifest(source)
-        return { manifest, confirm: async () => apply(await restoreBackup(source)) }
+        return { manifest, confirm: async () => applyRestore(await restoreBackup(source)) }
       },
       previewSnapshot: async (snapshot) => {
         const manifest = await inspectSnapshot(snapshot)
-        return { manifest, confirm: async () => apply(await restoreSnapshot(snapshot)) }
+        return { manifest, confirm: async () => applyRestore(await restoreSnapshot(snapshot)) }
       },
       snapshots: listSnapshots,
       status: async () => ({ database: await databaseStatus(), missingFiles: await missingAttachmentFiles() }),
@@ -335,8 +335,8 @@ export const useImportTools = (): ImportTools => {
           } catch {
             throw new Error('import.invalid_json')
           }
-          const wrapped = raw as { format?: string; state?: unknown }
-          const document = wrapped.format === 'vetcare-export' ? wrapped.state : raw
+          const exportEnvelope = raw as { format?: string; state?: unknown }
+          const document = exportEnvelope.format === 'vetcare-export' ? exportEnvelope.state : raw
           const state = parseClinicState(document)
           if (!state) throw new Error('import.invalid_document')
           const counts = Object.fromEntries(CLINIC_STATE_COLLECTIONS.map((key) => [key, state[key].length]))

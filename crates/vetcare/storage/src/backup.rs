@@ -112,6 +112,11 @@ fn photo_key_from_entry(name: &str) -> Result<String, String> {
     Ok(key.to_string())
 }
 
+fn photo_key_matches_attachment(key: &str, attachment: &Value) -> bool {
+    attachment.get("storageKey").and_then(Value::as_str) == Some(key)
+        || attachment.get("id").and_then(Value::as_str) == key.rsplit_once('.').map(|(stem, _)| stem)
+}
+
 fn referenced_keys(state: &Value) -> Vec<String> {
     let mut keys = Vec::new();
     if let Some(list) = state.get("attachments").and_then(Value::as_array) {
@@ -384,11 +389,8 @@ pub fn restore(db: &Db, store: &PhotoStore, path: &Path) -> Result<RestoreOutcom
             .get("attachments")
             .and_then(Value::as_array)
             .is_some_and(|list| {
-                list.iter().any(|attachment| {
-                    attachment.get("storageKey").and_then(Value::as_str) == Some(key.as_str())
-                        || attachment.get("id").and_then(Value::as_str)
-                            == key.rsplit_once('.').map(|(stem, _)| stem)
-                })
+                list.iter()
+                    .any(|attachment| photo_key_matches_attachment(&key, attachment))
             });
         if !known {
             return Err(format!(
@@ -433,14 +435,9 @@ pub fn restore(db: &Db, store: &PhotoStore, path: &Path) -> Result<RestoreOutcom
         .and_then(Value::as_array_mut)
     {
         for attachment in list {
-            let matches_backup = |key: &String, attachment: &Value| {
-                attachment.get("storageKey").and_then(Value::as_str) == Some(key.as_str())
-                    || attachment.get("id").and_then(Value::as_str)
-                        == key.rsplit_once('.').map(|(stem, _)| stem)
-            };
             if let Some((key, _)) = verified
                 .iter()
-                .find(|(key, _)| matches_backup(key, attachment))
+                .find(|(key, _)| photo_key_matches_attachment(key, attachment))
             {
                 if let Some(obj) = attachment.as_object_mut() {
                     obj.insert("storage".to_string(), json!("local-file"));

@@ -82,7 +82,7 @@ export const DAY_MINUTES = MINUTES_PER_DAY
 
 export const clampMinutes = (minutes: number): number => Math.min(DAY_MINUTES, Math.max(0, minutes))
 
-export const minutesLabel = (abs: number): string => `${pad(Math.floor(abs / MINUTES_PER_HOUR) % HOURS_PER_DAY)}:${pad(abs % MINUTES_PER_HOUR)}`
+export const minutesLabel = (minutes: number): string => `${pad(Math.floor(minutes / MINUTES_PER_HOUR) % HOURS_PER_DAY)}:${pad(minutes % MINUTES_PER_HOUR)}`
 
 export const snapMinutes = (minutes: number, step: number = SNAP_STEP_MIN): number =>
   clampMinutes(Math.round(minutes / step) * step)

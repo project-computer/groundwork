@@ -28,12 +28,14 @@ export const SYNC_POLL_MS = 60_000
 export const SYNC_MAX_POLL_MS = 300_000
 export const RECONNECT_DEBOUNCE_MS = 500
 
+const MAX_BACKOFF_DOUBLINGS = 10
+
 export const nextPollDelayMs = (
   failures: number,
   pollMs: number = SYNC_POLL_MS,
   maxPollMs: number = SYNC_MAX_POLL_MS,
 ): number =>
-  Math.min(pollMs * 2 ** Math.min(Math.max(failures, 0), 10), maxPollMs)
+  Math.min(pollMs * 2 ** Math.min(Math.max(failures, 0), MAX_BACKOFF_DOUBLINGS), maxPollMs)
 
 export const createSyncCycle = (deps: SyncCycleDeps): SyncCycle => {
   const pollMs = deps.pollMs ?? SYNC_POLL_MS
@@ -97,8 +99,8 @@ export const createSyncCycle = (deps: SyncCycleDeps): SyncCycle => {
     running = true
     const run = async (): Promise<void> => {
       try {
-        const settled = await deps.runSync()
-        failures = settled ? 0 : failures + 1
+        const succeeded = await deps.runSync()
+        failures = succeeded ? 0 : failures + 1
       } catch {
         failures += 1
       } finally {

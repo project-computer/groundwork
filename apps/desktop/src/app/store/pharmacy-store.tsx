@@ -64,16 +64,16 @@ export const PharmacyProvider = ({ children }: { children: ReactNode }) => {
   const { session } = store
   const [hydrated, setHydrated] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const latest = useRef<PharmacyStore>(store)
+  const latestStore = useRef<PharmacyStore>(store)
   useEffect(() => {
-    latest.current = store
+    latestStore.current = store
   })
   const trackedDispatch = useCallback((action: PharmacyAction) => {
-    latest.current = pharmacyReducer(latest.current, action)
+    latestStore.current = pharmacyReducer(latestStore.current, action)
     dispatch(action)
   }, [])
   const lastSaved = useRef<PharmacyState | null>(null)
-  const syncIdentity = useRef<string | null>(null)
+  const syncConnectionKey = useRef<string | null>(null)
   const syncMeta = useRef<SyncMeta | null>(null)
   const syncRunning = useRef(false)
 
@@ -112,17 +112,17 @@ export const PharmacyProvider = ({ children }: { children: ReactNode }) => {
     const config = store.session.syncConfig
     if (!config) return
     const identity = `${config.url}\n${config.clinicId ?? ''}`
-    if (syncIdentity.current !== null && identity !== syncIdentity.current && syncMeta.current) {
+    if (syncConnectionKey.current !== null && identity !== syncConnectionKey.current && syncMeta.current) {
       syncMeta.current = { ...syncMeta.current, serverVersion: 0, dirty: true }
       saveSyncMeta(syncMeta.current, pharmacySyncKeys)
     }
-    syncIdentity.current = identity
+    syncConnectionKey.current = identity
   }, [store.session.syncConfig, hydrated])
 
   useEffect(() => {
     if (!hydrated) return
     if (timer.current) clearTimeout(timer.current)
-    if (latest.current.session.syncDirty && syncMeta.current && !syncMeta.current.dirty) {
+    if (latestStore.current.session.syncDirty && syncMeta.current && !syncMeta.current.dirty) {
       syncMeta.current = { ...syncMeta.current, dirty: true }
       saveSyncMeta(syncMeta.current, pharmacySyncKeys)
     }
@@ -136,7 +136,7 @@ export const PharmacyProvider = ({ children }: { children: ReactNode }) => {
         }
         lastSaved.current = store.data
         dispatch({ type: 'session', patch: { saveStatus: 'saved', savedAt: now(), saveError: undefined } })
-        if (latest.current.session.syncConfig && (latest.current.session.syncDirty || syncMeta.current?.dirty)) dispatch({ type: 'syncRequest' })
+        if (latestStore.current.session.syncConfig && (latestStore.current.session.syncDirty || syncMeta.current?.dirty)) dispatch({ type: 'syncRequest' })
       })
     }, SAVE_DEBOUNCE_MS)
     return () => {
@@ -149,18 +149,18 @@ export const PharmacyProvider = ({ children }: { children: ReactNode }) => {
     const config = session.syncConfig
     const meta = syncMeta.current
     if (!meta) return
-    const sent = latest.current.data
-    const dirty = latest.current.session.syncDirty || meta.dirty
+    const sent = latestStore.current.data
+    const dirty = latestStore.current.session.syncDirty || meta.dirty
     syncRunning.current = true
     dispatch({ type: 'session', patch: { syncStatus: 'syncing' } })
     void runSync({ config, meta, document: sent, dirty, online: navigator.onLine, resolution: session.syncResolution, adapter: pharmacySyncAdapter }).then((result) => {
       syncRunning.current = false
-      const editedSince = latest.current.data !== sent
+      const editedSince = latestStore.current.data !== sent
       if (result.outcome.type === 'pulled' && editedSince) {
         dispatch({ type: 'syncSettled', outcome: result.outcome, sent })
         return
       }
-      const stillDirty = result.meta.dirty || (editedSince && latest.current.session.syncDirty)
+      const stillDirty = result.meta.dirty || (editedSince && latestStore.current.session.syncDirty)
       syncMeta.current = stillDirty ? { ...result.meta, dirty: true } : result.meta
       saveSyncMeta(syncMeta.current, pharmacySyncKeys)
       dispatch({ type: 'syncSettled', outcome: result.outcome, sent })
@@ -184,7 +184,7 @@ export const PharmacyProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const flush = () => {
-      const data = latest.current.data
+      const data = latestStore.current.data
       if (data === lastSaved.current) return
       try {
         window.localStorage.setItem(PHARMACY_DRAFT_STAGING_KEY, JSON.stringify(data))

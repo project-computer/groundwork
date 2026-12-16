@@ -370,7 +370,7 @@ impl SqliteStore {
     ) -> Result<PushOutcome, String> {
         let mut conn = self.lock()?;
         let tx = conn.transaction().map_err(|error| error.to_string())?;
-        let stamp = now();
+        let timestamp = now();
 
         let existing_device: Option<(i64, String)> = tx
             .query_row(
@@ -386,7 +386,7 @@ impl SqliteStore {
                 tx.execute(
                     "UPDATE devices SET last_seen_at = ?1, name = ?2
                      WHERE clinic_id = ?3 AND device_id = ?4",
-                    params![stamp, device_name, clinic_id, device_id],
+                    params![timestamp, device_name, clinic_id, device_id],
                 )
                 .map_err(|error| error.to_string())?;
             }
@@ -394,7 +394,7 @@ impl SqliteStore {
                 tx.execute(
                     "INSERT INTO devices (clinic_id, device_id, name, registered_at, last_seen_at, revoked)
                      VALUES (?1, ?2, ?3, ?4, ?4, 0)",
-                    params![clinic_id, device_id, device_name, stamp],
+                    params![clinic_id, device_id, device_name, timestamp],
                 )
                 .map_err(|error| error.to_string())?;
             }
@@ -432,14 +432,9 @@ impl SqliteStore {
             }) => {
                 if last_request_id.as_deref() == Some(request_id) {
                     let last_device = last_device_id.as_deref().unwrap_or(&updated_by);
-                    let computed_hash;
-                    let last_hash = match &last_payload_sha256 {
-                        Some(hash) => hash.as_str(),
-                        None => {
-                            computed_hash = payload_hash(&stored_content);
-                            &computed_hash
-                        }
-                    };
+                    let last_hash = last_payload_sha256
+                        .clone()
+                        .unwrap_or_else(|| payload_hash(&stored_content));
                     if last_device == device_id && last_hash == incoming_hash {
                         PushOutcome::Accepted {
                             version,
@@ -460,7 +455,7 @@ impl SqliteStore {
                         params![
                             next,
                             content,
-                            stamp,
+                            timestamp,
                             device_id,
                             request_id,
                             device_id,
@@ -472,7 +467,7 @@ impl SqliteStore {
                     tx.execute(
                         "INSERT INTO revisions (clinic_id, version, content, device_id, created_at)
                          VALUES (?1, ?2, ?3, ?4, ?5)",
-                        params![clinic_id, next, content, device_id, stamp],
+                        params![clinic_id, next, content, device_id, timestamp],
                     )
                     .map_err(|error| error.to_string())?;
                     Self::prune_revisions(&tx, clinic_id, self.revision_keep)?;
@@ -493,7 +488,7 @@ impl SqliteStore {
                         params![
                             clinic_id,
                             content,
-                            stamp,
+                            timestamp,
                             device_id,
                             request_id,
                             device_id,
@@ -504,7 +499,7 @@ impl SqliteStore {
                     tx.execute(
                         "INSERT INTO revisions (clinic_id, version, content, device_id, created_at)
                          VALUES (?1, 1, ?2, ?3, ?4)",
-                        params![clinic_id, content, device_id, stamp],
+                        params![clinic_id, content, device_id, timestamp],
                     )
                     .map_err(|error| error.to_string())?;
                     Self::prune_revisions(&tx, clinic_id, self.revision_keep)?;
@@ -635,7 +630,7 @@ impl SqliteStore {
         let token = new_device_token();
         let token_hash = hash_token(&token);
         let conn = self.lock()?;
-        let stamp = now();
+        let timestamp = now();
         let existing: Option<i64> = conn
             .query_row(
                 "SELECT revoked FROM devices WHERE clinic_id = ?1 AND device_id = ?2",
@@ -659,7 +654,7 @@ impl SqliteStore {
                     "INSERT INTO devices
                         (clinic_id, device_id, name, registered_at, last_seen_at, revoked, token_hash)
                      VALUES (?1, ?2, ?3, ?4, ?4, 0, ?5)",
-                    params![clinic_id, device_id, name, stamp, token_hash],
+                    params![clinic_id, device_id, name, timestamp, token_hash],
                 )
                 .map_err(|error| error.to_string())?;
             }
@@ -801,7 +796,7 @@ impl PostgresStore {
             .transaction()
             .await
             .map_err(|error| error.to_string())?;
-        let stamp = now();
+        let timestamp = now();
 
         let existing_device = tx
             .query_opt(
@@ -816,7 +811,7 @@ impl PostgresStore {
                 tx.execute(
                     "UPDATE devices SET last_seen_at = $1, name = $2
                      WHERE clinic_id = $3 AND device_id = $4",
-                    &[&stamp, &device_name, &clinic_id, &device_id],
+                    &[&timestamp, &device_name, &clinic_id, &device_id],
                 )
                 .await
                 .map_err(|error| error.to_string())?;
@@ -825,7 +820,7 @@ impl PostgresStore {
                 tx.execute(
                     "INSERT INTO devices (clinic_id, device_id, name, registered_at, last_seen_at, revoked)
                      VALUES ($1, $2, $3, $4, $4, FALSE)",
-                    &[&clinic_id, &device_id, &device_name, &stamp],
+                    &[&clinic_id, &device_id, &device_name, &timestamp],
                 )
                 .await
                 .map_err(|error| error.to_string())?;
@@ -853,14 +848,9 @@ impl PostgresStore {
                 let stored_content: String = row.get(5);
                 if last_request_id.as_deref() == Some(request_id) {
                     let last_device = last_device_id.as_deref().unwrap_or(&updated_by);
-                    let computed_hash;
-                    let last_hash = match &last_payload_sha256 {
-                        Some(hash) => hash.as_str(),
-                        None => {
-                            computed_hash = payload_hash(&stored_content);
-                            &computed_hash
-                        }
-                    };
+                    let last_hash = last_payload_sha256
+                        .clone()
+                        .unwrap_or_else(|| payload_hash(&stored_content));
                     if last_device == device_id && last_hash == incoming_hash {
                         PushOutcome::Accepted {
                             version,
@@ -881,7 +871,7 @@ impl PostgresStore {
                         &[
                             &next,
                             &content,
-                            &stamp,
+                            &timestamp,
                             &device_id,
                             &request_id,
                             &device_id,
@@ -894,7 +884,7 @@ impl PostgresStore {
                     tx.execute(
                         "INSERT INTO revisions (clinic_id, version, content, device_id, created_at)
                          VALUES ($1, $2, $3, $4, $5)",
-                        &[&clinic_id, &next, &content, &device_id, &stamp],
+                        &[&clinic_id, &next, &content, &device_id, &timestamp],
                     )
                     .await
                     .map_err(|error| error.to_string())?;
@@ -916,7 +906,7 @@ impl PostgresStore {
                         &[
                             &clinic_id,
                             &content,
-                            &stamp,
+                            &timestamp,
                             &device_id,
                             &request_id,
                             &device_id,
@@ -928,7 +918,7 @@ impl PostgresStore {
                     tx.execute(
                         "INSERT INTO revisions (clinic_id, version, content, device_id, created_at)
                          VALUES ($1, 1, $2, $3, $4)",
-                        &[&clinic_id, &content, &device_id, &stamp],
+                        &[&clinic_id, &content, &device_id, &timestamp],
                     )
                     .await
                     .map_err(|error| error.to_string())?;
@@ -1065,7 +1055,7 @@ impl PostgresStore {
         let token = new_device_token();
         let token_hash = hash_token(&token);
         let client = self.client.lock().await;
-        let stamp = now();
+        let timestamp = now();
         let existing = client
             .query_opt(
                 "SELECT revoked FROM devices WHERE clinic_id = $1 AND device_id = $2",
@@ -1091,7 +1081,7 @@ impl PostgresStore {
                         "INSERT INTO devices
                             (clinic_id, device_id, name, registered_at, last_seen_at, revoked, token_hash)
                          VALUES ($1, $2, $3, $4, $4, FALSE, $5)",
-                        &[&clinic_id, &device_id, &name, &stamp, &token_hash],
+                        &[&clinic_id, &device_id, &name, &timestamp, &token_hash],
                     )
                     .await
                     .map_err(|error| error.to_string())?;
