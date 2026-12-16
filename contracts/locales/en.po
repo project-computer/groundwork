@@ -4271,3 +4271,95 @@ msgstr "Walk-in (checked in now)"
 
 msgid "Timezone (e.g. Asia/Bangkok)"
 msgstr "Timezone (e.g. Asia/Bangkok)"
+
+#: apps/mobile (settings sync)
+msgid "Clinic"
+msgstr "Clinic"
+
+#: apps/mobile (settings sync)
+msgid "Not set up yet"
+msgstr "Not set up yet"
+
+#: apps/mobile (settings sync)
+msgid "Sync"
+msgstr "Sync"
+
+#: apps/mobile (settings sync)
+msgid "Sync status"
+msgstr "Sync status"
+
+#: apps/mobile (settings sync)
+msgid "Server"
+msgstr "Server"
+
+#: apps/mobile (settings sync)
+msgid "Sync is off"
+msgstr "Sync is off"
+
+#: apps/mobile (settings sync)
+msgid "Waiting to sync"
+msgstr "Waiting to sync"
+
+#: apps/mobile (settings sync)
+msgid "Synced"
+msgstr "Synced"
+
+#: apps/mobile (settings sync)
+msgid "Offline — changes stay on this device"
+msgstr "Offline — changes stay on this device"
+
+#: apps/mobile (settings sync)
+msgid "Sync failed — try again"
+msgstr "Sync failed — try again"
+
+#: apps/mobile (settings sync)
+msgid "Sync conflict — review needed"
+msgstr "Sync conflict — review needed"
+
+#: apps/mobile (settings sync)
+msgid "This device was revoked"
+msgstr "This device was revoked"
+
+#: apps/mobile (settings sync)
+msgid "unsynced changes"
+msgstr "unsynced changes"
+
+#: apps/mobile (settings sync)
+msgid "Last synced"
+msgstr "Last synced"
+
+#: apps/mobile (settings sync)
+msgid "Set up sync"
+msgstr "Set up sync"
+
+#: apps/mobile (settings sync)
+msgid "Set up sync again"
+msgstr "Set up sync again"
+
+#: apps/mobile (settings sync)
+msgid "Sync is optional. Set it up to share this clinic's records with other devices."
+msgstr "Sync is optional. Set it up to share this clinic's records with other devices."
+
+#: apps/mobile (settings sync)
+msgid "Turning sync off keeps every record on this device."
+msgstr "Turning sync off keeps every record on this device."
+
+#: apps/mobile (settings sync)
+msgid "This device was revoked by an administrator. Its records stay on this device, but it can no longer sync."
+msgstr "This device was revoked by an administrator. Its records stay on this device, but it can no longer sync."
+
+#: apps/mobile (settings sync)
+msgid "Enroll this device"
+msgstr "Enroll this device"
+
+#: apps/mobile (settings sync)
+msgid "Enter the sync server address and administrator token from your clinic. This device will receive its own token; the administrator token is not stored."
+msgstr "Enter the sync server address and administrator token from your clinic. This device will receive its own token; the administrator token is not stored."
+
+#: apps/mobile (settings sync)
+msgid "Server address"
+msgstr "Server address"
+
+#: apps/mobile (settings sync)
+msgid "Administrator token"
+msgstr "Administrator token"

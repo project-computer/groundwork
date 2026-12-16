@@ -3406,7 +3406,7 @@ msgstr ""
 #: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "The server could not be reached. Changes are kept on this device and retried."
-msgstr ""
+msgstr "ไม่สามารถติดต่อเซิร์ฟเวอร์ได้ การเปลี่ยนแปลงจะถูกเก็บไว้บนอุปกรณ์นี้และจะลองอีกครั้ง"
 
 #: src/features/pharmacy/index.tsx
 msgid "The shared catalog and stock ledger behind the clinic counter and the pharmacy store."
@@ -3461,7 +3461,7 @@ msgstr "อุปกรณ์นี้มีการเปลี่ยนแป
 
 #: src/features/settings/sync-panel.tsx
 msgid "This device is offline. Changes are kept here and sent when the connection returns."
-msgstr ""
+msgstr "อุปกรณ์นี้ออฟไลน์อยู่ การเปลี่ยนแปลงจะถูกเก็บไว้ที่นี่และส่งเมื่อการเชื่อมต่อกลับมา"
 
 #: src/features/settings/sync-panel.tsx
 msgid "This device now has its own token."
@@ -4271,3 +4271,95 @@ msgstr "วอล์กอิน (เช็คอินตอนนี้)"
 
 msgid "Timezone (e.g. Asia/Bangkok)"
 msgstr "เขตเวลา (เช่น Asia/Bangkok)"
+
+#: apps/mobile (settings sync)
+msgid "Clinic"
+msgstr "คลินิก"
+
+#: apps/mobile (settings sync)
+msgid "Not set up yet"
+msgstr "ยังไม่ได้ตั้งค่า"
+
+#: apps/mobile (settings sync)
+msgid "Sync"
+msgstr "การซิงก์"
+
+#: apps/mobile (settings sync)
+msgid "Sync status"
+msgstr "สถานะการซิงก์"
+
+#: apps/mobile (settings sync)
+msgid "Server"
+msgstr "เซิร์ฟเวอร์"
+
+#: apps/mobile (settings sync)
+msgid "Sync is off"
+msgstr "การซิงก์ปิดอยู่"
+
+#: apps/mobile (settings sync)
+msgid "Waiting to sync"
+msgstr "รอการซิงก์"
+
+#: apps/mobile (settings sync)
+msgid "Synced"
+msgstr "ซิงก์แล้ว"
+
+#: apps/mobile (settings sync)
+msgid "Offline — changes stay on this device"
+msgstr "ออฟไลน์ — การเปลี่ยนแปลงอยู่บนอุปกรณ์นี้"
+
+#: apps/mobile (settings sync)
+msgid "Sync failed — try again"
+msgstr "ซิงก์ไม่สำเร็จ — ลองอีกครั้ง"
+
+#: apps/mobile (settings sync)
+msgid "Sync conflict — review needed"
+msgstr "การซิงก์ขัดแย้งกัน — ต้องตรวจสอบ"
+
+#: apps/mobile (settings sync)
+msgid "This device was revoked"
+msgstr "อุปกรณ์นี้ถูกเพิกถอนแล้ว"
+
+#: apps/mobile (settings sync)
+msgid "unsynced changes"
+msgstr "มีการเปลี่ยนแปลงที่ยังไม่ได้ซิงก์"
+
+#: apps/mobile (settings sync)
+msgid "Last synced"
+msgstr "ซิงก์ล่าสุดเมื่อ"
+
+#: apps/mobile (settings sync)
+msgid "Set up sync"
+msgstr "ตั้งค่าการซิงก์"
+
+#: apps/mobile (settings sync)
+msgid "Set up sync again"
+msgstr "ตั้งค่าการซิงก์อีกครั้ง"
+
+#: apps/mobile (settings sync)
+msgid "Sync is optional. Set it up to share this clinic's records with other devices."
+msgstr "การซิงก์ไม่บังคับ ตั้งค่าเพื่อแชร์บันทึกของคลินิกนี้กับอุปกรณ์อื่น"
+
+#: apps/mobile (settings sync)
+msgid "Turning sync off keeps every record on this device."
+msgstr "การปิดการซิงก์จะเก็บทุกบันทึกไว้บนอุปกรณ์นี้"
+
+#: apps/mobile (settings sync)
+msgid "This device was revoked by an administrator. Its records stay on this device, but it can no longer sync."
+msgstr "อุปกรณ์นี้ถูกผู้ดูแลระบบเพิกถอนแล้ว บันทึกบนอุปกรณ์นี้ยังคงอยู่ แต่ไม่สามารถซิงก์ได้อีก"
+
+#: apps/mobile (settings sync)
+msgid "Enroll this device"
+msgstr "ลงทะเบียนอุปกรณ์นี้"
+
+#: apps/mobile (settings sync)
+msgid "Enter the sync server address and administrator token from your clinic. This device will receive its own token; the administrator token is not stored."
+msgstr "ป้อนที่อยู่เซิร์ฟเวอร์ซิงก์และโทเคนผู้ดูแลระบบจากคลินิกของคุณ อุปกรณ์นี้จะได้รับโทเคนของตัวเอง และโทเคนผู้ดูแลระบบจะไม่ถูกจัดเก็บ"
+
+#: apps/mobile (settings sync)
+msgid "Server address"
+msgstr "ที่อยู่เซิร์ฟเวอร์"
+
+#: apps/mobile (settings sync)
+msgid "Administrator token"
+msgstr "โทเคนผู้ดูแลระบบ"
