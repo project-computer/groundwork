@@ -2,7 +2,7 @@ import { useState, type ComponentProps } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Field } from '@/shared/ui/patterns/fields'
 import { Modal } from '@/shared/ui/patterns/modal'
-import { useClinic } from '@/app/store/store'
+import { reducer, useClinic, type Action } from '@/app/store/store'
 import { SEXES, SPECIES, type Patient, type Species, type Sex } from '@/shared/domain/types'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -109,7 +109,7 @@ interface RegisterDialogProps {
 
 /** Owner + patient registration in one dialog: a new owner or an existing one. */
 export const RegisterDialog = ({ onClose, onRegistered }: RegisterDialogProps) => {
-  const { data, dispatch } = useClinic()
+  const { data, session, dispatch } = useClinic()
   const { t } = useLingui()
   const [mode, setMode] = useState<'new' | 'existing'>(data.owners.length === 0 ? 'new' : 'existing')
   const [ownerName, setOwnerName] = useState('')
@@ -132,6 +132,7 @@ export const RegisterDialog = ({ onClose, onRegistered }: RegisterDialogProps) =
       fail(t`Give the patient a name.`, 'patient-name')
       return
     }
+    const actions: Action[] = []
     let ownerId = existingOwnerId
     if (mode === 'new') {
       if (!ownerName.trim() || !ownerPhone.trim()) {
@@ -139,7 +140,7 @@ export const RegisterDialog = ({ onClose, onRegistered }: RegisterDialogProps) =
         return
       }
       ownerId = crypto.randomUUID()
-      dispatch({
+      actions.push({
         type: 'ownerCreate',
         owner: { id: ownerId, name: ownerName.trim(), phone: ownerPhone.trim(), email: ownerEmail.trim() || undefined, address: ownerAddress.trim() || undefined },
       })
@@ -149,7 +150,17 @@ export const RegisterDialog = ({ onClose, onRegistered }: RegisterDialogProps) =
       return
     }
     const patientId = crypto.randomUUID()
-    dispatch({ type: 'patientCreate', ownerId, patient: { id: patientId, ...toPatient(draft) } })
+    actions.push({ type: 'patientCreate', ownerId, patient: { id: patientId, ...toPatient(draft) } })
+    // Dispatch-and-see (BUG-04 pattern): a reducer refusal (e.g. duplicate
+    // microchip) must not orphan the new Owner or navigate to a Patient
+    // that was never created — show the rejection in the dialog instead.
+    const simulated = actions.reduce((state, action) => reducer(state, action), { data, session })
+    const rejection = simulated.session.lastRejection
+    if (rejection && rejection !== session.lastRejection) {
+      fail(rejection.message, rejection.code === 'patient.duplicate_microchip' ? 'patient-microchip' : 'patient-name')
+      return
+    }
+    for (const action of actions) dispatch(action)
     onRegistered(patientId)
   }
 

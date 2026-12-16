@@ -54,6 +54,31 @@ describe('reducer port injection', () => {
     expect(withPatient.data.audit[0].id).toBe('patient-audit')
   })
 
+  it('refuses a duplicate microchip on create and update, but allows blank chips', () => {
+    const ports = fakePorts([])
+    let store: Store = { data: createEmptyClinicState(() => 'clinic-1'), session: initialSession }
+    store = reducer(store, { type: 'ownerCreate', owner: { id: 'owner-1', name: 'Ann', phone: '0123' } }, ports)
+    const draft = { species: 'Dog' as const, breed: '', sex: 'Male' as const, birthDate: '', allergies: [], medicalAlerts: [] }
+    store = reducer(store, { type: 'patientCreate', ownerId: 'owner-1', patient: { ...draft, name: 'Milo', microchip: '900123' } }, ports)
+    const second = reducer(store, { type: 'patientCreate', ownerId: 'owner-1', patient: { ...draft, name: 'Luna', microchip: ' 900123 ' } }, ports)
+    expect(second.data.patients).toHaveLength(1)
+    expect(second.session.lastRejection).toMatchObject({
+      code: 'patient.duplicate_microchip',
+      message: 'A patient with that microchip number already exists.',
+    })
+    // Blank chips never collide, and keeping your own chip is not a duplicate.
+    const unchipped = reducer(store, { type: 'patientCreate', ownerId: 'owner-1', patient: { ...draft, name: 'Luna', microchip: '' } }, ports)
+    expect(unchipped.data.patients).toHaveLength(2)
+    expect(unchipped.session.lastRejection).toBeUndefined()
+    const lunaId = unchipped.data.patients[1].id
+    const stolen = reducer(unchipped, { type: 'patientUpdate', id: lunaId, patch: { microchip: '900123' } }, ports)
+    expect(stolen.session.lastRejection).toMatchObject({ code: 'patient.duplicate_microchip' })
+    expect(stolen.data.patients[1].microchip).toBe('')
+    const ownChip = reducer(store, { type: 'patientUpdate', id: store.data.patients[0].id, patch: { name: 'Milo II', microchip: '900123' } }, ports)
+    expect(ownChip.session.lastRejection).toBeUndefined()
+    expect(ownChip.data.patients[0].name).toBe('Milo II')
+  })
+
   it('stamps rejections from the injected clock', () => {
     const ports = fakePorts([])
     const store: Store = { data: createEmptyClinicState(() => 'clinic-1'), session: initialSession }

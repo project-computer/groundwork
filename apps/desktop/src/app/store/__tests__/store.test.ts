@@ -227,6 +227,31 @@ describe('reducer invariants (QA BUG-14/13/12)', () => {
     expect(blankUpdate.session.lastRejection).toMatchObject({ code: 'patient.name_required' })
   })
 
+  it('refuses a duplicate microchip number on create and update', () => {
+    const store = withPatient()
+    const chip = '900123000456789'
+    const blankUpdate = reducer(store, { type: 'patientUpdate', id: 'p-1', patch: { microchip: chip } })
+    expect(blankUpdate.session.lastRejection).toBeUndefined()
+    const dupCreate = reducer(blankUpdate, {
+      type: 'patientCreate',
+      ownerId: 'o-1',
+      patient: { name: 'Second', species: 'Cat', breed: '', sex: 'Female', birthDate: '', microchip: chip },
+    })
+    expect(dupCreate.session.lastRejection).toMatchObject({
+      code: 'patient.duplicate_microchip',
+      message: 'A patient with that microchip number already exists.',
+    })
+    expect(dupCreate.data.patients).toHaveLength(1)
+    const noChip = reducer(blankUpdate, {
+      type: 'patientCreate',
+      ownerId: 'o-1',
+      patient: { name: 'Second', species: 'Cat', breed: '', sex: 'Female', birthDate: '' },
+    })
+    expect(noChip.session.lastRejection).toBeUndefined()
+    const steal = reducer(noChip, { type: 'patientUpdate', id: noChip.data.patients[1].id, patch: { microchip: chip } })
+    expect(steal.session.lastRejection).toMatchObject({ code: 'patient.duplicate_microchip' })
+  })
+
   it('refuses illegal appointment status jumps but allows checked-in exits', () => {
     let store = withPatient()
     store = reducer(store, {

@@ -148,6 +148,9 @@ const maxMrnSequence = (patients: Patient[]): number => {
 /** Next MRN sequence for the current year: highest existing + 1. */
 const nextMrn = (patients: Patient[]): string => formatMrn(maxMrnSequence(patients) + 1)
 
+/** Microchip identity for uniqueness: blank chips never collide. */
+const chipKey = (microchip?: string): string => microchip?.trim().toLowerCase() ?? ''
+
 const mapVisit = (data: ClinicState, id: string, fn: (visit: Visit) => Visit): ClinicState => ({
   ...data,
   visits: data.visits.map((visit) => (visit.id === id ? { ...fn(visit), version: visit.version + 1 } : visit)),
@@ -346,6 +349,10 @@ export const reducer = (store: Store, action: Action, ports: ReducerPorts = defa
     if (action.patient.mrn && data.patients.some((patient) => patient.mrn === action.patient.mrn)) {
       return rejectHere('patient.duplicate_mrn', 'A patient with that MRN already exists.')
     }
+    const chip = chipKey(action.patient.microchip)
+    if (chip && data.patients.some((patient) => chipKey(patient.microchip) === chip)) {
+      return rejectHere('patient.duplicate_microchip', 'A patient with that microchip number already exists.')
+    }
     if (!data.owners.some((owner) => owner.id === action.ownerId)) {
       return rejectHere('owner.not_found', 'That owner no longer exists — register the owner again.')
     }
@@ -370,6 +377,14 @@ export const reducer = (store: Store, action: Action, ports: ReducerPorts = defa
     if (!target) return rejectHere('patient.not_found', 'That patient no longer exists.')
     if (action.patch.name !== undefined && !action.patch.name.trim()) {
       return rejectHere('patient.name_required', 'Give the patient a name.')
+    }
+    const chip = chipKey(action.patch.microchip)
+    if (
+      chip &&
+      chip !== chipKey(target.microchip) &&
+      data.patients.some((patient) => patient.id !== action.id && chipKey(patient.microchip) === chip)
+    ) {
+      return rejectHere('patient.duplicate_microchip', 'A patient with that microchip number already exists.')
     }
     const patients = data.patients.map((patient) => (patient.id === action.id ? { ...patient, ...action.patch, version: patient.version + 1 } : patient))
     return commitHere({ ...data, patients }, {

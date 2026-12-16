@@ -97,6 +97,54 @@
         }
       }
     },
+    "A patient with that MRN already exists.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A patient with that MRN already exists."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "มีผู้ป่วยที่ใช้ MRN นี้อยู่แล้ว"
+          }
+        }
+      }
+    },
+    "A patient with that id already exists.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A patient with that id already exists."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "มีผู้ป่วยที่ใช้ไอดีนี้อยู่แล้ว"
+          }
+        }
+      }
+    },
+    "A patient with that microchip number already exists.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A patient with that microchip number already exists."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "มีผู้ป่วยที่ใช้หมายเลขไมโครชิปนี้อยู่แล้ว"
+          }
+        }
+      }
+    },
     "A pending save is flushed before the page reloads.": {
       "localizations": {
         "en": {
@@ -12333,6 +12381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ไฟล์นี้ไม่ใช่ JSON ที่ถูกต้อง"
+          }
+        }
+      }
+    },
+    "That owner no longer exists — register the owner again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That owner no longer exists — register the owner again."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เจ้าของคนนั้นไม่มีอยู่แล้ว — ลงทะเบียนเจ้าของอีกครั้ง"
           }
         }
       }

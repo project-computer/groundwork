@@ -1,21 +1,25 @@
 import { useMemo, useState } from 'react'
-import { FlatList, StyleSheet, View } from 'react-native'
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import type { ClinicState } from '@groundwork/clinic-core'
 import { formatAge } from '@groundwork/clinic-core/lib/format'
 import { EmptyState } from '../../components/empty-state'
 import { Field } from '../../components/field'
 import { ListRow } from '../../components/list-row'
+import { useTheme } from '../../components/theme'
 import { translate } from '../../lib/i18n'
 import { searchPatients } from './search'
 
 export interface PatientListProps {
   data: ClinicState
   onOpenPatient: (id: string) => void
+  /** Opens the register-an-Owner + Patient modal; absent hides the entry. */
+  onRegisterPatient?: () => void
 }
 
-/** Read-only patient browser (Phase 2): search incl. full-chip quick-open,
- * rows open the read-only profile. No write actions in this phase. */
-export const PatientList = ({ data, onOpenPatient }: PatientListProps) => {
+/** Patient browser: search incl. full-chip quick-open, rows open the
+ * read-only profile, and the register entry opens the W2 modal. */
+export const PatientList = ({ data, onOpenPatient, onRegisterPatient }: PatientListProps) => {
+  const theme = useTheme()
   const [query, setQuery] = useState('')
   const ownerById = useMemo(() => new Map(data.owners.map((owner) => [owner.id, owner])), [data.owners])
   const { results } = useMemo(() => searchPatients(data, query), [data, query])
@@ -37,6 +41,16 @@ export const PatientList = ({ data, onOpenPatient }: PatientListProps) => {
         onChangeText={onQuery}
         placeholder={translate('Search by patient, MRN, owner, phone or microchip')}
       />
+      {onRegisterPatient ? (
+        <Pressable
+          testID="register-patient-open"
+          accessibilityRole="button"
+          onPress={onRegisterPatient}
+          style={[styles.registerButton, { backgroundColor: theme.primary }]}
+        >
+          <Text style={[styles.registerLabel, { color: theme.primaryForeground }]}>{translate('Register patient')}</Text>
+        </Pressable>
+      ) : null}
       {data.patients.length === 0 ? (
         <EmptyState
           icon="people-outline"
@@ -78,4 +92,6 @@ export const PatientList = ({ data, onOpenPatient }: PatientListProps) => {
 const styles = StyleSheet.create({
   root: { flex: 1, gap: 12, paddingHorizontal: 16 },
   list: { gap: 8, paddingBottom: 16 },
+  registerButton: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  registerLabel: { fontSize: 16, fontWeight: '600' },
 })
