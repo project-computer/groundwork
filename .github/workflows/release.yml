@@ -440,7 +440,7 @@ jobs:
         run: brew install xcodegen
       - name: Build XCFramework + unsigned .ipa payload
         run: |
-          make -C "$GITHUB_WORKSPACE" ios-ipa
+          make -C "$GITHUB_WORKSPACE" ios-native-ipa
           APP="$(find ~/Library/Developer/Xcode/DerivedData -name 'VetCare.app' -path '*Release-iphoneos*' | head -1)"
           test -n "$APP" || { echo 'VetCare.app not produced'; exit 1; }
           mkdir -p "$RUNNER_TEMP/Payload"

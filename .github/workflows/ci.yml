@@ -51,6 +51,7 @@ jobs:
       android: ${{ steps.filter.outputs.android == 'true' || github.event_name == 'workflow_dispatch' }}
       android-native: ${{ steps.filter.outputs.android-native == 'true' || github.event_name == 'workflow_dispatch' }}
       ios: ${{ steps.filter.outputs.ios == 'true' || github.event_name == 'workflow_dispatch' }}
+      ios-native: ${{ steps.filter.outputs.ios-native == 'true' || github.event_name == 'workflow_dispatch' }}
       sync: ${{ steps.filter.outputs.sync == 'true' || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v7
@@ -118,6 +119,17 @@ jobs:
               - 'Makefile'
               - '.github/workflows/ci.yml'
             ios:
+              - 'apps/mobile/**'
+              - 'packages/**'
+              - 'contracts/locales/**'
+              - 'contracts/design/**'
+              - 'contracts/fixtures/**'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'package.json'
+              - 'Makefile'
+              - '.github/workflows/ci.yml'
+            ios-native:
               - 'apps/ios/**'
               - 'crates/**'
               - 'contracts/**'
@@ -386,9 +398,45 @@ jobs:
           if-no-files-found: error
 
   ios:
-    name: iOS — simulator build
+    name: iOS — Expo simulator build
     needs: changes
     if: needs.changes.outputs.ios == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - name: Install Node + pnpm store cache
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install JS deps
+        run: pnpm install --frozen-lockfile
+      - name: Build iOS simulator app (expo prebuild + xcodebuild via make, ADR-0038)
+        run: make ios
+      - name: Stage simulator app
+        run: |
+          APP="$(find apps/mobile/ios/build/Build/Products -maxdepth 3 -name 'VetCare.app' | head -1)"
+          test -n "$APP" || { echo 'VetCare.app not produced'; exit 1; }
+          mkdir -p "$RUNNER_TEMP/vetcare-ios-simulator"
+          cp -R "$APP" "$RUNNER_TEMP/vetcare-ios-simulator/"
+          cd "$RUNNER_TEMP" && zip -qr vetcare-ios-simulator.zip vetcare-ios-simulator
+      - name: Upload simulator app
+        uses: actions/upload-artifact@v7
+        with:
+          name: vetcare-ios-simulator
+          path: ${{ runner.temp }}/vetcare-ios-simulator.zip
+          if-no-files-found: error
+
+  ios-native:
+    name: iOS native (frozen) — simulator build
+    needs: changes
+    if: needs.changes.outputs.ios-native == 'true'
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -405,5 +453,5 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Build iOS (simulator, unsigned)
-        run: make ios-build
+        run: make ios-native-build
 

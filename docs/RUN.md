@@ -12,7 +12,7 @@ The former native apps in `apps/android` / `apps/ios` are frozen
 |---|---|---|
 | Desktop/web | `make install`, then `make dev` → <http://localhost:1420> | Node 20+, pnpm |
 | Desktop window | `make tauri` (starts Vite + Tauri) | Rust + per-OS desktop deps below |
-| Mobile (Expo) | `make install`, then `make dev-mobile` (Metro dev server); `make android` / `make android-release` for installable APKs | Node 20+, pnpm; JDK 17 + Android SDK for Gradle builds (no NDK/Rust targets); **iOS builds: macOS + Xcode** |
+| Mobile (Expo) | `make install`, then `make dev-mobile` (Metro dev server); `make android` / `make android-release` for installable APKs; `make ios` for the iOS simulator app | Node 20+, pnpm; JDK 17 + Android SDK for Gradle builds (no NDK/Rust targets); **iOS builds: macOS + Xcode** |
 | Frozen Android (legacy) | `make android-native`, then install the APK | JDK 17, Android SDK/NDK + Rust Android targets |
 | Frozen iOS (legacy) | Open in Xcode, press Run | **macOS only:** Xcode, XcodeGen |
 
@@ -158,7 +158,7 @@ make install                       # once, root workspace
 make dev-mobile                    # Expo CLI / Metro dev server
 make android                       # installable Android debug APK (below)
 make android-release               # unsigned release APK (signing lands with H2)
-pnpm -C apps/mobile ios            # macOS only (expo run:ios)
+make ios                           # iOS simulator app, unsigned (macOS only; Xcode)
 make lint-mobile typecheck-mobile test-mobile
 ```
 
@@ -178,9 +178,12 @@ adb install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
 `versionName` is sourced from the workspace release version (root
 `Cargo.toml` `[workspace.package] version`) by `apps/mobile/app.config.js`
 — bump it there, not in `app.json`. iOS builds are generated the same
-way and built with Xcode (macOS + Xcode); EAS later only if release
-needs it. The Expo app's data lives in its sandbox (bundle id
-`com.vetclinic.mobile`): Expo SQLite document + photo files.
+way (`expo prebuild -p ios`, gitignored) and built with Xcode:
+`make ios` produces the unsigned simulator app on a Mac
+(`apps/mobile/ios/build/Build/Products/Debug-iphonesimulator/VetCare.app`);
+CI uploads it as an artifact. EAS later only if release needs it. The
+Expo app's data lives in its sandbox (bundle id `com.vetclinic.mobile`):
+Expo SQLite document + photo files.
 
 ## Frozen former native apps (legacy — no new features)
 
@@ -212,6 +215,9 @@ rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios aarch
 make xcframework-ios
 cd apps/ios && xcodegen generate && open VetCare.xcodeproj
 ```
+
+`make ios-native-build` / `make ios-native-ipa` run the whole frozen-app
+build (XCFramework + XcodeGen + `xcodebuild`) non-interactively.
 
 In Xcode: pick a simulator, press **Run** (⌘R). Build only (same
 command CI uses):
