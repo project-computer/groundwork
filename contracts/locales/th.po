@@ -2105,6 +2105,62 @@ msgstr "ยังไม่ได้รับสต็อกสำหรับส
 msgid "No suppliers yet."
 msgstr "ยังไม่มีผู้จำหน่าย"
 
+#: apps/mobile (receive stock, issue #95)
+msgid "Add line"
+msgstr "เพิ่มรายการ"
+
+#: apps/mobile (receive stock, issue #95)
+msgid "Choose a supplier before receiving stock."
+msgstr "เลือกผู้จำหน่ายก่อนรับสต็อก"
+
+#: apps/mobile (receive stock, issue #95)
+msgid "Enter a quantity above zero for"
+msgstr "ใส่จำนวนมากกว่าศูนย์สำหรับ"
+
+#: apps/mobile (receive stock, issue #95)
+msgid "Enter a valid unit cost for"
+msgstr "ใส่ราคาต้นทุนต่อหน่วยที่ถูกต้องสำหรับ"
+
+#: apps/mobile (receive stock, issue #95)
+msgid "Enter the batch number for"
+msgstr "ใส่เลขล็อตสำหรับ"
+
+#: apps/mobile (receive stock, issue #95)
+msgid "Enter the expiry month for"
+msgstr "ใส่วันหมดอายุสำหรับ"
+
+#: apps/mobile (receive stock, issue #95)
+msgid "Expiry month (optional, YYYY-MM)"
+msgstr "เดือนหมดอายุ (ไม่บังคับ, YYYY-MM)"
+
+#: apps/mobile (receive stock, issue #95)
+msgid "Expiry month (YYYY-MM)"
+msgstr "เดือนหมดอายุ (YYYY-MM)"
+
+#: apps/mobile (receive stock, issue #95)
+msgid "Line"
+msgstr "รายการ"
+
+#: apps/mobile (receive stock, issue #95)
+msgid "Lot number"
+msgstr "เลขล็อต"
+
+#: apps/mobile (receive stock, issue #95)
+msgid "Lot number (optional)"
+msgstr "เลขล็อต (ไม่บังคับ)"
+
+#: apps/mobile (receive stock, issue #95)
+msgid "One of the selected products no longer exists."
+msgstr "สินค้าที่เลือกไว้บางรายการไม่มีอยู่แล้ว"
+
+#: apps/mobile (receive stock, issue #95)
+msgid "This supplier invoice was already received. Use a new invoice or check the purchase history."
+msgstr "ใบแจ้งหนี้ของผู้จำหน่ายนี้ถูกรับแล้ว ใช้ใบใหม่หรือตรวจสอบประวัติการซื้อ"
+
+#: apps/mobile (receive stock, issue #95)
+msgid "Use a YYYY-MM expiry for"
+msgstr "ใช้เดือนหมดอายุรูปแบบ YYYY-MM สำหรับ"
+
 #: src/features/pharmacy/components/inventory-panel.tsx
 msgid "No stock received yet"
 msgstr "ยังไม่มีการรับสินค้าเข้า"

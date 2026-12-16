@@ -497,6 +497,22 @@
         }
       }
     },
+    "Add line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add line"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เพิ่มรายการ"
+          }
+        }
+      }
+    },
     "Add medication": {
       "localizations": {
         "en": {
@@ -2609,6 +2625,22 @@
         }
       }
     },
+    "Choose a supplier before receiving stock.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a supplier before receiving stock."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เลือกผู้จำหน่ายก่อนรับสต็อก"
+          }
+        }
+      }
+    },
     "Choose a supplier.": {
       "localizations": {
         "en": {
@@ -4401,6 +4433,22 @@
         }
       }
     },
+    "Enter a quantity above zero for": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a quantity above zero for"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใส่จำนวนมากกว่าศูนย์สำหรับ"
+          }
+        }
+      }
+    },
     "Enter a quantity above zero for {0}.": {
       "localizations": {
         "en": {
@@ -4481,6 +4529,22 @@
         }
       }
     },
+    "Enter a valid unit cost for": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid unit cost for"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใส่ราคาต้นทุนต่อหน่วยที่ถูกต้องสำหรับ"
+          }
+        }
+      }
+    },
     "Enter a valid unit cost for {0}.": {
       "localizations": {
         "en": {
@@ -4497,6 +4561,22 @@
         }
       }
     },
+    "Enter the batch number for": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the batch number for"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใส่เลขล็อตสำหรับ"
+          }
+        }
+      }
+    },
     "Enter the batch number for {0}.": {
       "localizations": {
         "en": {
@@ -4509,6 +4589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enter the batch number for {0}."
+          }
+        }
+      }
+    },
+    "Enter the expiry month for": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the expiry month for"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใส่วันหมดอายุสำหรับ"
           }
         }
       }
@@ -4749,6 +4845,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "เดือนที่หมดอายุ"
+          }
+        }
+      }
+    },
+    "Expiry month (YYYY-MM)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expiry month (YYYY-MM)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เดือนหมดอายุ (YYYY-MM)"
+          }
+        }
+      }
+    },
+    "Expiry month (optional, YYYY-MM)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expiry month (optional, YYYY-MM)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เดือนหมดอายุ (ไม่บังคับ, YYYY-MM)"
           }
         }
       }
@@ -6097,6 +6225,22 @@
         }
       }
     },
+    "Line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รายการ"
+          }
+        }
+      }
+    },
     "Line total": {
       "localizations": {
         "en": {
@@ -6237,6 +6381,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ทำงานในเครื่อง · ข้อมูลของคุณอยู่ที่นี่"
+          }
+        }
+      }
+    },
+    "Lot number": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lot number"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เลขล็อต"
+          }
+        }
+      }
+    },
+    "Lot number (optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lot number (optional)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เลขล็อต (ไม่บังคับ)"
           }
         }
       }
@@ -8221,6 +8397,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "เพิ่มหนึ่ง"
+          }
+        }
+      }
+    },
+    "One of the selected products no longer exists.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One of the selected products no longer exists."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สินค้าที่เลือกไว้บางรายการไม่มีอยู่แล้ว"
           }
         }
       }
@@ -14497,6 +14689,22 @@
         }
       }
     },
+    "This supplier invoice was already received. Use a new invoice or check the purchase history.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This supplier invoice was already received. Use a new invoice or check the purchase history."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใบแจ้งหนี้ของผู้จำหน่ายนี้ถูกรับแล้ว ใช้ใบใหม่หรือตรวจสอบประวัติการซื้อ"
+          }
+        }
+      }
+    },
     "This tab is read-only so two tabs cannot overwrite each other’s work. It becomes active automatically when the other tab closes.": {
       "localizations": {
         "en": {
@@ -15149,6 +15357,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Updated {0}"
+          }
+        }
+      }
+    },
+    "Use a YYYY-MM expiry for": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use a YYYY-MM expiry for"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้เดือนหมดอายุรูปแบบ YYYY-MM สำหรับ"
           }
         }
       }
