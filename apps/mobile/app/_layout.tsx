@@ -9,17 +9,21 @@ import { startReachabilityWatch } from '../src/platform/reachability'
 import { gateRoute } from '../src/store/gate'
 import { MobileStoreProvider, useMobileStore } from '../src/store/mobile-store'
 
-/** Enrollment gate (ADR-0040): no device token/config → enroll screen;
- * enrolled → the tab app. Sync banner is app-level (all tabs + stacks). */
+/** First-run gate (ADR-0046, amending ADR-0040): not hydrated → nothing;
+ * no clinic name → onboarding; named clinic → the tab app. Sync
+ * enrollment is no longer an entry requirement (it returns inside
+ * Settings); the enroll route file stays for that, out of this path.
+ * Sync banner is app-level (all tabs + stacks). */
 const Gate = () => {
-  const { hydrated, enrolled, store } = useMobileStore()
+  const { hydrated, store } = useMobileStore()
   const segments = useSegments()
-  const route = gateRoute(hydrated, enrolled)
+  const route = gateRoute(hydrated, store.data.clinic.name)
   if (route === 'loading') return null
+  const inOnboarding = segments[0] === 'onboarding'
   const inEnroll = segments[0] === 'enroll'
-  if (route === 'enroll' && !inEnroll) return <Redirect href="/enroll" />
-  if (route === 'app' && inEnroll) return <Redirect href="/(tabs)" />
-  if (route === 'enroll') return <Slot />
+  if (route === 'onboarding' && !inOnboarding) return <Redirect href="/onboarding" />
+  if (route === 'app' && (inOnboarding || inEnroll)) return <Redirect href="/(tabs)" />
+  if (route === 'onboarding') return <Slot />
   return (
     <View style={{ flex: 1 }}>
       <SyncBanner status={store.session.syncStatus} dirty={store.session.syncDirty} />
