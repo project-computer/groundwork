@@ -1,4 +1,5 @@
 import { documentFingerprint, type FingerprintPort, type PersistencePort, type PhotoStorePort, type ReducerPorts, type TokenStorePort } from '@groundwork/clinic-core'
+import type { DocumentPickerPort, PickedDocument } from '../store/import-tools'
 import { sha256Hex } from './sha256'
 
 /**
@@ -53,6 +54,18 @@ export const createMemoryPhotoStore = (): PhotoStorePort => {
 export const memoryFingerprintPort: FingerprintPort = {
   fingerprint: (document) => documentFingerprint(document),
   sha256Hex: async (bytes) => sha256Hex(bytes),
+}
+
+export const createMemoryDocumentPicker = (
+  initial: PickedDocument | null = null,
+): DocumentPickerPort & { setPicked: (picked: PickedDocument | null) => void } => {
+  let picked = initial
+  return {
+    pickDocument: async () => picked,
+    setPicked: (next) => {
+      picked = next
+    },
+  }
 }
 
 /** Reducer ports for tests/web-export: real clock, Node/Hermes crypto ids. */

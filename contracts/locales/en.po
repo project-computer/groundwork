@@ -4439,3 +4439,71 @@ msgstr "Server address"
 #: apps/mobile (settings sync)
 msgid "Administrator token"
 msgstr "Administrator token"
+
+#: apps/mobile (settings import)
+msgid "rows will be skipped."
+msgstr "rows will be skipped."
+
+#: apps/mobile (settings import)
+msgid "Columns not used:"
+msgstr "Columns not used:"
+
+#: apps/mobile (settings import)
+msgid "Row"
+msgstr "Row"
+
+#: apps/mobile (settings import)
+msgid "…and"
+msgstr "…and"
+
+#: apps/mobile (settings import)
+msgid "more."
+msgstr "more."
+
+#: apps/mobile (settings import)
+msgid "A clinic file with"
+msgstr "A clinic file with"
+
+#: apps/mobile (settings import)
+msgid "patients,"
+msgstr "patients,"
+
+#: apps/mobile (settings import)
+msgid "visits and"
+msgstr "visits and"
+
+#: apps/mobile (settings import)
+msgid "attachments. Records that already exist here are kept as they are."
+msgstr "attachments. Records that already exist here are kept as they are."
+
+#: apps/mobile (settings import)
+msgid "patients have an MRN that already exists here and will be renumbered to a new MRN."
+msgstr "patients have an MRN that already exists here and will be renumbered to a new MRN."
+
+#: apps/mobile (settings import)
+msgid "Imported"
+msgstr "Imported"
+
+#: apps/mobile (settings import)
+msgid "patients and"
+msgstr "patients and"
+
+#: apps/mobile (settings import)
+msgid "visits."
+msgstr "visits."
+
+#: apps/mobile (settings import)
+msgid "patients already existed and were not duplicated."
+msgstr "patients already existed and were not duplicated."
+
+#: apps/mobile (settings import)
+msgid "records were kept as they were."
+msgstr "records were kept as they were."
+
+#: apps/mobile (settings import)
+msgid "This exact file was already imported on"
+msgstr "This exact file was already imported on"
+
+#: apps/mobile (settings import)
+msgid ". Importing it again adds nothing that already exists."
+msgstr ". Importing it again adds nothing that already exists."

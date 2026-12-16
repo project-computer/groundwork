@@ -27,6 +27,7 @@
                   "expo-secure-store",
                   "expo-file-system",
                   "expo-file-system/legacy",
+                  "expo-document-picker",
                   "expo-crypto",
                   "expo-camera",
                   "expo-image-picker",
