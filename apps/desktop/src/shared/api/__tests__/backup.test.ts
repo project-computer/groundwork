@@ -28,7 +28,7 @@ vi.mock('@/shared/api/photos', () => ({
 if (!globalThis.crypto?.subtle) vi.stubGlobal('crypto', webcrypto)
 
 // Imported after the mock is registered.
-const { createBackup, databaseStatus, missingAttachmentFiles, restoreBackup } = await import('../backup')
+const { createBackup, databaseStatus, inspectSnapshot, listSnapshots, missingAttachmentFiles, restoreBackup, restoreSnapshot } = await import('../backup')
 
 const PHOTO_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
 
@@ -128,6 +128,45 @@ describe('browser backup adapter', () => {
       delete host.__TAURI_INTERNALS__
       delete host.__TAURI__
     }
+  })
+
+  it('snapshots list, inspect and restore go through the shell under Tauri (DW2)', async () => {
+    const host = window as unknown as Record<string, unknown>
+    const manifest = { format: 'vetcare-backup', version: 1, createdAt: '2026-12-10T09:00:00.000Z', appVersion: '0.6.4', clinic: { id: 'c-1', name: 'Baan Sathorn' }, counts: { patients: 1 }, documentSha256: 'aa', entries: [], missing: [] }
+    const summary = { file: 'vetcare-snapshot-2026-12-10.zip', path: '/data/snapshots/vetcare-snapshot-2026-12-10.zip', manifest }
+    const calls: Array<[string, unknown]> = []
+    host.__TAURI_INTERNALS__ = {}
+    host.__TAURI__ = {
+      core: {
+        invoke: async (command: string, args?: Record<string, unknown>) => {
+          calls.push([command, args])
+          if (command === 'snapshots_list_command') return [summary]
+          if (command === 'backup_inspect_command') return manifest
+          if (command === 'backup_restore_command') return { manifest, document: JSON.parse(JSON.stringify(document())), rollbackPath: '/data/rollback.zip' }
+          throw new Error(`unexpected ${command}`)
+        },
+      },
+    }
+    try {
+      await expect(listSnapshots()).resolves.toEqual([summary])
+      await expect(inspectSnapshot(summary)).resolves.toEqual(manifest)
+      const outcome = await restoreSnapshot(summary)
+      expect(outcome.manifest).toEqual(manifest)
+      expect(outcome.state.clinic.name).toBe('Baan Sathorn')
+      expect(outcome.rollbackPath).toBe('/data/rollback.zip')
+      expect(calls).toEqual([
+        ['snapshots_list_command', undefined],
+        ['backup_inspect_command', { path: summary.path }],
+        ['backup_restore_command', { path: summary.path }],
+      ])
+    } finally {
+      delete host.__TAURI_INTERNALS__
+      delete host.__TAURI__
+    }
+    // Browser: no snapshots exist, and inspect/restore refuse honestly.
+    await expect(listSnapshots()).resolves.toEqual([])
+    await expect(inspectSnapshot(summary)).rejects.toThrow(/desktop app/)
+    await expect(restoreSnapshot(summary)).rejects.toThrow(/desktop app/)
   })
 
   it('refuses a tampered photo', async () => {

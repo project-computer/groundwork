@@ -259,16 +259,28 @@ export const readBackupManifest = async (source: BackupSource): Promise<BackupMa
 export const restoreBackup = async (source: BackupSource): Promise<RestoreOutcome> =>
   restoreWeb(source.file)
 
-/** Local daily snapshots are a native-app feature (the browser keeps none,
- * so the list is always empty here and the settings panel hides it). */
-export const listSnapshots = async (): Promise<SnapshotSummary[]> => []
-
-export const inspectSnapshot = async (_snapshot: SnapshotSummary): Promise<BackupManifest> => {
-  throw new BackupError('Snapshots are kept by the native apps, not the browser.')
+/** Local daily snapshots: the Rust engine keeps them under Tauri (ADR-0036);
+ * the browser keeps none, so the list is empty there and the panel hides it. */
+export const listSnapshots = async (): Promise<SnapshotSummary[]> => {
+  if (!isTauriRuntime()) return []
+  try {
+    return await invokeTauri<SnapshotSummary[]>('snapshots_list_command')
+  } catch {
+    return []
+  }
 }
 
-export const restoreSnapshot = async (_snapshot: SnapshotSummary): Promise<RestoreOutcome> => {
-  throw new BackupError('Snapshots are kept by the native apps, not the browser.')
+export const inspectSnapshot = async (snapshot: SnapshotSummary): Promise<BackupManifest> => {
+  if (!isTauriRuntime()) throw new BackupError('Snapshots are kept by the desktop app, not the browser.')
+  return invokeTauri<BackupManifest>('backup_inspect_command', { path: snapshot.path })
+}
+
+export const restoreSnapshot = async (snapshot: SnapshotSummary): Promise<RestoreOutcome> => {
+  if (!isTauriRuntime()) throw new BackupError('Snapshots are kept by the desktop app, not the browser.')
+  const raw = await invokeTauri<{ manifest: BackupManifest; document: unknown; rollbackPath?: string | null }>('backup_restore_command', { path: snapshot.path })
+  const state = parseClinicState(raw.document)
+  if (!state) throw new BackupError("The backup's records are not a clinic document.")
+  return { manifest: raw.manifest, state, rollbackPath: raw.rollbackPath ?? undefined }
 }
 
 export interface DatabaseStatus {
