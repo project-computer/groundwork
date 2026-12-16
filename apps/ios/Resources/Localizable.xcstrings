@@ -817,6 +817,22 @@
         }
       }
     },
+    "Allergies": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allergies"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การแพ้"
+          }
+        }
+      }
+    },
     "Allergies (comma-separated)": {
       "localizations": {
         "en": {
@@ -2877,6 +2893,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "คอลัมน์ที่ไม่ได้ใช้: {0}"
+          }
+        }
+      }
+    },
+    "Coming in a later issue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coming in a later issue"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จะเปิดใช้ในเวอร์ชันถัดไป"
           }
         }
       }
@@ -5953,6 +5985,22 @@
         }
       }
     },
+    "Medical alerts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medical alerts"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อควรระวังทางการแพทย์"
+          }
+        }
+      }
+    },
     "Medical alerts (comma-separated)": {
       "localizations": {
         "en": {
@@ -6429,6 +6477,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ถัดไป"
+          }
+        }
+      }
+    },
+    "Next appointment": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next appointment"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "นัดหมายถัดไป"
           }
         }
       }
@@ -7181,6 +7245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ยังไม่มีผู้จำหน่าย"
+          }
+        }
+      }
+    },
+    "No upcoming appointment": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No upcoming appointment"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยังไม่มีนัดหมายที่กำลังจะมาถึง"
           }
         }
       }
@@ -8173,6 +8253,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ชื่อผู้ป่วย"
+          }
+        }
+      }
+    },
+    "Patient not found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patient not found"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่พบผู้ป่วย"
           }
         }
       }
@@ -13025,6 +13121,22 @@
         }
       }
     },
+    "This patient is not on this device yet. Sync and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This patient is not on this device yet. Sync and try again."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ผู้ป่วยรายนี้ยังไม่อยู่บนอุปกรณ์นี้ โปรดซิงก์แล้วลองอีกครั้ง"
+          }
+        }
+      }
+    },
     "This product has not been sold yet.": {
       "localizations": {
         "en": {
@@ -13085,6 +13197,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "สัตวแพทย์ท่านนี้"
+          }
+        }
+      }
+    },
+    "This visit is not on this device yet. Sync and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This visit is not on this device yet. Sync and try again."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การรักษานี้ยังไม่อยู่บนอุปกรณ์นี้ โปรดซิงก์แล้วลองอีกครั้ง"
           }
         }
       }
@@ -13949,6 +14077,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "รูปแบบหน้าตรวจ"
+          }
+        }
+      }
+    },
+    "Visit not found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visit not found"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่พบการรักษานี้"
           }
         }
       }
