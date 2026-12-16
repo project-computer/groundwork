@@ -163,6 +163,15 @@ msgstr "A clinic file with {0} patients, {1} visits and {2} attachments. Records
 msgid "A new version of VetCare is ready."
 msgstr "A new version of VetCare is ready."
 
+msgid "A patient with that MRN already exists."
+msgstr "A patient with that MRN already exists."
+
+msgid "A patient with that id already exists."
+msgstr "A patient with that id already exists."
+
+msgid "A patient with that microchip number already exists."
+msgstr "A patient with that microchip number already exists."
+
 #: src/app/layouts/pwa-update-banner.tsx
 msgid "A pending save is flushed before the page reloads."
 msgstr "A pending save is flushed before the page reloads."
@@ -3357,6 +3366,9 @@ msgstr "That file is not a VetCare clinic document."
 #: src/features/settings/import-panel.tsx
 msgid "That file is not valid JSON."
 msgstr "That file is not valid JSON."
+
+msgid "That owner no longer exists — register the owner again."
+msgstr "That owner no longer exists — register the owner again."
 
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "That time is already booked. Pick another time or tick “Book anyway”."

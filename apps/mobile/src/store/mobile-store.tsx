@@ -111,6 +111,8 @@ export interface MobileStoreValue {
   deviceId: string | null
   /** Device-local keystore access for settings-scale concerns (locale). */
   tokenStore: TokenStorePort
+  /** Id minting through the injected reducer ports (no platform import in UI). */
+  newId: () => string
   syncNow: () => Promise<void>
   enroll: (input: EnrollInput) => Promise<EnrollResult>
   turnOffSync: () => Promise<void>
@@ -351,8 +353,21 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
   }, [deps.tokenStore])
 
   const value = useMemo<MobileStoreValue>(
-    () => ({ store, dispatch, hydrated, enrolled: config !== null, config, deviceId, tokenStore: deps.tokenStore, syncNow, enroll, turnOffSync, retrySave }),
-    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, syncNow, enroll, turnOffSync, retrySave],
+    () => ({
+      store,
+      dispatch,
+      hydrated,
+      enrolled: config !== null,
+      config,
+      deviceId,
+      tokenStore: deps.tokenStore,
+      newId: () => deps.reducerPorts.id.newId(),
+      syncNow,
+      enroll,
+      turnOffSync,
+      retrySave,
+    }),
+    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, deps.reducerPorts, syncNow, enroll, turnOffSync, retrySave],
   )
 
   return <MobileStoreContext.Provider value={value}>{children}</MobileStoreContext.Provider>

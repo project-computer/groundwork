@@ -163,6 +163,15 @@ msgstr "ไฟล์คลินิกที่มีสัตว์ป่วย
 msgid "A new version of VetCare is ready."
 msgstr ""
 
+msgid "A patient with that MRN already exists."
+msgstr "มีผู้ป่วยที่ใช้ MRN นี้อยู่แล้ว"
+
+msgid "A patient with that id already exists."
+msgstr "มีผู้ป่วยที่ใช้ไอดีนี้อยู่แล้ว"
+
+msgid "A patient with that microchip number already exists."
+msgstr "มีผู้ป่วยที่ใช้หมายเลขไมโครชิปนี้อยู่แล้ว"
+
 #: src/app/layouts/pwa-update-banner.tsx
 msgid "A pending save is flushed before the page reloads."
 msgstr ""
@@ -3357,6 +3366,9 @@ msgstr "ไฟล์นี้ไม่ใช่ข้อมูลคลินิ
 #: src/features/settings/import-panel.tsx
 msgid "That file is not valid JSON."
 msgstr "ไฟล์นี้ไม่ใช่ JSON ที่ถูกต้อง"
+
+msgid "That owner no longer exists — register the owner again."
+msgstr "เจ้าของคนนั้นไม่มีอยู่แล้ว — ลงทะเบียนเจ้าของอีกครั้ง"
 
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "That time is already booked. Pick another time or tick “Book anyway”."

@@ -9,7 +9,11 @@ const PatientsScreen = () => {
   const { store } = useMobileStore()
   return (
     <Screen title={translate('Patients')} scroll={false}>
-      <PatientList data={store.data} onOpenPatient={(id) => router.push(`/(tabs)/patients/${id}`)} />
+      <PatientList
+        data={store.data}
+        onOpenPatient={(id) => router.push(`/(tabs)/patients/${id}`)}
+        onRegisterPatient={() => router.push('/(tabs)/patients/new')}
+      />
     </Screen>
   )
 }
