@@ -16,6 +16,8 @@ export interface PatientProfileProps {
   onOpenVisit?: (visitId: string) => void
   /** Opens the Patient editor (W3); omitted renders Edit disabled. */
   onEdit?: () => void
+  /** Starts a new Visit and opens its encounter; omitted renders Start visit disabled. */
+  onStartVisit?: () => void
   // Unset keeps the read-only slice (Add photo disabled).
   withPhotoGallery?: boolean
 }
@@ -58,7 +60,7 @@ const DisabledAction = ({ label, testID }: DisabledActionProps) => {
 }
 
 /** Overview / Visit history segments, plus Photos when wired. */
-export const PatientProfile = ({ data, patientId, onOpenVisit, onEdit, withPhotoGallery }: PatientProfileProps) => {
+export const PatientProfile = ({ data, patientId, onOpenVisit, onEdit, onStartVisit, withPhotoGallery }: PatientProfileProps) => {
   const theme = useTheme()
   const [segment, setSegment] = useState<ProfileSegment>('overview')
   const patient: Patient | undefined = data.patients.find((row) => row.id === patientId)
@@ -93,6 +95,13 @@ export const PatientProfile = ({ data, patientId, onOpenVisit, onEdit, withPhoto
       testID={`visit-row-${visit.id}`}
       title={formatClinicDate(visit.openedAt)}
       subtitle={visitSubtitle(visit)}
+      trailing={
+        visit.plan.followUpDate ? (
+          <Text style={[styles.followUp, { color: theme.primary }]} testID={`visit-follow-up-${visit.id}`}>
+            {translate('Follow-up')}: {formatClinicDate(visit.plan.followUpDate)}
+          </Text>
+        ) : undefined
+      }
       onPress={onOpenVisit ? () => onOpenVisit(visit.id) : undefined}
     />
   )
@@ -130,7 +139,19 @@ export const PatientProfile = ({ data, patientId, onOpenVisit, onEdit, withPhoto
         ) : (
           <DisabledAction label={translate('Edit')} testID="profile-edit" />
         )}
-        <DisabledAction label={translate('Start visit')} testID="profile-start-visit" />
+        {onStartVisit ? (
+          <Pressable
+            testID="profile-start-visit"
+            accessibilityRole="button"
+            accessibilityLabel={translate('Start visit')}
+            onPress={onStartVisit}
+            style={[styles.action, { backgroundColor: theme.primary, borderColor: theme.primary }]}
+          >
+            <Text style={[styles.actionLabel, { color: theme.primaryForeground }]}>{translate('Start visit')}</Text>
+          </Pressable>
+        ) : (
+          <DisabledAction label={translate('Start visit')} testID="profile-start-visit" />
+        )}
         {withPhotoGallery ? (
           <Pressable
             testID="profile-add-photo"
@@ -144,9 +165,11 @@ export const PatientProfile = ({ data, patientId, onOpenVisit, onEdit, withPhoto
           <DisabledAction label={translate('Add photo')} testID="profile-add-photo" />
         )}
       </View>
-      <Text style={[styles.hint, { color: theme.mutedForeground }]} testID="profile-actions-hint">
-        {translate('Coming in a later issue')}
-      </Text>
+      {!onEdit || !onStartVisit || !withPhotoGallery ? (
+        <Text style={[styles.hint, { color: theme.mutedForeground }]} testID="profile-actions-hint">
+          {translate('Coming in a later issue')}
+        </Text>
+      ) : null}
 
       <SegmentedControl
         testID="patient-profile-segments"
@@ -240,6 +263,7 @@ const styles = StyleSheet.create({
   action: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', opacity: 0.6 },
   actionLabel: { fontSize: 14, fontWeight: '600' },
   hint: { fontSize: 13 },
+  followUp: { fontSize: 12, fontWeight: '600' },
   viewAll: { minHeight: 44, justifyContent: 'center' },
   viewAllLabel: { fontSize: 15, fontWeight: '600' },
 })

@@ -74,7 +74,7 @@ describe('patient profile routes (R5 deep link)', () => {
     expect(queryByText('Luna')).toBeNull()
   })
 
-  it('pushes the read-only Visit route when a Visit row is pressed', async () => {
+  it('pushes the Visit route when a Visit row is pressed', async () => {
     mockParams = { id: 'p1' }
     const { getByTestId, getByText } = await renderWithStore(<PatientProfileScreen />)
     await waitFor(() => expect(getByText('Milo')).toBeTruthy())
@@ -99,12 +99,43 @@ describe('patient profile routes (R5 deep link)', () => {
     expect(getByTestId('photo-device-label').props.children).toBe('On this device')
   })
 
-  it('renders the Visit route for its visitId param and goes back on demand', async () => {
+  it('renders the encounter for its visitId param and goes back on demand', async () => {
     mockParams = { id: 'p1', visitId: 'v-new' }
     const { getByTestId, getByText } = await renderWithStore(<VisitScreen />)
-    await waitFor(() => expect(getByText('Itchy ears')).toBeTruthy())
+    await waitFor(() => expect(getByTestId('encounter-cc').props.value).toBe('Itchy ears'))
     expect(getByText('CC — Chief complaint')).toBeTruthy()
+    expect(getByTestId('visit-patient-name').props.children).toBe('Milo')
     await fireEvent.press(getByTestId('visit-back'))
     expect(mockBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('Start visit on the profile creates a Visit and opens its encounter (#82)', async () => {
+    mockParams = { id: 'p1' }
+    const persistence = createMemoryPersistence<ClinicState>(fixtureState())
+    const deps: MobileStoreDeps = {
+      persistence,
+      transport: {
+        pullDocument: async () => ({ ok: false, reason: 'network' }),
+        pushDocument: async () => ({ ok: false, reason: 'network' }),
+      },
+      tokenStore: createMemoryTokenStore(),
+      reducerPorts: memoryReducerPorts,
+      reachability: { isOnline: () => false },
+    }
+    const { getByTestId, getByText } = await render(
+      <MobileStoreProvider deps={deps}>
+        <PatientProfileScreen />
+      </MobileStoreProvider>,
+    )
+    await waitFor(() => expect(getByText('Milo')).toBeTruthy())
+    await fireEvent.press(getByTestId('profile-start-visit'))
+    await waitFor(() => expect(mockPush).toHaveBeenCalled())
+    const pushed = mockPush.mock.calls.at(-1)?.[0] as string
+    expect(pushed).toMatch(/^\/\(tabs\)\/patients\/p1\/visits\/.+$/)
+    const newVisitId = pushed.split('/').pop() as string
+    await waitFor(() => expect(persistence.snapshot()?.visits.some((visit) => visit.id === newVisitId)).toBe(true), { timeout: 3000 })
+    const created = persistence.snapshot()?.visits.find((visit) => visit.id === newVisitId)
+    expect(created?.patientId).toBe('p1')
+    expect(created?.cc).toBe('')
   })
 })
