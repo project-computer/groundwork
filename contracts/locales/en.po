@@ -316,6 +316,11 @@ msgstr "Age"
 msgid "Allergies"
 msgstr "Allergies"
 
+#. mobile-only (apps/mobile): Thai translation pending review
+#: apps/mobile/src/features/settings/backup-panel.tsx
+msgid "Back up now"
+msgstr "Back up now"
+
 msgid "Coming in a later issue"
 msgstr "Coming in a later issue"
 
@@ -325,12 +330,12 @@ msgstr "Medical alerts"
 msgid "Next appointment"
 msgstr "Next appointment"
 
-#. mobile-only (apps/mobile): Thai translation pending review
+#: apps/mobile/src/features/appointments/booking-form.tsx
 #: apps/mobile/src/features/appointments/day-list.tsx
 msgid "No appointments"
 msgstr "No appointments"
 
-#. mobile-only (apps/mobile): Thai translation pending review
+#: apps/mobile/src/features/appointments/booking-form.tsx
 #: apps/mobile/src/features/appointments/day-list.tsx
 msgid "No appointments today"
 msgstr "No appointments today"
@@ -351,8 +356,9 @@ msgstr "Pharmacy arrives in Phase 4"
 msgid "Stock and sales join this device after the clinical workflow, with the same settle-only-when-synced rule as the desktop app."
 msgstr "Stock and sales join this device after the clinical workflow, with the same settle-only-when-synced rule as the desktop app."
 
-#. mobile-only (apps/mobile): Thai translation pending review
+#: apps/mobile (backup)
 #: apps/mobile/app/(tabs)/index.tsx
+#: apps/mobile/src/features/appointments/booking-form.tsx
 msgid "This clinic"
 msgstr "This clinic"
 
@@ -4606,23 +4612,8 @@ msgid "The appointment keeps its details — only the time changes."
 msgstr "The appointment keeps its details — only the time changes."
 
 #: apps/mobile/src/features/appointments/booking-form.tsx
-msgid "No appointments"
-msgstr "No appointments"
-
-#: apps/mobile/src/features/appointments/booking-form.tsx
 msgid "Appointments synced to this device will appear here."
 msgstr "Appointments synced to this device will appear here."
-
-#: apps/mobile/src/features/appointments/booking-form.tsx
-msgid "No appointments today"
-msgstr "No appointments today"
-
-#: apps/mobile/src/features/appointments/booking-form.tsx
-msgid "This clinic"
-msgstr "This clinic"
-#: apps/mobile (backup)
-msgid "Back up now"
-msgstr "Back up now"
 
 #: apps/mobile (backup)
 msgid "One file with the clinic records and every photo. Restore it on any device."

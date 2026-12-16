@@ -19,15 +19,13 @@ export interface PatientPhotosProps {
   patientId: string
 }
 
-// Codes map to translated copy; unmapped falls back to the reducer message.
-const rejectionMessage = (code: string, fallback: string): string => {
-  const source: Record<string, string> = {
-    'attachment.duplicate': 'This exact photo is already attached to this patient.',
-    'patient.not_found': 'That patient no longer exists — the photo was not saved.',
-  }
-  const message = source[code]
-  return message ? translate(message) : fallback
+const REJECTION_MESSAGES: Record<string, () => string> = {
+  'attachment.duplicate': () => translate('This exact photo is already attached to this patient.'),
+  'patient.not_found': () => translate('That patient no longer exists — the photo was not saved.'),
 }
+
+const rejectionMessage = (code: string, fallback: string): string =>
+  REJECTION_MESSAGES[code]?.() ?? fallback
 
 const refusalMessage = (error: unknown): string => {
   if (error instanceof PhotoRefusal) {
