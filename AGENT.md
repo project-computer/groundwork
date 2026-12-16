@@ -140,6 +140,7 @@ ports. Shared domain/reducer/sync code comes only from
 ```bash
 make install    # pnpm install (root workspace)
 make dev        # Vite dev server (browser, IndexedDB adapter)
+make dev-mobile # Expo dev server in apps/mobile (expo start)
 make tauri      # Tauri desktop shell (ADR-0036)
 make lint       # every linter (TS + Rust, incl. mobile)
 make lint-mobile typecheck-mobile test-mobile  # Expo app: oxlint / tsc / Jest+RNTL
@@ -154,7 +155,7 @@ Mobile builds (ADR-0046): native projects are generated with
 `expo prebuild` and built with Gradle (Android) / Xcode (iOS) — no Expo
 account needed; EAS later only if release needs it. Until the Phase A
 tooling rewires it, `make android` still builds the frozen native app,
-and the Expo app runs via `pnpm -C apps/mobile start` (see `docs/RUN.md`).
+and the Expo app runs via `make dev-mobile` (see `docs/RUN.md`).
 
 - JS workspaces: the root `pnpm-workspace.yaml` covers `apps/desktop`,
   `apps/mobile`, and `packages/*` (ADR-0039 — exactly two shared packages:
