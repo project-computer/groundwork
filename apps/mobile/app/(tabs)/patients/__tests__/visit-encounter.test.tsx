@@ -19,9 +19,13 @@ const fixtureState = (): ClinicState => ({
   patients: [
     { id: 'p1', ownerId: 'o1', mrn: 'PT-2026-0001', name: 'Milo', species: 'Dog', breed: 'Golden Retriever', sex: 'Male', birthDate: '2024-01-01', allergies: [], medicalAlerts: [], version: 1 },
   ],
+  appointments: [
+    { id: 'a1', patientId: 'p1', startsAt: '2026-02-01T09:00:00Z', durationMin: 30, reason: 'Itchy ears', vetName: 'Dr. Nu', status: 'in_consult', version: 1 },
+  ],
   visits: [
     {
       ...newVisit('v1', 'p1', '2026-02-01T09:00:00Z'),
+      appointmentId: 'a1',
       pe: { weightKg: '4.2', tempC: '', heartRate: '', respRate: '', notes: '' },
       assessment: { notes: '', diagnoses: [{ id: 'd1', description: 'Otitis externa', status: 'confirmed' }] },
     },
@@ -101,5 +105,14 @@ describe('mobile encounter (#82)', () => {
     expect(screen.getByTestId('encounter-follow-up-error')).toBeTruthy()
     expect(screen.getByText('Give the follow-up date as YYYY-MM-DD.')).toBeTruthy()
     expect(persistence.snapshot()?.visits.find((visit) => visit.id === 'v1')?.plan.followUpDate).toBeUndefined()
+  })
+
+  it('discarding removes the Visit and returns its Appointment to the waiting queue', async () => {
+    const persistence = createMemoryPersistence<ClinicState>(fixtureState())
+    const screen = await renderEncounter(persistence)
+    await fireEvent.press(screen.getByTestId('visit-discard'))
+    await fireEvent.press(screen.getByTestId('visit-discard-confirm'))
+    await waitFor(() => expect(persistence.snapshot()?.visits).toHaveLength(0))
+    expect(persistence.snapshot()?.appointments[0]?.status).toBe('checked_in')
   })
 })
