@@ -10,6 +10,7 @@ import { expoDocumentPicker } from './document-picker'
 import { expoPhotoStore } from './files'
 import { mobileFingerprintPort } from './sha256'
 import { expoBackupFiles } from './backup-files'
+import { expoPhotoSource } from './camera'
 import type { MobileStoreDeps } from '../store/mobile-store'
 
 /** Device composition root: the Expo adapters behind the store's ports
@@ -21,13 +22,14 @@ export const createMobileDeps = (): MobileStoreDeps => ({
   reducerPorts: mobileReducerPorts,
   reachability: netInfoReachability,
   lifecycle: rnAppLifecycle,
+  photoStore: expoPhotoStore,
+  photoSource: expoPhotoSource,
+  fingerprint: mobileFingerprintPort,
   syncTriggers: {
     subscribeForeground: subscribeAppState,
     subscribeOnline: subscribeReachability,
   },
   documentPicker: expoDocumentPicker,
-  photoStore: expoPhotoStore,
-  fingerprint: mobileFingerprintPort,
   backupFiles: expoBackupFiles,
   // app.json `version`, on the product release train so desktop backups aren't refused as newer.
   appVersion: Constants.expoConfig?.version ?? '0.0.0',

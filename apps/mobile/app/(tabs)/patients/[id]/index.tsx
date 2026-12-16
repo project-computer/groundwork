@@ -6,7 +6,7 @@ import { useMobileStore } from '../../../../src/store/mobile-store'
 const PatientProfileScreen = () => {
   const { id } = useLocalSearchParams<{ id: string }>()
   const router = useRouter()
-  const { store } = useMobileStore()
+  const { store, photoSource } = useMobileStore()
   return (
     <Screen>
       <PatientProfile
@@ -14,6 +14,7 @@ const PatientProfileScreen = () => {
         patientId={id ?? ''}
         onOpenVisit={(visitId) => router.push(`/(tabs)/patients/${id}/visits/${visitId}`)}
         onEdit={() => router.push(`/(tabs)/patients/${id}/edit`)}
+        withPhotoGallery={Boolean(photoSource)}
       />
     </Screen>
   )

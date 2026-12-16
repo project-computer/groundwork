@@ -4658,3 +4658,66 @@ msgstr "ข้อมูลร้านขายยาในข้อมูลส
 #: apps/mobile (backup errors, clinic-core BackupError)
 msgid "The backup's records are not a pharmacy document."
 msgstr "ข้อมูลบันทึกในข้อมูลสำรองไม่ใช่เอกสารร้านขายยา"
+#: apps/mobile (patient photos, issue #112)
+msgid "Photos"
+msgstr "รูปภาพ"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "On this device"
+msgstr "บนอุปกรณ์นี้"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Photos stay on this device. They are not uploaded or synced."
+msgstr "รูปภาพจะอยู่บนอุปกรณ์นี้เท่านั้น ไม่อัปโหลดและไม่ซิงค์"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Take photo"
+msgstr "ถ่ายรูป"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Choose photo"
+msgstr "เลือกรูปภาพ"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "No photos yet"
+msgstr "ยังไม่มีรูปภาพ"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Add a photo to keep it with this patient."
+msgstr "เพิ่มรูปภาพเพื่อเก็บไว้กับผู้ป่วยรายนี้"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Photo missing on this device"
+msgstr "ไม่พบรูปภาพบนอุปกรณ์นี้"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Camera permission denied. Allow camera access in Settings, or choose a photo from your library instead."
+msgstr "ไม่อนุญาตให้ใช้กล้อง โปรดอนุญาตการใช้กล้องในการตั้งค่า หรือเลือกรูปภาพจากคลังรูปภาพแทน"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Photo library permission denied. Allow photo access in Settings to attach a photo."
+msgstr "ไม่อนุญาตให้เข้าถึงรูปภาพ โปรดอนุญาตในการตั้งค่าเพื่อแนบรูปภาพ"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "This exact photo is already attached to this patient."
+msgstr "รูปภาพนี้แนบกับผู้ป่วยรายนี้อยู่แล้ว"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "That patient no longer exists — the photo was not saved."
+msgstr "ผู้ป่วยรายนี้ไม่มีอยู่แล้ว รูปภาพจึงไม่ได้ถูกบันทึก"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "File is larger than 5 MB — compress it or attach a photo instead."
+msgstr "ไฟล์มีขนาดใหญ่กว่า 5 MB โปรดบีบอัดไฟล์หรือแนบรูปภาพแทน"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "That file is not a supported photo."
+msgstr "ไฟล์ดังกล่าวไม่ใช่รูปภาพที่รองรับ"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Could not store the photo. Try again."
+msgstr "ไม่สามารถบันทึกรูปภาพได้ โปรดลองอีกครั้ง"
+
+#: apps/mobile (patient photos, issue #112)
+msgid "Remove this photo from this device? This cannot be undone."
+msgstr "ลบรูปภาพนี้ออกจากอุปกรณ์นี้หรือไม่ การกระทำนี้ไม่สามารถย้อนกลับได้"
