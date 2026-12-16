@@ -395,7 +395,7 @@ msgstr "ฐานข้อมูลที่อ่านไม่ได้ถู
 
 #: src/features/settings/sync-panel.tsx
 msgid "Another device changed the data. Choose which copy to keep in the banner at the top of the page."
-msgstr ""
+msgstr "อุปกรณ์อื่นเปลี่ยนข้อมูลแล้ว เลือกฉบับที่จะเก็บไว้ในแถบด้านบนของหน้าจอ"
 
 #: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 msgid "Another device changed the pharmacy data."
@@ -458,11 +458,11 @@ msgstr "แนบรูปภาพ"
 
 #: src/app/layouts/sync-conflict-banner.tsx
 msgid "Attachments"
-msgstr ""
+msgstr "ไฟล์แนบ"
 
 #: src/app/layouts/sync-conflict-banner.tsx
 msgid "Audit events"
-msgstr ""
+msgstr "เหตุการณ์การตรวจสอบ"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Audit history"
@@ -580,7 +580,7 @@ msgstr "นัดไว้"
 
 #: src/app/layouts/sync-conflict-banner.tsx
 msgid "Both copies hold the same number of records but differ in their details."
-msgstr ""
+msgstr "ทั้งสองฉบับมีจำนวนระเบียนเท่ากัน แต่รายละเอียดต่างกัน"
 
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "box, bottle, tablet"
@@ -2244,7 +2244,7 @@ msgstr "อื่น ๆ"
 
 #: src/app/layouts/sync-conflict-banner.tsx
 msgid "Other device"
-msgstr ""
+msgstr "อุปกรณ์อื่น"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Out"
@@ -2298,7 +2298,7 @@ msgstr "เจ้าของ"
 
 #: src/app/layouts/sync-conflict-banner.tsx
 msgid "Owners"
-msgstr ""
+msgstr "เจ้าของ"
 
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/features/pharmacy/components/sale-dialogs.tsx
@@ -3460,7 +3460,7 @@ msgstr "ชื่อและข้อมูลติดต่อที่พิ
 
 #: src/app/layouts/sync-conflict-banner.tsx
 msgid "The other device's copy could not be fetched. Try again to download it before deciding."
-msgstr ""
+msgstr "ดาวน์โหลดข้อมูลฉบับของอุปกรณ์อื่นไม่สำเร็จ ลองอีกครั้งเพื่อดาวน์โหลดก่อนตัดสินใจ"
 
 #: src/features/patients/profile.tsx
 msgid "The owner record is missing."
@@ -4439,6 +4439,22 @@ msgstr "ที่อยู่เซิร์ฟเวอร์"
 #: apps/mobile (settings sync)
 msgid "Administrator token"
 msgstr "โทเคนผู้ดูแลระบบ"
+
+#: src/components/sync-conflict-sheet.tsx
+msgid "Use the other device's version? Changes on this device that have not synced yet will be dropped."
+msgstr "ใช้ข้อมูลของอุปกรณ์อื่นหรือไม่? การเปลี่ยนแปลงบนอุปกรณ์นี้ที่ยังไม่ได้ซิงค์จะถูกทิ้ง"
+
+#: src/components/sync-conflict-sheet.tsx
+msgid "Drop my changes and use theirs"
+msgstr "ทิ้งการเปลี่ยนแปลงของฉันและใช้ของอุปกรณ์อื่น"
+
+#: app/(tabs)/settings.tsx
+msgid "Ask an administrator to restore this device, then set up sync again."
+msgstr "ขอให้ผู้ดูแลระบบเปิดใช้งานอุปกรณ์นี้อีกครั้ง แล้วตั้งค่าการซิงค์ใหม่"
+
+#: app/(tabs)/settings.tsx
+msgid "Fix the problem above, then tap Sync now to try again."
+msgstr "แก้ไขปัญหาด้านบน แล้วแตะปุ่มซิงก์ตอนนี้เพื่อลองอีกครั้ง"
 
 #: apps/mobile (settings import)
 msgid "rows will be skipped."

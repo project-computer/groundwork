@@ -111,24 +111,38 @@ const SettingsScreen = () => {
           <ListRow title={translate('Device ID')} subtitle={deviceId ? deviceId.slice(0, 8) : '—'} />
           <ListRow title={translate('Last synced')} subtitle={syncedAt ? formatSyncedAt(syncedAt) : '—'} />
           {revoked ? (
-            <Text style={[styles.body, { color: theme.destructive }]} accessibilityRole="alert" testID="settings-sync-revoked">
-              {translate('This device was revoked by an administrator. Its records stay on this device, but it can no longer sync.')}
+            <>
+              <Text style={[styles.body, { color: theme.destructive }]} accessibilityRole="alert" testID="settings-sync-revoked">
+                {translate('This device was revoked by an administrator. Its records stay on this device, but it can no longer sync.')}
+              </Text>
+              <Text style={[styles.body, { color: theme.mutedForeground }]}>
+                {translate('Ask an administrator to restore this device, then set up sync again.')}
+              </Text>
+            </>
+          ) : syncStatus === 'conflict' ? (
+            <Text style={[styles.body, { color: theme.destructive }]} accessibilityRole="alert" testID="settings-sync-conflict">
+              {translate('Another device changed the data. Choose which copy to keep in the banner at the top of the page.')}
             </Text>
           ) : syncStatus === 'offline' ? (
             <Text style={[styles.body, { color: theme.mutedForeground }]} testID="settings-sync-offline">
               {syncError ?? translate('This device is offline. Changes are kept here and sent when the connection returns.')}
             </Text>
           ) : syncStatus === 'failed' ? (
-            <Text style={[styles.body, { color: theme.destructive }]} accessibilityRole="alert" testID="settings-sync-failed">
-              {syncError ?? translate('The server could not be reached. Changes are kept on this device and retried.')}
-            </Text>
+            <>
+              <Text style={[styles.body, { color: theme.destructive }]} accessibilityRole="alert" testID="settings-sync-failed">
+                {syncError ?? translate('The server could not be reached. Changes are kept on this device and retried.')}
+              </Text>
+              {syncError ? (
+                <Text style={[styles.body, { color: theme.mutedForeground }]}>{translate('Fix the problem above, then tap Sync now to try again.')}</Text>
+              ) : null}
+            </>
           ) : null}
           <Pressable
             testID="settings-sync-now"
             accessibilityRole="button"
-            disabled={syncing || revoked}
+            disabled={syncing || revoked || syncStatus === 'conflict'}
             onPress={() => void runSync()}
-            style={[styles.button, { backgroundColor: theme.primary, opacity: syncing || revoked ? 0.6 : 1 }]}
+            style={[styles.button, { backgroundColor: theme.primary, opacity: syncing || revoked || syncStatus === 'conflict' ? 0.6 : 1 }]}
           >
             <Text style={[styles.buttonLabel, { color: theme.primaryForeground }]}>{syncing ? translate('Syncing…') : translate('Sync now')}</Text>
           </Pressable>

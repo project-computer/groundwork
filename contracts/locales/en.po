@@ -4440,6 +4440,22 @@ msgstr "Server address"
 msgid "Administrator token"
 msgstr "Administrator token"
 
+#: src/components/sync-conflict-sheet.tsx
+msgid "Use the other device's version? Changes on this device that have not synced yet will be dropped."
+msgstr "Use the other device's version? Changes on this device that have not synced yet will be dropped."
+
+#: src/components/sync-conflict-sheet.tsx
+msgid "Drop my changes and use theirs"
+msgstr "Drop my changes and use theirs"
+
+#: app/(tabs)/settings.tsx
+msgid "Ask an administrator to restore this device, then set up sync again."
+msgstr "Ask an administrator to restore this device, then set up sync again."
+
+#: app/(tabs)/settings.tsx
+msgid "Fix the problem above, then tap Sync now to try again."
+msgstr "Fix the problem above, then tap Sync now to try again."
+
 #: apps/mobile (settings import)
 msgid "rows will be skipped."
 msgstr "rows will be skipped."

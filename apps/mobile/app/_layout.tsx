@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { Redirect, Stack, useSegments } from 'expo-router'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { SyncBanner } from '../src/components/sync-banner'
+import { SyncConflictSheet } from '../src/components/sync-conflict-sheet'
 import { SaveStatus } from '../src/components/save-status'
 import { activateLocale, loadLocale } from '../src/lib/i18n'
 import { createMobileDeps } from '../src/platform/composition'
@@ -16,8 +17,13 @@ import { MobileStoreProvider, useMobileStore } from '../src/store/mobile-store'
  * Settings, as the enroll modal route), never a wall in front of local
  * use. Sync banner is app-level (all tabs + stacks). */
 const Gate = () => {
-  const { hydrated, store, retrySave } = useMobileStore()
+  const { hydrated, store, retrySave, resolveSync, retrySync } = useMobileStore()
   const segments = useSegments()
+  // Dismissing parks this version; the banner tap reopens it.
+  const [dismissedConflictVersion, setDismissedConflictVersion] = useState<number | null>(null)
+  const conflict = store.session.syncConflict
+  const conflictSheetVisible =
+    store.session.syncStatus === 'conflict' && !!conflict && dismissedConflictVersion !== conflict.version
   const route = gateRoute(hydrated, store.data.clinic.name)
   if (route === 'loading') return null
   const inOnboarding = segments[0] === 'onboarding'
@@ -41,9 +47,22 @@ const Gate = () => {
   }
   return (
     <View style={{ flex: 1 }}>
-      <SyncBanner status={store.session.syncStatus} dirty={store.session.syncDirty} syncedAt={store.session.syncedAt} />
+      <SyncBanner
+        status={store.session.syncStatus}
+        dirty={store.session.syncDirty}
+        syncedAt={store.session.syncedAt}
+        onReviewConflict={conflict ? () => setDismissedConflictVersion(null) : undefined}
+      />
       {saveStatus}
       {navigation}
+      <SyncConflictSheet
+        visible={conflictSheetVisible}
+        localDocument={store.data}
+        serverDocument={conflict?.document ?? null}
+        onClose={() => conflict && setDismissedConflictVersion(conflict.version)}
+        onResolve={(choice) => void resolveSync(choice)}
+        onTryAgain={() => void retrySync()}
+      />
     </View>
   )
 }

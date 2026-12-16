@@ -22,6 +22,7 @@ import {
   type SyncAdapter,
   type SyncConfig,
   type SyncMeta,
+  type SyncResolution,
   type SyncTransport,
   type TokenStorePort,
 } from '@groundwork/clinic-core'
@@ -159,6 +160,12 @@ export interface MobileStoreValue {
   /** Id minting through the injected reducer ports (no platform import in UI). */
   newId: () => string
   syncNow: () => Promise<void>
+  /** Answers the pending sync conflict (keep this device's version, or use
+   * the other device's) and runs the cycle that applies the choice. */
+  resolveSync: (choice: SyncResolution['choice']) => Promise<void>
+  /** Re-runs the cycle against an unresolved conflict to re-fetch the other
+   * device's copy (the sheet's "Try again" when it could not be fetched). */
+  retrySync: () => Promise<void>
   enroll: (input: EnrollInput) => Promise<EnrollResult>
   turnOffSync: () => Promise<void>
   /** Packs, writes and shares the container; resolves the file name. */
@@ -204,6 +211,10 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
   })
 
   const syncNowRef = useRef<() => Promise<void>>(async () => undefined)
+  // Synchronous: a cycle started in the same tap reads this, not the unrendered session.
+  const pendingResolutionRef = useRef<SyncResolution | null>(null)
+  // One forced cycle past the unresolved-conflict guard (retry fetch).
+  const forceNextSyncRef = useRef(false)
   const saveMeta = useCallback(
     async (meta: SyncMeta): Promise<void> => {
       metaRef.current = meta
@@ -346,6 +357,11 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     const meta = metaRef.current
     if (!loaded || !meta) return false
     if (latest.current.session.syncStatus === 'revoked') return false
+    // Unanswered conflicts block cycles (ADR-0032): only a resolution or explicit retry passes.
+    const resolution = pendingResolutionRef.current ?? latest.current.session.syncResolution
+    const forced = forceNextSyncRef.current
+    if (latest.current.session.syncStatus === 'conflict' && !resolution && !forced) return false
+    forceNextSyncRef.current = false
     const syncConfig: SyncConfig = { url: loaded.url, deviceName: loaded.deviceName, token: loaded.token, clinicId: loaded.clinicId }
     if (!deps.reachability.isOnline()) {
       dispatch({ type: 'session', patch: { syncStatus: 'offline', syncConfig } })
@@ -361,9 +377,14 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       // the debounce effect marks the meta dirty the moment it happens.
       dirty: meta.dirty || latest.current.session.syncDirty,
       online: deps.reachability.isOnline(),
+      resolution,
       adapter: clinicSyncAdapter,
     })
-    await saveMeta(result.meta)
+    // Consumed by this cycle; syncSettled clears the session copy.
+    if (resolution && pendingResolutionRef.current === resolution) pendingResolutionRef.current = null
+    // An edit during the cycle stays dirty across a restart.
+    const editedSince = latest.current.data !== sent
+    await saveMeta(editedSince && latest.current.session.syncDirty ? { ...result.meta, dirty: true } : result.meta)
     dispatch({ type: 'syncSettled', outcome: result.outcome, sent })
     return result.outcome.type === 'pulled' || result.outcome.type === 'pushed' || result.outcome.type === 'up-to-date'
   }, [deps.reachability, runSync, saveMeta])
@@ -379,6 +400,25 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     if (cycle) await cycle.requestSync()
     else await performSync()
   }, [performSync])
+
+  // Record-then-dispatch-then-cycle: the guard reads the ref synchronously.
+  const resolveSync = useCallback(
+    async (choice: SyncResolution['choice']): Promise<void> => {
+      const conflict = latest.current.session.syncConflict
+      if (!conflict) return
+      pendingResolutionRef.current = { choice, version: conflict.version }
+      dispatch({ type: 'syncResolve', choice })
+      await syncNowRef.current()
+    },
+    [],
+  )
+
+  // One forced cycle to re-fetch the other copy; still unanswered after.
+  const retrySync = useCallback(async (): Promise<void> => {
+    forceNextSyncRef.current = true
+    dispatch({ type: 'syncRequest' })
+    await syncNowRef.current()
+  }, [])
 
   // AppState/NetInfo wiring: foreground and reconnect pull (ADR-0044
   // guarantee), background/offline stop the poll. Going offline settles
@@ -548,6 +588,8 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       tokenStore: deps.tokenStore,
       newId: () => deps.reducerPorts.id.newId(),
       syncNow,
+      resolveSync,
+      retrySync,
       enroll,
       turnOffSync,
       createBackup,
@@ -556,7 +598,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       pickDocument,
       previewImport,
     }),
-    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, deps.reducerPorts, syncNow, enroll, turnOffSync, createBackup, previewRestore, retrySave, pickDocument, previewImport],
+    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, deps.reducerPorts, syncNow, resolveSync, retrySync, enroll, turnOffSync, createBackup, previewRestore, retrySave, pickDocument, previewImport],
   )
 
   return <MobileStoreContext.Provider value={value}>{children}</MobileStoreContext.Provider>

@@ -972,7 +972,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Another device changed the data. Choose which copy to keep in the banner at the top of the page."
+            "value": "อุปกรณ์อื่นเปลี่ยนข้อมูลแล้ว เลือกฉบับที่จะเก็บไว้ในแถบด้านบนของหน้าจอ"
           }
         }
       }
@@ -1153,6 +1153,22 @@
         }
       }
     },
+    "Ask an administrator to restore this device, then set up sync again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask an administrator to restore this device, then set up sync again."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ขอให้ผู้ดูแลระบบเปิดใช้งานอุปกรณ์นี้อีกครั้ง แล้วตั้งค่าการซิงค์ใหม่"
+          }
+        }
+      }
+    },
     "Assessment": {
       "localizations": {
         "en": {
@@ -1276,7 +1292,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Attachments"
+            "value": "ไฟล์แนบ"
           }
         }
       }
@@ -1292,7 +1308,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audit events"
+            "value": "เหตุการณ์การตรวจสอบ"
           }
         }
       }
@@ -1836,7 +1852,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Both copies hold the same number of records but differ in their details."
+            "value": "ทั้งสองฉบับมีจำนวนระเบียนเท่ากัน แต่รายละเอียดต่างกัน"
           }
         }
       }
@@ -4065,6 +4081,22 @@
         }
       }
     },
+    "Drop my changes and use theirs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop my changes and use theirs"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ทิ้งการเปลี่ยนแปลงของฉันและใช้ของอุปกรณ์อื่น"
+          }
+        }
+      }
+    },
     "Duration": {
       "localizations": {
         "en": {
@@ -4797,6 +4829,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ผลการตรวจ"
+          }
+        }
+      }
+    },
+    "Fix the problem above, then tap Sync now to try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix the problem above, then tap Sync now to try again."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แก้ไขปัญหาด้านบน แล้วแตะปุ่มซิงก์ตอนนี้เพื่อลองอีกครั้ง"
           }
         }
       }
@@ -8204,7 +8252,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Other device"
+            "value": "อุปกรณ์อื่น"
           }
         }
       }
@@ -8380,7 +8428,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Owners"
+            "value": "เจ้าของ"
           }
         }
       }
@@ -13228,7 +13276,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "The other device's copy could not be fetched. Try again to download it before deciding."
+            "value": "ดาวน์โหลดข้อมูลฉบับของอุปกรณ์อื่นไม่สำเร็จ ลองอีกครั้งเพื่อดาวน์โหลดก่อนตัดสินใจ"
           }
         }
       }
@@ -14461,6 +14509,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ใช้ข้อมูลของอุปกรณ์อื่น"
+          }
+        }
+      }
+    },
+    "Use the other device's version? Changes on this device that have not synced yet will be dropped.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the other device's version? Changes on this device that have not synced yet will be dropped."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้ข้อมูลของอุปกรณ์อื่นหรือไม่? การเปลี่ยนแปลงบนอุปกรณ์นี้ที่ยังไม่ได้ซิงค์จะถูกทิ้ง"
           }
         }
       }
