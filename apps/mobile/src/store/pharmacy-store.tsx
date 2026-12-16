@@ -22,6 +22,7 @@ import {
   type TokenStorePort,
 } from '@groundwork/clinic-core'
 import { registerDeviceWithAdminToken, type MobileSyncConfig } from '../platform/transport'
+import { translate } from '../lib/i18n'
 import {
   SAVE_DEBOUNCE_MS,
   stableSaveError,
@@ -117,15 +118,15 @@ const emptyPharmacyDocument = (newId: () => string): PharmacyState => ({
 export const hasPharmacySyncAuthority = (session: PharmacySession): boolean =>
   !session.syncConfig || session.syncStatus === 'synced'
 
-const PHARMACY_STATUS_LABEL: Record<SyncStatus, string> = {
-  disabled: 'Sync is off',
-  pending: 'Waiting to sync',
-  syncing: 'Syncing…',
-  synced: 'Synced',
-  offline: 'Offline — changes stay on this device',
-  failed: 'Sync failed — try again',
-  conflict: 'Sync conflict — review needed',
-  revoked: 'This device was revoked',
+const PHARMACY_STATUS_LABEL: Record<SyncStatus, () => string> = {
+  disabled: () => translate('Sync is off'),
+  pending: () => translate('Waiting to sync'),
+  syncing: () => translate('Syncing…'),
+  synced: () => translate('Synced'),
+  offline: () => translate('Offline — changes stay on this device'),
+  failed: () => translate('Sync failed — try again'),
+  conflict: () => translate('Sync conflict — review needed'),
+  revoked: () => translate('This device was revoked'),
 }
 
 export interface PharmacySyncStatusText {
@@ -133,10 +134,10 @@ export interface PharmacySyncStatusText {
   unsynced: boolean
 }
 
-/** English source strings for the pharmacy status (Settings/tab translate
- * the parts separately, clinic-row parity). */
+/** Translated pharmacy status label (Settings/tab append the translated
+ * `unsynced changes` suffix themselves, clinic-row parity). */
 export const pharmacySyncStatusText = (enrolled: boolean, status: SyncStatus, dirty: boolean): PharmacySyncStatusText => ({
-  label: enrolled ? PHARMACY_STATUS_LABEL[status] : 'Not set up yet',
+  label: enrolled ? PHARMACY_STATUS_LABEL[status]() : translate('Not set up yet'),
   unsynced: enrolled && dirty && status !== 'synced',
 })
 

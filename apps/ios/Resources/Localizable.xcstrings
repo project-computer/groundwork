@@ -2337,6 +2337,22 @@
         }
       }
     },
+    "Changes stay on this device and sync when the pharmacy server is reachable.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes stay on this device and sync when the pharmacy server is reachable."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การเปลี่ยนแปลงจะอยู่ในอุปกรณ์นี้และซิงก์เมื่อเซิร์ฟเวอร์ร้านขายยาเชื่อมต่อได้"
+          }
+        }
+      }
+    },
     "Charge": {
       "localizations": {
         "en": {
@@ -2893,6 +2909,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ส่งออกข้อมูลคลินิก"
+          }
+        }
+      }
+    },
+    "Clinic sync": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clinic sync"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การซิงก์คลินิก"
           }
         }
       }
@@ -4333,6 +4365,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "อังกฤษและไทย"
+          }
+        }
+      }
+    },
+    "Enroll pharmacy sync": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enroll pharmacy sync"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลงทะเบียนการซิงก์ร้านขายยา"
           }
         }
       }
@@ -9025,6 +9073,38 @@
         }
       }
     },
+    "Pharmacy sync": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pharmacy sync"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การซิงก์ร้านขายยา"
+          }
+        }
+      }
+    },
+    "Pharmacy sync is not set up on this device yet. Enroll the pharmacy to share stock and sales with the pharmacy server.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pharmacy sync is not set up on this device yet. Enroll the pharmacy to share stock and sales with the pharmacy server."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยังไม่ได้ตั้งค่าการซิงก์ร้านขายยาในอุปกรณ์นี้ ลงทะเบียนร้านขายยาเพื่อแชร์สต็อกและยอดขายกับเซิร์ฟเวอร์ร้านขายยา"
+          }
+        }
+      }
+    },
     "Phone": {
       "localizations": {
         "en": {
@@ -11937,6 +12017,22 @@
         }
       }
     },
+    "Set up pharmacy sync": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up pharmacy sync"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตั้งค่าการซิงก์ร้านขายยา"
+          }
+        }
+      }
+    },
     "Set up sync": {
       "localizations": {
         "en": {
@@ -12333,6 +12429,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stock and sales join this device after the clinical workflow, with the same settle-only-when-synced rule as the desktop app."
+          }
+        }
+      }
+    },
+    "Stock and sales sync with the pharmacy server. Settle-only-when-synced applies once shared.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stock and sales sync with the pharmacy server. Settle-only-when-synced applies once shared."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สต็อกและยอดขายซิงก์กับเซิร์ฟเวอร์ร้านขายยา เกณฑ์ชำระเฉพาะเมื่อซิงก์แล้วจะมีผลเมื่อเริ่มแชร์ข้อมูล"
           }
         }
       }

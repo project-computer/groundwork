@@ -87,7 +87,7 @@ const SettingsScreen = () => {
   const statusLabel = config ? STATUS_LABEL[syncStatus]() + (syncDirty && syncStatus !== 'synced' ? ` • ${translate('unsynced changes')}` : '') : translate('Sync is off')
   const pharmacyStatusText = pharmacySyncStatusText(pharmacy.enrolled, pharmacy.store.session.syncStatus, pharmacy.store.session.syncDirty)
   const pharmacyStatusLabel =
-    translate(pharmacyStatusText.label) + (pharmacyStatusText.unsynced ? ` • ${translate('unsynced changes')}` : '')
+    pharmacyStatusText.label + (pharmacyStatusText.unsynced ? ` • ${translate('unsynced changes')}` : '')
 
   return (
     <Screen title={translate('Settings')}>

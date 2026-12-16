@@ -15,7 +15,7 @@ const PharmacyScreen = () => {
   const router = useRouter()
   const { store, enrolled } = usePharmacyStore()
   const statusText = pharmacySyncStatusText(enrolled, store.session.syncStatus, store.session.syncDirty)
-  const statusLabel = translate(statusText.label) + (statusText.unsynced ? ` • ${translate('unsynced changes')}` : '')
+  const statusLabel = statusText.label + (statusText.unsynced ? ` • ${translate('unsynced changes')}` : '')
 
   return (
     <Screen title={translate('Pharmacy')}>
