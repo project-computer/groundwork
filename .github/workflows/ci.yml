@@ -198,6 +198,8 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Install JS deps
         run: pnpm install --frozen-lockfile
+      - name: Install make (absent from the Playwright image)
+        run: apt-get update && apt-get install -y make
       - name: Lint + typecheck + i18n
         run: |
           make lint-ts
