@@ -89,6 +89,7 @@ export type Action =
   | { type: 'restore'; data: ClinicState }
   | { type: 'clinicUpdate'; patch: Partial<Omit<ClinicState['clinic'], 'id'>> }
   | { type: 'ownerCreate'; owner: Omit<Owner, 'version'> }
+  | { type: 'ownerUpdate'; id: string; patch: Partial<Omit<Owner, 'id'>> }
   | { type: 'patientCreate'; ownerId: string; patient: Omit<Patient, 'id' | 'ownerId' | 'mrn' | 'version'> & { id?: string; mrn?: string } }
   | { type: 'patientUpdate'; id: string; patch: Partial<Omit<Patient, 'id' | 'mrn' | 'ownerId'>> }
   | { type: 'bookAppointment'; appointment: Omit<Appointment, 'id' | 'version' | 'status'> }
@@ -337,6 +338,23 @@ export const reducer = (store: Store, action: Action, ports: ReducerPorts = defa
       entityType: 'owner',
       entityId: owner.id,
       summary: `Registered owner ${owner.name}.`,
+    })
+  }
+  if (action.type === 'ownerUpdate') {
+    const target = data.owners.find((owner) => owner.id === action.id)
+    if (!target) return rejectHere('owner.not_found', 'That owner no longer exists.')
+    if (action.patch.name !== undefined && !action.patch.name.trim()) {
+      return rejectHere('owner.name_required', 'Give the owner a name.')
+    }
+    if (action.patch.phone !== undefined && !action.patch.phone.trim()) {
+      return rejectHere('owner.phone_required', 'Give the owner a phone number.')
+    }
+    const owners = data.owners.map((owner) => (owner.id === action.id ? { ...owner, ...action.patch, version: owner.version + 1 } : owner))
+    return commitHere({ ...data, owners }, {
+      action: 'owner.update',
+      entityType: 'owner',
+      entityId: action.id,
+      summary: `Updated owner ${target.name}.`,
     })
   }
   if (action.type === 'patientCreate') {

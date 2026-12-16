@@ -79,6 +79,24 @@ describe('reducer port injection', () => {
     expect(ownChip.data.patients[0].name).toBe('Milo II')
   })
 
+  it('updates an owner with an audit entry, and refuses blank contact fields', () => {
+    const ports = fakePorts([])
+    let store: Store = { data: createEmptyClinicState(() => 'clinic-1'), session: initialSession }
+    store = reducer(store, { type: 'ownerCreate', owner: { id: 'owner-1', name: 'Ann', phone: '0123', email: 'ann@example.com' } }, ports)
+    const updated = reducer(store, { type: 'ownerUpdate', id: 'owner-1', patch: { phone: '0899', email: undefined } }, ports)
+    expect(updated.session.lastRejection).toBeUndefined()
+    expect(updated.data.owners[0]).toMatchObject({ name: 'Ann', phone: '0899', version: 2 })
+    expect(updated.data.owners[0].email).toBeUndefined()
+    expect(updated.data.audit[0]).toMatchObject({ action: 'owner.update', entityType: 'owner', entityId: 'owner-1' })
+    const blankName = reducer(store, { type: 'ownerUpdate', id: 'owner-1', patch: { name: ' ' } }, ports)
+    expect(blankName.session.lastRejection).toMatchObject({ code: 'owner.name_required' })
+    expect(blankName.data.owners[0].name).toBe('Ann')
+    const blankPhone = reducer(store, { type: 'ownerUpdate', id: 'owner-1', patch: { phone: '' } }, ports)
+    expect(blankPhone.session.lastRejection).toMatchObject({ code: 'owner.phone_required' })
+    const missing = reducer(store, { type: 'ownerUpdate', id: 'gone', patch: { phone: '0899' } }, ports)
+    expect(missing.session.lastRejection).toMatchObject({ code: 'owner.not_found' })
+  })
+
   it('stamps rejections from the injected clock', () => {
     const ports = fakePorts([])
     const store: Store = { data: createEmptyClinicState(() => 'clinic-1'), session: initialSession }

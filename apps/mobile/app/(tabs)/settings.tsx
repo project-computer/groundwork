@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, Text } from 'react-native'
 import { useRouter } from 'expo-router'
 import type { SyncStatus } from '@groundwork/clinic-core'
+import { ImportSection } from '../../src/features/settings/import-section'
 import { Field } from '../../src/components/field'
 import { ListRow } from '../../src/components/list-row'
 import { Screen } from '../../src/components/screen'
@@ -172,6 +173,10 @@ const SettingsScreen = () => {
           <Text style={[styles.body, { color: theme.mutedForeground }]}>{translate("Sync is optional. Set it up to share this clinic's records with other devices.")}</Text>
         </>
       )}
+      <Text style={[styles.section, { color: theme.mutedForeground }]} accessibilityRole="header">
+        {translate('Import records')}
+      </Text>
+      <ImportSection />
       <Text style={[styles.label, { color: theme.mutedForeground }]}>{translate('Language')}</Text>
       <SegmentedControl
         testID="settings-locale"

@@ -313,6 +313,33 @@ msgstr "Adjust stock"
 msgid "Age"
 msgstr "Age"
 
+msgid "Allergies"
+msgstr "Allergies"
+
+msgid "Coming in a later issue"
+msgstr "Coming in a later issue"
+
+msgid "Medical alerts"
+msgstr "Medical alerts"
+
+msgid "Next appointment"
+msgstr "Next appointment"
+
+msgid "No upcoming appointment"
+msgstr "No upcoming appointment"
+
+msgid "Patient not found"
+msgstr "Patient not found"
+
+msgid "This patient is not on this device yet. Sync and try again."
+msgstr "This patient is not on this device yet. Sync and try again."
+
+msgid "This visit is not on this device yet. Sync and try again."
+msgstr "This visit is not on this device yet. Sync and try again."
+
+msgid "Visit not found"
+msgstr "Visit not found"
+
 #: src/features/patients/profile.tsx
 msgid "age unknown"
 msgstr "age unknown"
@@ -1436,6 +1463,12 @@ msgstr "Give the clinic a name to continue."
 #: apps/mobile/app/(tabs)/settings.tsx
 msgid "Give the clinic a name."
 msgstr "Give the clinic a name."
+
+msgid "Give the owner a name."
+msgstr "Give the owner a name."
+
+msgid "Give the owner a phone number."
+msgstr "Give the owner a phone number."
 
 #: src/features/patients/register-dialog.tsx
 msgid "Give the patient a name."
@@ -3371,6 +3404,12 @@ msgstr "That file is not valid JSON."
 msgid "That owner no longer exists — register the owner again."
 msgstr "That owner no longer exists — register the owner again."
 
+msgid "That owner no longer exists."
+msgstr "That owner no longer exists."
+
+msgid "That patient no longer exists."
+msgstr "That patient no longer exists."
+
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "That time is already booked. Pick another time or tick “Book anyway”."
 msgstr "That time is already booked. Pick another time or tick “Book anyway”."
@@ -4417,3 +4456,70 @@ msgstr "Ask an administrator to restore this device, then set up sync again."
 msgid "Fix the problem above, then tap Sync now to try again."
 msgstr "Fix the problem above, then tap Sync now to try again."
 
+#: apps/mobile (settings import)
+msgid "rows will be skipped."
+msgstr "rows will be skipped."
+
+#: apps/mobile (settings import)
+msgid "Columns not used:"
+msgstr "Columns not used:"
+
+#: apps/mobile (settings import)
+msgid "Row"
+msgstr "Row"
+
+#: apps/mobile (settings import)
+msgid "…and"
+msgstr "…and"
+
+#: apps/mobile (settings import)
+msgid "more."
+msgstr "more."
+
+#: apps/mobile (settings import)
+msgid "A clinic file with"
+msgstr "A clinic file with"
+
+#: apps/mobile (settings import)
+msgid "patients,"
+msgstr "patients,"
+
+#: apps/mobile (settings import)
+msgid "visits and"
+msgstr "visits and"
+
+#: apps/mobile (settings import)
+msgid "attachments. Records that already exist here are kept as they are."
+msgstr "attachments. Records that already exist here are kept as they are."
+
+#: apps/mobile (settings import)
+msgid "patients have an MRN that already exists here and will be renumbered to a new MRN."
+msgstr "patients have an MRN that already exists here and will be renumbered to a new MRN."
+
+#: apps/mobile (settings import)
+msgid "Imported"
+msgstr "Imported"
+
+#: apps/mobile (settings import)
+msgid "patients and"
+msgstr "patients and"
+
+#: apps/mobile (settings import)
+msgid "visits."
+msgstr "visits."
+
+#: apps/mobile (settings import)
+msgid "patients already existed and were not duplicated."
+msgstr "patients already existed and were not duplicated."
+
+#: apps/mobile (settings import)
+msgid "records were kept as they were."
+msgstr "records were kept as they were."
+
+#: apps/mobile (settings import)
+msgid "This exact file was already imported on"
+msgstr "This exact file was already imported on"
+
+#: apps/mobile (settings import)
+msgid ". Importing it again adds nothing that already exists."
+msgstr ". Importing it again adds nothing that already exists."

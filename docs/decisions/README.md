@@ -41,9 +41,10 @@ This file is the index; each ADR is a separate file.
 | [0041](0041-ui-strategy-native-web-primitives.md) | UI strategy: native RN primitives; web stays Base UI | active (revived 2026-12-15; extends 0008) |
 | [0042](0042-local-database-and-synchronization.md) | Local DB & sync: document store joins protocol v1 unchanged | active (revived 2026-12-15) |
 | [0043](0043-state-management-reducers.md) | State: reducers + sync session, no new libraries | active (revived 2026-12-15) |
-| [0044](0044-native-modules-platform-adapters.md) | Native modules behind platform ports | active (revived 2026-12-15; amended by 0046 — approved modules gain `expo-image-manipulator`; Reanimated/Gesture Handler when swipe actions land) |
+| [0044](0044-native-modules-platform-adapters.md) | Native modules behind platform ports | active (revived 2026-12-15; amended by 0046 — approved modules gain `expo-image-manipulator`; Reanimated/Gesture Handler when swipe actions land; amended by 0047 — `expo-document-picker` for import file picking) |
 | [0045](0045-repo-layout-one-folder-per-kind.md) | Repository layout: one top-level folder per kind of thing (`apps/`, `crates/`, `server/`, `contracts/`, `tools/`, `docs/`) | active (amends 0034/0035 — folder paths only) |
 | [0046](0046-mobile-to-expo-desktop-stays-tauri.md) | Android + iOS move to Expo on the TS core (`clinic-core`); former native apps frozen then retired; desktop stays Tauri; onboarding first, sync optional in Settings | active (supersedes 0036 mobile half; amends 0037/0040/0044; reaffirms 0041/0042/0043) |
+| [0047](0047-document-picker-for-import.md) | `expo-document-picker` approved for the Settings → Import file workflow, behind `DocumentPickerPort` | active (amends 0044) |
 
 ## Retired in the P0 reset
 

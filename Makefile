@@ -34,13 +34,13 @@ TAURI_CLI := @tauri-apps/cli@2.13.1
 SHELL := bash
 .DELETE_ON_ERROR:
 
-.PHONY: help install dev build build-clinic sync-server
-.PHONY: lint lint-ts lint-rust
+.PHONY: help install dev dev-mobile build build-clinic sync-server
+.PHONY: lint lint-ts lint-rust lint-mobile
 .PHONY: fmt fmt-rust
-.PHONY: test test-ts test-rust test-sync-e2e test-sync-e2e-mobile test-pages test-pwa test-screenshots
+.PHONY: test test-ts test-rust test-sync-e2e test-sync-e2e-mobile test-pages test-pwa test-screenshots test-mobile
 .PHONY: tauri tauri-build tauri-bundle server-build android-lib android android-release xcframework-ios ios-build ios-ipa release-local generate generate-check
 .PHONY: pages-init deploy deploy-clinic
-.PHONY: i18n-extract i18n-compile typecheck ci
+.PHONY: i18n-extract i18n-compile typecheck typecheck-mobile ci
 
 help: ## list targets and what they do
 	@grep -hE '^[a-z][a-z-]*:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -52,6 +52,9 @@ install: ## install JS deps (pnpm workspace, root lockfile)
 
 dev: ## Vite dev server (browser, IndexedDB adapter)
 	pnpm -C $(CLINIC) dev
+
+dev-mobile: ## Expo dev server in apps/mobile (expo start)
+	pnpm -C $(MOBILE) start
 
 build: build-clinic ## production web build (tsc + vite)
 build-clinic: ## production web build of the clinic app
@@ -171,14 +174,14 @@ release-local: build tauri-build ## build local release artifacts into dist-rele
 
 lint: lint-ts lint-rust ## every linter (TS, Rust)
 
-lint-ts: ## oxlint (deny warnings) in apps/desktop + clinic-core, + knip (unused files/exports)
+lint-ts: ## oxlint (deny warnings) in apps/desktop + shared packages + apps/mobile, + knip (unused files/exports)
 	pnpm -C $(CLINIC) lint:strict
 	pnpm -C $(CORE) lint:strict
 	pnpm -C $(TOKENS) lint:strict
 	pnpm -C $(MOBILE) lint:strict
 	pnpm -C $(CLINIC) exec knip
 
-typecheck: ## TypeScript typecheck of the clinic app + shared packages (tsc --noEmit)
+typecheck: ## TypeScript typecheck of the clinic app + shared packages + mobile app (tsc --noEmit)
 	pnpm -C $(CLINIC) typecheck
 	pnpm -C $(CORE) typecheck
 	pnpm -C $(TOKENS) typecheck
@@ -198,7 +201,7 @@ test: test-ts test-rust ## every test suite
 
 # Screenshot baselines are pixel-exact against the dev machine's fonts, so
 # they only pass where they were generated — keep them out of CI.
-test-ts: ## vitest in apps/desktop (unit + component) + clinic-core port-contract tests
+test-ts: ## vitest in apps/desktop (unit + component) + shared-package tests + jest in apps/mobile
 	pnpm -C $(CLINIC) test:ci
 	pnpm -C $(CORE) test
 	pnpm -C $(TOKENS) test

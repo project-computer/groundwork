@@ -21,6 +21,8 @@ import {
 } from '@groundwork/clinic-core'
 import { registerDeviceWithAdminToken, type MobileSyncConfig } from '../platform/transport'
 import { createSyncCycle, type SyncCycle, type SyncTriggerSources } from './sync-cycle'
+import { sha256Hex } from '../platform/sha256'
+import { buildImportPreview, type DocumentPickerPort, type MobileImportPreview, type PickedDocument } from './import-tools'
 
 /**
  * Mobile clinic store (Phase 2): the core clinic reducer (ADR-0043) driven
@@ -79,6 +81,8 @@ export interface MobileStoreDeps {
   reducerPorts: ReducerPorts
   reachability: ReachabilityPort
   registerDevice?: RegisterDevicePort
+  /** Absent picker behaves as cancel. */
+  documentPicker?: DocumentPickerPort
   /** Optional so tests that never background the app need no fake. */
   lifecycle?: AppLifecyclePort
   /** AppState/NetInfo event sources for the sync cycle (ADR-0044);
@@ -130,6 +134,8 @@ export interface MobileStoreValue {
   turnOffSync: () => Promise<void>
   /** Re-attempts persisting the in-memory document after a failed save. */
   retrySave: () => void
+  pickDocument: () => Promise<PickedDocument | null>
+  previewImport: (picked: PickedDocument) => Promise<MobileImportPreview>
 }
 
 const MobileStoreContext = createContext<MobileStoreValue | null>(null)
@@ -459,6 +465,16 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     dispatch({ type: 'syncDisable' })
   }, [deps.tokenStore])
 
+  const pickDocument = useCallback(async (): Promise<PickedDocument | null> => {
+    if (!deps.documentPicker) return null
+    return deps.documentPicker.pickDocument()
+  }, [deps.documentPicker])
+
+  const previewImport = useCallback(
+    async (picked: PickedDocument): Promise<MobileImportPreview> => buildImportPreview(picked, latest.current.data, sha256Hex),
+    [],
+  )
+
   const value = useMemo<MobileStoreValue>(
     () => ({
       store,
@@ -475,8 +491,10 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       enroll,
       turnOffSync,
       retrySave,
+      pickDocument,
+      previewImport,
     }),
-    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, deps.reducerPorts, syncNow, resolveSync, retrySync, enroll, turnOffSync, retrySave],
+    [store, dispatch, hydrated, config, deviceId, deps.tokenStore, deps.reducerPorts, syncNow, resolveSync, retrySync, enroll, turnOffSync, retrySave, pickDocument, previewImport],
   )
 
   return <MobileStoreContext.Provider value={value}>{children}</MobileStoreContext.Provider>

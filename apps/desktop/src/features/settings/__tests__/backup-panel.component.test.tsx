@@ -100,6 +100,36 @@ it('lists daily snapshots and previews a restore from one', async () => {
   expect(document.body.textContent ?? '').toContain('3 patients · 5 visits · 1 attachments')
   await page.getByTestId('snapshot-restore').click()
   await expect.poll(() => document.body.textContent ?? '').toContain('This will replace everything on this computer')
+  await expect.poll(() => document.body.textContent ?? '').toContain('This backup has no pharmacy records.')
+})
+
+it('shows both counts on a snapshot row taken after the pharmacy joined snapshots', async () => {
+  snapshotsState.value = [
+    {
+      file: 'snapshot-2026-12-10.zip',
+      path: '/data/snapshots/snapshot-2026-12-10.zip',
+      manifest: {
+        version: 2,
+        pharmacySha256: 'a'.repeat(64),
+        pharmacyCounts: { products: 4, sales: 7 },
+        createdAt: '2026-12-10T09:00:00.000Z',
+        clinic: { name: 'Mock Clinic' },
+        counts: { patients: 3, visits: 5, attachments: 1 },
+        missing: [],
+      } as never,
+    },
+  ]
+  await page.viewport(1280, 900)
+  await render(
+    <LocaleProvider>
+      <BackupPanel />
+    </LocaleProvider>,
+  )
+  await expect.poll(() => document.body.textContent ?? '').toContain('Daily snapshots')
+  expect(document.body.textContent ?? '').toContain('3 patients · 5 visits · 1 attachments · 4 products · 7 sales')
+  await page.getByTestId('snapshot-restore').click()
+  await expect.poll(() => document.body.textContent ?? '').toContain('This will replace everything on this computer')
+  expect(document.body.textContent ?? '').not.toContain('This backup has no pharmacy records.')
 })
 
 it('warns that a clinic-only backup has no pharmacy records, before and after restoring it', async () => {

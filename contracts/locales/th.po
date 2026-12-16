@@ -313,6 +313,33 @@ msgstr "ปรับสต็อก"
 msgid "Age"
 msgstr "อายุ"
 
+msgid "Allergies"
+msgstr "การแพ้"
+
+msgid "Coming in a later issue"
+msgstr "จะเปิดใช้ในเวอร์ชันถัดไป"
+
+msgid "Medical alerts"
+msgstr "ข้อควรระวังทางการแพทย์"
+
+msgid "Next appointment"
+msgstr "นัดหมายถัดไป"
+
+msgid "No upcoming appointment"
+msgstr "ยังไม่มีนัดหมายที่กำลังจะมาถึง"
+
+msgid "Patient not found"
+msgstr "ไม่พบผู้ป่วย"
+
+msgid "This patient is not on this device yet. Sync and try again."
+msgstr "ผู้ป่วยรายนี้ยังไม่อยู่บนอุปกรณ์นี้ โปรดซิงก์แล้วลองอีกครั้ง"
+
+msgid "This visit is not on this device yet. Sync and try again."
+msgstr "การรักษานี้ยังไม่อยู่บนอุปกรณ์นี้ โปรดซิงก์แล้วลองอีกครั้ง"
+
+msgid "Visit not found"
+msgstr "ไม่พบการรักษานี้"
+
 #: src/features/patients/profile.tsx
 msgid "age unknown"
 msgstr "อายุไม่ทราบ"
@@ -1436,6 +1463,12 @@ msgstr "ตั้งชื่อคลินิกเพื่อไปต่อ
 #: apps/mobile/app/(tabs)/settings.tsx
 msgid "Give the clinic a name."
 msgstr "ตั้งชื่อคลินิก"
+
+msgid "Give the owner a name."
+msgstr "ตั้งชื่อเจ้าของ"
+
+msgid "Give the owner a phone number."
+msgstr "ใส่เบอร์โทรศัพท์ของเจ้าของ"
 
 #: src/features/patients/register-dialog.tsx
 msgid "Give the patient a name."
@@ -3371,6 +3404,12 @@ msgstr "ไฟล์นี้ไม่ใช่ JSON ที่ถูกต้อ
 msgid "That owner no longer exists — register the owner again."
 msgstr "เจ้าของคนนั้นไม่มีอยู่แล้ว — ลงทะเบียนเจ้าของอีกครั้ง"
 
+msgid "That owner no longer exists."
+msgstr "เจ้าของคนนั้นไม่มีอยู่แล้ว"
+
+msgid "That patient no longer exists."
+msgstr "ผู้ป่วยคนนั้นไม่มีอยู่แล้ว"
+
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "That time is already booked. Pick another time or tick “Book anyway”."
 msgstr "ช่วงเวลานี้ถูกจองแล้ว เลือกเวลาอื่นหรือติ๊ก “จองต่อ”"
@@ -4417,3 +4456,70 @@ msgstr "ขอให้ผู้ดูแลระบบเปิดใช้ง
 msgid "Fix the problem above, then tap Sync now to try again."
 msgstr "แก้ไขปัญหาด้านบน แล้วแตะปุ่มซิงก์ตอนนี้เพื่อลองอีกครั้ง"
 
+#: apps/mobile (settings import)
+msgid "rows will be skipped."
+msgstr "แถวจะถูกข้าม"
+
+#: apps/mobile (settings import)
+msgid "Columns not used:"
+msgstr "คอลัมน์ที่ไม่ได้ใช้:"
+
+#: apps/mobile (settings import)
+msgid "Row"
+msgstr "แถวที่"
+
+#: apps/mobile (settings import)
+msgid "…and"
+msgstr "…และ"
+
+#: apps/mobile (settings import)
+msgid "more."
+msgstr "รายการ"
+
+#: apps/mobile (settings import)
+msgid "A clinic file with"
+msgstr "ไฟล์คลินิกที่มี"
+
+#: apps/mobile (settings import)
+msgid "patients,"
+msgstr "ผู้ป่วย,"
+
+#: apps/mobile (settings import)
+msgid "visits and"
+msgstr "ครั้งเข้ารับบริการ และ"
+
+#: apps/mobile (settings import)
+msgid "attachments. Records that already exist here are kept as they are."
+msgstr "ไฟล์แนบ รายการที่มีอยู่แล้วในเครื่องนี้จะคงเดิมไว้"
+
+#: apps/mobile (settings import)
+msgid "patients have an MRN that already exists here and will be renumbered to a new MRN."
+msgstr "ผู้ป่วยมีเลขประจำตัว (MRN) ที่ซ้ำกับที่มีอยู่แล้วและจะได้รับเลขใหม่"
+
+#: apps/mobile (settings import)
+msgid "Imported"
+msgstr "นำเข้าแล้ว"
+
+#: apps/mobile (settings import)
+msgid "patients and"
+msgstr "ผู้ป่วย และ"
+
+#: apps/mobile (settings import)
+msgid "visits."
+msgstr "ครั้งเข้ารับบริการ"
+
+#: apps/mobile (settings import)
+msgid "patients already existed and were not duplicated."
+msgstr "ผู้ป่วยมีอยู่แล้วและไม่ถูกสร้างซ้ำ"
+
+#: apps/mobile (settings import)
+msgid "records were kept as they were."
+msgstr "รายการถูกคงไว้ตามเดิม"
+
+#: apps/mobile (settings import)
+msgid "This exact file was already imported on"
+msgstr "ไฟล์นี้ถูกนำเข้าไปเมื่อ"
+
+#: apps/mobile (settings import)
+msgid ". Importing it again adds nothing that already exists."
+msgstr " นำเข้าอีกครั้งจะไม่เพิ่มรายการที่มีอยู่แล้ว"

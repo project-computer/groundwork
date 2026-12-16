@@ -5,6 +5,7 @@ import { netInfoReachability, subscribeReachability } from './reachability'
 import { subscribeAppState } from './app-state'
 import { createSqlitePersistence, openMobileDb } from './sqlite'
 import { rnAppLifecycle } from './app-state'
+import { expoDocumentPicker } from './document-picker'
 import type { MobileStoreDeps } from '../store/mobile-store'
 
 /** Device composition root: the Expo adapters behind the store's ports
@@ -20,4 +21,5 @@ export const createMobileDeps = (): MobileStoreDeps => ({
     subscribeForeground: subscribeAppState,
     subscribeOnline: subscribeReachability,
   },
+  documentPicker: expoDocumentPicker,
 })
