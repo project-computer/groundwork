@@ -12,7 +12,7 @@ The former native apps in `apps/android` / `apps/ios` are frozen
 |---|---|---|
 | Desktop/web | `make install`, then `make dev` → <http://localhost:1420> | Node 20+, pnpm |
 | Desktop window | `make tauri` (starts Vite + Tauri) | Rust + per-OS desktop deps below |
-| Mobile (Expo) | `pnpm -C apps/mobile start` (Metro dev server) | Node 20+, pnpm; JDK 17 + Android SDK for Gradle builds; **iOS builds: macOS + Xcode** |
+| Mobile (Expo) | `make install`, then `make dev-mobile` (Metro dev server) | Node 20+, pnpm; JDK 17 + Android SDK for Gradle builds; **iOS builds: macOS + Xcode** |
 | Frozen Android (legacy) | `make android`, then install the APK | JDK 17, Android SDK/NDK + Rust Android targets |
 | Frozen iOS (legacy) | Open in Xcode, press Run | **macOS only:** Xcode, XcodeGen |
 
@@ -155,7 +155,7 @@ Dev server and checks (any dev OS for the JS layer):
 
 ```bash
 make install                       # once, root workspace
-pnpm -C apps/mobile start          # Expo CLI / Metro dev server
+make dev-mobile                    # Expo CLI / Metro dev server
 pnpm -C apps/mobile android        # open on Android (emulator/device build)
 pnpm -C apps/mobile ios            # macOS only
 make lint-mobile typecheck-mobile test-mobile

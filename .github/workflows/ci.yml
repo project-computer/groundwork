@@ -1,10 +1,11 @@
 # CI — pushes + manual runs. Milestone 5 parallel layout (ADR-0035),
-# simplified by ADR-0036 (Tauri desktop + native Android/iOS only):
+# simplified by ADR-0036:
 # one `changes` job gates independent per-stack jobs:
 #
 #   core-and-server  pure Rust workspace: fmt/clippy/tests + Postgres
 #   codegen-check    make generate-check drift gate (~15s)
 #   web              TS lint/typecheck/i18n/build/vitest/playwright/pwa
+#   mobile           Expo app (apps/mobile): lint/typecheck/jest via make targets
 #   desktop          Tauri shell build with the embedded web dist
 #   android          NDK .so + Gradle debug APK
 #   ios              XCFramework + simulator build (macOS runner)
