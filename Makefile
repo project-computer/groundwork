@@ -23,6 +23,11 @@ SYNC_E2E_DB   ?= target/sync-e2e.db
 WRANGLER     := wrangler@4.156.0
 PAGES_CLINIC ?= vetcare-clinic
 
+# Tauri CLI for `tauri-bundle`: pinned like wrangler and fetched on demand
+# via `pnpm dlx` (not a workspace dependency — only release builds need it).
+# 2.13.x matches the tauri crate in apps/desktop/src-tauri/Cargo.lock.
+TAURI_CLI := @tauri-apps/cli@2.13.1
+
 .DEFAULT_GOAL := help
 SHELL := bash
 .DELETE_ON_ERROR:
@@ -31,7 +36,7 @@ SHELL := bash
 .PHONY: lint lint-ts lint-rust
 .PHONY: fmt fmt-rust
 .PHONY: test test-ts test-rust test-sync-e2e test-pages test-pwa test-screenshots
-.PHONY: tauri tauri-build server-build android-lib android android-release xcframework-ios ios-build ios-ipa release-local generate generate-check
+.PHONY: tauri tauri-build tauri-bundle server-build android-lib android android-release xcframework-ios ios-build ios-ipa release-local generate generate-check
 .PHONY: pages-init deploy deploy-clinic
 .PHONY: i18n-extract i18n-compile typecheck ci
 
@@ -61,6 +66,15 @@ tauri: ## run desktop shell (Vite dev on :1420 + Tauri window; Ctrl-C stops both
 
 tauri-build: build ## production desktop binary with embedded web dist (release)
 	cargo build --release --features custom-protocol --manifest-path $(CLINIC)/src-tauri/Cargo.toml
+
+# Unsigned installers for the host OS (bundle targets "all" in tauri.conf.json:
+# NSIS .exe + MSI on Windows, .app + .dmg on macOS, deb/appimage on Linux).
+# `tauri build` runs the frontend build, the release Rust build and the
+# bundler; --no-sign keeps every bundle unsigned (no cert/identity env).
+# Run the CLI from apps/desktop (cd, not pnpm -C) so its beforeBuildCommand
+# `pnpm build` resolves in that package, not the workspace root.
+tauri-bundle: ## build + bundle desktop installers for this OS (unsigned)
+	cd $(CLINIC) && pnpm dlx $(TAURI_CLI) build --ci --no-sign
 
 # ---------- desktop (Tauri, ADR-0036) + Android/iOS ----------
 #

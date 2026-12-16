@@ -104,7 +104,25 @@ Rust core; dev flow starts Vite automatically):
 ```bash
 make tauri        # Vite dev server + Tauri window (Ctrl-C stops both)
 make tauri-build  # release binary with embedded web dist
+make tauri-bundle # installers for this OS, unsigned (see below)
 ```
+
+`make tauri-bundle` runs the Tauri bundler (`tauri build --ci --no-sign`,
+CLI pinned in the Makefile and fetched via `pnpm dlx`): it builds the web
+dist and the release binary, then bundles for the host OS — NSIS `.exe` +
+MSI on Windows, `.app` + `.dmg` on macOS, deb/AppImage on Linux — under
+`apps/desktop/src-tauri/target/release/bundle/`. The bundles are
+**unsigned** (no code-signing identity/certificate is configured, so
+SmartScreen/Gatekeeper will warn); signing is a later decision, after the
+installers are verified on real machines. The release workflow
+(`.github/workflows/release.yml`) calls this same target on
+`windows-latest`/`macos-latest` and uploads OS-named artifacts
+(`vetcare-desktop-windows-x64-setup.exe`/`.msi`,
+`vetcare-desktop-macos-<arch>.dmg`/`-app.tar.gz`); its Linux desktop job
+still ships the plain `tauri-build` binary tarball.
+Windows CI/dev needs GNU make under Git Bash/MSYS2 bash (see above) —
+`windows-latest` does not ship it, so the workflow installs it via
+Chocolatey before calling make.
 
 Desktop data: `com.vetclinic.desktop` app-data dir (Linux
 `~/.local/share/com.vetclinic.desktop/`, Windows

@@ -78,6 +78,7 @@ mobile (Expo), macOS, Windows, and the sync server, one command each.
 make install       # pnpm install (root workspace) — once
 make dev           # web app → http://localhost:1420
 make build         # web production build (apps/desktop/dist)
+make tauri-bundle  # desktop installers for this OS, unsigned (NSIS/MSI, .app/.dmg)
 make build-linux   # native Linux build (target/debug/vetcare-linux)
 make sync-server   # local Rust sync server (server/, port 8787)
 pnpm -C apps/mobile start  # Expo dev server (mobile app)
