@@ -215,6 +215,10 @@ importers:
         version: 6.0.3
 
   packages/clinic-core:
+    dependencies:
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
     devDependencies:
       oxlint:
         specifier: ^1.97.0

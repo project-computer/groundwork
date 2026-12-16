@@ -1,61 +1,40 @@
-import { unzipSync, zipSync } from 'fflate'
-import { sha256Hex } from '@/shared/lib/hash'
+import {
+  BackupError,
+  inspectBackupContainer,
+  packBackupContainer,
+  unpackBackupContainer,
+} from '@groundwork/clinic-core/backup'
+import type { BackupManifest } from '@groundwork/clinic-core/backup'
+import { fingerprintPort } from '@/shared/lib/hash'
 import { isTauriRuntime } from '@/shared/lib/platform'
 import { parseClinicState } from './persistence'
 import { loadPharmacyState, parsePharmacyState } from './pharmacy-persistence'
 import { loadPhotoBlob, putPhotoBytes } from './photos'
 import { invokeTauri } from './tauri'
+import tauriConf from '../../../src-tauri/tauri.conf.json'
 import type { PharmacyState } from '@/shared/domain/pharmacy-document'
-import type { Attachment, ClinicState } from '@/shared/domain/types'
+import type { ClinicState } from '@/shared/domain/types'
+
+export type { BackupManifest } from '@groundwork/clinic-core/backup'
 
 /**
  * Backup seam (docs/BACKEND.md B1.1): one file holding the clinic document,
  * the pharmacy document (format v2) and every attachment file, restorable
  * on any device. A v1 clinic-only backup still restores and leaves the
- * pharmacy document untouched. The browser build
- * packs and unpacks the container in TypeScript with fflate, storing photo
- * bytes in IndexedDB; the native apps pack the same container in Rust
- * (`core/vetcare-storage`). UI and store never see a ZIP.
+ * pharmacy document untouched. The container itself — pack, manifest,
+ * verify-before-replace — lives in `@groundwork/clinic-core/backup` since
+ * the Phase 1 extraction; this module is the desktop shim bound to the
+ * browser/Tauri adapters: IndexedDB photo bytes, the download/file-picker
+ * DOM, and the Rust snapshot commands. UI and store never see a ZIP.
  *
  * The manifest schema is shared with Rust: `BackupManifest` in backup.rs
  * serializes exactly these camelCase fields, and a fixture pins both sides.
  */
 
-/** Kept in step with the release version (Cargo workspace / tauri.conf);
+/** The release version, read from the one place it is stamped for the
+ * desktop build (tauri.conf.json, kept in step with the Cargo workspace);
  * only the browser build compares versions itself (desktop compares in Rust). */
-const APP_VERSION = '0.6.4'
-
-const BACKUP_FORMAT = 'vetcare-backup'
-/** Current container version: clinic + pharmacy documents. Version 1 was
- * clinic-only and still restores (see restoreWeb). */
-const BACKUP_FORMAT_VERSION = 2
-const PHARMACY_ENTRY = 'pharmacy.json'
-
-interface BackupEntry {
-  /** `photos/<storageKey>` inside the container. */
-  name: string
-  bytes: number
-  sha256: string
-}
-
-export interface BackupManifest {
-  format: string
-  version: number
-  createdAt: string
-  appVersion: string
-  clinic: { id: string; name: string }
-  counts: Record<string, number>
-  /** The pharmacy identity; absent in v1 (clinic-only) backups. */
-  pharmacy?: { id: string; name: string } | null
-  /** Pharmacy collection counts; absent in v1 backups. */
-  pharmacyCounts?: Record<string, number> | null
-  documentSha256: string
-  /** Hash of `pharmacy.json`; absent in v1 backups. */
-  pharmacySha256?: string | null
-  entries: BackupEntry[]
-  /** Attachment ids whose bytes were already gone when the backup was made. */
-  missing: string[]
-}
+const APP_VERSION = tauriConf.version
 
 export interface RestoreOutcome {
   manifest: BackupManifest
@@ -79,18 +58,7 @@ export interface SnapshotSummary {
  * without looking inside. */
 export type BackupSource = { file: File }
 
-class BackupError extends Error {}
-
 const today = (): string => new Date().toISOString().slice(0, 10)
-
-const extensionFor = (mime: string): string => {
-  if (mime === 'image/jpeg') return 'jpg'
-  if (mime === 'image/png') return 'png'
-  if (mime === 'image/webp') return 'webp'
-  if (mime === 'image/gif') return 'gif'
-  if (mime === 'application/pdf') return 'pdf'
-  return 'bin'
-}
 
 /** Photo bytes as a typed array. Prefers Blob.arrayBuffer (real browsers,
  * Node) and falls back to FileReader for environments whose Blob lacks it
@@ -105,16 +73,6 @@ const blobBytes = async (blob: Blob): Promise<Uint8Array> => {
   })
 }
 
-const countsOf = (state: object): Record<string, number> =>
-  Object.fromEntries(Object.entries(state).map(([key, value]) => [key, Array.isArray(value) ? value.length : 1]))
-
-/** The attachment a container entry belongs to: by storage key, else by id. */
-const attachmentForEntry = (attachments: Attachment[], name: string): Attachment | undefined => {
-  const key = name.replace(/^photos\//, '')
-  const stem = key.includes('.') ? key.slice(0, key.lastIndexOf('.')) : key
-  return attachments.find((attachment) => attachment.storageKey === key || attachment.id === stem)
-}
-
 // --- the browser build -------------------------------------------------------
 
 /** Packs the documents and the IndexedDB photo bytes into the same container
@@ -124,60 +82,19 @@ const attachmentForEntry = (attachments: Attachment[], name: string): Attachment
  * null) falls back to the v1 clinic-only container. */
 const createBackupWeb = async (state: ClinicState, pharmacy?: PharmacyState | null): Promise<string> => {
   const pharmacyState = pharmacy === undefined ? await loadPharmacyState() : pharmacy
-  const pharmacyBytes = pharmacyState ? new TextEncoder().encode(JSON.stringify(pharmacyState, null, 2)) : undefined
-  const documentJson = JSON.stringify(state, null, 2)
-  const documentBytes = new TextEncoder().encode(documentJson)
-  const files: Record<string, [Uint8Array, { level: 0 }]> = {}
-  const entries: BackupEntry[] = []
-  const missing: string[] = []
-  // Read the photo bytes in parallel; entries keep the document's order.
-  const packed = await Promise.all(
-    state.attachments
-      .filter((attachment) => attachment.storage === 'local-idb' || isTauriRuntime())
-      .map(async (attachment) => {
-        const blob = await loadPhotoBlob(attachment)
-        if (!blob) return { attachment, entry: null }
-        const bytes = await blobBytes(blob)
-        const name = `photos/${attachment.id}.${extensionFor(attachment.mime)}`
-        return { attachment, entry: { name, bytes, sha256: await sha256Hex(bytes) } }
-      }),
-  )
-  for (const { attachment, entry } of packed) {
-    if (!entry) {
-      missing.push(attachment.id)
-      continue
-    }
-    files[entry.name] = [entry.bytes, { level: 0 }]
-    entries.push({ name: entry.name, bytes: entry.bytes.length, sha256: entry.sha256 })
-  }
-  const manifest: BackupManifest = {
-    format: BACKUP_FORMAT,
-    version: pharmacyBytes ? BACKUP_FORMAT_VERSION : 1,
-    createdAt: new Date().toISOString(),
+  const packed = await packBackupContainer(fingerprintPort, {
+    state,
+    pharmacy: pharmacyState,
     appVersion: APP_VERSION,
-    clinic: { id: state.clinic.id, name: state.clinic.name },
-    counts: countsOf(state),
-    ...(pharmacyState && pharmacyBytes
-      ? {
-          pharmacy: { id: pharmacyState.pharmacy.id, name: pharmacyState.pharmacy.name },
-          pharmacyCounts: countsOf(pharmacyState),
-          pharmacySha256: await sha256Hex(pharmacyBytes),
-        }
-      : {}),
-    documentSha256: await sha256Hex(documentBytes),
-    entries,
-    missing,
-  }
-  const archive = zipSync(
-    {
-      'manifest.json': [new TextEncoder().encode(JSON.stringify(manifest, null, 2)), { level: 0 }],
-      'document.json': [documentBytes, { level: 0 }],
-      ...(pharmacyBytes ? { [PHARMACY_ENTRY]: [pharmacyBytes, { level: 0 }] as [Uint8Array, { level: 0 }] } : {}),
-      ...files,
+    includeAttachment: (attachment) => attachment.storage === 'local-idb' || isTauriRuntime(),
+    photos: {
+      loadPhotoBytes: async (attachment) => {
+        const blob = await loadPhotoBlob(attachment)
+        return blob ? blobBytes(blob) : null
+      },
     },
-    { mtime: new Date() },
-  )
-  const blob = new Blob([archive as BlobPart], { type: 'application/zip' })
+  })
+  const blob = new Blob([packed.archive as BlobPart], { type: 'application/zip' })
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
@@ -204,90 +121,37 @@ const pickWebFile = (): Promise<File | null> =>
     input.click()
   })
 
-const readWebArchive = async (file: File): Promise<{ manifest: BackupManifest; entries: Record<string, Uint8Array> }> => {
-  let entries: Record<string, Uint8Array>
-  try {
-    entries = unzipSync(new Uint8Array(await file.arrayBuffer()))
-  } catch {
-    throw new BackupError('This file is not a readable backup.')
-  }
-  const manifestBytes = entries['manifest.json']
-  if (!manifestBytes) throw new BackupError('This file is not a VetCare backup.')
-  let manifest: BackupManifest
-  try {
-    manifest = JSON.parse(new TextDecoder().decode(manifestBytes)) as BackupManifest
-  } catch {
-    throw new BackupError('This file is not a VetCare backup (manifest unreadable).')
-  }
-  if (manifest.format !== BACKUP_FORMAT) throw new BackupError('This file is not a VetCare backup.')
-  if (manifest.version > BACKUP_FORMAT_VERSION) throw new BackupError('This backup comes from a newer VetCare format — update VetCare first.')
-  if (manifest.appVersion.localeCompare(APP_VERSION, undefined, { numeric: true }) > 0) {
-    throw new BackupError(`This backup was made by VetCare ${manifest.appVersion} — update VetCare first.`)
-  }
-  return { manifest, entries }
-}
-
-const inspectWeb = async (file: File): Promise<BackupManifest> => (await readWebArchive(file)).manifest
+const inspectWeb = async (file: File): Promise<BackupManifest> =>
+  inspectBackupContainer(new Uint8Array(await file.arrayBuffer()), APP_VERSION)
 
 const restoreWeb = async (file: File): Promise<RestoreOutcome> => {
-  const { manifest, entries } = await readWebArchive(file)
-  const documentBytes = entries['document.json']
-  if (!documentBytes) throw new BackupError("The backup's records are missing.")
-  if ((await sha256Hex(documentBytes)) !== manifest.documentSha256) {
-    throw new BackupError("The backup's records failed their integrity check.")
-  }
-  const state = parseClinicState(JSON.parse(new TextDecoder().decode(documentBytes)))
-  if (!state) throw new BackupError("The backup's records are not a clinic document.")
-
-  // A v2 backup must carry pharmacy records that pass their hash and the
-  // pharmacy guard before anything is written; a v1 backup has none, so
-  // the caller leaves the current pharmacy document untouched.
-  const hasPharmacyRecords = manifest.version >= BACKUP_FORMAT_VERSION
-  let pharmacyState: PharmacyState | null = null
-  if (hasPharmacyRecords) {
-    const pharmacyBytes = entries[PHARMACY_ENTRY]
-    if (!pharmacyBytes || !manifest.pharmacySha256) throw new BackupError("The backup's pharmacy records are missing.")
-    if ((await sha256Hex(pharmacyBytes)) !== manifest.pharmacySha256) {
-      throw new BackupError("The backup's pharmacy records failed their integrity check.")
-    }
-    let parsed: unknown
-    try {
-      parsed = JSON.parse(new TextDecoder().decode(pharmacyBytes)) as unknown
-    } catch {
-      throw new BackupError("The backup's records are not a pharmacy document.")
-    }
-    pharmacyState = parsePharmacyState(parsed)
-    if (!pharmacyState) throw new BackupError("The backup's records are not a pharmacy document.")
-  }
-
-  const verified = await Promise.all(
-    manifest.entries.map(async (entry) => {
-      const bytes = entries[entry.name]
-      if (!bytes || bytes.length !== entry.bytes || (await sha256Hex(bytes)) !== entry.sha256) {
-        throw new BackupError(`Backup file ${entry.name} failed its integrity check.`)
-      }
-      const attachment = attachmentForEntry(state.attachments, entry.name)
-      if (!attachment) throw new BackupError(`Backup file ${entry.name} does not belong to the records.`)
-      return { attachment, bytes }
-    }),
+  const unpacked = await unpackBackupContainer(
+    fingerprintPort,
+    new Uint8Array(await file.arrayBuffer()),
+    APP_VERSION,
   )
-
-  const attachments = state.attachments.map((attachment) => {
-    if (!verified.some((item) => item.attachment.id === attachment.id)) return attachment
+  const verifiedIds = new Set(unpacked.photos.map((photo) => photo.attachment.id))
+  const attachments = unpacked.state.attachments.map((attachment) => {
+    if (!verifiedIds.has(attachment.id)) return attachment
     // Desktop (Tauri) keeps the restored attachment's storage identity:
     // its bytes went to the file store under the same `<id>.<ext>` key.
     return isTauriRuntime() ? attachment : { ...attachment, storage: 'local-idb' as const, storageKey: undefined }
   })
-  const restored: ClinicState = { ...state, attachments }
+  const restored: ClinicState = { ...unpacked.state, attachments }
   await Promise.all(
-    verified.map(async ({ attachment, bytes }) => {
+    unpacked.photos.map(async ({ attachment, bytes }) => {
       const stored = await putPhotoBytes(attachment.id, new Blob([bytes as BlobPart], { type: attachment.mime }))
       if (!stored) throw new BackupError(`Could not store ${attachment.caption || 'an attachment'} on this device.`)
     }),
   )
   // Photo bytes from the replaced document are left in place: the browser has
   // no rollback backup (the desktop keeps one), so nothing here is deleted.
-  return { manifest, state: restored, pharmacyState, hasPharmacyRecords }
+  return {
+    manifest: unpacked.manifest,
+    state: restored,
+    pharmacyState: unpacked.pharmacyState,
+    hasPharmacyRecords: unpacked.hasPharmacyRecords,
+  }
 }
 
 // --- the public seam ---------------------------------------------------------
