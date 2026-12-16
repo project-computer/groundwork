@@ -79,6 +79,9 @@ export const apptDay = (iso: string): string => {
   return new Date(instant + CLINIC_OFFSET_MS).toISOString().slice(0, 10)
 }
 
+/** Clinic (+07:00) day containing `at`; device-local `todayKey` can differ near midnight. */
+export const clinicTodayKey = (at: Date = new Date()): string => apptDay(clinicNowIso(at))
+
 /** The seven day-keys (YYYY-MM-DD) of the Monday-start week containing `iso`. */
 export const weekDays = (iso: string): string[] => {
   const d = new Date(`${iso}T12:00:00Z`)
