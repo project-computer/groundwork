@@ -10,8 +10,9 @@ export interface DayAppointmentListProps {
   data: ClinicState
   day: string
   today: string
+  onOpenAppointment?: (id: string) => void
 }
-export const DayAppointmentList = ({ data, day, today }: DayAppointmentListProps) => {
+export const DayAppointmentList = ({ data, day, today, onOpenAppointment }: DayAppointmentListProps) => {
   const theme = useTheme()
   const appointments = useMemo(() => appointmentsOnDay(data, day), [data, day])
   const patientName = useMemo(() => new Map(data.patients.map((patient) => [patient.id, patient.name])), [data.patients])
@@ -32,6 +33,7 @@ export const DayAppointmentList = ({ data, day, today }: DayAppointmentListProps
             testID={`appointment-row-${appointment.id}`}
             appointment={appointment}
             patientName={patientName.get(appointment.patientId)}
+            onPress={onOpenAppointment ? () => onOpenAppointment(appointment.id) : undefined}
           />
         ))
       )}
