@@ -1009,6 +1009,22 @@
         }
       }
     },
+    "Amount received": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount received"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยอดรับเงิน"
+          }
+        }
+      }
+    },
     "An owner needs at least a name and a phone number.": {
       "localizations": {
         "en": {
@@ -9169,6 +9185,22 @@
         }
       }
     },
+    "Pay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ชำระเงิน"
+          }
+        }
+      }
+    },
     "Payment": {
       "localizations": {
         "en": {
@@ -12433,6 +12465,38 @@
         }
       }
     },
+    "Settle bill": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settle bill"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปิดบิล"
+          }
+        }
+      }
+    },
+    "Settled and held bills appear here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settled and held bills appear here."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บิลที่ชำระแล้วและบิลที่พักไว้จะแสดงที่นี่"
+          }
+        }
+      }
+    },
     "Sex": {
       "localizations": {
         "en": {
@@ -13805,6 +13869,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ช่วงเวลานี้ถูกจองแล้ว เลือกเวลาอื่นหรือติ๊ก “จองต่อ”"
+          }
+        }
+      }
+    },
+    "The amount received is less than the total.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The amount received is less than the total."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยอดรับเงินน้อยกว่ายอดรวม"
           }
         }
       }
