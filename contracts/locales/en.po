@@ -4918,3 +4918,23 @@ msgstr "Try a different name, SKU or barcode."
 #: apps/mobile (sync gate, issue #99)
 msgid "This device has not synced yet."
 msgstr "This device has not synced yet."
+
+#: apps/mobile (payment, issue #101)
+msgid "Amount received"
+msgstr "Amount received"
+
+#: apps/mobile (payment, issue #101)
+msgid "Pay"
+msgstr "Pay"
+
+#: apps/mobile (payment, issue #101)
+msgid "The amount received is less than the total."
+msgstr "The amount received is less than the total."
+
+#: apps/mobile (charge a sale, issue #101)
+msgid "Settle bill"
+msgstr "Settle bill"
+
+#: apps/mobile (charge a sale, issue #101)
+msgid "Settled and held bills appear here."
+msgstr "Settled and held bills appear here."

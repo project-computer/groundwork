@@ -80,4 +80,49 @@ describe('PosCart (#97)', () => {
     await fireEvent.press(screen.getByTestId('pos-hold'))
     expect(screen.getByTestId('pos-error').props.children).toBe('Every line needs a quantity above zero.')
   })
+
+  it('charges the cart: payment settles once, allocates stock and shows the receipt', async () => {
+    const harness = liveHarness(pharmacyFixture())
+    const screen = await render(<PosCart data={harness.data()} onDispatch={harness.dispatch} />)
+    await fireEvent.changeText(screen.getByTestId('pos-search'), 'amox')
+    await fireEvent.press(screen.getByTestId('pos-result-p-amx'))
+    await fireEvent.press(screen.getByTestId('pos-charge'))
+    expect(screen.getByTestId('payment-total').props.children).toContain('15.00')
+    await fireEvent.changeText(screen.getByTestId('payment-received'), '20')
+    expect(screen.getByTestId('payment-change').props.children).toContain('5.00')
+    await fireEvent.press(screen.getByTestId('payment-pay'))
+
+    const paid = harness.data().sales[0]
+    expect(paid?.status).toBe('paid')
+    expect(paid?.payments[0]?.method).toBe('cash')
+    expect(harness.data().stockMovements).toHaveLength(pharmacyFixture().stockMovements.length + 1)
+
+    await screen.unmount()
+    const restarted = await render(<PosCart data={harness.data()} onDispatch={harness.dispatch} />)
+    await fireEvent.press(restarted.getByText('History'))
+    await fireEvent.press(restarted.getByTestId('pos-history-' + paid?.id))
+    expect(restarted.getByText('Baan Sathorn Pharmacy')).toBeTruthy()
+    expect(restarted.getByTestId(`pos-receipt-payment-${paid?.payments[0]?.id}`)).toBeTruthy()
+  })
+
+  it('settles an open bill exactly once: a second settle is refused with a code', async () => {
+    const harness = liveHarness(pharmacyFixture())
+    const screen = await render(<PosCart data={harness.data()} onDispatch={harness.dispatch} />)
+    await fireEvent.changeText(screen.getByTestId('pos-search'), 'amox')
+    await fireEvent.press(screen.getByTestId('pos-result-p-amx'))
+    await fireEvent.press(screen.getByTestId('pos-hold'))
+    const held = harness.data().sales[0]
+    await screen.unmount()
+    const reopened = await render(<PosCart data={harness.data()} onDispatch={harness.dispatch} />)
+    await fireEvent.press(reopened.getByText(/Open bills/))
+    await fireEvent.press(reopened.getByTestId('pos-bill-' + held?.id))
+    await fireEvent.press(reopened.getByTestId('pos-settle-bill'))
+    await fireEvent.press(reopened.getByTestId('payment-pay'))
+
+    expect(harness.data().sales[0]?.status).toBe('paid')
+    const movements = harness.data().stockMovements.length
+    harness.dispatch({ type: 'saleSettle', saleId: held!.id, payment: { method: 'cash' } })
+    expect(harness.lastRejection()?.code).toBe('sale.not_open')
+    expect(harness.data().stockMovements).toHaveLength(movements)
+  })
 })

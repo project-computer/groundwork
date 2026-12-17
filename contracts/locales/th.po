@@ -4917,3 +4917,23 @@ msgstr "ลองชื่อ SKU หรือบาร์โค้ดอื่�
 #: apps/mobile (sync gate, issue #99)
 msgid "This device has not synced yet."
 msgstr "อุปกรณ์นี้ยังไม่เคยซิงก์"
+
+#: apps/mobile (payment, issue #101)
+msgid "Amount received"
+msgstr "ยอดรับเงิน"
+
+#: apps/mobile (payment, issue #101)
+msgid "Pay"
+msgstr "ชำระเงิน"
+
+#: apps/mobile (payment, issue #101)
+msgid "The amount received is less than the total."
+msgstr "ยอดรับเงินน้อยกว่ายอดรวม"
+
+#: apps/mobile (charge a sale, issue #101)
+msgid "Settle bill"
+msgstr "ปิดบิล"
+
+#: apps/mobile (charge a sale, issue #101)
+msgid "Settled and held bills appear here."
+msgstr "บิลที่ชำระแล้วและบิลที่พักไว้จะแสดงที่นี่"

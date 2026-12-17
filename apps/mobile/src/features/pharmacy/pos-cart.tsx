@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { formatMoney, type PharmacyAction, type PharmacyState, type Sale } from '@groundwork/clinic-core'
+import { formatMoney, PAYMENT_METHODS, type PaymentMethod, type PharmacyAction, type PharmacyState, type Sale } from '@groundwork/clinic-core'
 import { Field } from '../../components/field'
 import { ListRow } from '../../components/list-row'
 import { SegmentedControl } from '../../components/segmented-control'
 import { Sheet } from '../../components/sheet'
 import { useTheme } from '../../components/theme'
 import { translate } from '../../lib/i18n'
+import { PaymentSheet, paymentMethodLabel, type PaymentInputDraft } from './payment-sheet'
 import { searchProducts } from './product-search'
 
 interface CartLine {
@@ -30,14 +31,18 @@ let nextLineKey = 0
  * reserves no stock; stock is allocated only when the sale is settled. */
 export const PosCart = ({ data, onDispatch }: PosCartProps) => {
   const theme = useTheme()
-  const [mode, setMode] = useState<'new' | 'open'>('new')
+  const [mode, setMode] = useState<'new' | 'open' | 'history'>('new')
   const [lines, setLines] = useState<CartLine[]>([])
   const [query, setQuery] = useState('')
   const [discount, setDiscount] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [detail, setDetail] = useState<Sale | null>(null)
+  /** Who the payment sheet is charging: the draft cart or an open bill. */
+  const [payingFor, setPayingFor] = useState<Sale | 'cart' | null>(null)
 
   const openBills = data.sales.filter((sale) => sale.status === 'open')
+  const history = useMemo(() => data.sales.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt)), [data.sales])
+  const methods: readonly PaymentMethod[] = data.pharmacy.paymentMethods ?? PAYMENT_METHODS
   const results = useMemo(() => searchProducts(data.products, query).slice(0, 8), [data.products, query])
   const subtotalMinor = lines.reduce((sum, line) => sum + Math.round((Number(line.quantity) || 0) * toMinor(line.unitPrice)), 0)
   const discountMinor = toMinor(discount)
@@ -57,13 +62,31 @@ export const PosCart = ({ data, onDispatch }: PosCartProps) => {
     setQuery('')
   }
 
-  const hold = (): void => {
-    if (lines.length === 0) return setError(translate('Add at least one item to the bill.'))
-    for (const line of lines) {
-      if (!Number.isFinite(Number(line.quantity)) || Number(line.quantity) <= 0) return setError(translate('Every line needs a quantity above zero.'))
-      if (!Number.isFinite(toMinor(line.unitPrice)) || toMinor(line.unitPrice) < 0) return setError(translate('A price cannot be negative.'))
+  const validateCart = (): boolean => {
+    if (lines.length === 0) {
+      setError(translate('Add at least one item to the bill.'))
+      return false
     }
-    if (!Number.isFinite(discountMinor) || discountMinor < 0 || discountMinor > subtotalMinor) return setError(translate('The discount must be between zero and the subtotal.'))
+    for (const line of lines) {
+      if (!Number.isFinite(Number(line.quantity)) || Number(line.quantity) <= 0) {
+        setError(translate('Every line needs a quantity above zero.'))
+        return false
+      }
+      if (!Number.isFinite(toMinor(line.unitPrice)) || toMinor(line.unitPrice) < 0) {
+        setError(translate('A price cannot be negative.'))
+        return false
+      }
+    }
+    if (!Number.isFinite(discountMinor) || discountMinor < 0 || discountMinor > subtotalMinor) {
+      setError(translate('The discount must be between zero and the subtotal.'))
+      return false
+    }
+    setError(null)
+    return true
+  }
+
+  const hold = (): void => {
+    if (!validateCart()) return
     onDispatch({
       type: 'saleHold',
       kind: 'retail',
@@ -74,6 +97,25 @@ export const PosCart = ({ data, onDispatch }: PosCartProps) => {
     setDiscount('')
     setError(null)
     setMode('open')
+  }
+
+  const confirmPayment = (payment: PaymentInputDraft): void => {
+    if (payingFor === 'cart') {
+      onDispatch({
+        type: 'saleComplete',
+        kind: 'retail',
+        lines: lines.map((line) => ({ productId: line.productId, description: line.description, quantity: Number(line.quantity), unitPriceMinor: toMinor(line.unitPrice) })),
+        discountMinor,
+        payment,
+      })
+      setLines([])
+      setDiscount('')
+    } else if (payingFor) {
+      onDispatch({ type: 'saleSettle', saleId: payingFor.id, payment })
+    }
+    setPayingFor(null)
+    setDetail(null)
+    setMode('history')
   }
 
   const loadIntoCart = (sale: Sale): void => {
@@ -93,11 +135,12 @@ export const PosCart = ({ data, onDispatch }: PosCartProps) => {
 
   return (
     <View style={styles.root}>
-      <SegmentedControl<'new' | 'open'>
+      <SegmentedControl<'new' | 'open' | 'history'>
         testID="pos-mode"
         options={[
           { label: translate('New sale'), value: 'new' },
           { label: openBills.length > 0 ? `${translate('Open bills')} (${openBills.length})` : translate('Open bills'), value: 'open' },
+          { label: translate('History'), value: 'history' },
         ]}
         value={mode}
         onChange={setMode}
@@ -161,7 +204,34 @@ export const PosCart = ({ data, onDispatch }: PosCartProps) => {
           <Pressable testID="pos-hold" accessibilityRole="button" onPress={hold} style={[styles.hold, { backgroundColor: theme.primary }]}>
             <Text style={[styles.holdLabel, { color: theme.primaryForeground }]}>{translate('Hold bill')}</Text>
           </Pressable>
+          <Pressable
+            testID="pos-charge"
+            accessibilityRole="button"
+            onPress={() => {
+              if (validateCart()) setPayingFor('cart')
+            }}
+            style={[styles.hold, { backgroundColor: theme.primary }]}
+          >
+            <Text style={[styles.holdLabel, { color: theme.primaryForeground }]}>{translate('Charge')}</Text>
+          </Pressable>
         </View>
+      ) : mode === 'history' ? (
+        history.length === 0 ? (
+          <View style={styles.empty}>
+            <Text style={[styles.section, { color: theme.foreground }]}>{translate('No sales yet')}</Text>
+            <Text style={[styles.body, { color: theme.mutedForeground }]}>{translate('Settled and held bills appear here.')}</Text>
+          </View>
+        ) : (
+          history.map((sale) => (
+            <ListRow
+              key={sale.id}
+              testID={`pos-history-${sale.id}`}
+              title={`${sale.number} • ${formatMoney(sale.totalMinor, data.pharmacy.currency)}`}
+              subtitle={`${new Date(sale.createdAt).toLocaleDateString()} • ${sale.kind === 'retail' ? translate('Retail') : translate('Clinical')} • ${sale.status === 'paid' ? translate('Paid') : sale.status === 'open' ? translate('Open') : translate('Voided')}`}
+              onPress={() => setDetail(sale)}
+            />
+          ))
+        )
       ) : openBills.length === 0 ? (
         <View style={styles.empty}>
           <Text style={[styles.section, { color: theme.foreground }]}>{translate('No open bills')}</Text>
@@ -182,18 +252,44 @@ export const PosCart = ({ data, onDispatch }: PosCartProps) => {
       <Sheet visible={detail !== null} onClose={() => setDetail(null)} title={detail?.number ?? ''}>
         {detail ? (
           <View style={styles.root}>
+            <Text style={[styles.section, { color: theme.foreground }]}>{data.pharmacy.name}</Text>
+            <Text style={[styles.body, { color: theme.mutedForeground }]}>{`${new Date(detail.createdAt).toLocaleString()} • ${detail.kind === 'retail' ? translate('Retail') : translate('Clinical')}`}</Text>
             {detail.lines.map((line) => (
               <Text key={line.id} style={[styles.body, { color: theme.foreground }]}>
                 {`${line.quantity} × ${line.description} — ${formatMoney(Math.round(line.quantity * line.unitPriceMinor), data.pharmacy.currency)}`}
               </Text>
             ))}
+            {detail.discountMinor > 0 ? (
+              <Text style={[styles.body, { color: theme.mutedForeground }]}>{`${translate('Discount')}: ${formatMoney(detail.discountMinor, data.pharmacy.currency)}`}</Text>
+            ) : null}
             <Text style={[styles.total, { color: theme.foreground }]}>{`${translate('Total')}: ${formatMoney(detail.totalMinor, data.pharmacy.currency)}`}</Text>
-            <Pressable testID="pos-load-bill" accessibilityRole="button" onPress={() => loadIntoCart(detail)} style={[styles.hold, { backgroundColor: theme.primary }]}>
-              <Text style={[styles.holdLabel, { color: theme.primaryForeground }]}>{translate('Load into cart')}</Text>
-            </Pressable>
+            {detail.payments.map((payment) => (
+              <Text key={payment.id} style={[styles.body, { color: theme.foreground }]} testID={`pos-receipt-payment-${payment.id}`}>
+                {`${paymentMethodLabel(payment.method)}: ${formatMoney(payment.amountMinor, data.pharmacy.currency)}`}
+              </Text>
+            ))}
+            {detail.status === 'open' ? (
+              <>
+                <Pressable testID="pos-load-bill" accessibilityRole="button" onPress={() => loadIntoCart(detail)} style={[styles.hold, { backgroundColor: theme.primary }]}>
+                  <Text style={[styles.holdLabel, { color: theme.primaryForeground }]}>{translate('Load into cart')}</Text>
+                </Pressable>
+                <Pressable testID="pos-settle-bill" accessibilityRole="button" onPress={() => setPayingFor(detail)} style={[styles.hold, { backgroundColor: theme.primary }]}>
+                  <Text style={[styles.holdLabel, { color: theme.primaryForeground }]}>{translate('Settle bill')}</Text>
+                </Pressable>
+              </>
+            ) : null}
           </View>
         ) : null}
       </Sheet>
+
+      <PaymentSheet
+        visible={payingFor !== null}
+        totalMinor={payingFor === 'cart' ? totalMinor : (payingFor?.totalMinor ?? 0)}
+        currency={data.pharmacy.currency}
+        methods={methods}
+        onClose={() => setPayingFor(null)}
+        onPay={confirmPayment}
+      />
     </View>
   )
 }
