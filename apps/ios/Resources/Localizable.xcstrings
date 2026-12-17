@@ -1777,6 +1777,22 @@
         }
       }
     },
+    "Bill after dispensing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bill after dispensing"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ออกบิลหลังจ่ายยา"
+          }
+        }
+      }
+    },
     "Billed": {
       "localizations": {
         "en": {
@@ -3629,6 +3645,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "สร้างคลินิก"
+          }
+        }
+      }
+    },
+    "Create prescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create prescription"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้างใบสั่งยา"
           }
         }
       }
@@ -7713,6 +7745,22 @@
         }
       }
     },
+    "No prescriptions yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No prescriptions yet."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยังไม่มีใบสั่งยา"
+          }
+        }
+      }
+    },
     "No product matches that search.": {
       "localizations": {
         "en": {
@@ -8685,6 +8733,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "เปิดเมนู"
+          }
+        }
+      }
+    },
+    "Open pharmacy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open pharmacy"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดห้องยา"
           }
         }
       }
@@ -9725,6 +9789,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ต้องมีใบสั่งยา"
+          }
+        }
+      }
+    },
+    "Prescription sent to the pharmacy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prescription sent to the pharmacy."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ส่งใบสั่งยาไปที่ห้องยาแล้ว"
+          }
+        }
+      }
+    },
+    "Prescriptions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prescriptions"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใบสั่งยา"
           }
         }
       }
@@ -15329,6 +15425,22 @@
         }
       }
     },
+    "Turn this visit's RX into a prescription to dispense.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn this visit's RX into a prescription to dispense."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แปลง RX ของการเข้าพบนี้เป็นใบสั่งยาเพื่อจ่ายยา"
+          }
+        }
+      }
+    },
     "Turning sync off keeps every record on this computer. Each computer saves locally first; the server only ever holds whole copies, so two computers never merge stock quantities on their own.": {
       "localizations": {
         "en": {
@@ -17133,6 +17245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "จองไว้แล้วตอน"
+          }
+        }
+      }
+    },
+    "items": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "items"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รายการ"
           }
         }
       }

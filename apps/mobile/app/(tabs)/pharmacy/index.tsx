@@ -59,6 +59,9 @@ const PharmacyScreen = () => {
           <Pressable testID="pharmacy-pos" accessibilityRole="button" onPress={() => router.push('/(tabs)/pharmacy/pos')} style={[styles.actionButton, styles.actionOutline, { borderColor: theme.border }]}>
             <Text style={[styles.actionLabel, { color: theme.primary }]}>{translate('Point of sale')}</Text>
           </Pressable>
+          <Pressable testID="pharmacy-prescriptions" accessibilityRole="button" onPress={() => router.push('/(tabs)/pharmacy/prescriptions')} style={[styles.actionButton, styles.actionOutline, { borderColor: theme.border }]}>
+            <Text style={[styles.actionLabel, { color: theme.primary }]}>{translate('Prescriptions')}</Text>
+          </Pressable>
         </View>
         <ProductList
           data={store.data}
