@@ -14385,6 +14385,22 @@
         }
       }
     },
+    "This device has not synced yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device has not synced yet."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อุปกรณ์นี้ยังไม่เคยซิงก์"
+          }
+        }
+      }
+    },
     "This device is offline. Changes are kept here and sent when the connection returns.": {
       "localizations": {
         "en": {

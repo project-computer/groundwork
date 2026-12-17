@@ -5,6 +5,7 @@ import { formatExpiry, formatQuantity } from '@groundwork/clinic-core/lib/format
 import { Field } from '../../components/field'
 import { useTheme } from '../../components/theme'
 import { translate } from '../../lib/i18n'
+import { SyncGateNotice, type SyncGate } from './sync-gate-notice'
 
 const KINDS: { value: StockAdjustmentKind; label: () => string }[] = [
   { value: 'stock_count', label: () => translate('Stock count correction') },
@@ -20,12 +21,14 @@ export interface StockAdjustProps {
   batchId?: string
   onDispatch: (action: PharmacyAction) => void
   onSaved: () => void
+  /** Settle-only-when-synced: why finalizing is refused right now (null/omitted = allowed). */
+  syncGate?: SyncGate | null
 }
 
 /** Manual stock movement (desktop adjust-stock-dialog parity): a count enters
  * the counted quantity, every other reason removes it; the reducer owns the
  * balance check and the required reason. */
-export const StockAdjust = ({ data, batchId, onDispatch, onSaved }: StockAdjustProps) => {
+export const StockAdjust = ({ data, batchId, onDispatch, onSaved, syncGate }: StockAdjustProps) => {
   const theme = useTheme()
   const productById = new Map(data.products.map((product) => [product.id, product]))
   const [selectedId, setSelectedId] = useState(batchId ?? data.batches[0]?.id ?? '')
@@ -41,6 +44,7 @@ export const StockAdjust = ({ data, batchId, onDispatch, onSaved }: StockAdjustP
   const delta = kind === 'stock_count' ? (Number.isFinite(parsed) ? parsed - remaining : 0) : Number.isFinite(parsed) ? -Math.abs(parsed) : 0
 
   const submit = (): void => {
+    if (syncGate) return setError(syncGate.message)
     if (!selected || !product) return setError(translate('Choose a batch to adjust.'))
     if (!quantity.trim() || !Number.isFinite(parsed)) return setError(translate('Enter a quantity.'))
     if (kind === 'stock_count' && parsed < 0) return setError(translate('The counted quantity cannot be negative.'))
@@ -119,6 +123,7 @@ export const StockAdjust = ({ data, batchId, onDispatch, onSaved }: StockAdjustP
           {error}
         </Text>
       ) : null}
+      <SyncGateNotice gate={syncGate} />
       <Pressable testID="adjust-submit" accessibilityRole="button" onPress={submit} style={[styles.submit, { backgroundColor: theme.primary }]}>
         <Text style={[styles.submitLabel, { color: theme.primaryForeground }]}>{translate('Adjust stock')}</Text>
       </Pressable>

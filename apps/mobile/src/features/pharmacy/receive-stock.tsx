@@ -4,6 +4,7 @@ import type { PharmacyAction, PharmacyState } from '@groundwork/clinic-core'
 import { Field } from '../../components/field'
 import { useTheme } from '../../components/theme'
 import { translate } from '../../lib/i18n'
+import { SyncGateNotice, type SyncGate } from './sync-gate-notice'
 
 interface Line {
   key: string
@@ -21,6 +22,8 @@ export interface ReceiveStockProps {
   data: PharmacyState
   onDispatch: (action: PharmacyAction) => void
   onSaved: () => void
+  /** Settle-only-when-synced: why finalizing is refused right now (null/omitted = allowed). */
+  syncGate?: SyncGate | null
 }
 
 const toMinor = (value: string): number => Math.round(Number(value || '0') * 100)
@@ -28,7 +31,7 @@ const EXPIRY_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
 
 /** Receive a supplier invoice into stock (desktop receive-stock-dialog parity):
  * each line creates its Batch and Stock Movement together in the reducer. */
-export const ReceiveStock = ({ data, onDispatch, onSaved }: ReceiveStockProps) => {
+export const ReceiveStock = ({ data, onDispatch, onSaved, syncGate }: ReceiveStockProps) => {
   const theme = useTheme()
   const [supplierId, setSupplierId] = useState('')
   const [invoiceNumber, setInvoiceNumber] = useState('')
@@ -40,6 +43,7 @@ export const ReceiveStock = ({ data, onDispatch, onSaved }: ReceiveStockProps) =
   }
 
   const submit = (): void => {
+    if (syncGate) return setError(syncGate.message)
     if (!supplierId) return setError(translate('Choose a supplier before receiving stock.'))
     const invoice = invoiceNumber.trim()
     if (!invoice) return setError(translate('Enter the supplier invoice number.'))
@@ -160,6 +164,7 @@ export const ReceiveStock = ({ data, onDispatch, onSaved }: ReceiveStockProps) =
           {error}
         </Text>
       ) : null}
+      <SyncGateNotice gate={syncGate} />
       <Pressable testID="receive-submit" accessibilityRole="button" onPress={submit} style={[styles.submit, { backgroundColor: theme.primary }]}>
         <Text style={[styles.submitLabel, { color: theme.primaryForeground }]}>{translate('Receive stock')}</Text>
       </Pressable>

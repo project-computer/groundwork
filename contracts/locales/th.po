@@ -4885,3 +4885,7 @@ msgstr "สินค้านี้ยังไม่อยู่ในอุป
 #: apps/mobile (pharmacy catalog, issue #90)
 msgid "Try a different name, SKU or barcode."
 msgstr "ลองชื่อ SKU หรือบาร์โค้ดอื่น"
+
+#: apps/mobile (sync gate, issue #99)
+msgid "This device has not synced yet."
+msgstr "อุปกรณ์นี้ยังไม่เคยซิงก์"

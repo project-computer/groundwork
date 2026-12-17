@@ -124,14 +124,30 @@ const commit = (store: PharmacyStore, data: PharmacyState, entry: { action: stri
  * money-finalizing action needs the central authority. Drafts (a held bill)
  * stay available offline; this refuses only the final step.
  */
-const requireSyncAuthority = (store: PharmacyStore, ports: ReducerPorts = defaultReducerPorts): PharmacyStore | null => {
-  const { syncConfig, syncStatus } = store.session
+export interface SyncAuthorityRefusal {
+  code: string
+  message: string
+}
+
+/**
+ * Why a finalizing action (settle, refund, dispense, receive, adjust) is
+ * refused right now, or null when it may proceed: sync off, or the last sync
+ * succeeded. Drafts (saleHold) never call this. Both apps' submit paths share
+ * this matrix; the reducer enforces it.
+ */
+export const syncAuthorityRefusal = (session: Pick<PharmacySession, 'syncConfig' | 'syncStatus'>): SyncAuthorityRefusal | null => {
+  const { syncConfig, syncStatus } = session
   if (!syncConfig || syncStatus === 'synced') return null
-  if (syncStatus === 'pending' || syncStatus === 'syncing') return reject(store, 'sync.in_progress', 'Wait for the current sync to finish before changing shared stock.', ports)
-  if (syncStatus === 'offline') return reject(store, 'sync.offline', 'This device is offline. Save the bill as a draft and settle it when the sync server is reachable.', ports)
-  if (syncStatus === 'conflict') return reject(store, 'sync.conflict', 'Resolve the sync conflict before changing shared stock.', ports)
-  if (syncStatus === 'revoked') return reject(store, 'sync.revoked', 'This device was revoked and can no longer change shared stock.', ports)
-  return reject(store, 'sync.required', 'Sync with the pharmacy server before changing shared stock.', ports)
+  if (syncStatus === 'pending' || syncStatus === 'syncing') return { code: 'sync.in_progress', message: 'Wait for the current sync to finish before changing shared stock.' }
+  if (syncStatus === 'offline') return { code: 'sync.offline', message: 'This device is offline. Save the bill as a draft and settle it when the sync server is reachable.' }
+  if (syncStatus === 'conflict') return { code: 'sync.conflict', message: 'Resolve the sync conflict before changing shared stock.' }
+  if (syncStatus === 'revoked') return { code: 'sync.revoked', message: 'This device was revoked and can no longer change shared stock.' }
+  return { code: 'sync.required', message: 'Sync with the pharmacy server before changing shared stock.' }
+}
+
+const requireSyncAuthority = (store: PharmacyStore, ports: ReducerPorts = defaultReducerPorts): PharmacyStore | null => {
+  const refusal = syncAuthorityRefusal(store.session)
+  return refusal ? reject(store, refusal.code, refusal.message, ports) : null
 }
 
 type Prepared<T> = { ok: true; value: T } | { ok: false; code: string; message: string }

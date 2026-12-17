@@ -20,6 +20,7 @@ import {
   type SyncStatus,
   type SyncTransport,
   type TokenStorePort,
+  syncAuthorityRefusal,
 } from '@groundwork/clinic-core'
 import { registerDeviceWithAdminToken, type MobileSyncConfig } from '../platform/transport'
 import { translate } from '../lib/i18n'
@@ -111,12 +112,10 @@ const emptyPharmacyDocument = (newId: () => string): PharmacyState => ({
 /**
  * The settle-only-when-synced gate, exposed for the P6 gate issue: with no
  * sync configured the device runs locally (authority held); once the
- * pharmacy is shared, authority requires a `synced` pharmacy session —
- * exactly the reducer's `requireSyncAuthority` rule. UI presents it;
- * the reducer still refuses.
+ * pharmacy is shared, authority requires a `synced` pharmacy session.
+ * Delegates to clinic-core's matrix so the UI and the reducer cannot drift.
  */
-export const hasPharmacySyncAuthority = (session: PharmacySession): boolean =>
-  !session.syncConfig || session.syncStatus === 'synced'
+export const hasPharmacySyncAuthority = (session: PharmacySession): boolean => syncAuthorityRefusal(session) === null
 
 const PHARMACY_STATUS_LABEL: Record<SyncStatus, () => string> = {
   disabled: () => translate('Sync is off'),

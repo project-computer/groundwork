@@ -4886,3 +4886,7 @@ msgstr "This product is not on this device yet. Sync and try again."
 #: apps/mobile (pharmacy catalog, issue #90)
 msgid "Try a different name, SKU or barcode."
 msgstr "Try a different name, SKU or barcode."
+
+#: apps/mobile (sync gate, issue #99)
+msgid "This device has not synced yet."
+msgstr "This device has not synced yet."

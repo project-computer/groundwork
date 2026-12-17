@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { fireEvent, render, within } from '@testing-library/react-native'
 import type { PharmacyAction } from '@groundwork/clinic-core'
 import { StockAdjust } from '../stock-adjust'
 import { pharmacyFixture } from './fixture'
@@ -44,6 +44,18 @@ describe('StockAdjust (#95)', () => {
     await fireEvent.changeText(getByTestId('adjust-quantity'), '0')
     await fireEvent.press(getByTestId('adjust-submit'))
     expect(getByTestId('adjust-form-error').props.children).toBe('Enter a quantity above zero to remove.')
+    expect(onDispatch).not.toHaveBeenCalled()
+  })
+
+  it('settle-only-when-synced: a never-synced device is refused with guidance', async () => {
+    const onDispatch = jest.fn()
+    const gate = { message: 'Sync with the pharmacy server before changing shared stock.' }
+    const { getByTestId } = await render(<StockAdjust data={pharmacyFixture()} batchId="b-good" onDispatch={onDispatch} onSaved={jest.fn()} syncGate={gate} />)
+    expect(within(getByTestId('sync-gate-notice')).getByText('This device has not synced yet.')).toBeTruthy()
+    await fireEvent.changeText(getByTestId('adjust-quantity'), '1')
+    await fireEvent.changeText(getByTestId('adjust-reason'), 'Count')
+    await fireEvent.press(getByTestId('adjust-submit'))
+    expect(getByTestId('adjust-form-error').props.children).toBe(gate.message)
     expect(onDispatch).not.toHaveBeenCalled()
   })
 })
