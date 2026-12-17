@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { formatMoney, PAYMENT_METHODS, type PaymentMethod, type PharmacyAction, type PharmacyState, type Sale } from '@groundwork/clinic-core'
+import { formatMoney, PAYMENT_METHODS, saleRefundedMinor, type PaymentMethod, type PharmacyAction, type PharmacyState, type Sale } from '@groundwork/clinic-core'
 import { Field } from '../../components/field'
 import { ListRow } from '../../components/list-row'
 import { SegmentedControl } from '../../components/segmented-control'
@@ -39,6 +39,9 @@ export const PosCart = ({ data, onDispatch }: PosCartProps) => {
   const [detail, setDetail] = useState<Sale | null>(null)
   /** Who the payment sheet is charging: the draft cart or an open bill. */
   const [payingFor, setPayingFor] = useState<Sale | 'cart' | null>(null)
+  const [refundAmount, setRefundAmount] = useState('')
+  const [refundReason, setRefundReason] = useState('')
+  const [restock, setRestock] = useState(false)
 
   const openBills = data.sales.filter((sale) => sale.status === 'open')
   const history = useMemo(() => data.sales.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt)), [data.sales])
@@ -131,6 +134,14 @@ export const PosCart = ({ data, onDispatch }: PosCartProps) => {
     setDiscount(sale.discountMinor ? (sale.discountMinor / 100).toFixed(2) : '')
     setDetail(null)
     setMode('new')
+  }
+
+  const openDetail = (sale: Sale): void => {
+    setDetail(sale)
+    const remaining = sale.totalMinor - saleRefundedMinor(data.refunds, sale.id)
+    setRefundAmount((Math.max(remaining, 0) / 100).toFixed(2))
+    setRefundReason('')
+    setRestock(false)
   }
 
   return (
@@ -228,7 +239,7 @@ export const PosCart = ({ data, onDispatch }: PosCartProps) => {
               testID={`pos-history-${sale.id}`}
               title={`${sale.number} • ${formatMoney(sale.totalMinor, data.pharmacy.currency)}`}
               subtitle={`${new Date(sale.createdAt).toLocaleDateString()} • ${sale.kind === 'retail' ? translate('Retail') : translate('Clinical')} • ${sale.status === 'paid' ? translate('Paid') : sale.status === 'open' ? translate('Open') : translate('Voided')}`}
-              onPress={() => setDetail(sale)}
+              onPress={() => openDetail(sale)}
             />
           ))
         )
@@ -244,7 +255,7 @@ export const PosCart = ({ data, onDispatch }: PosCartProps) => {
             testID={`pos-bill-${sale.id}`}
             title={`${sale.number} • ${formatMoney(sale.totalMinor, data.pharmacy.currency)}`}
             subtitle={`${new Date(sale.createdAt).toLocaleDateString()} • ${sale.kind === 'retail' ? translate('Retail') : translate('Clinical')} • ${sale.customerName ?? '—'}`}
-            onPress={() => setDetail(sale)}
+            onPress={() => openDetail(sale)}
           />
         ))
       )}
@@ -268,6 +279,39 @@ export const PosCart = ({ data, onDispatch }: PosCartProps) => {
                 {`${paymentMethodLabel(payment.method)}: ${formatMoney(payment.amountMinor, data.pharmacy.currency)}`}
               </Text>
             ))}
+            {detail.status === 'paid' ? (
+              <View style={styles.root}>
+                {data.refunds
+                  .filter((refund) => refund.saleId === detail.id)
+                  .map((refund) => (
+                    <Text key={refund.id} style={[styles.body, { color: theme.mutedForeground }]} testID={`pos-refund-${refund.id}`}>
+                      {`${translate('Refund')}: ${formatMoney(refund.amountMinor, data.pharmacy.currency)} • ${refund.reason}${refund.restocked ? ` • ${translate('stock returned')}` : ''}`}
+                    </Text>
+                  ))}
+                <Field label={translate('Refund amount')} value={refundAmount} onChangeText={setRefundAmount} keyboardType="decimal-pad" testID="refund-amount" />
+                <Field label={translate('Reason')} value={refundReason} onChangeText={setRefundReason} testID="refund-reason" />
+                <Pressable
+                  testID="refund-restock"
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: restock }}
+                  onPress={() => setRestock(!restock)}
+                  style={[styles.chip, { borderColor: restock ? theme.primary : theme.border }]}
+                >
+                  <Text style={[styles.chipLabel, { color: restock ? theme.primary : theme.foreground }]}>{translate('Return stock to inventory')}</Text>
+                </Pressable>
+                <Pressable
+                  testID="refund-submit"
+                  accessibilityRole="button"
+                  onPress={() => {
+                    onDispatch({ type: 'saleRefund', saleId: detail.id, amountMinor: toMinor(refundAmount), reason: refundReason, restock })
+                    setDetail(null)
+                  }}
+                  style={[styles.hold, { backgroundColor: theme.primary }]}
+                >
+                  <Text style={[styles.holdLabel, { color: theme.primaryForeground }]}>{translate('Refund')}</Text>
+                </Pressable>
+              </View>
+            ) : null}
             {detail.status === 'open' ? (
               <>
                 <Pressable testID="pos-load-bill" accessibilityRole="button" onPress={() => loadIntoCart(detail)} style={[styles.hold, { backgroundColor: theme.primary }]}>
@@ -311,4 +355,6 @@ const styles = StyleSheet.create({
   error: { fontSize: 14, fontWeight: '600' },
   hold: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   holdLabel: { fontSize: 16, fontWeight: '700' },
+  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  chipLabel: { fontSize: 14, fontWeight: '600' },
 })

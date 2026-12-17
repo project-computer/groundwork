@@ -11681,6 +11681,22 @@
         }
       }
     },
+    "Return stock to inventory": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return stock to inventory"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คืนสต็อกเข้าระบบ"
+          }
+        }
+      }
+    },
     "Return the items to sellable stock": {
       "localizations": {
         "en": {

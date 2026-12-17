@@ -5045,3 +5045,7 @@ msgstr "เริ่มใช้ (YYYY-MM-DD)"
 #: apps/mobile (reports + compliance, issue #107)
 msgid "Valid until (YYYY-MM-DD)"
 msgstr "สิ้นสุด (YYYY-MM-DD)"
+
+#: apps/mobile (refunds, issue #102)
+msgid "Return stock to inventory"
+msgstr "คืนสต็อกเข้าระบบ"

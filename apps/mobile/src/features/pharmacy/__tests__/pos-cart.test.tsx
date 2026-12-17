@@ -125,4 +125,53 @@ describe('PosCart (#97)', () => {
     expect(harness.lastRejection()?.code).toBe('sale.not_open')
     expect(harness.data().stockMovements).toHaveLength(movements)
   })
+
+  it('refunds a paid sale with a stock return; a second refund is refused', async () => {
+    const harness = liveHarness(pharmacyFixture())
+    const screen = await render(<PosCart data={harness.data()} onDispatch={harness.dispatch} />)
+    await fireEvent.changeText(screen.getByTestId('pos-search'), 'amox')
+    await fireEvent.press(screen.getByTestId('pos-result-p-amx'))
+    await fireEvent.press(screen.getByTestId('pos-charge'))
+    await fireEvent.press(screen.getByTestId('payment-pay'))
+    const paid = harness.data().sales[0]
+    await screen.unmount()
+
+    const reopened = await render(<PosCart data={harness.data()} onDispatch={harness.dispatch} />)
+    await fireEvent.press(reopened.getByText('History'))
+    await fireEvent.press(reopened.getByTestId('pos-history-' + paid?.id))
+    expect(reopened.getByTestId('refund-amount').props.value).toBe('15.00')
+    await fireEvent.changeText(reopened.getByTestId('refund-reason'), 'Customer returned')
+    await fireEvent.press(reopened.getByTestId('refund-restock'))
+    await fireEvent.press(reopened.getByTestId('refund-submit'))
+
+    const refund = harness.data().refunds[0]
+    expect(refund).toMatchObject({ saleId: paid?.id, amountMinor: 1500, reason: 'Customer returned', restocked: true })
+    // The original Sale is never deleted; it stays paid with the refund recorded.
+    expect(harness.data().sales[0]?.status).toBe('paid')
+    expect(harness.data().stockMovements.filter((movement) => movement.type === 'customer_return')).toHaveLength(1)
+
+    harness.dispatch({ type: 'saleRefund', saleId: paid!.id, amountMinor: 100, reason: 'again', restock: false })
+    expect(harness.lastRejection()?.code).toBe('refund.invalid_amount')
+  })
+
+  it('a partial refund without the stock return moves no stock', async () => {
+    const harness = liveHarness(pharmacyFixture())
+    const screen = await render(<PosCart data={harness.data()} onDispatch={harness.dispatch} />)
+    await fireEvent.changeText(screen.getByTestId('pos-search'), 'doxy')
+    await fireEvent.press(screen.getByTestId('pos-result-p-dox'))
+    await fireEvent.press(screen.getByTestId('pos-charge'))
+    await fireEvent.press(screen.getByTestId('payment-pay'))
+    const paid = harness.data().sales[0]
+    await screen.unmount()
+
+    const reopened = await render(<PosCart data={harness.data()} onDispatch={harness.dispatch} />)
+    await fireEvent.press(reopened.getByText('History'))
+    await fireEvent.press(reopened.getByTestId('pos-history-' + paid?.id))
+    await fireEvent.changeText(reopened.getByTestId('refund-amount'), '5.00')
+    await fireEvent.changeText(reopened.getByTestId('refund-reason'), 'Damaged box')
+    await fireEvent.press(reopened.getByTestId('refund-submit'))
+
+    expect(harness.data().refunds[0]).toMatchObject({ amountMinor: 500, restocked: false })
+    expect(harness.data().stockMovements.filter((movement) => movement.type === 'customer_return')).toHaveLength(0)
+  })
 })
