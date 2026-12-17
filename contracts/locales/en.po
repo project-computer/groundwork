@@ -5046,3 +5046,7 @@ msgstr "Valid from (YYYY-MM-DD)"
 #: apps/mobile (reports + compliance, issue #107)
 msgid "Valid until (YYYY-MM-DD)"
 msgstr "Valid until (YYYY-MM-DD)"
+
+#: apps/mobile (refunds, issue #102)
+msgid "Return stock to inventory"
+msgstr "Return stock to inventory"
