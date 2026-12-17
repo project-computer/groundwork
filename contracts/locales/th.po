@@ -4969,3 +4969,79 @@ msgstr "ส่งใบสั่งยาไปที่ห้องยาแล
 #: apps/mobile (prescriptions, issue #105)
 msgid "Turn this visit's RX into a prescription to dispense."
 msgstr "แปลง RX ของการเข้าพบนี้เป็นใบสั่งยาเพื่อจ่ายยา"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "30 days"
+msgstr "30 วัน"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "7 days"
+msgstr "7 วัน"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Average bill"
+msgstr "บิลเฉลี่ย"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Dispensing records"
+msgstr "บันทึกการจ่ายยา"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Edit license"
+msgstr "แก้ไขใบอนุญาต"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "expired batches still hold stock."
+msgstr "ล็อตที่หมดอายุยังมีสต็อกอยู่"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Export compliance records"
+msgstr "ส่งออกบันทึกการปฏิบัติตามกฎ"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "No expired batches hold stock."
+msgstr "ไม่มีล็อตที่หมดอายุคงเหลือ"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "No license recorded"
+msgstr "ยังไม่ได้บันทึกใบอนุญาต"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "No product is at or below its minimum."
+msgstr "ไม่มีสินค้าที่ต่ำกว่าหรือเท่ากับขั้นต่ำ"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Nothing expires in the next 90 days."
+msgstr "ไม่มีอะไรหมดอายุใน 90 วันข้างหน้า"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "products have no regulatory classification."
+msgstr "สินค้ายังไม่มีการจำแนกประเภท"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Purchases"
+msgstr "ยอดซื้อ"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Recording the license does not make the pharmacy compliant."
+msgstr "การบันทึกใบอนุญาตไม่ได้ทำให้ร้านยาผ่านข้อกำหนด"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Revenue"
+msgstr "รายได้"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "The license number or the responsible practitioner is missing."
+msgstr "ยังไม่มีเลขใบอนุญาตหรือผู้รับผิดชอบ"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "The recorded license expired on"
+msgstr "ใบอนุญาตที่บันทึกไว้หมดอายุเมื่อ"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Valid from (YYYY-MM-DD)"
+msgstr "เริ่มใช้ (YYYY-MM-DD)"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Valid until (YYYY-MM-DD)"
+msgstr "สิ้นสุด (YYYY-MM-DD)"
