@@ -14,26 +14,9 @@ import { invokeTauri } from './tauri'
 
 export { PhotoError } from '@groundwork/clinic-core/photos'
 
-/**
- * Attachment bytes live beside the document, never in it: on the desktop in
- * the app's data directory (`photos/`), in the browser in IndexedDB. The
- * document carries only metadata (types.ts `Attachment`), so a photo is
- * immediately viewable once its bytes are stored here and its row is
- * committed — retrying never re-selects the file, and the content hash keeps
- * retries from duplicating rows.
- *
- * The photo rules themselves (1600 px long edge, 5 MiB document limit,
- * SHA-256 dedupe key, storage-key candidates) live in
- * `@groundwork/clinic-core/photos` since the Phase 1 extraction; this
- * module is the desktop adapter bound to IndexedDB/Tauri, plus the DOM
- * downscale. The cloud tier later adds a 'cloud' storage kind and an
- * upload queue; nothing else changes.
- */
-
 const IDB_NAME = 'vetcare-photos'
 const IDB_STORE = 'photos'
 
-/** Downscales an image file to the core long-edge cap as JPEG. */
 export const downscaleImage = async (file: File): Promise<Blob> => {
   const bitmap = await createImageBitmap(file)
   const size = scaledPhotoSize(bitmap.width, bitmap.height)
@@ -49,12 +32,8 @@ export const downscaleImage = async (file: File): Promise<Blob> => {
   return blob
 }
 
-// --- IndexedDB (browser build) ------------------------------------------------
-
 const withPhotoStore = <T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> =>
   withStore(IDB_NAME, IDB_STORE, mode, run)
-
-// --- put / load / delete ------------------------------------------------------
 
 export interface StoredPhoto {
   storage: Attachment['storage']
@@ -81,24 +60,16 @@ const dataUrlToBlob = (dataUrl: string): Blob => {
   return new Blob([bytes], { type: mime })
 }
 
-/**
- * Tauri photo keys are `<id>.<ext>` (see `photos.rs` in the core); a
- * restored attachment may carry no `storageKey`, so try the known
- * extensions in order and take the first hit.
- */
 const loadTauriDataUrl = async (attachment: Attachment): Promise<string | null> => {
   for (const key of photoKeyCandidates(attachment)) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- sequential probe: first existing key wins
       return await invokeTauri<string>('photo_load_command', { key })
-    } catch {
-      // Try the next candidate extension.
-    }
+    } catch {}
   }
   return null
 }
 
-/** Stores the bytes and returns the metadata the Attachment row should carry. */
 export const putPhoto = async (id: string, blob: Blob): Promise<StoredPhoto> => {
   assertWithinDocumentLimit(blob.size)
   const contentHash = await contentHashOf(new Uint8Array(await blob.arrayBuffer()), fingerprintPort)
@@ -110,9 +81,6 @@ export const putPhoto = async (id: string, blob: Blob): Promise<StoredPhoto> => 
   return { storage: 'local-idb', mime: blob.type || 'application/octet-stream', bytes: blob.size, contentHash }
 }
 
-/** An object URL for <img>/<embed> from the IndexedDB bytes (attachments
- * restored from a desktop backup carry their bytes here under their id);
- * the caller revokes it when done. Returns null when the bytes are gone. */
 export const loadPhotoUrl = async (attachment: Attachment): Promise<string | null> => {
   try {
     if (isTauriRuntime()) return loadTauriDataUrl(attachment)
@@ -131,9 +99,7 @@ export const deletePhoto = async (attachment: Attachment): Promise<void> => {
         try {
           // oxlint-disable-next-line no-await-in-loop -- sequential probe: skip keys that don't exist
           await invokeTauri<void>('photo_delete_command', { key })
-        } catch {
-          // Already gone under this candidate key.
-        }
+        } catch {}
       }
       return
     }
@@ -143,7 +109,6 @@ export const deletePhoto = async (attachment: Attachment): Promise<void> => {
   }
 }
 
-/** Raw bytes of a browser-stored attachment — backups pack exactly these. */
 export const loadPhotoBlob = async (attachment: Attachment): Promise<Blob | null> => {
   if (isTauriRuntime()) {
     try {
@@ -164,7 +129,6 @@ export const loadPhotoBlob = async (attachment: Attachment): Promise<Blob | null
   }
 }
 
-/** Writes bytes under an attachment id (restore) and returns whether it worked. */
 export const putPhotoBytes = async (id: string, blob: Blob): Promise<boolean> => {
   try {
     if (isTauriRuntime()) {

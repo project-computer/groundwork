@@ -1,5 +1,3 @@
-// Runs before first paint (a classic, render-blocking script) so the stored
-// theme is applied without a flash. Kept in sync with src/shared/lib/theme.ts.
 var stored = null;
 try {
   stored = localStorage.getItem('clinicbook:theme');

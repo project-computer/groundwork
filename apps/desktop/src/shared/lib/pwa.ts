@@ -1,11 +1,3 @@
-/**
- * The web shell's PWA layer: the service-worker source is generated at build
- * time from this module, and the browser registers it. Kept transport-free
- * and side-effect-free at module level so the Vite config can import it and
- * the build's service worker can be unit-tested as plain text.
- */
-
-/** API paths are never served from the cache: their data is not static. */
 const NETWORK_ONLY_PREFIXES = ['/api/', '/v1/'] as const
 const NETWORK_ONLY_PATHS = ['/health'] as const
 
@@ -15,12 +7,6 @@ export const isNetworkOnlyPath = (pathname: string): boolean =>
 
 export const shellCacheName = (buildId: string): string => `vetcare-shell-${buildId}`
 
-/**
- * The whole shell is small (one app chunk, one stylesheet, the fonts and the
- * locale catalogs), so install precaches all of it and the app opens offline.
- * Navigations stay network-first so a deployed update is picked up; assets are
- * cache-first because their names are content-hashed.
- */
 export const buildServiceWorkerSource = (buildId: string, shellUrls: readonly string[]): string => {
   const urls = [...new Set(shellUrls)].toSorted()
   const lines = [
@@ -68,11 +54,6 @@ export const buildServiceWorkerSource = (buildId: string, shellUrls: readonly st
   return `${lines.join('\n\n')}\n`
 }
 
-/**
- * Asks the browser to keep this origin's storage instead of evicting it under
- * pressure (ADR-0003). A refusal is not an error: the app keeps working, the
- * data is just evictable.
- */
 export const requestPersistentStorage = async (
   storage: Pick<StorageManager, 'persisted' | 'persist'> | undefined =
     typeof navigator === 'undefined' ? undefined : navigator.storage,
@@ -87,17 +68,10 @@ export const requestPersistentStorage = async (
 }
 
 export interface RegisterServiceWorkerOptions {
-  /** Called when an installed update is waiting for the user to accept it. */
   onUpdateReady?: (apply: () => void) => void
-  /** Tests and non-browser builds turn registration off. */
   enabled?: boolean
 }
 
-/**
- * Registers the generated service worker in production builds. Returns its
- * cleanup. The update is only applied on request: `apply` tells the waiting
- * worker to take over, and the page reloads once it does.
- */
 export const registerServiceWorker = (options: RegisterServiceWorkerOptions = {}): (() => void) => {
   const { onUpdateReady, enabled = import.meta.env.PROD } = options
   if (!enabled || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return () => {}
@@ -108,8 +82,6 @@ export const registerServiceWorker = (options: RegisterServiceWorkerOptions = {}
     if (disposed) return
     onUpdateReady?.(() => {
       reloadOnControllerChange = true
-      // A ServiceWorker's postMessage takes no targetOrigin — that rule is
-      // for window.postMessage.
       // oxlint-disable-next-line unicorn/require-post-message-target-origin
       worker.postMessage({ type: 'SKIP_WAITING' })
     })

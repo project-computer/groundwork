@@ -1,50 +1,18 @@
 import "@/shared/styles/index.css"
 import { afterEach, expect, it } from "vitest"
-import { cleanup, render } from "vitest-browser-react"
 import { page } from "vitest/browser"
-import { App } from "@/app/App"
-import { todayKey } from "@/shared/lib/format"
-import { readDocument, seedDocument } from "@/test/document"
+import { bootSeededApp, calendarDocument, cleanupClinicTest, clinicSlot as slot, savedAppointments } from "@/test/appointments"
 
-const TZ = "+07:00"
 const HOUR_HEIGHT = 56
 
-const slot = (time: string) => `${todayKey()}T${time}:00${TZ}`
-
-const seed = (state: object) => seedDocument(state)
-
-const savedAppointments = async () => {
-  const document = await readDocument<{ appointments?: { startsAt: string; status: string }[] }>()
-  return document?.appointments ?? []
-}
-
-const documentFor = (appointments: object[] = []) => ({
-  clinic: { id: "c-1", name: "Calendar Clinic", timezone: "Asia/Bangkok", currency: "THB", setupComplete: true },
-  owners: [
-    { id: "o-1", name: "Kanya", phone: "0810000000", version: 1 },
-    { id: "o-2", name: "Somchai", phone: "0820000000", version: 1 },
-  ],
-  patients: [
-    { id: "p-1", ownerId: "o-1", mrn: "PT-2026-0001", name: "Moo Daeng", species: "Dog", breed: "", sex: "Male", birthDate: "2021-03-12", allergies: [], medicalAlerts: [], version: 1 },
-    { id: "p-2", ownerId: "o-2", mrn: "PT-2026-0002", name: "Nong Som", species: "Cat", breed: "", sex: "Female", birthDate: "2022-01-04", allergies: [], medicalAlerts: [], version: 1 },
-  ],
-  appointments,
-  visits: [],
-  attachments: [],
-  audit: [],
-})
-
 const renderAppointments = async (appointments: object[] = []) => {
-  await seed(documentFor(appointments))
-  await render(<App />)
-  await new Promise((r) => setTimeout(r, 50))
+  await bootSeededApp(calendarDocument(appointments, true))
   await page.getByRole("button", { name: "Appointments" }).click()
   await new Promise((r) => setTimeout(r, 50))
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 20))
 
-/** Pointer event as the browser would deliver it (React listens at the root). */
 const firePointer = (target: Element, type: string, clientX: number, clientY: number) => {
   target.dispatchEvent(
     new PointerEvent(type, {
@@ -62,16 +30,12 @@ const firePointer = (target: Element, type: string, clientX: number, clientY: nu
   )
 }
 
-/** Y coordinate of a clock time inside the (scrolled) day column. */
 const yFor = (column: HTMLElement, minutes: number) => {
   const rect = column.getBoundingClientRect()
   return rect.top + (minutes / 60) * HOUR_HEIGHT
 }
 
-afterEach(() => {
-  cleanup()
-  localStorage.clear()
-})
+afterEach(cleanupClinicTest)
 
 it("clicking an empty slot opens quick create and books the appointment", async () => {
   await page.viewport(1280, 900)
@@ -181,7 +145,6 @@ it("the waiting queue offers the same exits for a checked-in patient (BUG-15)", 
   const queue = document.querySelector(".appointment-list")
   expect(queue?.textContent).toContain("Moo Daeng")
   await page.getByRole("button", { name: "Reschedule" }).click()
-  // The reschedule dialog opens for this appointment.
   await expect.element(page.getByRole("dialog", { name: /Reschedule/ })).toBeVisible()
   await page.getByRole("button", { name: "Close dialog" }).click()
   await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull()

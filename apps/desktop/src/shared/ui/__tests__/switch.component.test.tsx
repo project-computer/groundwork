@@ -39,4 +39,3 @@ it("does not toggle when disabled", async () => {
   await toggle.click({ force: true });
   await expect.element(toggle).toHaveAttribute("aria-checked", "false");
 });
-

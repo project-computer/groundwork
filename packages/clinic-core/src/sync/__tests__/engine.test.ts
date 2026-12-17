@@ -2,12 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { createRunSync, documentFingerprint, type SyncAdapter, type SyncTransport } from '../engine'
 import type { PullResult, PushResult, SyncConfig, SyncMeta } from '../types'
 
-/**
- * Port-contract tests (Phase 1, ADR-0044): the sync engine runs against an
- * in-memory fake transport — the same seam a mobile Expo transport plugs
- * into in Phase 2. No HTTP, no mocks of internals.
- */
-
 interface TinyDoc {
   id: string
   values: number[]
@@ -67,9 +61,7 @@ describe('createRunSync with a fake transport', () => {
     const server = fakeServer()
     const runSync = createRunSync(server.transport)
     await runSync({ config, meta: meta(0, true), document: { id: 'c1', values: [1] }, dirty: true, online: true, adapter })
-    // Another device advances the server to v2.
     await runSync({ config, meta: meta(1, true), document: { id: 'c1', values: [1, 2] }, dirty: true, online: true, adapter })
-    // This device is still based on v1 and pushes: conflict, server copy attached.
     const result = await runSync({ config, meta: meta(1, true), document: { id: 'c1', values: [9] }, dirty: true, online: true, adapter })
     expect(result.outcome).toEqual({ type: 'conflict', version: 2, document: { id: 'c1', values: [1, 2] } })
   })

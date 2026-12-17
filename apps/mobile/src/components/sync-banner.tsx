@@ -6,13 +6,10 @@ import { useTheme } from './theme'
 export interface SyncBannerProps {
   status: SyncStatus
   dirty: boolean
-  /** ISO instant of the last settled sync; shown with the synced state. */
   syncedAt?: string
-  /** Conflict tap reopens the sheet; passed only while a conflict is pending. */
   onReviewConflict?: () => void
 }
 
-// Thunks keep translate() at render time, after locale activation.
 const STATUS_LABEL: Record<SyncStatus, () => string> = {
   disabled: () => translate('Sync is off'),
   pending: () => translate('Waiting to sync'),
@@ -24,10 +21,6 @@ const STATUS_LABEL: Record<SyncStatus, () => string> = {
   revoked: () => translate('This device was revoked'),
 }
 
-/** App-level sync status bar (ADR-0040, desktop parity): hidden only
- * while sync is off; every other state is named — syncing, synced (with
- * the time it settled), offline, failed, revoked, and conflict (its
- * resolution sheet is app-level; tapping this bar reopens it). */
 export const SyncBanner = ({ status, dirty, syncedAt, onReviewConflict }: SyncBannerProps) => {
   const theme = useTheme()
   if (status === 'disabled') return null

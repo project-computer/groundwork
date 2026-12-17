@@ -17,8 +17,6 @@ const CONFIG_KEY = 'vetcare:mobile:sync:config:v1'
 const TOKEN_KEY = 'vetcare:mobile:sync:token:v1'
 const META_KEY = 'vetcare:mobile:sync:meta:v1'
 
-/** Fake AppState/NetInfo sources: emitting updates the flag the
- * reachability port reads first, like the real platform adapters. */
 const createFakeSources = (initialOnline = true) => {
   let online = initialOnline
   const foregroundListeners = new Set<(active: boolean) => void>()

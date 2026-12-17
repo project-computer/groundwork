@@ -8,18 +8,6 @@ import { fingerprintPort } from '@/shared/lib/hash'
 import { createEmptyPharmacyState, type PharmacyState } from '@/shared/domain/pharmacy-document'
 import { createEmptyClinicState, type Attachment, type ClinicState } from '@/shared/domain/types'
 
-/**
- * The browser backup shim (docs/BACKEND.md B1.1): the container itself —
- * pack, manifest, verify-before-replace — moved to
- * `@groundwork/clinic-core/backup` in the Phase 1 extraction (issue #110)
- * and its suite runs there. What stays here is the desktop binding: the
- * download DOM, IndexedDB photo bytes through this adapter, the web
- * attachment filter, the committed v1 fixture restore, and the Tauri
- * snapshot/database commands. A parity test pins shim output to core
- * output for the same fixture document. IndexedDB itself is the browser
- * boundary, so the photo-bytes seam is mocked; the rest is real code.
- */
-
 const photoBytes = new Map<string, Uint8Array>()
 
 vi.mock('@/shared/api/photos', () => ({
@@ -36,7 +24,6 @@ vi.mock('@/shared/api/photos', () => ({
 
 if (!globalThis.crypto?.subtle) vi.stubGlobal('crypto', webcrypto)
 
-// Imported after the mock is registered.
 const { createBackup, databaseStatus, inspectSnapshot, listSnapshots, missingAttachmentFiles, restoreBackup, restoreSnapshot } = await import('../backup')
 
 const PHOTO_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
@@ -99,7 +86,6 @@ const pharmacyDocument = (): PharmacyState => ({
   ],
 })
 
-/** Runs createBackup and captures the ZIP it would download. */
 const packBackup = async (state: ClinicState, pharmacy?: PharmacyState | null): Promise<File> => {
   let captured: Blob | null = null
   vi.spyOn(URL, 'createObjectURL').mockImplementation((blob: Blob | MediaSource) => {
@@ -152,18 +138,12 @@ describe('browser backup adapter', () => {
   })
 
   it('restores the committed clinic-only (v1) fixture and leaves the pharmacy untouched', async () => {
-    // contracts/fixtures/clinic-only-backup.zip is the pre-pharmacy
-    // container the Rust tests read too: clinic document + one photo,
-    // no pharmacy entry, format version 1. A backup produced before
-    // the core extraction still restores through the shim.
     const fixture = new Uint8Array(readFileSync(resolve(process.cwd(), '../../contracts/fixtures/clinic-only-backup.zip')))
     const file = new File([fixture as BlobPart], 'clinic-only-backup.zip', { type: 'application/zip' })
     const outcome = await restoreBackup({ platform: 'web', file })
     expect(outcome.manifest.version).toBe(1)
     expect(outcome.manifest.pharmacySha256).toBeUndefined()
     expect(outcome.manifest.pharmacyCounts).toBeUndefined()
-    // No pharmacy document rides back, so the store never dispatches a
-    // pharmacy restore: the current pharmacy document stays untouched.
     expect(outcome.hasPharmacyRecords).toBe(false)
     expect(outcome.pharmacyState).toBeNull()
     expect(outcome.state.clinic.name).toBe('Baan Sathorn Animal Clinic')
@@ -177,8 +157,6 @@ describe('browser backup adapter', () => {
     const entries = unzipSync(new Uint8Array(await file.arrayBuffer()))
     entries['pharmacy.json'][0] ^= 0xff
     const tampered = new File([zipSync(entries) as BlobPart], 'x.zip', { type: 'application/zip' })
-    // A sentinel the restore would overwrite if it wrote anything before
-    // verifying the pharmacy document.
     const sentinel = new Uint8Array([9, 9, 9])
     photoBytes.set('att-1', sentinel)
     await expect(restoreBackup({ platform: 'web', file: tampered })).rejects.toThrow(/pharmacy records failed their integrity check/)
@@ -218,11 +196,9 @@ describe('browser backup adapter', () => {
 
   it('database health and missing files come from the shell under Tauri, browser answers otherwise', async () => {
     const host = window as unknown as Record<string, unknown>
-    // Browser: no Tauri internals — the panel shows neither line.
     await expect(databaseStatus()).resolves.toBeNull()
     await expect(missingAttachmentFiles()).resolves.toEqual([])
 
-    // Tauri: the shell commands answer; values pass through mapped.
     host.__TAURI_INTERNALS__ = {}
     host.__TAURI__ = {
       core: {
@@ -234,7 +210,6 @@ describe('browser backup adapter', () => {
       await expect(databaseStatus()).resolves.toEqual({ ok: true, recoveredFrom: 'clinic.db.broken-1' })
       await expect(missingAttachmentFiles()).resolves.toEqual(['att-1.jpg', 'att-2.png'])
 
-      // A failing bridge hides both lines instead of breaking Settings.
       host.__TAURI__ = {
         core: {
           invoke: async () => {
@@ -285,7 +260,6 @@ describe('browser backup adapter', () => {
       delete host.__TAURI_INTERNALS__
       delete host.__TAURI__
     }
-    // Browser: no snapshots exist, and inspect/restore refuse honestly.
     await expect(listSnapshots()).resolves.toEqual([])
     await expect(inspectSnapshot(summary)).rejects.toThrow(/desktop app/)
     await expect(restoreSnapshot(summary)).rejects.toThrow(/desktop app/)

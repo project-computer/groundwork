@@ -34,26 +34,6 @@ import { sha256Hex } from '../platform/sha256'
 import { buildImportPreview, type DocumentPickerPort, type MobileImportPreview, type PickedDocument } from './import-tools'
 import { isSnapshotFile, snapshotFileName, snapshotsToPrune } from './snapshots'
 
-/**
- * Mobile clinic store (Phase 2): the core clinic reducer (ADR-0043) driven
- * by a provider that owns session/sync effects — the same split as web.
- * The provider hydrates from the document store, syncs on open/
- * foreground/reconnect/on demand (pushing when local edits are
- * unacknowledged) and polls every 60 s while active+online
- * (sync-cycle.ts, ADR-0044), and exposes the reducer's dispatch:
- * onboarding (ADR-0046) is the first local mutation
- * (`clinicUpdate` naming the clinic); other screens stay read-only until
- * Phase 3.
- *
- * Persistence mirrors web (reliability scenario R-2): document changes are
- * saved 400 ms after the last change, an app-background transition flushes
- * immediately, and `session.saveStatus` honestly reports saving/saved/
- * failed. A failed save keeps the document in memory; retrying (manual,
- * next edit, or backgrounding) re-attempts the same document. The store
- * never imports React Native/Expo lifecycle APIs: the host injects an
- * `AppLifecyclePort` (platform/app-state.ts on device, a fake in tests).
- */
-
 const CONFIG_KEY = 'vetcare:mobile:sync:config:v1'
 const TOKEN_KEY = 'vetcare:mobile:sync:token:v1'
 const META_KEY = 'vetcare:mobile:sync:meta:v1'
@@ -68,9 +48,6 @@ const clinicSyncAdapter: SyncAdapter<ClinicState> = {
   read: parseClinicState,
 }
 
-/** Trades the administrator token for this device's own token (once, at
- * enrollment). Injected so tests substitute a fake at the network edge
- * instead of mocking fetch; the device composition uses the fetch adapter. */
 export type RegisterDevicePort = (
   admin: MobileSyncConfig & { token: string },
   clinicId: string,
@@ -78,7 +55,6 @@ export type RegisterDevicePort = (
   deviceName: string,
 ) => Promise<{ ok: true; token: string; deviceId: string } | { ok: false; message: string }>
 
-/** Haptic feedback seam (ADR-0041): confirmations and destructive actions. */
 export interface HapticsPort {
   confirm: () => void
   destructive: () => void
@@ -86,47 +62,34 @@ export interface HapticsPort {
 
 const noopHaptics: HapticsPort = { confirm: () => undefined, destructive: () => undefined }
 
-/** App-background seam: fires when the app leaves the foreground. */
 export interface AppLifecyclePort {
-  /** Subscribes to background transitions; returns the unsubscribe. */
   onBackground: (handler: () => void) => () => void
 }
 
-/** Share-sheet/document-picker seam (ADR-0047); device adapter in platform/backup-files.ts. */
 export interface BackupFilePort {
-  /** Writes the archive and opens the share sheet; resolves the file name. */
   shareBackupFile: (bytes: Uint8Array, fileName: string) => Promise<string>
-  /** Picks a backup file; resolves its bytes, or null when cancelled. */
   pickBackupFile: () => Promise<Uint8Array | null>
-  /** Stores one daily Snapshot in the app-files snapshots folder. */
   writeSnapshotFile: (bytes: Uint8Array, fileName: string) => Promise<void>
-  /** File names in the snapshots folder. */
   listSnapshotFiles: () => Promise<string[]>
-  /** One Snapshot's bytes by file name, or null when gone. */
   readSnapshotFile: (fileName: string) => Promise<Uint8Array | null>
   deleteSnapshotFile: (fileName: string) => Promise<void>
 }
 
-/** One daily Snapshot listed in Settings: file name plus its manifest. */
 export interface MobileSnapshotSummary {
   file: string
   manifest: BackupManifest
 }
 
-/** What a confirmed restore reports back to the clinic. */
 export interface MobileRestoreReport {
   manifest: BackupManifest
-  /** Carried pharmacy records are not restored: no pharmacy document on mobile yet (Phase 4). */
   hasPharmacyRecords: boolean
 }
 
-/** Manifest preview; `confirm` verifies then applies. */
 export interface MobileRestorePreview {
   manifest: BackupManifest
   confirm: () => Promise<MobileRestoreReport>
 }
 
-// Downscaled by the adapter; nothing written until validation passes.
 export interface PhotoCandidate {
   uri: string
   bytes: Uint8Array
@@ -140,7 +103,6 @@ export type PhotoSourceResult =
   | { status: 'cancelled' }
   | { status: 'denied'; source: 'camera' | 'library' }
 
-// Denial is a result so the UI can degrade to the other source.
 export interface PhotoSourcePort {
   capturePhoto(): Promise<PhotoSourceResult>
   pickPhoto(): Promise<PhotoSourceResult>
@@ -153,34 +115,23 @@ export interface MobileStoreDeps {
   reducerPorts: ReducerPorts
   reachability: ReachabilityPort
   registerDevice?: RegisterDevicePort
-  /** Absent picker behaves as cancel. */
   documentPicker?: DocumentPickerPort
   photoStore?: PhotoStorePort
   photoSource?: PhotoSourcePort
   fingerprint?: FingerprintPort
-  /** Absent ⇒ silent (tests that never touch haptics). */
   haptics?: HapticsPort
-  /** Optional so tests that never background the app need no fake. */
   lifecycle?: AppLifecyclePort
-  /** AppState/NetInfo event sources for the sync cycle (ADR-0044);
-   * absent in tests that drive `syncNow` directly. */
   syncTriggers?: SyncTriggerSources
   backupFiles?: BackupFilePort
-  /** Stamped into/comparing backup manifests (device: app.json version). */
   appVersion?: string
 }
 
-/** Debounce window for persisting after the last change (ms) — web parity. */
 export const SAVE_DEBOUNCE_MS = 400
 
-/** Stable `session.saveError` code for a full-device save failure (R-10). */
 export const SAVE_ERROR_STORAGE_FULL = 'storage.full'
 
 const backupUnavailable = (): Error => new Error('Backup is not available on this device.')
 
-/** Maps a persistence failure to what the session reports: low-storage
- * failures surface the stable `storage.full` code (R-10) instead of a
- * platform message; anything else keeps its message for the indicator. */
 export const stableSaveError = (error: unknown): string => {
   const message = error instanceof Error ? error.message : String(error)
   return /(?:ENOSPC|no space|disk full|storage full|quota|SQLITE_FULL)/i.test(message) ? SAVE_ERROR_STORAGE_FULL : message
@@ -201,33 +152,21 @@ export interface MobileStoreValue {
   enrolled: boolean
   config: MobileSyncConfig | null
   deviceId: string | null
-  /** Device-local keystore access for settings-scale concerns (locale). */
   tokenStore: TokenStorePort
   photoStore?: PhotoStorePort
   photoSource?: PhotoSourcePort
   fingerprint?: FingerprintPort
-  /** Id minting through the injected reducer ports (no platform import in UI). */
   newId: () => string
-  /** Haptic feedback for confirm/destructive actions (ADR-0041); silent when unprovided. */
   haptics: HapticsPort
   syncNow: () => Promise<void>
-  /** Answers the pending sync conflict (keep this device's version, or use
-   * the other device's) and runs the cycle that applies the choice. */
   resolveSync: (choice: SyncResolution['choice']) => Promise<void>
-  /** Re-runs the cycle against an unresolved conflict to re-fetch the other
-   * device's copy (the sheet's "Try again" when it could not be fetched). */
   retrySync: () => Promise<void>
   enroll: (input: EnrollInput) => Promise<EnrollResult>
   turnOffSync: () => Promise<void>
-  /** Packs, writes and shares the container; resolves the file name. */
   createBackup: () => Promise<string>
-  /** Manifest preview, or null when cancelled; throws BackupError for foreign/newer files. */
   previewRestore: () => Promise<MobileRestorePreview | null>
-  /** Daily Snapshots, newest first; empty when snapshots are unavailable. */
   listSnapshots: () => Promise<MobileSnapshotSummary[]>
-  /** Manifest preview for one listed Snapshot; confirm verifies then applies. */
   previewSnapshot: (snapshot: MobileSnapshotSummary) => Promise<MobileRestorePreview>
-  /** Re-attempts persisting the in-memory document after a failed save. */
   retrySave: () => void
   pickDocument: () => Promise<PickedDocument | null>
   previewImport: (picked: PickedDocument) => Promise<MobileImportPreview>
@@ -253,24 +192,17 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
   const [deviceId, setDeviceId] = useState<string | null>(null)
   const metaRef = useRef<SyncMeta | null>(null)
   const configRef = useRef<(MobileSyncConfig & { token: string }) | null>(null)
-  // Debounced-save timer and the last document known to be durably saved:
-  // the background flush only writes when the live document differs.
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const lastSaved = useRef<ClinicState | null>(null)
-  // Monotonic save sequence: a slow older write finishing after a newer one
-  // must not regress `lastSaved` or overwrite the newer write's status.
   const saveSeq = useRef(0)
-  // The startup daily-Snapshot attempt: listing waits for it, startup never does.
   const dailySnapshot = useRef<Promise<void> | null>(null)
-  const latest = useRef(store)
+  const latestStore = useRef(store)
   useEffect(() => {
-    latest.current = store
+    latestStore.current = store
   })
 
   const syncNowRef = useRef<() => Promise<void>>(async () => undefined)
-  // Synchronous: a cycle started in the same tap reads this, not the unrendered session.
   const pendingResolutionRef = useRef<SyncResolution | null>(null)
-  // One forced cycle past the unresolved-conflict guard (retry fetch).
   const forceNextSyncRef = useRef(false)
   const saveMeta = useCallback(
     async (meta: SyncMeta): Promise<void> => {
@@ -280,7 +212,6 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     [deps.tokenStore],
   )
 
-  // No pharmacy document on mobile yet (Phase 4): clinic-only container.
   const appVersion = deps.appVersion ?? '0.0.0'
 
   const packClinicDocument = useCallback(
@@ -307,7 +238,6 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     [deps.photoStore, deps.fingerprint, appVersion],
   )
 
-  // Once per clinic day; rotation keeps the last seven (Rust parity).
   const takeDailySnapshot = useCallback(
     async (document: ClinicState): Promise<void> => {
       const backupFiles = deps.backupFiles
@@ -325,7 +255,6 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     [deps.backupFiles, deps.photoStore, deps.fingerprint, deps.reducerPorts.clock, packClinicDocument],
   )
 
-  // Boot: document + device bookkeeping (config/token/meta) from the stores.
   useEffect(() => {
     let alive = true
     void (async () => {
@@ -370,11 +299,9 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       })
       setHydrated(true)
       if (loadedData) {
-        // Never blocks startup: a failed Snapshot is skipped, like desktop.
         dailySnapshot.current = takeDailySnapshot(loadedData).catch(() => undefined)
       }
       if (savedConfig) {
-        // First pull on open is the correctness guarantee (ADR-0044).
         void syncNowRef.current()
       }
     })()
@@ -383,9 +310,6 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     }
   }, [deps, takeDailySnapshot])
 
-  // Writes one document and reports the outcome honestly. A failure keeps
-  // the document in memory (nothing is rolled back) and surfaces a stable
-  // error; `saved` is only claimed when nothing newer superseded this write.
   const persistNow = useCallback(
     async (document: ClinicState): Promise<void> => {
       const seq = ++saveSeq.current
@@ -399,21 +323,19 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       }
       if (seq !== saveSeq.current) return
       lastSaved.current = document
-      if (latest.current.data === document) {
+      if (latestStore.current.data === document) {
         dispatch({ type: 'session', patch: { saveStatus: 'saved', savedAt: new Date().toISOString(), saveError: undefined } })
       }
     },
     [deps.persistence],
   )
 
-  // Cancels any pending debounce and writes the live document now — the
-  // background flush (R-2) and the manual retry share this path.
   const flushPendingSave = useCallback((): void => {
     if (saveTimer.current) {
       clearTimeout(saveTimer.current)
       saveTimer.current = null
     }
-    const document = latest.current.data
+    const document = latestStore.current.data
     if (document === lastSaved.current) return
     dispatch({ type: 'session', patch: { saveStatus: 'saving' } })
     void persistNow(document)
@@ -423,17 +345,10 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     flushPendingSave()
   }, [flushPendingSave])
 
-  // Persist every committed document change (debounced, web parity). The
-  // session is intentionally not a dependency: save-state updates never
-  // re-trigger. A process kill inside the window relaunches with the last
-  // persisted document — old or new, never a half-written one (single-row
-  // upsert, sqlite.ts).
   useEffect(() => {
     if (!hydrated) return
     if (store.data === lastSaved.current) return
-    // An edit counts as unsynced from the moment it happens, not from when a
-    // sync succeeds: a crash before the next sync still finds it on restart.
-    if (latest.current.session.syncDirty && metaRef.current && !metaRef.current.dirty) {
+    if (latestStore.current.session.syncDirty && metaRef.current && !metaRef.current.dirty) {
       void saveMeta({ ...metaRef.current, dirty: true })
     }
     dispatch({ type: 'session', patch: { saveStatus: 'saving' } })
@@ -451,54 +366,40 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     }
   }, [hydrated, store.data, persistNow, saveMeta])
 
-  // Backgrounding flushes pending saves instead of waiting out the debounce.
   useEffect(() => deps.lifecycle?.onBackground(flushPendingSave), [deps.lifecycle, flushPendingSave])
 
-  // One sync cycle (pushes when local edits are unacknowledged, pulls
-  // otherwise). Resolves whether it settled synced, for the cycle's poll
-  // backoff. While offline or revoked it settles the banner without
-  // touching the network — no sync attempts offline beyond detection.
   const performSync = useCallback(async (): Promise<boolean> => {
-    const loaded = configRef.current
+    const loadedConfig = configRef.current
     const meta = metaRef.current
-    if (!loaded || !meta) return false
-    if (latest.current.session.syncStatus === 'revoked') return false
-    // Unanswered conflicts block cycles (ADR-0032): only a resolution or explicit retry passes.
-    const resolution = pendingResolutionRef.current ?? latest.current.session.syncResolution
+    if (!loadedConfig || !meta) return false
+    if (latestStore.current.session.syncStatus === 'revoked') return false
+    const resolution = pendingResolutionRef.current ?? latestStore.current.session.syncResolution
     const forced = forceNextSyncRef.current
-    if (latest.current.session.syncStatus === 'conflict' && !resolution && !forced) return false
+    if (latestStore.current.session.syncStatus === 'conflict' && !resolution && !forced) return false
     forceNextSyncRef.current = false
-    const syncConfig: SyncConfig = { url: loaded.url, deviceName: loaded.deviceName, token: loaded.token, clinicId: loaded.clinicId }
+    const syncConfig: SyncConfig = { url: loadedConfig.url, deviceName: loadedConfig.deviceName, token: loadedConfig.token, clinicId: loadedConfig.clinicId }
     if (!deps.reachability.isOnline()) {
       dispatch({ type: 'session', patch: { syncStatus: 'offline', syncConfig } })
       return false
     }
-    const sent = latest.current.data
+    const sent = latestStore.current.data
     dispatch({ type: 'session', patch: { syncStatus: 'syncing', syncConfig } })
     const result = await runSync({
       config: syncConfig,
       meta,
       document: sent,
-      // An unsynced local edit is pushed, never pulled over (web parity):
-      // the debounce effect marks the meta dirty the moment it happens.
-      dirty: meta.dirty || latest.current.session.syncDirty,
+      dirty: meta.dirty || latestStore.current.session.syncDirty,
       online: deps.reachability.isOnline(),
       resolution,
       adapter: clinicSyncAdapter,
     })
-    // Consumed by this cycle; syncSettled clears the session copy.
     if (resolution && pendingResolutionRef.current === resolution) pendingResolutionRef.current = null
-    // An edit during the cycle stays dirty across a restart.
-    const editedSince = latest.current.data !== sent
-    await saveMeta(editedSince && latest.current.session.syncDirty ? { ...result.meta, dirty: true } : result.meta)
+    const editedSince = latestStore.current.data !== sent
+    await saveMeta(editedSince && latestStore.current.session.syncDirty ? { ...result.meta, dirty: true } : result.meta)
     dispatch({ type: 'syncSettled', outcome: result.outcome, sent })
     return result.outcome.type === 'pulled' || result.outcome.type === 'pushed' || result.outcome.type === 'up-to-date'
   }, [deps.reachability, runSync, saveMeta])
 
-  // Sync cycle (R3): foreground/online/pull-to-refresh triggers and the
-  // 60 s poll with backoff, coalesced so triggers never overlap a cycle.
-  // Created in an effect (it reads the config/latest refs through its
-  // callbacks) and disposed with the provider.
   const syncCycleRef = useRef<SyncCycle | null>(null)
 
   const syncNow = useCallback(async (): Promise<void> => {
@@ -507,10 +408,9 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     else await performSync()
   }, [performSync])
 
-  // Record-then-dispatch-then-cycle: the guard reads the ref synchronously.
   const resolveSync = useCallback(
     async (choice: SyncResolution['choice']): Promise<void> => {
-      const conflict = latest.current.session.syncConflict
+      const conflict = latestStore.current.session.syncConflict
       if (!conflict) return
       pendingResolutionRef.current = { choice, version: conflict.version }
       dispatch({ type: 'syncResolve', choice })
@@ -519,21 +419,17 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     [],
   )
 
-  // One forced cycle to re-fetch the other copy; still unanswered after.
   const retrySync = useCallback(async (): Promise<void> => {
     forceNextSyncRef.current = true
     dispatch({ type: 'syncRequest' })
     await syncNowRef.current()
   }, [])
 
-  // AppState/NetInfo wiring: foreground and reconnect pull (ADR-0044
-  // guarantee), background/offline stop the poll. Going offline settles
-  // the banner on `offline` without a network attempt.
   useEffect(() => {
     const cycle = createSyncCycle({
       runSync: performSync,
       isOnline: () => deps.reachability.isOnline(),
-      isEnabled: () => configRef.current !== null && latest.current.session.syncStatus !== 'revoked',
+      isEnabled: () => configRef.current !== null && latestStore.current.session.syncStatus !== 'revoked',
     })
     syncCycleRef.current = cycle
     const sources = deps.syncTriggers
@@ -546,7 +442,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
         cycle.notifyOnline()
       } else {
         cycle.notifyOffline()
-        if (configRef.current && latest.current.session.syncStatus !== 'revoked') {
+        if (configRef.current && latestStore.current.session.syncStatus !== 'revoked') {
           dispatch({ type: 'session', patch: { syncStatus: 'offline' } })
         }
       }
@@ -559,8 +455,6 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     }
   }, [performSync, deps.reachability, deps.syncTriggers])
 
-  // Poll scheduling follows enrollment/hydration and settles (revoked
-  // stops it; a successful cycle re-arms the 60 s timer in the cycle).
   useEffect(() => {
     if (hydrated && config && store.session.syncStatus !== 'revoked') syncCycleRef.current?.refresh()
   }, [hydrated, config, store.session.syncStatus])
@@ -575,13 +469,11 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       const registerDevice = deps.registerDevice ?? registerDeviceWithAdminToken
       const result = await registerDevice(
         { url: input.url, deviceName: input.deviceName, token: input.adminToken },
-        latest.current.data.clinic.id,
+        latestStore.current.data.clinic.id,
         meta.deviceId,
         input.deviceName,
       )
       if (!result.ok) return result
-      // Write-then-forget (ADR-0042): the admin token is never stored; the
-      // device token replaces it from this moment on.
       const saved: MobileSyncConfig & { token: string } = {
         url: input.url,
         deviceName: input.deviceName,
@@ -600,8 +492,6 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
     [deps.reducerPorts.id, deps.tokenStore, deps.registerDevice, saveMeta],
   )
 
-  /** Turn sync off (Settings): clears the stored configuration and the
-   * device token, and stops the sync status — local records stay put. */
   const turnOffSync = useCallback(async (): Promise<void> => {
     configRef.current = null
     syncCycleRef.current?.refresh()
@@ -617,20 +507,19 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
   }, [deps.documentPicker])
 
   const previewImport = useCallback(
-    async (picked: PickedDocument): Promise<MobileImportPreview> => buildImportPreview(picked, latest.current.data, sha256Hex),
+    async (picked: PickedDocument): Promise<MobileImportPreview> => buildImportPreview(picked, latestStore.current.data, sha256Hex),
     [],
   )
 
   const createBackup = useCallback(async (): Promise<string> => {
     const backupFiles = deps.backupFiles
     if (!backupFiles) throw backupUnavailable()
-    const packed = await packClinicDocument(latest.current.data)
+    const packed = await packClinicDocument(latestStore.current.data)
     const fileName = `vetcare-backup-${new Date().toISOString().slice(0, 10)}.zip`
     await backupFiles.shareBackupFile(packed.archive, fileName)
     return fileName
   }, [deps.backupFiles, packClinicDocument])
 
-  // Shared by picked backups and daily Snapshots: inspect, then verify-before-replace on confirm.
   const previewFromArchive = useCallback(
     async (archive: Uint8Array): Promise<MobileRestorePreview> => {
       const manifest = inspectBackupContainer(archive, appVersion)
@@ -682,9 +571,7 @@ export const MobileStoreProvider = ({ deps, children }: { deps: MobileStoreDeps;
       if (!archive) return
       try {
         summaries.push({ file, manifest: inspectBackupContainer(archive, appVersion) })
-      } catch {
-        // An unreadable Snapshot is skipped, as on desktop.
-      }
+      } catch {}
     })
     return summaries
   }, [deps.backupFiles, appVersion])

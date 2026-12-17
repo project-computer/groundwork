@@ -5,8 +5,6 @@ import { useTheme } from '../../components/theme'
 import { currentLocale, translate } from '../../lib/i18n'
 import { useMobileStore, type MobileRestorePreview, type MobileSnapshotSummary } from '../../store/mobile-store'
 
-/** Settings → Backup & restore (B1.1); the store packs, verifies and applies. */
-
 type Notice = { tone: 'ok' | 'bad'; text: string }
 
 const formatBackupDate = (iso: string): string =>

@@ -7,12 +7,7 @@ import { todayKey } from '../lib/format'
 import type { SyncConfig } from '../sync/types'
 import type { SyncOutcome, SyncResolution, SyncStatus } from '../sync/engine'
 
-/**
- * The pharmacy reducer, split from the provider (multiplatform plan T1.1):
- * pure transitions only — including the sync-authority gate and FEFO sale
- * preparation. The provider in pharmacy-store.tsx owns hydration,
- * debounced saves and polling.
- */
+/** Pure transitions only (ADR-0039) — including the sync-authority gate and FEFO sale preparation; the provider owns persistence/sync. */
 
 interface PharmacyRejection {
   code: string
@@ -27,26 +22,19 @@ export interface PharmacySession {
   savedAt?: string
   saveError?: string
   lastRejection?: PharmacyRejection
-  /** Server connection; undefined while sync is off. */
   syncConfig?: SyncConfig
-  /** This installation's id, as it appears in the server's device list. */
   syncDeviceId?: string
   syncStatus: SyncStatus
   syncedAt?: string
-  /** The server version this device last matched. */
   serverVersion?: number
   syncError?: string
   syncConflict?: PharmacySyncConflict
-  /** The user's pending answer to a conflict; consumed by the next sync cycle. */
   syncResolution?: SyncResolution
-  /** A local change has not been acknowledged by the sync server yet. */
   syncDirty: boolean
 }
 
-/** Another device's copy that conflicted with this device's unsynced edits. */
 interface PharmacySyncConflict {
   version: number
-  /** Null when the conflicting copy itself could not be fetched. */
   document: PharmacyState | null
 }
 

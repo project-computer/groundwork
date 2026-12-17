@@ -20,15 +20,6 @@ import { Select } from '@/shared/ui/select'
 type SpeciesFilter = 'all' | Species
 type SortKey = 'name' | 'mrn' | 'age'
 
-/**
- * Patient search and selection (design-plan §6.1): find the right patient by
- * name, MRN, owner name, owner phone or microchip, with enough context to
- * avoid picking the wrong one — then open the profile, which is where visits
- * start.
- *
- * One toolbar (search + species + sort) above the table keeps the page light:
- * the list is the task, so nothing competes with it.
- */
 export const PatientsView = () => {
   const { data, session, dispatch } = useClinic()
   const { t } = useLingui()
@@ -37,7 +28,6 @@ export const PatientsView = () => {
   const [species, setSpecies] = useState<SpeciesFilter>('all')
   const [sort, setSort] = useState<SortKey>('name')
 
-  // A scanner types the whole chip at once: open the patient immediately.
   const search = (value: string) => {
     setQuery(value)
     const match = findPatientByFullMicrochip(data.patients, value)

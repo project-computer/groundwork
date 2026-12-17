@@ -3,12 +3,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createRoot, type Root } from "react-dom/client";
 import { App } from "../App";
 
-/**
- * Shell smoke test: boot → first run → workspace. The persisted document is
- * empty, so the app renders the onboarding identity form, and completing it
- * opens the workspace with the four top-level views.
- */
-
 let container: HTMLDivElement;
 let root: Root;
 
@@ -18,7 +12,6 @@ const renderApp = () => {
   });
 };
 
-/** Flushes pending effects/microtasks (hydration). */
 const flush = () => act(async () => {});
 
 const findButton = (label: string): HTMLButtonElement => {
@@ -31,8 +24,6 @@ const findButton = (label: string): HTMLButtonElement => {
 
 const type = (input: HTMLInputElement, value: string) => {
   act(() => {
-    // React tracks controlled values through a native value setter; setting
-    // the property directly makes the dispatched input event a no-op.
     const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")!.set!;
     setter.call(input, value);
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -63,7 +54,6 @@ describe("App shell", () => {
     renderApp();
     await flush();
 
-    // First run: name the clinic, then the workspace opens.
     const name = document.querySelector<HTMLInputElement>("#onboarding-name");
     expect(name, "first run asks for the clinic name").not.toBeNull();
     type(name!, "Test Clinic");
@@ -79,7 +69,6 @@ describe("App shell", () => {
       ).toBe(true);
     }
 
-    // Switching views mounts each of them.
     click(findButton("Appointments"));
     await flush();
     expect(document.body.textContent).toContain("Book appointment");
@@ -109,7 +98,6 @@ describe("App shell", () => {
 
     expect(document.body.textContent).not.toContain("Welcome to VetCare");
     expect(document.querySelector('[aria-label="Main navigation"]')).not.toBeNull();
-    // The stored clinic name surfaces in the shell.
     expect(document.body.textContent).toContain("Reloaded Clinic");
   });
 });

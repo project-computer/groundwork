@@ -20,15 +20,6 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select, type SelectOption } from '@/shared/ui/select'
 
-/**
- * The clinical encounter (design-plan §6.3): one page, seven clearly
- * labelled sections — CC, Hx, PE, Assessment, TX, RX, Plan — with the
- * patient context visible and a section index to jump between them. The
- * encounter saves continuously and stays editable; the review dialog is a
- * readable summary, and finishing the day's work is tracked on the
- * appointment (Complete), not by locking the record.
- */
-
 const SECTION_ANCHORS = [
   ['cc', 'CC'],
   ['hx', 'Hx'],
@@ -43,7 +34,6 @@ interface EncounterProps {
   visit: Visit
   patient: Patient
   onBackToProfile: () => void
-  /** Clears the session so the view falls back to the picker. */
   onCloseVisit: () => void
 }
 
@@ -53,7 +43,6 @@ interface SectionDef {
   id: SectionId
   code: string
   title: string
-  /** Content is present — shown as a tick in the section index. */
   done: boolean
   body: ReactNode
 }
@@ -299,10 +288,6 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
             </Button>
             <Button variant="destructive" type="button"
               onClick={() => {
-                // Only a successful discard may delete the attachments'
-                // bytes — what the dialog promises ("removed from this
-                // computer", BUG-16). The verdict comes from running the
-                // same reducer the dispatch runs.
                 const attachments = data.attachments.filter((attachment) => attachment.visitId === visit.id)
                 const simulated = reducer({ data, session }, { type: 'visitDiscard', visitId: visit.id })
                 dispatch({ type: 'visitDiscard', visitId: visit.id })
@@ -324,7 +309,6 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
   )
 }
 
-/** One encounter section as a boxed panel with its code badge and started state. */
 const Section = ({ id, code, title, done = false, children }: { id: string; code?: string; title: string; done?: boolean; children: ReactNode }) => {
   const { t } = useLingui()
   return (
@@ -347,7 +331,6 @@ const Section = ({ id, code, title, done = false, children }: { id: string; code
   )
 }
 
-/** One encounter section inside the continuous document layout. */
 const DocSection = ({ id, title, done = false, children }: { id: string; title: string; done?: boolean; children: ReactNode }) => {
   const { t } = useLingui()
   return (
@@ -365,11 +348,6 @@ const DocSection = ({ id, title, done = false, children }: { id: string; title: 
   )
 }
 
-/**
- * One box: the whole encounter as a document. The draft is local while typing
- * so parsing can never fight the cursor; it re-initialises from the visit when
- * the editor is mounted again (the caller keys it by visit).
- */
 const SingleText = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
   const { t } = useLingui()
   const [draft, setDraft] = useState(() => serializeEncounterText(visit))
@@ -407,7 +385,6 @@ interface SectionTextProps {
   placeholder?: string
   onChange: (value: string) => void
   testId?: string
-  /** Show the visible field label above the control. */
   field?: boolean
 }
 
@@ -434,7 +411,6 @@ const SectionText = ({ id, label, rows, value, placeholder, onChange, testId, fi
   )
 }
 
-/** The four PE measurements as a labelled grid. */
 const Vitals = ({ pe, onChange }: { pe: Visit['pe']; onChange: (pe: Visit['pe']) => void }) => {
   const { t } = useLingui()
   const fields = [
@@ -465,7 +441,6 @@ const FollowUpDate = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partia
   )
 }
 
-/** The "type a line, press Add" row shared by the diagnosis, treatment and RX editors. */
 const AddRow = ({
   value,
   onChange,

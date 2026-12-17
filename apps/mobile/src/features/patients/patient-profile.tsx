@@ -12,20 +12,14 @@ import { PatientPhotos } from './patient-photos'
 export interface PatientProfileProps {
   data: ClinicState
   patientId: string
-  /** Opens the read-only Visit view (stack push from the route, ADR-0040). */
   onOpenVisit?: (visitId: string) => void
-  /** Opens the Patient editor (W3); omitted renders Edit disabled. */
   onEdit?: () => void
-  /** Starts a new Visit and opens its encounter; omitted renders Start visit disabled. */
   onStartVisit?: () => void
-  // Unset keeps the read-only slice (Add photo disabled).
   withPhotoGallery?: boolean
 }
 
 type ProfileSegment = 'overview' | 'history' | 'photos'
 
-/** The next upcoming Appointment: the earliest booked one still ahead, or a
- * checked-in/in-consult one already under way today (its time has passed). */
 const nextAppointment = (data: ClinicState, patientId: string): Appointment | undefined => {
   const now = Date.now()
   return data.appointments
@@ -42,7 +36,6 @@ interface DisabledActionProps {
   testID: string
 }
 
-/** Disabled until its write issue lands. */
 const DisabledAction = ({ label, testID }: DisabledActionProps) => {
   const theme = useTheme()
   return (
@@ -59,7 +52,6 @@ const DisabledAction = ({ label, testID }: DisabledActionProps) => {
   )
 }
 
-/** Overview / Visit history segments, plus Photos when wired. */
 export const PatientProfile = ({ data, patientId, onOpenVisit, onEdit, onStartVisit, withPhotoGallery }: PatientProfileProps) => {
   const theme = useTheme()
   const [segment, setSegment] = useState<ProfileSegment>('overview')

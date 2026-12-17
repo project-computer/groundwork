@@ -11,11 +11,6 @@ interface State {
   error: Error | null
 }
 
-/**
- * Keeps a render crash from blanking the whole clinic workspace. The document
- * on disk is untouched by a render error, so the recovery options are a retry
- * and a reload — never a data question.
- */
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null }
 

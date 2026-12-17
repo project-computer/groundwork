@@ -22,25 +22,15 @@ const clinicDate = (iso: string) => formatDate(`${iso}T12:00:00+07:00`)
 const ARROW_DAYS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }
 
 export interface DatePickerProps {
-  /** Passes through to the trigger button so `<Field htmlFor>` and tests can reach it. */
   id?: string
-  /** Selected date as YYYY-MM-DD. */
   value: string
   onChange: (iso: string) => void
   disabled?: boolean
-  /** Accessible name for the trigger button. */
   label?: string
-  /** Extra class on the root, e.g. `date-picker-inline` for toolbar use. */
   className?: string
-  /** When given, the calendar footer offers a Clear action for the selected date. */
   onClear?: () => void
 }
 
-/**
- * Clinic-styled date picker: trigger button plus a Monday-start month grid.
- * Grid math comes from the shared `monthGrid` helper, the same one the
- * appointments month view uses, so the two surfaces cannot drift apart.
- */
 export const DatePicker = ({ id, value, onChange, disabled, label, className, onClear }: DatePickerProps) => {
   const { i18n } = useLingui()
   const [open, setOpen] = useState(false)
@@ -54,7 +44,6 @@ export const DatePicker = ({ id, value, onChange, disabled, label, className, on
   const POP_HEIGHT = 330
   const POP_WIDTH = 252
 
-  // Reopen on the month that holds the selected date, not the last one browsed.
   const toggleOpen = () => {
     if (!open) {
       const rect = triggerRef.current?.getBoundingClientRect()
@@ -68,7 +57,6 @@ export const DatePicker = ({ id, value, onChange, disabled, label, className, on
     setOpen(!open)
   }
 
-  // Close on outside press, scroll, or Escape; return focus to the trigger.
   useEffect(() => {
     if (!open) return
     const outside = (e: PointerEvent) => {
@@ -97,7 +85,6 @@ export const DatePicker = ({ id, value, onChange, disabled, label, className, on
   const focusIso = days.includes(value) ? value : (days.find((iso) => iso.slice(0, 7) === viewIso.slice(0, 7)) ?? days[0])
   const today = todayKey()
 
-  // Focus lands on the selected day so arrow-key navigation starts there.
   useEffect(() => {
     if (!open) return
     const grid = gridRef.current

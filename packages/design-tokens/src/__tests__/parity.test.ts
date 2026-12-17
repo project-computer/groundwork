@@ -3,13 +3,6 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { cssVarName, darkTokens, lightTokens } from '../index'
 
-/**
- * Parity test (Phase 1 T1.3): the web stylesheet's generated CSS variables
- * must equal this package's values, token for token. Both derive from
- * contracts/design/tokens.json (codegen for CSS, this package for TS/RN);
- * a token change edits that one file and regenerates (`make generate`).
- */
-
 const cssPath = resolve(process.cwd(), '../../apps/desktop/src/shared/styles/tokens.generated.css')
 const css = readFileSync(cssPath, 'utf8')
 
@@ -41,7 +34,6 @@ describe('design tokens parity with generated web CSS', () => {
       expect(tokenKey, `unknown dark var ${key}`).toBeDefined()
       expect(darkTokens[tokenKey as keyof typeof lightTokens]).toBe(value)
     }
-    // Untouched-by-dark tokens keep their light value in the merged view.
     for (const [key, value] of Object.entries(lightTokens)) {
       if (!dark.has(cssVarName(key))) expect(darkTokens[key]).toBe(value)
     }

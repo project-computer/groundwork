@@ -18,15 +18,6 @@ import {
 } from '../pharmacy-store'
 import type { RegisterDevicePort } from '../mobile-store'
 
-/**
- * #89: the pharmacy document pulls/pushes independently of the clinic
- * document — its own enrollment (own device id, own SecureStore keys),
- * the shared engine over the envelope adapter, conflict resolution, and
- * the sync-authority state the P6 gate reads. Real reducer + in-memory
- * adapters + a fake transport at the network edge (clinic conflict-test
- * pattern).
- */
-
 const CONFIG_KEY = 'vetcare:mobile:pharmacy:sync:config:v1'
 const TOKEN_KEY = 'vetcare:mobile:pharmacy:sync:token:v1'
 const META_KEY = 'vetcare:mobile:pharmacy:sync:meta:v1'
@@ -44,7 +35,6 @@ interface FakeServer {
   document: () => PharmacyState
   envelope: () => Envelope
   version: () => number
-  /** Another pharmacy device publishes while this phone is away. */
   publish: (document: PharmacyState) => void
   pushCalls: () => number
 }
@@ -192,7 +182,6 @@ describe('mobile pharmacy store (#89)', () => {
     expect(text(screen, 'probe-pharmacy-name')).toBe('Server Pharmacy')
     expect(text(screen, 'probe-products')).toBe('AMX-250')
     expect(text(screen, 'probe-authority')).toBe('true')
-    // The pulled document persists to the pharmacy table port only.
     await waitFor(() => expect(persistence.snapshot()?.pharmacy.name).toBe('Server Pharmacy'))
     expect(tokenStore.snapshot()[CLINIC_TOKEN_KEY]).toBeUndefined()
   })
@@ -211,16 +200,12 @@ describe('mobile pharmacy store (#89)', () => {
     })
 
     await waitFor(() => expect(text(screen, 'probe-status')).toBe('synced'))
-    // Registered under the pharmacy tenant id with its own device id.
     expect(registerDevice).toHaveBeenCalledTimes(1)
     const [, clinicIdArg, deviceIdArg] = registerDevice.mock.calls[0]
     expect(clinicIdArg).toBe(localPharmacyId)
     expect(deviceIdArg).toBeTruthy()
-    // Empty local pharmacy joins the server copy (engine discovery pull).
     expect(text(screen, 'probe-pharmacy-id')).toBe('pharmacy-1')
     expect(text(screen, 'probe-pharmacy-name')).toBe('Server Pharmacy')
-    // Own keys only; the administrator token is never stored, and no
-    // clinic-tenant key was written.
     const snapshot = tokenStore.snapshot()
     expect(snapshot[TOKEN_KEY]).toBe('pharmacy-device-token')
     expect(snapshot[CONFIG_KEY]).toContain(SERVER_URL)
@@ -237,14 +222,12 @@ describe('mobile pharmacy store (#89)', () => {
 
     addProductTarget = { sku: 'DOX-100', name: 'Doxycycline 100' }
     await fireEvent.press(screen.getByTestId('probe-add-product'))
-    // The edit persists locally first (debounced), then Sync now pushes it.
     await waitFor(() => expect(persistence.snapshot()?.products.map((row) => row.sku)).toContain('DOX-100'), { timeout: 3000 })
     await act(async () => {
       await fireEvent.press(screen.getByTestId('probe-sync'))
     })
     await waitFor(() => expect(text(screen, 'probe-status')).toBe('synced'))
     expect(server.document().products.map((row) => row.sku)).toContain('DOX-100')
-    // Envelope: pharmacy tenant id, empty clinic collections, no clinic data.
     const envelope = server.envelope() as unknown as { clinic: { id: string }; owners: unknown[]; pharmacy: PharmacyState }
     expect(envelope.clinic.id).toBe('pharmacy-1')
     expect(envelope.owners).toEqual([])
@@ -267,9 +250,7 @@ describe('mobile pharmacy store (#89)', () => {
     })
     await waitFor(() => expect(text(screen, 'probe-status')).toBe('conflict'))
     expect(text(screen, 'probe-conflict-version')).toBe('2')
-    // The P6 gate is closed while the conflict is unanswered.
     expect(text(screen, 'probe-authority')).toBe('false')
-    // Local edits stay put behind the conflict.
     expect(text(screen, 'probe-products')).toContain('DOX-100')
 
     await act(async () => {

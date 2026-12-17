@@ -15,12 +15,6 @@ import { Select } from '@/shared/ui/select'
 import { Switch } from '@/shared/ui/switch'
 import { usePharmacySubmit } from './use-pharmacy-submit'
 
-/**
- * One sale, from every entry point: the receipt, taking payment on an open
- * bill, refunding a paid one (money and stock are separate choices) and
- * voiding an unpaid one. Nothing here edits a completed sale in place.
- */
-
 export const BillStatusPill = ({ sale }: { sale: Sale }) => (
   <Pill tone={sale.status === 'paid' ? 'ok' : sale.status === 'open' ? 'info' : 'muted'} dot>
     {saleStatusLabel[sale.status]}
@@ -42,14 +36,12 @@ interface SettleDialogProps {
   onClose: () => void
 }
 
-/** Takes the payment for an open bill. The amount is the recorded total. */
 const SettleDialog = ({ sale, onClose }: SettleDialogProps) => {
   const { data } = usePharmacy()
   const { t } = useLingui()
   const enabledMethods = data.pharmacy.paymentMethods ?? PAYMENT_METHODS
   const [method, setMethod] = useState<PaymentMethod>(enabledMethods[0] ?? 'cash')
   const [reference, setReference] = useState('')
-  // The dialog closes only when the reducer accepted the payment (BUG-04).
   const { submit, error } = usePharmacySubmit(onClose)
 
   return (
@@ -89,7 +81,6 @@ const SettleDialog = ({ sale, onClose }: SettleDialogProps) => {
   )
 }
 
-/** Refunds money; returning the stock is a separate, explicit choice. */
 const RefundDialog = ({ sale, onClose }: { sale: Sale; onClose: () => void }) => {
   const { data } = usePharmacy()
   const { t } = useLingui()
@@ -100,8 +91,6 @@ const RefundDialog = ({ sale, onClose }: { sale: Sale; onClose: () => void }) =>
   const [restock, setRestock] = useState(false)
   const amountMinor = Math.round(Number(amount || '0') * 100)
   const canRestock = amountMinor === remaining && already === 0
-  // An empty reason is refused by the reducer: the dialog stays open with
-  // the typed amount intact and says why (BUG-04).
   const { submit, error } = usePharmacySubmit(onClose)
 
   return (
@@ -152,7 +141,6 @@ const RefundDialog = ({ sale, onClose }: { sale: Sale; onClose: () => void }) =>
   )
 }
 
-/** Voids an unpaid bill; a paid sale is corrected with a refund. */
 const CancelDialog = ({ sale, onClose }: { sale: Sale; onClose: () => void }) => {
   const { t } = useLingui()
   const [reason, setReason] = useState('')
@@ -195,13 +183,10 @@ interface SaleDetailDialogProps {
   onClose: () => void
 }
 
-/** The receipt and every action allowed on a sale, in one place. */
 export const SaleDetailDialog = ({ sale, onClose }: SaleDetailDialogProps) => {
   const { data } = usePharmacy()
   const { data: clinicData } = useClinic()
   const { t } = useLingui()
-  // A web-created pharmacy may never have been given a name (BUG-22): the
-  // receipt header falls back to the clinic's name, then to a plain label.
   const pharmacyName = data.pharmacy.name.trim() || clinicData.clinic.name || t`Pharmacy`
   const [settling, setSettling] = useState(false)
   const [refunding, setRefunding] = useState(false)

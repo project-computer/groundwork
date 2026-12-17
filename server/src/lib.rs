@@ -12,39 +12,20 @@ use tower_http::cors::CorsLayer;
 
 use store::{DeviceAuth, PushOutcome, Store, hash_token};
 
-/// Default cap on one push's request body. The clinic document is the whole
-/// sync unit and grows monotonically (append-only audit, stock ledger), so a
-/// default that is comfortable for years of records beats a tight one:
-/// without this the request would stop at axum's 2 MiB extractor default and
-/// an established clinic would lose sync — and with it, per
-/// `requireSyncAuthority`, every stock- and money-changing action. Raise it
-/// with `SYNC_MAX_BODY_BYTES`.
 pub const DEFAULT_MAX_BODY_BYTES: usize = 64 * 1024 * 1024;
 
 #[derive(Clone)]
 pub struct AppState {
     pub store: Store,
-    /// Shared administrator token. `None` disables auth for local development
-    /// only. Devices authenticate with their own token instead (see
-    /// [`store::Store::register_device`]).
     pub admin_token: Option<String>,
 }
 
-/// Who is calling: the administrator (or auth disabled) or a registered
-/// device. Device calls are confined to the device's own clinic.
 #[derive(Clone, Debug)]
 pub enum AuthScope {
     Admin,
     Device(DeviceAuth),
 }
 
-/// The canonical clinic document. Every guard — TS `isClinicState`, the
-/// storage `validate_state`, this server — derives its required-collection
-/// list from the fixture's top-level arrays, so a collection can never
-/// exist in one language and not the others (AGENT.md rule 6; the fixture
-/// is the single source, `clinic` is required separately on every side).
-/// The derivation lives in the shared core (`vetcare-domain`, ADR-0034);
-/// this server delegates to it.
 pub fn document_collections() -> &'static [String] {
     vetcare_domain::clinic_document_collections()
 }
@@ -66,15 +47,12 @@ pub fn app(store: Store, admin_token: Option<String>, max_body_bytes: usize) -> 
         .with_state(state)
 }
 
-/// Resolves the bearer token: the administrator token gets full access, a
-/// device token is scoped to its clinic, anything else is refused.
 async fn require_token(
     State(state): State<AppState>,
     mut request: Request,
     next: Next,
 ) -> Response {
     let Some(admin_token) = state.admin_token.clone() else {
-        // Local development only: no token is configured, so nothing is guarded.
         request.extensions_mut().insert(AuthScope::Admin);
         return next.run(request).await;
     };
@@ -129,8 +107,6 @@ async fn health() -> Json<Value> {
     Json(json!({ "status": "ok" }))
 }
 
-/// Structural guard mirroring `isClinicState` (TS) and `validate_state` (Rust
-/// shell): the document must be the clinic's, and every collection is an array.
 pub fn validate_document(document: &Value, clinic_id: &str) -> Result<(), String> {
     let object = document
         .as_object()
@@ -275,8 +251,6 @@ async fn pull(
     let clinic_id = match &scope {
         AuthScope::Device(device) => match query.clinic_id.as_deref() {
             Some(id) if id != device.clinic_id => return Err(device_mismatch()),
-            // A device token already names the clinic, so a device that does
-            // not know the clinic id yet can still ask for its document.
             _ => Some(device.clinic_id.clone()),
         },
         AuthScope::Admin => query.clinic_id,
@@ -373,8 +347,6 @@ struct RegisterBody {
     name: Option<String>,
 }
 
-/// Creates a device and returns its token once. Only the administrator (the
-/// holder of the server token) can provision devices.
 async fn register_device(
     State(state): State<AppState>,
     Extension(scope): Extension<AuthScope>,

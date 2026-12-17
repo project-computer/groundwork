@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
-// Compiled, not PO, so an uncompiled entry still fails here.
 import { messages as enMessages } from '../../../../../contracts/locales/en.mjs'
 import { messages as thMessages } from '../../../../../contracts/locales/th.mjs'
 
@@ -8,7 +7,6 @@ const mobileRoot = resolve(__dirname, '../../..')
 const repoRoot = resolve(mobileRoot, '../..')
 const scanRoots = [join(mobileRoot, 'app'), join(mobileRoot, 'src')]
 
-// Tests exercise the fallback, so they aren't shipped strings.
 const isSkippedPath = (path: string): boolean =>
   path.split(sep).includes('__tests__') || /\.test\.[tj]sx?$/.test(path)
 
@@ -64,8 +62,6 @@ type Catalog = Record<string, unknown>
 const enCatalog = enMessages as Catalog
 const thCatalog = thMessages as Catalog
 
-// Compiled parts back to a source string: text stays, a lone placeholder
-// part becomes `{name}`; plural/complex parts have no mobile source form.
 const sourceText = (value: unknown): string | undefined => {
   if (!Array.isArray(value)) return undefined
   let source = ''
@@ -83,7 +79,6 @@ for (const [id, value] of Object.entries(enCatalog)) {
   if (source !== undefined) enIdBySource.set(source, id)
 }
 
-// Empty th.po msgstr compiles to English, so equality means untranslated.
 const thaiText = (source: string): string | undefined => {
   const id = enIdBySource.get(source)
   return id ? sourceText(thCatalog[id]) : undefined

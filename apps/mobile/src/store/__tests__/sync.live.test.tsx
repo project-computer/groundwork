@@ -1,4 +1,3 @@
-
 import https from 'node:https'
 import http from 'node:http'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
@@ -14,9 +13,6 @@ import { createMemoryPersistence, createMemoryTokenStore, memoryReducerPorts } f
 import { mobileTransport } from '../../platform/transport'
 import { MobileStoreProvider, useMobileStore, type MobileStoreDeps } from '../mobile-store'
 
-
-// jest-expo's fetch shim never reaches a real socket; the live test swaps in
-// Node http (the transport only needs status + json()).
 const nodeFetch = (input: string | URL | Request, init?: RequestInit): Promise<Response> =>
   new Promise((resolve, reject) => {
     const target = new URL(String(input))
@@ -51,8 +47,6 @@ globalThis.fetch = nodeFetch
 const url = process.env.SYNC_LIVE_MOBILE_URL
 const token = process.env.SYNC_LIVE_MOBILE_TOKEN
 
-/** Live: real mobile store wiring + fetch transport against a throwaway Rust
- * sync server (`make test-sync-e2e-mobile`). Skipped without the env. */
 const describeLive = url ? describe : describe.skip
 
 const CONFIG_KEY = 'vetcare:mobile:sync:config:v1'
@@ -86,11 +80,8 @@ const Probe = () => {
   )
 }
 
-
-
 const owner = (id: string, name: string): ClinicState['owners'][number] => ({ id, name, phone: '0810000000', version: 1 })
 
-/** Phone provider booted enrolled against the live server for one clinic. */
 const bootPhone = async (clinicId: string) => {
   const tokenStore = createMemoryTokenStore()
   await tokenStore.setToken(CONFIG_KEY, JSON.stringify({ url, deviceName: 'Phone', clinicId }))

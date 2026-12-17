@@ -9,15 +9,9 @@ interface ReviewDialogProps {
   visit: Visit
   patient: Patient
   onClose: () => void
-  /** Leaves the encounter for the visits list; the primary Close action. */
   onCloseVisit?: () => void
 }
 
-/**
- * Review (design-plan §6.5): a readable summary of every section. The
- * encounter stays editable — this is a reading aid, not a gate; the record
- * is saved continuously either way.
- */
 export const ReviewDialog = ({ visit, patient, onClose, onCloseVisit }: ReviewDialogProps) => {
   const { data } = useClinic()
   const { t } = useLingui()

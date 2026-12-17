@@ -2,13 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { createEmptyPharmacyState, type PharmacyState } from '@/shared/domain/pharmacy-document'
 import { pharmacySyncAdapter } from '../pharmacy-store'
 
-/**
- * The pharmacy travels through the shared sync protocol in a clinic-shaped
- * envelope. These tests pin the envelope: the server sees a valid clinic
- * document, the pharmacy reads back exactly what it sent, and no clinic record
- * is ever inside it.
- */
-
 const pharmacyState = (): PharmacyState => {
   const base = createEmptyPharmacyState()
   return {
@@ -37,9 +30,7 @@ describe('pharmacySyncAdapter', () => {
     const original = pharmacyState()
     const payload = JSON.parse(JSON.stringify(pharmacySyncAdapter.describe(original).payload)) as Record<string, unknown>
 
-    // The server validates it as a clinic document…
     expect(payload.clinic).toMatchObject({ id: 'ph-1', name: 'Baan Sathorn Pharmacy' })
-    // …but it carries no clinic records: only the pharmacy is inside.
     expect(payload.owners).toEqual([])
     expect(payload.patients).toEqual([])
     expect(payload.visits).toEqual([])

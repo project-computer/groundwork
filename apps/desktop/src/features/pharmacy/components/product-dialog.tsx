@@ -19,7 +19,6 @@ import { Select } from '@/shared/ui/select'
 import { Switch } from '@/shared/ui/switch'
 
 interface ProductDialogProps {
-  /** Omitted when creating a new product. */
   product?: Product
   onClose: () => void
 }
@@ -95,14 +94,8 @@ const draftOf = (product: Product): Draft => ({
 
 const optional = (value: string): string | undefined => value.trim() || undefined
 
-/** Major-unit text → integer minor units (ADR 0005). */
 const toMinor = (value: string): number => Math.round(Number(value || '0') * 100)
 
-/**
- * Catalog create/edit. The form is grouped into progressive sections instead
- * of one long field list; the store still owns every invariant (unique SKU,
- * non-negative amounts) so the dialog never becomes the authority.
- */
 export const ProductDialog = ({ product, onClose }: ProductDialogProps) => {
   const { dispatch } = usePharmacy()
   const { t } = useLingui()

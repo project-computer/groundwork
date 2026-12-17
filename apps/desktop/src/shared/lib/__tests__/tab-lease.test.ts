@@ -9,7 +9,6 @@ interface FakeLocks {
   ) => Promise<void>
 }
 
-/** The Web Locks API, reduced to what the lease uses: one lock, a queue. */
 const createFakeLocks = (): FakeLocks => {
   let held = false
   const waiting: Array<() => void> = []

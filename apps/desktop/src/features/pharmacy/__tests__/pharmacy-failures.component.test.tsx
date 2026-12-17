@@ -12,15 +12,6 @@ import {
   seedPharmacy as seed,
 } from '@/test/pharmacy-page'
 
-/**
- * Refused pharmacy actions must be visible and must not destroy the work
- * in progress (BUG-04): the refund dialog stays open on an empty reason,
- * a refused charge keeps the cart, a duplicate invoice keeps its lines,
- * and a refused dispense keeps its drafts. The dispensing quantity clamp
- * (BUG-07 UI part), the reports "Today" window (BUG-13 reports part) and
- * the receipt identity fallback (BUG-22) ride along on the same seed.
- */
-
 afterEach(cleanupPharmacy)
 
 it('keeps the refund dialog open with the reason message when the reason is empty', async () => {
@@ -33,20 +24,16 @@ it('keeps the refund dialog open with the reason message when the reason is empt
   await page.getByLabelText('Refund amount').fill('50.00')
   await page.getByRole('button', { name: 'Record refund' }).click()
 
-  // The dialog is still open, explains the refusal, and keeps the amount.
   await expect.poll(() => document.body.textContent ?? '').toContain('Give a reason for the refund.')
   expect((document.querySelector('#refund-reason') as HTMLInputElement | null)?.value).toBe('')
   expect((document.querySelector('#refund-amount') as HTMLInputElement | null)?.value).toBe('50.00')
 
-  // Typing the reason and resubmitting is accepted and closes the dialog.
   await page.getByLabelText('Reason').fill('Damaged box')
   await page.getByRole('button', { name: 'Record refund' }).click()
   await expect.poll(() => document.querySelector('#refund-reason')).toBeNull()
 })
 
 it('keeps the POS cart when the charge is refused', async () => {
-  // A product whose name was blanked (import/sync) can be added, but the
-  // reducer refuses the sale line without a description.
   await seed({ products: [product({ name: '' })], ...batchAndMovements(10) })
   await openPharmacy()
   await openTab('POS')
@@ -56,7 +43,6 @@ it('keeps the POS cart when the charge is refused', async () => {
   await page.getByTestId('pos-charge').click()
 
   await expect.poll(() => document.querySelector('.pos-grid')?.textContent ?? '').toContain('Every sale line needs a description.')
-  // The cart is intact: the empty-cart text is still absent and Charge stays.
   expect(document.querySelector('.pos-grid')?.textContent ?? '').not.toContain('Add a product to start the sale.')
   expect(document.querySelector('[data-testid="pos-charge"]')).not.toBeNull()
 })
@@ -78,7 +64,6 @@ it('keeps the receive-stock lines when the invoice is a duplicate', async () => 
   await dialog.getByRole('button', { name: 'Receive stock' }).click()
 
   await expect.poll(() => document.body.textContent ?? '').toContain('This supplier invoice was already received.')
-  // The dialog stayed open with the entered line intact.
   expect(document.querySelector('[role="dialog"]')).not.toBeNull()
   expect((document.querySelector('#receive-invoice') as HTMLInputElement | null)?.value).toBe('INV-001')
 })
@@ -95,7 +80,6 @@ it('clamps the dispensing quantity to what is outstanding and keeps drafts on re
       },
     ],
     products: [product()],
-    // Only one box on the shelf against ten prescribed.
     ...batchAndMovements(1),
   })
   await openPharmacy()
@@ -104,14 +88,11 @@ it('clamps the dispensing quantity to what is outstanding and keeps drafts on re
   const quantity = page.getByLabelText('Quantity supplied for Amoxicillin 50 mg')
   await expect.poll(() => (document.querySelector('input[aria-label="Quantity supplied for Amoxicillin 50 mg"]') as HTMLInputElement | null)?.getAttribute('max') ?? '').toBe('10')
 
-  // Typing past the outstanding prescribed quantity clamps back to it.
   await quantity.fill('99')
   await expect.poll(() => (document.querySelector('input[aria-label="Quantity supplied for Amoxicillin 50 mg"]') as HTMLInputElement | null)?.value ?? '').toBe('10')
 
   await page.getByRole('button', { name: 'Dispense', exact: true }).click()
 
-  // The reducer refused (insufficient stock): the draft survives with its
-  // quantity and the reason is on the panel.
   await expect.poll(() => document.querySelector('[role="alert"]')?.textContent ?? '').toContain('are available')
   expect((document.querySelector('input[aria-label="Quantity supplied for Amoxicillin 50 mg"]') as HTMLInputElement | null)?.value).toBe('10')
 })
@@ -135,7 +116,6 @@ it('falls back to the clinic name on the receipt, then prints the saved pharmacy
   await openTab('POS')
   await openSale()
 
-  // The seeded pharmacy has no name yet: the clinic's name stands in.
   expect(document.querySelector('.receipt-head strong')?.textContent).toBe('Consistency Clinic')
   await page.getByRole('button', { name: 'Close' }).click()
   await expect.poll(() => document.querySelector('.receipt-head')).toBeNull()

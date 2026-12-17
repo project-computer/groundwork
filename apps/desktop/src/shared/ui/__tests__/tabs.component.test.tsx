@@ -38,4 +38,3 @@ it("switches panels when a tab is clicked", async () => {
     .element(screen.getByRole("tab", { name: "Overview" }))
     .toHaveAttribute("aria-selected", "false");
 });
-

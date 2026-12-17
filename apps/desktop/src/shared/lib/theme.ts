@@ -6,11 +6,6 @@ export const THEME_CHOICES: ThemeChoice[] = ['light', 'dark', 'system']
 
 const THEME_KEY = 'clinicbook:theme'
 
-/**
- * Android paints the status-bar icons to match the system theme, not the
- * WebView. Forcing "system" on mobile keeps the app and the status bar in
- * agreement without a native bridge (issue 0004); the toggle is hidden there.
- */
 export const themeIsLocked = (): boolean => isMobilePlatform()
 
 const systemPrefersDark = (): boolean => {
@@ -22,9 +17,7 @@ export const getTheme = (): ThemeChoice => {
   try {
     const stored = window.localStorage.getItem(THEME_KEY)
     if (stored === 'light' || stored === 'dark' || stored === 'system') return stored
-  } catch {
-    // localStorage unavailable — fall through to system default.
-  }
+  } catch {}
   return 'system'
 }
 
@@ -34,7 +27,6 @@ const resolvedTheme = (choice: ThemeChoice = getTheme()): 'light' | 'dark' => {
 
 const THEME_EVENT = 'vetcare:theme'
 
-/** Page background per theme, mirrored in index.html's pre-paint metas. */
 const THEME_COLORS = { light: '#f7f8f7', dark: '#101310' }
 
 const syncThemeColor = (dark: boolean) => {
@@ -44,7 +36,6 @@ const syncThemeColor = (dark: boolean) => {
   }
 }
 
-/** Reflects the resolved theme on <html> as a `dark`/`light` class. */
 export const applyTheme = (choice: ThemeChoice = getTheme()) => {
   const effective = themeIsLocked() ? 'system' : choice
   const dark = resolvedTheme(effective) === 'dark'
@@ -53,7 +44,6 @@ export const applyTheme = (choice: ThemeChoice = getTheme()) => {
   syncThemeColor(dark)
 }
 
-/** Notifies same-window consumers (topbar toggle, Settings select) of a change. */
 export const subscribeTheme = (listener: () => void): (() => void) => {
   if (typeof window === 'undefined') return () => {}
   window.addEventListener(THEME_EVENT, listener)
@@ -61,21 +51,13 @@ export const subscribeTheme = (listener: () => void): (() => void) => {
 }
 
 export const setTheme = (choice: ThemeChoice) => {
-  // The mobile shell follows the system theme so native chrome and the
-  // WebView cannot disagree; ignore any stale stored choice from a previous
-  // desktop profile.
   if (themeIsLocked()) return
   try {
     window.localStorage.setItem(THEME_KEY, choice)
-  } catch {
-    // Choice stays session-only when persistence is unavailable.
-  }
-  // Suppress color transitions for one frame: otherwise every themed surface
-  // animates at once and the switch smears.
+  } catch {}
   const root = document.documentElement
   root.classList.add('theme-switching')
   applyTheme(choice)
-  // Force a style flush so the new colors commit while transitions are off.
   void root.offsetWidth
   if (typeof window.requestAnimationFrame === 'function') {
     window.requestAnimationFrame(() => root.classList.remove('theme-switching'))
@@ -85,7 +67,6 @@ export const setTheme = (choice: ThemeChoice) => {
   window.dispatchEvent(new Event(THEME_EVENT))
 }
 
-/** Re-applies the theme when the OS preference changes while on "system". */
 const onSystemThemeChange = () => applyTheme()
 
 export const watchSystemTheme = (): () => void => {

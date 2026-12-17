@@ -47,5 +47,4 @@ would need per-record clocks, tombstones and a merge rule for every collection
 - Attachment bytes are not synced by this protocol; they stay local and move
   through Backup until an upload queue exists.
 - The server stores readable clinic data, so the cloud deployment needs
-  transport security, token storage and the PDPA review already noted in
-  `docs/BACKEND.md`.
+  transport security, token storage and a PDPA review.

@@ -1,28 +1,26 @@
 import type { Sex, Species } from './types'
 
-/**
- * Import vocabulary (docs/BACKEND.md B2). One spreadsheet row becomes an
- * Owner (matched by phone), a Patient, and — when the row has a date and a
- * note — one Visit. The parsing modules produce `ImportRow`s; the reducer
- * owns dedupe, MRN sequencing and the single audited commit.
- */
+const THAI_BUDDHIST_YEAR_OFFSET = 543
+const BUDDHIST_ERA_CUTOFF_YEAR = 2400
+const GREGORIAN_MIN_YEAR = 1900
+const THAI_LEGACY_TEXT_ENCODING = 'windows-874'
+
+const toGregorianYear = (year: number): number =>
+  year > BUDDHIST_ERA_CUTOFF_YEAR ? year - THAI_BUDDHIST_YEAR_OFFSET : year
 
 export interface ImportRow {
-  /** Record number in the source file, for the skip report. */
   line?: number
   ownerName: string
   ownerPhone: string
   ownerEmail?: string
   ownerAddress?: string
   patientName: string
-  /** Raw text from the file; the reducer normalises it. */
   species?: string
   breed?: string
   sex?: string
   birthDate?: string
   weightKg?: string
   microchip?: string
-  /** Raw visit date and note; both are needed for a Visit. */
   visitAt?: string
   visitNote?: string
 }
@@ -32,16 +30,12 @@ export interface ImportSkipped {
   reason: string
 }
 
-/** What an import did, shown by the panel and kept in the session. */
 export interface ImportReport {
   ownersAdded: number
   patientsAdded: number
-  /** Rows whose patient already existed locally. */
   patientsSkipped: number
   visitsAdded: number
-  /** Visit rows skipped because the same visit (day + note) already existed. */
   visitsSkipped: number
-  /** Records in an imported VetCare file that were kept as they were locally. */
   recordsKept: number
   skipped: ImportSkipped[]
 }
@@ -61,8 +55,6 @@ const SPECIES_WORDS: Record<string, Species> = {
   นก: 'Bird',
 }
 
-/** Free text from a clinic's spreadsheet → the domain enum. Unknown species
- * are kept as `Other` rather than rejected: the record still matters. */
 export const normalizeSpecies = (raw?: string): Species => {
   const text = raw?.trim().toLowerCase()
   return (text && SPECIES_WORDS[text]) || 'Other'
@@ -88,11 +80,6 @@ export const normalizeSex = (raw?: string): Sex => {
   return (text && SEX_WORDS[text]) || 'Unknown'
 }
 
-/**
- * A date typed by a clinic: `YYYY-MM-DD`, `DD/MM/YYYY` (Thai convention),
- * dots or dashes, and Buddhist-era years (2569 → 2026). Returns a UTC
- * timestamp at midnight, or undefined when it is not a real date.
- */
 export const normalizeDate = (raw?: string): string | undefined => {
   const text = raw?.trim()
   if (!text) return undefined
@@ -112,17 +99,14 @@ export const normalizeDate = (raw?: string): string | undefined => {
   } else {
     return undefined
   }
-  if (year > 2400) year -= 543
-  if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) return undefined
-  const date = new Date(Date.UTC(year, month - 1, day))
+  const gregorianYear = toGregorianYear(year)
+  if (gregorianYear < GREGORIAN_MIN_YEAR || month < 1 || month > 12 || day < 1 || day > 31) return undefined
+  const date = new Date(Date.UTC(gregorianYear, month - 1, day))
   if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return undefined
   return date.toISOString()
 }
 
-/** Excel dialect only: quoted commas/escapes, CRLF or LF. */
-
 export interface CsvRecord {
-  /** 1-based record number in the file, for the skip report. */
   line: number
   cells: string[]
 }
@@ -184,19 +168,15 @@ export const parseCsv = (text: string): CsvRecord[] => {
   return records
 }
 
-/** Thai Excel writes Windows-874; strict UTF-8 first. */
 const stripBom = (text: string): string => (text.startsWith('\uFEFF') ? text.slice(1) : text)
 
 export const decodeText = (bytes: Uint8Array): string => {
   try {
     return stripBom(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
   } catch {
-    // Invalid bytes become U+FFFD.
-    return stripBom(new TextDecoder('windows-874').decode(bytes))
+    return stripBom(new TextDecoder(THAI_LEGACY_TEXT_ENCODING).decode(bytes))
   }
 }
-
-/** Unimportable rows are reported, never dropped silently. */
 
 type ImportField =
   | 'ownerName'
@@ -248,12 +228,10 @@ export const parseSpreadsheet = (text: string): SpreadsheetPreview => {
     const match = (Object.keys(HEADER_ALIASES) as ImportField[]).find((field) => HEADER_ALIASES[field].includes(normalized))
     return match ?? null
   })
-  // First column for a field wins.
-  const seen = new Set<ImportField>()
+  const claimedFields = new Set<ImportField>()
   const columns = columnField.map((field) => {
-    if (!field) return null
-    if (seen.has(field)) return null
-    seen.add(field)
+    if (!field || claimedFields.has(field)) return null
+    claimedFields.add(field)
     return field
   })
   const unmatched = headers.filter((_, index) => columnField[index] === null)

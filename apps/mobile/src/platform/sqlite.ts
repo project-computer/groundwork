@@ -1,18 +1,6 @@
 import { openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite'
 import { parseClinicState, parsePharmacyState, type ClinicState, type PersistencePort, type PharmacyState } from '@groundwork/clinic-core'
 
-/**
- * Expo SQLite document persistence (ADR-0042): the same single-row JSON
- * document model as desktop (`clinic_state`, id=1) in the app's private
- * SQLite file, WAL for durability. One reducer commit = one upsert; the
- * transaction boundary is the document, never per-entity tables.
- *
- * Migrations are append-only (repo rule): each entry runs once, in order,
- * recorded in mobile_migrations. Device durability/kill-mid-write proof is
- * the Phase 2 device gate (spike T0.5) — this layer is typechecked and its
- * logic unit-tested through the in-memory ports.
- */
-
 export interface MobileMigration {
   version: number
   sql: string
@@ -31,8 +19,6 @@ export const MOBILE_MIGRATIONS: MobileMigration[] = [
     );`,
   },
   {
-    // v2 (#89): the pharmacy document's own single-row table, beside (never
-    // replacing) clinic_state — a v1 database keeps its clinic document.
     version: 2,
     sql: `CREATE TABLE IF NOT EXISTS pharmacy_state (
       id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -59,9 +45,6 @@ export const openMobileDb = (): SQLiteDatabase => {
   return db
 }
 
-/** PersistencePort<ClinicState> over the single-row clinic_state table.
- * Loads go through the core fixture guard, so a corrupt row boots empty
- * instead of reaching the reducer (same rule as desktop persistence). */
 export const createSqlitePersistence = (db: SQLiteDatabase): PersistencePort<ClinicState> => ({
   load: async () => {
     const row = db.getFirstSync<{ content: string }>('SELECT content FROM clinic_state WHERE id = 1')
@@ -80,9 +63,6 @@ export const createSqlitePersistence = (db: SQLiteDatabase): PersistencePort<Cli
   },
 })
 
-/** PersistencePort<PharmacyState> over the v2 pharmacy_state table — the
- * clinic port's twin over its own row (desktop parity: two documents, two
- * tables, independently backed up/synced/reset). */
 export const createSqlitePharmacyPersistence = (db: SQLiteDatabase): PersistencePort<PharmacyState> => ({
   load: async () => {
     const row = db.getFirstSync<{ content: string }>('SELECT content FROM pharmacy_state WHERE id = 1')

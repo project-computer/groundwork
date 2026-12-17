@@ -78,7 +78,6 @@ const PurchaseDetailDialog = ({ purchase, onClose }: { purchase: Purchase; onClo
   )
 }
 
-/** Supplier deliveries: the receiving history behind every batch. */
 export const PurchasingPanel = ({ onReceive }: PurchasingPanelProps) => {
   const { data } = usePharmacy()
   const { t } = useLingui()

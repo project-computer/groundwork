@@ -9,12 +9,6 @@ import type { Patient } from '@/shared/domain/types'
 import { seedDocument as persistDocument } from '@/test/document'
 import { FilesPanel } from '../files-panel'
 
-/**
- * Attaching the exact same file twice is refused by the reducer — and the
- * bytes stored for the refused attempt are deleted again instead of being
- * orphaned in IndexedDB forever (BUG-16). Only the photo transport is
- * mocked; the store and reducer are real.
- */
 vi.mock('@/shared/api/photos', () => ({
   PhotoError: class PhotoError extends Error {},
   putPhoto: vi.fn(async () => ({ storage: 'local-idb', mime: 'application/pdf', bytes: 10, contentHash: 'hash-1' })),
@@ -81,11 +75,8 @@ it('deletes the just-stored bytes when the duplicate attach is refused', async (
 
   await page.getByTestId('attach-confirm').click()
 
-  // The reducer refused the duplicate; the dialog explains it and the
-  // freshly stored blob was deleted again rather than orphaned.
   await expect.poll(() => document.body.textContent ?? '').toContain('This exact file is already attached to this patient')
   await expect.poll(() => vi.mocked(deletePhoto).mock.calls.length).toBe(1)
   expect(vi.mocked(deletePhoto).mock.calls[0][0].id).not.toBe('att-1')
-  // The dialog is still open for a different file or to cancel.
   expect(document.querySelector('[data-testid="attach-confirm"]')).not.toBeNull()
 })

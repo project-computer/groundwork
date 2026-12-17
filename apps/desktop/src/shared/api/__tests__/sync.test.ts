@@ -2,14 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyClinicState, type ClinicState } from '@/shared/domain/types'
 import { defaultSyncKeys, listDevices, loadSyncConfig, loadSyncMeta, pharmacySyncKeys, pullDocument, pushDocument, registerDevice, revokeDevice, saveSyncConfig, saveSyncMeta, type SyncConfig, type SyncMeta } from '../sync'
 
-/**
- * The transport's wire contract with the sync server. The request built here
- * must match what `apps/sync-server` accepts — its tests pin the same shape
- * from the other side — so a rename on either side fails a test.
- *
- * `fetch` is the only thing stubbed: everything up to the wire is real.
- */
-
 const config: SyncConfig = { url: 'https://sync.test/', token: 'secret', deviceName: 'Front desk' }
 const meta: SyncMeta = { deviceId: 'dev-1', serverVersion: 3, dirty: true }
 const document: ClinicState = createEmptyClinicState()
@@ -18,7 +10,6 @@ const fetchMock = vi.fn<typeof fetch>()
 
 const respond = (status: number, body: unknown) => fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }))
 
-/** What the transport handed to fetch: a URL string plus the request options. */
 const sentUrl = () => String(fetchMock.mock.calls[0][0])
 const sentInit = () => fetchMock.mock.calls[0][1] as RequestInit
 const sentHeaders = () => Object.fromEntries(new Headers(sentInit().headers))
@@ -42,9 +33,7 @@ describe('pushDocument', () => {
 
     expect(result).toEqual({ ok: true, version: 4, duplicate: false })
     expect(sentInit().method).toBe('POST')
-    // The configured trailing slash never produces a double slash.
     expect(sentUrl()).toBe('https://sync.test/v1/sync/push')
-    // Header names are case-insensitive on the wire; Headers lowercases them.
     expect(sentHeaders()).toMatchObject({ 'content-type': 'application/json', authorization: 'Bearer secret' })
     expect(sentBody()).toEqual({
       clinicId: document.clinic.id,
@@ -72,7 +61,6 @@ describe('pushDocument', () => {
     respond(403, { error: 'device_revoked', message: 'revoked' })
     expect(await pushDocument(config, meta, 'req-1', document)).toEqual({ ok: false, reason: 'revoked' })
 
-    // A 403 that is not a revocation (e.g. device_mismatch) is correctable, not terminal (BUG-21).
     respond(403, { error: 'device_mismatch', message: 'device does not belong to this clinic' })
     expect(await pushDocument(config, meta, 'req-1', document)).toEqual({ ok: false, reason: 'invalid', message: 'device does not belong to this clinic' })
 
@@ -121,8 +109,6 @@ describe('pullDocument', () => {
   })
 
   it('treats a refused device and an unreachable server alike but distinctly', async () => {
-    // 401 (bad/rotated token) is invalid, not revoked (BUG-21): only an
-    // explicit device_revoked refusal is terminal.
     respond(401, { error: 'unauthorized' })
     expect(await pullDocument(config, 'c-1', 0)).toMatchObject({ ok: false, reason: 'invalid' })
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))

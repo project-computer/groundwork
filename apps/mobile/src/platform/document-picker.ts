@@ -3,7 +3,6 @@ import * as FileSystem from 'expo-file-system/legacy'
 import type { DocumentPickerPort } from '../store/import-tools'
 import { base64ToBytes } from './base64'
 
-// MIME filter is convenience only; content is sniffed later.
 export const expoDocumentPicker: DocumentPickerPort = {
   pickDocument: async () => {
     const result = await DocumentPicker.getDocumentAsync({

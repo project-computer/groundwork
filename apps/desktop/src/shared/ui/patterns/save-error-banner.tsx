@@ -3,11 +3,6 @@ import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useClinic } from '@/app/store/store'
 
-/**
- * Shown while the app cannot persist the clinic document. Every change the
- * clinic makes is at risk until a save succeeds again, so the warning stays
- * on top of the workspace and is only dismissed once the operator has seen it.
- */
 export const SaveErrorBanner = () => {
   const { session, dispatch } = useClinic()
   const { t } = useLingui()

@@ -15,14 +15,6 @@ const periodStart = (period: Period): string | null => {
   return shiftDays(todayKey(), period === '7d' ? -6 : -29)
 }
 
-/**
- * The local calendar day (YYYY-MM-DD) an instant falls on. Timestamps are
- * stored as UTC ISO strings, so slicing the first ten characters puts an
- * early-morning sale (00:00–07:00 in ICT) on the previous day (BUG-13).
- * Deliberately local rather than the clinic-offset conversion in
- * `shared/lib/schedule` (`apptDay`): the period bounds here come from
- * `todayKey()`, which is browser-local, so both sides must agree.
- */
 const localDayKey = (iso: string): string => {
   const instant = Date.parse(iso)
   if (Number.isNaN(instant)) return iso.slice(0, 10)
@@ -30,11 +22,6 @@ const localDayKey = (iso: string): string => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-/**
- * Read-only view of the ledger and the money: what sold, what is running out,
- * what expires. Every number is derived from the same records the other
- * screens write; nothing here is stored twice.
- */
 export const ReportsPanel = () => {
   const { data } = usePharmacy()
   const { t } = useLingui()

@@ -26,11 +26,6 @@ interface CartLine {
   unitPriceMinor: number
 }
 
-/**
- * The counter: search or scan, build a cart, charge. Stock is only allocated
- * when the sale is completed by the reducer, so the cart is a draft and the
- * ledger stays the authority. Held bills reserve nothing until settled.
- */
 export const PosPanel = () => {
   const { data } = usePharmacy()
   const { t } = useLingui()
@@ -92,8 +87,6 @@ export const PosPanel = () => {
     setReference('')
   }
 
-  // The cart is emptied only when the reducer accepted the sale; a refused
-  // charge or hold keeps the cart and shows why (BUG-04).
   const { submit, error: rejection } = usePharmacySubmit(() => reset())
 
   const checkout = () => {

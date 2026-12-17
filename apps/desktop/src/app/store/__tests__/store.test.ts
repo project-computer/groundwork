@@ -1,19 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyClinicState, newVisit, type ClinicState } from '@/shared/domain/types'
-import { initialSession, reducer, type Store } from '../store'
+import { newVisit } from '@/shared/domain/types'
+import { clinicBaseStore as baseStore } from '@/test/factories'
+import { initialSession, reducer } from '../store'
 import { apptDay } from '@/shared/lib/schedule'
-
-/**
- * Reducer tests for the P0 write paths: registration (owner + patient +
- * MRN), the visit lifecycle (draft → patch → finalize, with immutability
- * after finalization), the appointment flow (book → check in → start →
- * finalize-completes) and attachments (dedupe by content hash).
- */
-
-const baseStore = (data?: Partial<ClinicState>): Store => ({
-  data: { ...createEmptyClinicState(), ...data },
-  session: { ...initialSession },
-})
 
 const clinicReady = () => {
   const store = baseStore()
@@ -93,7 +82,6 @@ describe('visit lifecycle', () => {
     next = reducer(next, { type: 'visitPatch', visitId: 'v-1', patch: { cc: 'Vomiting for 2 days' } })
     expect(next.data.visits[0].cc).toBe('Vomiting for 2 days')
 
-    // Corrections happen in place — no locked state exists.
     next = reducer(next, { type: 'visitPatch', visitId: 'v-1', patch: { cc: 'Vomiting for 3 days' } })
     expect(next.data.visits[0].cc).toBe('Vomiting for 3 days')
     expect(next.session.lastRejection).toBeUndefined()
@@ -152,7 +140,6 @@ describe('appointment flow', () => {
     const visit = store.data.visits[0]
     expect(visit.appointmentId).toBe(store.data.appointments[0].id)
     expect(store.data.appointments[0].status).toBe('in_consult')
-    // The calendar's Start lands the clinic in the encounter page.
     expect(store.session.view).toBe('visits')
     expect(store.session.visitId).toBe(visit.id)
   })
@@ -167,7 +154,6 @@ describe('appointment flow', () => {
     store = reducer(store, { type: 'startEncounter', appointmentId })
     store = reducer(store, { type: 'setAppointmentStatus', id: appointmentId, status: 'completed' })
     expect(store.data.appointments.find((a) => a.id === appointmentId)?.status).toBe('completed')
-    // The encounter record itself stays editable.
     const edited = reducer(store, { type: 'visitPatch', visitId: store.session.visitId!, patch: { cc: 'Late note' } })
     expect(edited.data.visits[0].cc).toBe('Late note')
   })
@@ -198,7 +184,6 @@ describe('appointment flow', () => {
       appointment: { patientId: 'p-1', startsAt: '2026-12-08T10:00:00+07:00', durationMin: 30, reason: '', vetName: '' },
     })
     const id = store.data.appointments[0].id
-    // Legal lifecycle path to completed (booked → completed directly is refused, BUG-14).
     store = reducer(store, { type: 'setAppointmentStatus', id, status: 'checked_in' })
     store = reducer(store, { type: 'setAppointmentStatus', id, status: 'in_consult' })
     store = reducer(store, { type: 'setAppointmentStatus', id, status: 'completed' })

@@ -9,24 +9,14 @@ use tokio::sync::Mutex as AsyncMutex;
 use tokio_postgres::Client;
 use uuid::Uuid;
 
-/// Stable error code for a device an administrator has revoked.
 pub const DEVICE_REVOKED: &str = "device_revoked";
 
-/// Stable error code when a client without a clinic id reaches a server that
-/// holds more than one clinic: the server never guesses.
 pub const CLINIC_AMBIGUOUS: &str = "clinic_ambiguous";
 
-/// Stable error code when a `requestId` is reused for a different push
-/// (different device or different document) than the one it was accepted for.
 pub const REQUEST_ID_CONFLICT: &str = "request_id_conflict";
 
-/// How many revisions to keep per clinic when `SYNC_REVISION_KEEP` is unset.
 pub const DEFAULT_REVISION_KEEP: usize = 50;
 
-/// Reads `SYNC_REVISION_KEEP`: how many revisions to retain per clinic.
-/// `0` disables pruning (every revision is kept). An unset or blank value
-/// means [`DEFAULT_REVISION_KEEP`]; a non-numeric value is an operator error
-/// and panics, matching `SYNC_MAX_BODY_BYTES` handling in `main`.
 pub fn revision_keep_from_env() -> usize {
     match std::env::var("SYNC_REVISION_KEEP") {
         Ok(raw) if !raw.trim().is_empty() => raw.trim().parse::<usize>().unwrap_or_else(|error| {
@@ -38,8 +28,6 @@ pub fn revision_keep_from_env() -> usize {
     }
 }
 
-/// A clinic device as the administrator sees it. The token hash is never
-/// exposed: the plaintext token exists only in the response that created it.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Device {
@@ -50,7 +38,6 @@ pub struct Device {
     pub revoked: bool,
 }
 
-/// What a device token resolves to on every request.
 #[derive(Debug, Clone)]
 pub struct DeviceAuth {
     pub clinic_id: String,
@@ -58,7 +45,6 @@ pub struct DeviceAuth {
     pub revoked: bool,
 }
 
-/// The one-time answer to device registration: the token is shown once.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceRegistration {
@@ -69,23 +55,12 @@ pub struct DeviceRegistration {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum PushOutcome {
-    Accepted {
-        version: i64,
-        duplicate: bool,
-    },
-    Conflict {
-        version: i64,
-    },
-    /// The `requestId` was already accepted for a different device or a
-    /// different document; never silently acknowledge it as stored.
-    RequestIdConflict {
-        version: i64,
-    },
+    Accepted { version: i64, duplicate: bool },
+    Conflict { version: i64 },
+    RequestIdConflict { version: i64 },
     DeviceRevoked,
 }
 
-/// The `clinics` row fields a push decides on: current version plus the
-/// device, `requestId` and payload hash of the last accepted push.
 struct ClinicHead {
     version: i64,
     last_request_id: Option<String>,
@@ -97,7 +72,6 @@ struct ClinicHead {
 
 #[derive(Debug)]
 pub struct PullResult {
-    /// The clinic answered; `None` only when an empty server was asked.
     pub clinic_id: Option<String>,
     pub version: i64,
     pub document: Option<Value>,
@@ -108,8 +82,6 @@ pub fn now() -> String {
     chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }
 
-/// A random device token. Two UUIDv4s carry ~244 random bits; the prefix makes
-/// it recognisable in logs and support requests.
 pub fn new_device_token() -> String {
     format!("vt_{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple())
 }
@@ -123,19 +95,14 @@ fn sha256_hex(bytes: &[u8]) -> String {
     hex
 }
 
-/// Tokens are stored only as their SHA-256 digest.
 pub fn hash_token(token: &str) -> String {
     sha256_hex(token.as_bytes())
 }
 
-/// The SHA-256 of a serialised document payload, stored alongside the last
-/// accepted `requestId` so a retry can be told from a `requestId` reuse.
 fn payload_hash(content: &str) -> String {
     sha256_hex(content.as_bytes())
 }
 
-/// The storage the HTTP layer talks to. SQLite is the embedded default;
-/// PostgreSQL is the shared deployment. Both implement the same protocol.
 #[derive(Clone)]
 pub enum Store {
     Sqlite(Arc<SqliteStore>),
@@ -143,27 +110,20 @@ pub enum Store {
 }
 
 impl Store {
-    /// Opens the SQLite store, reading the revision retention from
-    /// `SYNC_REVISION_KEEP` (see [`revision_keep_from_env`]).
     pub fn open(path: &Path) -> Result<Self, String> {
         Self::open_with_revision_keep(path, revision_keep_from_env())
     }
 
-    /// Opens the SQLite store retaining `keep` revisions per clinic
-    /// (`0` keeps every revision).
     pub fn open_with_revision_keep(path: &Path, keep: usize) -> Result<Self, String> {
         Ok(Self::Sqlite(Arc::new(
             SqliteStore::open_with_revision_keep(path, keep)?,
         )))
     }
 
-    /// Test/embedded store that never touches disk. Retention comes from
-    /// `SYNC_REVISION_KEEP` (default [`DEFAULT_REVISION_KEEP`]).
     pub fn open_in_memory() -> Result<Self, String> {
         Self::open_in_memory_with_revision_keep(revision_keep_from_env())
     }
 
-    /// In-memory store retaining `keep` revisions per clinic (`0` = all).
     pub fn open_in_memory_with_revision_keep(keep: usize) -> Result<Self, String> {
         Ok(Self::Sqlite(Arc::new(
             SqliteStore::open_in_memory_with_revision_keep(keep)?,
@@ -174,16 +134,12 @@ impl Store {
         Self::open_postgres_with_revision_keep(url, revision_keep_from_env()).await
     }
 
-    /// Opens the PostgreSQL store retaining `keep` revisions per clinic
-    /// (`0` keeps every revision).
     pub async fn open_postgres_with_revision_keep(url: &str, keep: usize) -> Result<Self, String> {
         Ok(Self::Postgres(Arc::new(
             PostgresStore::connect_with_revision_keep(url, keep).await?,
         )))
     }
 
-    /// How many revision rows are currently held for a clinic. Exposed for
-    /// tests and operators verifying that retention is in effect.
     pub async fn revision_count(&self, clinic_id: &str) -> Result<i64, String> {
         match self {
             Self::Sqlite(store) => store.revision_count(clinic_id),
@@ -231,9 +187,6 @@ impl Store {
         }
     }
 
-    /// Answers a caller that does not know the clinic id: nothing on an empty
-    /// server, the document when exactly one clinic exists, `CLINIC_AMBIGUOUS`
-    /// otherwise.
     pub async fn pull_any(&self, since: i64) -> Result<PullResult, String> {
         match self {
             Self::Sqlite(store) => store.pull_any(since),
@@ -248,7 +201,6 @@ impl Store {
         }
     }
 
-    /// Returns false when the device was never registered for this clinic.
     pub async fn revoke_device(&self, clinic_id: &str, device_id: &str) -> Result<bool, String> {
         match self {
             Self::Sqlite(store) => store.revoke_device(clinic_id, device_id),
@@ -256,8 +208,6 @@ impl Store {
         }
     }
 
-    /// Creates a device or rotates its token. The plaintext token is returned
-    /// once and only its hash is stored.
     pub async fn register_device(
         &self,
         clinic_id: &str,
@@ -278,13 +228,8 @@ impl Store {
     }
 }
 
-// ---------------------------------------------------------------------------
-// SQLite: the embedded default (desktop trial, single-process deployments).
-// ---------------------------------------------------------------------------
-
 pub struct SqliteStore {
     conn: Mutex<Connection>,
-    /// Revisions retained per clinic; `0` means keep them all.
     revision_keep: usize,
 }
 
@@ -321,8 +266,6 @@ impl SqliteStore {
         self.conn.lock().map_err(|error| error.to_string())
     }
 
-    /// Whether `table` already has `column`; `table` is always a literal in
-    /// this module, never caller input.
     fn has_column(conn: &Connection, table: &str, column: &str) -> Result<bool, String> {
         let mut statement = conn
             .prepare(&format!("PRAGMA table_info({table})"))
@@ -337,9 +280,6 @@ impl SqliteStore {
             .any(|existing| existing == column))
     }
 
-    /// Deletes every revision of `clinic_id` except the newest
-    /// `self.revision_keep` by version. `0` keeps all revisions; the current
-    /// version is the newest, so it is always retained when pruning runs.
     fn prune_revisions(conn: &Connection, clinic_id: &str, keep: usize) -> Result<(), String> {
         if keep == 0 {
             return Ok(());
@@ -392,13 +332,10 @@ impl SqliteStore {
              );",
         )
         .map_err(|error| error.to_string())?;
-        // Databases created before per-device tokens lack the column.
         if !Self::has_column(&conn, "devices", "token_hash")? {
             conn.execute_batch("ALTER TABLE devices ADD COLUMN token_hash TEXT")
                 .map_err(|error| error.to_string())?;
         }
-        // Databases from before scoped requestId idempotency lack the
-        // device and payload hash of the last accepted push.
         if !Self::has_column(&conn, "clinics", "last_device_id")? {
             conn.execute_batch("ALTER TABLE clinics ADD COLUMN last_device_id TEXT")
                 .map_err(|error| error.to_string())?;
@@ -426,7 +363,7 @@ impl SqliteStore {
     ) -> Result<PushOutcome, String> {
         let mut conn = self.lock()?;
         let tx = conn.transaction().map_err(|error| error.to_string())?;
-        let stamp = now();
+        let timestamp = now();
 
         let existing_device: Option<(i64, String)> = tx
             .query_row(
@@ -442,7 +379,7 @@ impl SqliteStore {
                 tx.execute(
                     "UPDATE devices SET last_seen_at = ?1, name = ?2
                      WHERE clinic_id = ?3 AND device_id = ?4",
-                    params![stamp, device_name, clinic_id, device_id],
+                    params![timestamp, device_name, clinic_id, device_id],
                 )
                 .map_err(|error| error.to_string())?;
             }
@@ -450,7 +387,7 @@ impl SqliteStore {
                 tx.execute(
                     "INSERT INTO devices (clinic_id, device_id, name, registered_at, last_seen_at, revoked)
                      VALUES (?1, ?2, ?3, ?4, ?4, 0)",
-                    params![clinic_id, device_id, device_name, stamp],
+                    params![clinic_id, device_id, device_name, timestamp],
                 )
                 .map_err(|error| error.to_string())?;
             }
@@ -487,19 +424,10 @@ impl SqliteStore {
                 content: stored_content,
             }) => {
                 if last_request_id.as_deref() == Some(request_id) {
-                    // Idempotent only for a retry of the same push: same
-                    // device and same payload. Rows written before these
-                    // columns existed fall back to `updated_by` and the
-                    // hash of the stored content.
                     let last_device = last_device_id.as_deref().unwrap_or(&updated_by);
-                    let computed_hash;
-                    let last_hash = match &last_payload_sha256 {
-                        Some(hash) => hash.as_str(),
-                        None => {
-                            computed_hash = payload_hash(&stored_content);
-                            &computed_hash
-                        }
-                    };
+                    let last_hash = last_payload_sha256
+                        .clone()
+                        .unwrap_or_else(|| payload_hash(&stored_content));
                     if last_device == device_id && last_hash == incoming_hash {
                         PushOutcome::Accepted {
                             version,
@@ -520,7 +448,7 @@ impl SqliteStore {
                         params![
                             next,
                             content,
-                            stamp,
+                            timestamp,
                             device_id,
                             request_id,
                             device_id,
@@ -532,7 +460,7 @@ impl SqliteStore {
                     tx.execute(
                         "INSERT INTO revisions (clinic_id, version, content, device_id, created_at)
                          VALUES (?1, ?2, ?3, ?4, ?5)",
-                        params![clinic_id, next, content, device_id, stamp],
+                        params![clinic_id, next, content, device_id, timestamp],
                     )
                     .map_err(|error| error.to_string())?;
                     Self::prune_revisions(&tx, clinic_id, self.revision_keep)?;
@@ -553,7 +481,7 @@ impl SqliteStore {
                         params![
                             clinic_id,
                             content,
-                            stamp,
+                            timestamp,
                             device_id,
                             request_id,
                             device_id,
@@ -564,7 +492,7 @@ impl SqliteStore {
                     tx.execute(
                         "INSERT INTO revisions (clinic_id, version, content, device_id, created_at)
                          VALUES (?1, 1, ?2, ?3, ?4)",
-                        params![clinic_id, content, device_id, stamp],
+                        params![clinic_id, content, device_id, timestamp],
                     )
                     .map_err(|error| error.to_string())?;
                     Self::prune_revisions(&tx, clinic_id, self.revision_keep)?;
@@ -695,7 +623,7 @@ impl SqliteStore {
         let token = new_device_token();
         let token_hash = hash_token(&token);
         let conn = self.lock()?;
-        let stamp = now();
+        let timestamp = now();
         let existing: Option<i64> = conn
             .query_row(
                 "SELECT revoked FROM devices WHERE clinic_id = ?1 AND device_id = ?2",
@@ -719,7 +647,7 @@ impl SqliteStore {
                     "INSERT INTO devices
                         (clinic_id, device_id, name, registered_at, last_seen_at, revoked, token_hash)
                      VALUES (?1, ?2, ?3, ?4, ?4, 0, ?5)",
-                    params![clinic_id, device_id, name, stamp, token_hash],
+                    params![clinic_id, device_id, name, timestamp, token_hash],
                 )
                 .map_err(|error| error.to_string())?;
             }
@@ -749,13 +677,8 @@ impl SqliteStore {
     }
 }
 
-// ---------------------------------------------------------------------------
-// PostgreSQL: the shared deployment store.
-// ---------------------------------------------------------------------------
-
 pub struct PostgresStore {
     client: AsyncMutex<Client>,
-    /// Revisions retained per clinic; `0` means keep them all.
     revision_keep: usize,
 }
 
@@ -787,8 +710,6 @@ impl PostgresStore {
             .transaction()
             .await
             .map_err(|error| error.to_string())?;
-        // Several instances (or parallel tests) may start at once: one runs
-        // the DDL while the others wait instead of racing CREATE TABLE.
         tx.query_one("SELECT pg_advisory_xact_lock(727411::bigint)", &[])
             .await
             .map_err(|error| error.to_string())?;
@@ -832,9 +753,6 @@ impl PostgresStore {
         tx.commit().await.map_err(|error| error.to_string())
     }
 
-    /// Deletes every revision of `clinic_id` except the newest
-    /// `self.revision_keep` by version. `0` keeps all revisions; the current
-    /// version is the newest, so it is always retained when pruning runs.
     async fn prune_revisions(
         tx: &tokio_postgres::Transaction<'_>,
         clinic_id: &str,
@@ -871,7 +789,7 @@ impl PostgresStore {
             .transaction()
             .await
             .map_err(|error| error.to_string())?;
-        let stamp = now();
+        let timestamp = now();
 
         let existing_device = tx
             .query_opt(
@@ -886,7 +804,7 @@ impl PostgresStore {
                 tx.execute(
                     "UPDATE devices SET last_seen_at = $1, name = $2
                      WHERE clinic_id = $3 AND device_id = $4",
-                    &[&stamp, &device_name, &clinic_id, &device_id],
+                    &[&timestamp, &device_name, &clinic_id, &device_id],
                 )
                 .await
                 .map_err(|error| error.to_string())?;
@@ -895,7 +813,7 @@ impl PostgresStore {
                 tx.execute(
                     "INSERT INTO devices (clinic_id, device_id, name, registered_at, last_seen_at, revoked)
                      VALUES ($1, $2, $3, $4, $4, FALSE)",
-                    &[&clinic_id, &device_id, &device_name, &stamp],
+                    &[&clinic_id, &device_id, &device_name, &timestamp],
                 )
                 .await
                 .map_err(|error| error.to_string())?;
@@ -922,19 +840,10 @@ impl PostgresStore {
                 let updated_by: String = row.get(4);
                 let stored_content: String = row.get(5);
                 if last_request_id.as_deref() == Some(request_id) {
-                    // Idempotent only for a retry of the same push: same
-                    // device and same payload. Rows written before these
-                    // columns existed fall back to `updated_by` and the
-                    // hash of the stored content.
                     let last_device = last_device_id.as_deref().unwrap_or(&updated_by);
-                    let computed_hash;
-                    let last_hash = match &last_payload_sha256 {
-                        Some(hash) => hash.as_str(),
-                        None => {
-                            computed_hash = payload_hash(&stored_content);
-                            &computed_hash
-                        }
-                    };
+                    let last_hash = last_payload_sha256
+                        .clone()
+                        .unwrap_or_else(|| payload_hash(&stored_content));
                     if last_device == device_id && last_hash == incoming_hash {
                         PushOutcome::Accepted {
                             version,
@@ -955,7 +864,7 @@ impl PostgresStore {
                         &[
                             &next,
                             &content,
-                            &stamp,
+                            &timestamp,
                             &device_id,
                             &request_id,
                             &device_id,
@@ -968,7 +877,7 @@ impl PostgresStore {
                     tx.execute(
                         "INSERT INTO revisions (clinic_id, version, content, device_id, created_at)
                          VALUES ($1, $2, $3, $4, $5)",
-                        &[&clinic_id, &next, &content, &device_id, &stamp],
+                        &[&clinic_id, &next, &content, &device_id, &timestamp],
                     )
                     .await
                     .map_err(|error| error.to_string())?;
@@ -990,7 +899,7 @@ impl PostgresStore {
                         &[
                             &clinic_id,
                             &content,
-                            &stamp,
+                            &timestamp,
                             &device_id,
                             &request_id,
                             &device_id,
@@ -1002,7 +911,7 @@ impl PostgresStore {
                     tx.execute(
                         "INSERT INTO revisions (clinic_id, version, content, device_id, created_at)
                          VALUES ($1, 1, $2, $3, $4)",
-                        &[&clinic_id, &content, &device_id, &stamp],
+                        &[&clinic_id, &content, &device_id, &timestamp],
                     )
                     .await
                     .map_err(|error| error.to_string())?;
@@ -1139,7 +1048,7 @@ impl PostgresStore {
         let token = new_device_token();
         let token_hash = hash_token(&token);
         let client = self.client.lock().await;
-        let stamp = now();
+        let timestamp = now();
         let existing = client
             .query_opt(
                 "SELECT revoked FROM devices WHERE clinic_id = $1 AND device_id = $2",
@@ -1165,7 +1074,7 @@ impl PostgresStore {
                         "INSERT INTO devices
                             (clinic_id, device_id, name, registered_at, last_seen_at, revoked, token_hash)
                          VALUES ($1, $2, $3, $4, $4, FALSE, $5)",
-                        &[&clinic_id, &device_id, &name, &stamp, &token_hash],
+                        &[&clinic_id, &device_id, &name, &timestamp, &token_hash],
                     )
                     .await
                     .map_err(|error| error.to_string())?;

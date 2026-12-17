@@ -5,8 +5,6 @@ import SettingsScreen from '../(tabs)/settings'
 import { createMemoryPersistence, createMemoryTokenStore, memoryReducerPorts } from '../../src/platform/memory'
 import { MobileStoreProvider, useMobileStore, type MobileStoreDeps } from '../../src/store/mobile-store'
 
-/** Reads the live store so the test can observe the reducer's clinic name
- * and save status while driving the real Settings screen. */
 const StoreProbe = () => {
   const { hydrated, store } = useMobileStore()
   return <Text testID="store-probe">{`${hydrated}:${store.data.clinic.name}:${store.session.saveStatus}`}</Text>

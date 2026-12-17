@@ -11,7 +11,6 @@ export interface ListRowProps {
   testID?: string
 }
 
-/** One tappable/non-tappable list row (44pt+ touch target, ADR-0041). */
 export const ListRow = ({ title, subtitle, trailing, onPress, testID }: ListRowProps) => {
   const theme = useTheme()
   return (

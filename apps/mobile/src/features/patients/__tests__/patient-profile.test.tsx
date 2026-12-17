@@ -63,20 +63,16 @@ describe('PatientProfile (read-only, R5)', () => {
     expect(getAllByText(/PT-2026-0001/).length).toBeGreaterThan(0)
     expect(getAllByText(/Golden Retriever/).length).toBeGreaterThan(0)
     expect(getByText(/999000111222333/)).toBeTruthy()
-    // Owner contact
     expect(getByText('Ann Lee')).toBeTruthy()
     expect(getByText(/081-234-5678/)).toBeTruthy()
     expect(getByText(/ann@example\.com/)).toBeTruthy()
     expect(getByText(/12 Silom Rd/)).toBeTruthy()
-    // Allergies / alerts
     expect(getByText(/Chicken/)).toBeTruthy()
     expect(getByText(/Airway watch/)).toBeTruthy()
-    // Next appointment is the earliest upcoming booked one, not past/cancelled/later
     expect(getByText('Next appointment')).toBeTruthy()
     expect(getByText(/Booster vaccination/)).toBeTruthy()
     expect(getByText(/Dr Pim/)).toBeTruthy()
     expect(getByText(/booked/)).toBeTruthy()
-    // Recent visits
     expect(getByText('Recent visits')).toBeTruthy()
     expect(getByText('Itchy ears')).toBeTruthy()
   })

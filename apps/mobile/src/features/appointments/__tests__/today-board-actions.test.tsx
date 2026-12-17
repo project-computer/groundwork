@@ -258,13 +258,11 @@ describe('Today board actions (real store)', () => {
     const initial = seededState([appt({ id: 'a1' })])
     const { persistence, screen } = await renderBoard(initial, { staticData: initial })
 
-    // Someone else checks the Appointment in first (store moves, static row does not).
     await fireEvent.press(screen.getByTestId('probe-check-in'))
     await waitFor(() =>
       expect(persistence.snapshot()?.appointments.find((row) => row.id === 'a1')?.status).toBe('checked_in'),
     )
 
-    // The stale row still offers check-in; the press is refused with a message.
     await fireEvent.press(screen.getByTestId('appointment-a1-check-in'))
     expect(screen.getByTestId('appointment-a1-action-error').props.children).toBe('This appointment cannot move to that status.')
     expect(persistence.snapshot()?.appointments.find((row) => row.id === 'a1')?.status).toBe('checked_in')

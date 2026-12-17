@@ -1,5 +1,3 @@
-/** Base64 <-> bytes (pure; FileSystem's string encoding bridge). */
-
 const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
 
 export const bytesToBase64 = (bytes: Uint8Array): string => {

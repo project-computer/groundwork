@@ -2,8 +2,6 @@ import { fireEvent, render } from '@testing-library/react-native'
 import { createEmptyClinicState, type ClinicState } from '@groundwork/clinic-core'
 import { SyncConflictSheet } from '../sync-conflict-sheet'
 
-/** The shared ancestor both devices edited from, and each side's copy:
- * this device added a Patient, the other device added an Owner. */
 const clinic = (): ClinicState => ({
   ...createEmptyClinicState(() => 'clinic-1'),
   clinic: { id: 'clinic-1', name: 'Baan Sathorn Animal Clinic', timezone: 'Asia/Bangkok', currency: 'THB', setupComplete: true },
@@ -45,7 +43,6 @@ describe('SyncConflictSheet (W7)', () => {
     const { screen } = await renderSheet()
     expect(screen.getByText('Sync conflict: another device changed the clinic data')).toBeTruthy()
     expect(screen.getByText('This device has changes the server has not seen. Nothing is merged automatically — choose which copy to keep.')).toBeTruthy()
-    // Local +Patient, other +Owner.
     expect(screen.getByText('Patients')).toBeTruthy()
     expect(screen.getByText('This device: 1 · Other device: 0')).toBeTruthy()
     expect(screen.getByText('Owners')).toBeTruthy()
@@ -62,11 +59,9 @@ describe('SyncConflictSheet (W7)', () => {
   it('"Use the other device\'s version" asks for confirmation before dropping local edits', async () => {
     const { screen, onResolve } = await renderSheet()
     await fireEvent.press(screen.getByTestId('sync-conflict-use-theirs'))
-    // First tap confirms only.
     expect(onResolve).not.toHaveBeenCalled()
     expect(screen.getByText("Use the other device's version? Changes on this device that have not synced yet will be dropped.")).toBeTruthy()
 
-    // Cancel resolves nothing.
     await fireEvent.press(screen.getByTestId('sync-conflict-cancel-server'))
     expect(onResolve).not.toHaveBeenCalled()
     expect(screen.getByTestId('sync-conflict-keep-mine')).toBeTruthy()

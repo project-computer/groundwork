@@ -21,20 +21,8 @@ import {
 import type { Appointment, Patient } from '@/shared/domain/types'
 import { anchorOf, type AnchorPoint } from './popover'
 
-/**
- * Google-Calendar-style time grid shared by the day and week views: one
- * scrollable 24-hour canvas, appointments positioned by start time and
- * duration with overlapping ones side by side, a live now-line, and pointer
- * gestures for create (drag empty space), move (drag an appointment) and
- * resize (drag its bottom edge). The parent owns the popovers the gestures
- * open and the reducer dispatches.
- */
-
-/** Pixels per hour. Also handed to CSS as `--hour-height` so the grid lines cannot drift. */
 const HOUR_HEIGHT = 56
-/** Shortest rendered appointment, so a 10-minute booking is still clickable. */
 const MIN_EVENT_HEIGHT = 22
-/** Pointer travel before a press on an appointment becomes a drag instead of a click. */
 const DRAG_THRESHOLD = 4
 
 export interface SlotSelection {
@@ -52,17 +40,14 @@ interface TimeGridProps {
   days: string[]
   appointments: Appointment[]
   patients: Patient[]
-  /** Appointment whose details popover is open, highlighted in the grid. */
   selectedId?: string
   onSlotSelect: (slot: SlotSelection, anchor: AnchorPoint) => void
   onAppointmentSelect: (appointment: Appointment, anchor: AnchorPoint) => void
   onAppointmentMove: (appointment: Appointment, dayIso: string, startMin: number) => void
   onAppointmentResize: (appointment: Appointment, durationMin: number) => void
-  /** Week header click: open that day. */
   onDaySelect?: (dayIso: string) => void
 }
 
-/** Live clock for the now-line; re-renders on the minute. */
 const useNow = () => {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
@@ -106,9 +91,6 @@ export const TimeGrid = ({
     return map
   }, [byDay, days])
 
-  // Start the view at the working day (or at the current hour when today is
-  // on screen), like Google Calendar's initial scroll position. The view
-  // remounts on day ↔ week switches, so mount-time is the right moment.
   useEffect(() => {
     const scroller = scrollRef.current
     if (!scroller) return
@@ -124,14 +106,12 @@ export const TimeGrid = ({
   const columnFor = (dayIso: string) =>
     gridRef.current?.querySelector<HTMLElement>(`[data-day-iso="${dayIso}"]`) ?? null
 
-  /** Minutes from midnight for a pointer height inside one day column. */
   const minutesAt = (clientY: number, column: HTMLElement): number => {
     const rect = column.getBoundingClientRect()
     if (rect.height === 0) return 0
     return clampMinutes(((clientY - rect.top) / HOUR_HEIGHT) * 60)
   }
 
-  /** Day column under a pointer's horizontal position. */
   const dayAt = (clientX: number): string | null => {
     const grid = gridRef.current
     if (!grid) return null
@@ -149,9 +129,7 @@ export const TimeGrid = ({
     if (!column) return
     try {
       gridRef.current.setPointerCapture(e.pointerId)
-    } catch {
-      // Synthetic pointers (tests, some devices) have no active pointer to capture.
-    }
+    } catch {}
     const resizeId = target.closest<HTMLElement>('[data-resize-id]')?.dataset.resizeId
     if (resizeId) {
       const appointment = appointmentById(resizeId)
@@ -252,8 +230,6 @@ export const TimeGrid = ({
           {
             '--hour-height': `${HOUR_HEIGHT}px`,
             gridTemplateColumns: `52px repeat(${days.length}, minmax(0, 1fr))`,
-            // Keep seven week columns legible on narrow screens: the scroller
-            // gains a horizontal axis instead of crushing the columns.
             minWidth: days.length > 1 ? `calc(52px + ${days.length} * 84px)` : '100%',
           } as CSSProperties
         }
@@ -318,8 +294,6 @@ export const TimeGrid = ({
                     }}
                     aria-label={label}
                     title={label}
-                    // Pointer presses are resolved on pointerup (click vs drag);
-                    // this only serves keyboard activation.
                     onClick={(e) => {
                       if (e.detail === 0) onAppointmentSelect(a, anchorOf(e.currentTarget))
                     }}

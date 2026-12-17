@@ -3,8 +3,6 @@ import { Tabs } from 'expo-router'
 import { useTheme } from '../../src/components/theme'
 import { translate } from '../../src/lib/i18n'
 
-/** Bottom tabs (ADR-0040): Today / Patients / Appointments / Pharmacy /
- * Settings. Visits live under Patient → profile (stack), not a tab. */
 const makeTabIcon = (name: keyof typeof Ionicons.glyphMap) => {
   const TabIcon = ({ focused, size }: { focused: boolean; size: number }) => {
     const theme = useTheme()

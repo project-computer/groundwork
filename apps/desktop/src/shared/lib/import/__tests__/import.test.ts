@@ -4,12 +4,6 @@ import { decodeText } from '../decode'
 import { parseCsv } from '../csv'
 import { parseSpreadsheet } from '../spreadsheet'
 
-/**
- * The importer's parsing layer (docs/BACKEND.md B2): the CSV dialect Excel
- * writes, Thai encoding detection, and header aliases. The reducer's dedupe
- * and MRN rules are tested beside the store.
- */
-
 describe('parseCsv', () => {
   it('reads quoted cells, escaped quotes and CRLF', () => {
     const records = parseCsv('a,b\r\n"1,5","say ""hi"""\r\n')
@@ -41,8 +35,6 @@ describe('decodeText', () => {
   })
 
   it('falls back to Windows-874 for Thai Excel files', () => {
-    // Bytes that are not valid UTF-8: the fallback decoder must read them,
-    // never the UTF-8 replacement character.
     const bytes = new Uint8Array([0xd2, 0xc7, 0xc1])
     expect(decodeText(bytes)).toBe(new TextDecoder('windows-874').decode(bytes))
     expect(decodeText(bytes)).not.toContain('\uFFFD')
@@ -62,7 +54,6 @@ describe('parseSpreadsheet', () => {
     const text = 'Owner,Patient\n,Kanya\nKanya,\n'
     const preview = parseSpreadsheet(text)
     expect(preview.rows).toEqual([])
-    // A row can miss both; the missing owner is reported first.
     expect(preview.skipped.map((entry) => entry.reason)).toEqual(['owner.name_missing', 'patient.name_missing'])
   })
 

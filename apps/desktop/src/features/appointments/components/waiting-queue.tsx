@@ -9,11 +9,6 @@ import type { Appointment } from '@/shared/domain/types'
 import { WalkInForm } from './walk-in-form'
 import { Button } from '@/shared/ui/button'
 
-/**
- * Waiting queue side panel (2026-10-30 plan, phase C): checked-in patients
- * plus the walk-in entry, extracted from the ScheduleView body. Owns the
- * walk-in open/closed toggle and the `walkIn` dispatch.
- */
 export const WaitingQueue = ({ waiting, onReschedule }: { waiting: Appointment[]; onReschedule: (appointmentId: string) => void }) => {
   const { t } = useLingui()
   const { data, dispatch } = useClinic()
@@ -48,9 +43,6 @@ export const WaitingQueue = ({ waiting, onReschedule }: { waiting: Appointment[]
               <div className="appointment-main">
                 <strong>{patient?.name}</strong>
                 <span><Trans>Since {formatClinicTime(a.startsAt)}</Trans></span>
-                {/* The same exits a booked appointment has (BUG-15): a
-                    checked-in patient who leaves can be cancelled, marked
-                    no-show or rescheduled instead of sitting in the queue. */}
                 {ending?.id === a.id ? (
                   <span role="alertdialog" aria-label={ending.status === 'no_show' ? t`Mark no-show` : t`Cancel appointment`}>
                     <strong>{ending.status === 'no_show' ? <Trans>Mark as no-show?</Trans> : <Trans>Cancel this appointment?</Trans>}</strong>{' '}

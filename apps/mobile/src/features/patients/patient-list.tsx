@@ -12,9 +12,7 @@ import { searchPatients } from './search'
 export interface PatientListProps {
   data: ClinicState
   onOpenPatient: (id: string) => void
-  /** Opens the register-an-Owner + Patient modal; absent hides the entry. */
   onRegisterPatient?: () => void
-  /** Pull-to-refresh (sync cycle): wired to the store's syncNow by the screen. */
   refreshing?: boolean
   onRefresh?: () => void
 }
@@ -35,9 +33,6 @@ const SEX_LABEL: Record<Sex, () => string> = {
   Unknown: () => translate('Unknown'),
 }
 
-/** Patient browser: search incl. full-chip quick-open, rows open the
- * read-only profile, the register entry opens the W2 modal, and
- * pull-to-refresh runs on the list and empty states alike. */
 export const PatientList = ({ data, onOpenPatient, onRegisterPatient, refreshing = false, onRefresh }: PatientListProps) => {
   const theme = useTheme()
   const [query, setQuery] = useState('')

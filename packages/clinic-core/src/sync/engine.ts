@@ -1,17 +1,9 @@
 import type { PullFailure, PullResult, PushResult, SyncConfig, SyncMeta } from './types'
 
-/**
- * Generic whole-document sync cycle via `SyncAdapter`: a push succeeds only
- * against the last-seen server version; anything else is an explicit
- * conflict. Protocol narrative: docs/BACKEND.md §7.2.
- */
-
 export type SyncStatus = 'disabled' | 'pending' | 'syncing' | 'synced' | 'offline' | 'failed' | 'conflict' | 'revoked'
 
-/** The user's explicit answer to a conflict. Neither choice is automatic. */
 export interface SyncResolution {
   choice: 'server' | 'local'
-  /** The server version that conflicted. */
   version: number
 }
 
@@ -29,21 +21,15 @@ export interface SyncResult<T> {
   meta: SyncMeta
 }
 
-/** What the server needs to know about one document, and what it carries. */
 interface SyncDocumentDescription {
-  /** The tenant key the document is stored under. */
   id: string
-  /** Human name used when another clinic already occupies the server. */
   name: string
-  /** The JSON the server stores. */
   payload: unknown
-  /** No records yet: a device that has not started working. */
   empty: boolean
 }
 
 export interface SyncAdapter<T> {
   describe: (document: T) => SyncDocumentDescription
-  /** Validates a server payload; null when it is not this kind of document. */
   read: (payload: unknown) => T | null
 }
 
@@ -51,51 +37,40 @@ export interface SyncInput<T> {
   config: SyncConfig
   meta: SyncMeta
   document: T
-  /** True when a local change has not been acknowledged by the server yet. */
   dirty: boolean
   online: boolean
   resolution?: SyncResolution
   adapter: SyncAdapter<T>
 }
 
-/**
- * The request id is derived from the content itself. Retrying the same
- * document — after a lost response, or after a crash and restart — sends the
- * same id, so the server treats it as the same request; a document that
- * changed in the meantime gets a different id and can never be swallowed as a
- * retry of an older one. Two FNV-1a lanes over the serialised document: a
- * stable fingerprint for idempotency, not a security hash.
- */
+const FNV_OFFSET_BASIS = 0x811c9dc5
+const FNV_PRIME = 0x01000193
+
 export const documentFingerprint = (document: unknown): string => {
   const text = JSON.stringify(document)
-  let high = 0x811c9dc5
-  let low = 0x01000193
+  let high = FNV_OFFSET_BASIS
+  let low = FNV_PRIME
   for (let index = 0; index < text.length; index++) {
     const code = text.charCodeAt(index)
-    high = Math.imul(high ^ code, 0x01000193)
-    low = Math.imul(low ^ ((code + index) & 0xff), 0x01000193)
+    high = Math.imul(high ^ code, FNV_PRIME)
+    low = Math.imul(low ^ ((code + index) & 0xff), FNV_PRIME)
   }
   return `${(high >>> 0).toString(16).padStart(8, '0')}${(low >>> 0).toString(16).padStart(8, '0')}`
 }
 
-/** The HTTP seam: one push/pull pair per platform (web fetch, Expo fetch).
- * The engine below is generic over this transport (ADR-0044 ports). */
 export interface SyncTransport {
   pullDocument: (config: SyncConfig, clinicId: string | null, since: number) => Promise<PullResult | PullFailure>
   pushDocument: (config: SyncConfig, meta: SyncMeta, requestId: string, document: unknown) => Promise<PushResult>
 }
 
-/** Binds the engine to one platform transport (ADR-0044 ports). */
 export const createRunSync = (transport: SyncTransport) => {
   interface ReadPull<T> {
     version: number
     document: T | null
     clinicId: string | null
-    /** Null when the answer was read; otherwise the outcome the refusal maps to. */
     failure: SyncOutcome<T> | null
   }
 
-  /** A `clinicId` of null asks which clinic the server holds instead of naming one. */
   const readPull = async <T>(config: SyncConfig, clinicId: string | null, since: number, online: boolean, adapter: SyncAdapter<T>): Promise<ReadPull<T>> => {
     const pulled = await transport.pullDocument(config, clinicId, since)
     if ('ok' in pulled) {
@@ -120,9 +95,8 @@ export const createRunSync = (transport: SyncTransport) => {
     return { version: pulled.version, document, clinicId: pulled.clinicId, failure: null }
   }
 
-  /** Brings the device up to the server's current copy. */
-  const pullLatest = async <T>(config: SyncConfig, meta: SyncMeta, clinicId: string, online: boolean, whole: boolean, adapter: SyncAdapter<T>): Promise<SyncResult<T>> => {
-    const pulled = await readPull(config, clinicId, whole ? 0 : meta.serverVersion, online, adapter)
+  const pullLatest = async <T>(config: SyncConfig, meta: SyncMeta, clinicId: string, online: boolean, fullPull: boolean, adapter: SyncAdapter<T>): Promise<SyncResult<T>> => {
+    const pulled = await readPull(config, clinicId, fullPull ? 0 : meta.serverVersion, online, adapter)
     if (pulled.failure) return { outcome: pulled.failure, meta }
     if (pulled.document === null) return { outcome: { type: 'up-to-date', version: pulled.version }, meta: { ...meta, serverVersion: pulled.version } }
     return {
@@ -133,13 +107,10 @@ export const createRunSync = (transport: SyncTransport) => {
 
   type PushRefusal = Exclude<Awaited<ReturnType<SyncTransport['pushDocument']>>, { ok: true }>
 
-  /** The server did not take the push: find out which refusal it was. */
   const pushRefused = async <T>(config: SyncConfig, meta: SyncMeta, clinicId: string, online: boolean, refusal: PushRefusal, adapter: SyncAdapter<T>): Promise<SyncResult<T>> => {
     if (refusal.reason === 'network') return { outcome: { type: 'network', online }, meta }
     if (refusal.reason === 'revoked') return { outcome: { type: 'revoked' }, meta }
     if (refusal.reason === 'invalid') return { outcome: { type: 'invalid', message: refusal.message }, meta }
-    // Another device moved the document on. Fetch that copy so the user can see
-    // what differs before choosing; the local edits stay untouched meanwhile.
     const pulled = await readPull(config, clinicId, 0, online, adapter)
     if (pulled.failure) return { outcome: pulled.failure, meta }
     return { outcome: { type: 'conflict', version: pulled.version, document: pulled.document }, meta }
@@ -149,17 +120,12 @@ export const createRunSync = (transport: SyncTransport) => {
     const described = adapter.describe(document)
     const clinicId = described.id
     const targetClinicId = config.clinicId ?? clinicId
+    const joiningAnotherClinic = targetClinicId !== clinicId
 
-    // An explicit clinic on the server that is not this document's yet: read it
-    // first and let the user adopt it. Local records are never pushed under
-    // another clinic's id.
-    if (targetClinicId !== clinicId) return pullLatest(config, { ...meta, dirty: false }, targetClinicId, online, true, adapter)
+    if (joiningAnotherClinic) return pullLatest(config, { ...meta, dirty: false }, targetClinicId, online, true, adapter)
 
-    // A landed push counts even if the confirming pull that follows it fails:
-    // the next sync pulls anyway, and a repeat of the same content is a no-op.
     const push = async (base: SyncMeta): Promise<SyncResult<T>> => {
       const result = await transport.pushDocument(config, base, documentFingerprint(described.payload), described.payload)
-      // Until the server takes it, the change stays unacknowledged.
       if (!result.ok) return pushRefused(config, { ...meta, dirty: true }, clinicId, online, result, adapter)
       const pushed: SyncMeta = { ...meta, serverVersion: result.version, dirty: false }
       const confirmed = await pullLatest(config, pushed, clinicId, online, false, adapter)
@@ -169,32 +135,21 @@ export const createRunSync = (transport: SyncTransport) => {
       return confirmed
     }
 
-    // "Keep this device's version": push on top of the conflicting version so it
-    // deliberately replaces the server copy.
     if (resolution?.choice === 'local') return push({ ...meta, serverVersion: resolution.version })
 
-    // "Use the other device's version": take the server copy whole, whatever is
-    // still pending locally — the user chose to drop it.
     if (resolution?.choice === 'server') return pullLatest(config, { ...meta, dirty: false }, clinicId, online, true, adapter)
 
-    // A device that has never matched this server first asks which clinic it
-    // holds. Each device creates its own clinic when the app is first set up,
-    // so without this a second computer would upload a separate clinic beside
-    // the first instead of joining it. An explicit clinic id skips the question.
-    if (meta.serverVersion === 0 && !config.clinicId) {
+    const firstContactWithServer = meta.serverVersion === 0 && !config.clinicId
+    if (firstContactWithServer) {
       const found = await readPull(config, null, 0, online, adapter)
       if (found.failure) return { outcome: found.failure, meta }
       if (found.document) {
-        // A device that has not recorded anything yet joins the clinic as it is.
         if (described.empty) {
           return {
             outcome: { type: 'pulled', version: found.version, document: found.document },
             meta: { ...meta, serverVersion: found.version, dirty: false },
           }
         }
-        // One server, one clinic: a second clinic's records are never uploaded
-        // beside the first. The same clinic id (a reinstalled device) carries on
-        // to the push, where the server's version decides what happens.
         if (found.clinicId !== clinicId) {
           const serverName = adapter.describe(found.document).name
           return {

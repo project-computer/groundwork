@@ -25,8 +25,6 @@ const pharmacyDocument = (): PharmacyState => ({
   pharmacy: { id: 'pharmacy-1', name: 'Baan Sathorn Pharmacy', timezone: 'Asia/Bangkok', currency: 'THB', setupComplete: true },
 })
 
-/** Both providers over the one shared token store (the device
- * composition's single SecureStore), clinic unenrolled in both cases. */
 const renderSettings = async (pharmacyEnrolled: boolean) => {
   const tokenStore = createMemoryTokenStore()
   if (pharmacyEnrolled) {

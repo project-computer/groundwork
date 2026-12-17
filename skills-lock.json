@@ -1,5 +1,12 @@
 {
   "skills": {
+    "add-page-test": {
+      "commit": "cc0d1348e87f3570d82af4d0f46f628e9cec9af4",
+      "computedHash": "2ad00561193123ef0ca06656d92156c5fc24afe31f9a1d259237a4ca0a0b75cb",
+      "skillPath": "add-page-test/SKILL.md",
+      "source": "clickCA/skills",
+      "sourceType": "github"
+    },
     "afk": {
       "commit": "0a657eaee0c43cbc6ec32ccb92abe9a946c972a6",
       "computedHash": "36877a032a45a6659b596031d530706c71bd062f294b8c106ad7b8b4570f542d",
@@ -77,6 +84,27 @@
       "source": "jakubkrehel/skills",
       "sourceType": "github"
     },
+    "code-standard": {
+      "commit": "cc0d1348e87f3570d82af4d0f46f628e9cec9af4",
+      "computedHash": "a11ae2244417df5dcf8533a5fdd566618473b304368fda405c2e5f7249136778",
+      "skillPath": "code-standard/SKILL.md",
+      "source": "clickCA/skills",
+      "sourceType": "github"
+    },
+    "component-testing": {
+      "commit": "cc0d1348e87f3570d82af4d0f46f628e9cec9af4",
+      "computedHash": "22eac37beae48847c2ab86928ebbc0e9e7985843453aac404b67e41eb760e259",
+      "skillPath": "component-testing/SKILL.md",
+      "source": "clickCA/skills",
+      "sourceType": "github"
+    },
+    "deploy-poc": {
+      "commit": "cc0d1348e87f3570d82af4d0f46f628e9cec9af4",
+      "computedHash": "2e1e9ad976dd6b7789fde4dd9aa4a5f4d071716dce215ebeee8349f77161c0cf",
+      "skillPath": "deploy-poc/SKILL.md",
+      "source": "clickCA/skills",
+      "sourceType": "github"
+    },
     "explain-interface": {
       "commit": "0a657eaee0c43cbc6ec32ccb92abe9a946c972a6",
       "computedHash": "21ac62910306392f1ba935a1fd1d80dfd87e4ba0d83fefcfc3206043fd8d2c2e",
@@ -89,6 +117,27 @@
       "computedHash": "77008a18d758ea6f18f72f650b3dde6f71522bedfa349d25d548ed5f0b9c3e5a",
       "skillPath": "skills/interface-review/SKILL.md",
       "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    },
+    "minimal-comments": {
+      "commit": "cc0d1348e87f3570d82af4d0f46f628e9cec9af4",
+      "computedHash": "b49389c35be8682bc90fb1763f9363a1538d8fc061f0a925447d949337d7b4ff",
+      "skillPath": "minimal-comments/SKILL.md",
+      "source": "clickCA/skills",
+      "sourceType": "github"
+    },
+    "pick-up-issue": {
+      "commit": "cc0d1348e87f3570d82af4d0f46f628e9cec9af4",
+      "computedHash": "a9896326534c613411b02bcbaf4df3e0b6a04e5d3d737d972589486d61b08952",
+      "skillPath": "pick-up-issue/SKILL.md",
+      "source": "clickCA/skills",
+      "sourceType": "github"
+    },
+    "repo-structure": {
+      "commit": "cc0d1348e87f3570d82af4d0f46f628e9cec9af4",
+      "computedHash": "1c321e38af1d8131f7904d2414cad031727f9b2594e5c2dcaf69ea1ee4f0f44e",
+      "skillPath": "repo-structure/SKILL.md",
+      "source": "clickCA/skills",
       "sourceType": "github"
     },
     "state-machine": {

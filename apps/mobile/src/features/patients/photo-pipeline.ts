@@ -6,8 +6,6 @@ import {
 } from '@groundwork/clinic-core'
 import type { PhotoCandidate } from '../../store/mobile-store'
 
-// Validation precedes putPhoto: a refusal must write no bytes (mobile keys are content-addressed).
-
 export type PhotoRefusalCode = 'photo.invalid' | 'photo.too_large' | 'attachment.duplicate'
 
 export class PhotoRefusal extends Error {
@@ -28,7 +26,6 @@ export interface ValidatedPhoto {
   size: number
 }
 
-// Refusals carry the stable code the UI translates.
 export const validatePhotoCandidate = async (
   candidate: PhotoCandidate,
   attachments: Attachment[],
@@ -58,7 +55,6 @@ export const validatePhotoCandidate = async (
   return { bytes: candidate.bytes, mime: candidate.mime, contentHash, size: candidate.bytes.length }
 }
 
-// Shared bytes must survive removing only one Attachment.
 export const sharesStoredBytes = (attachments: Attachment[], attachment: Attachment): boolean =>
   attachments.some(
     (other) =>

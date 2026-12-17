@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Only the transport is replaced: the network is the boundary. Everything
-// above it — the cycle's decisions and the reducer's rules — is the real code.
 vi.mock('@/shared/api/sync', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/shared/api/sync')>()
   return { ...actual, pushDocument: vi.fn(), pullDocument: vi.fn() }
@@ -12,26 +10,16 @@ import { createEmptyClinicState, newVisit, type ClinicState, type Owner } from '
 import { initialSession, clinicSyncAdapter, reducer, type Store } from '../store'
 import { documentFingerprint, runSync, type SyncInput } from '../sync'
 
-/**
- * Sync: the whole clinic document is the unit of sync. A device
- * pushes only against the exact version it last saw; anything else becomes an
- * explicit conflict. These tests pin the cycle's decisions and the reducer's
- * handling of its outcomes, with the server itself mocked at the transport.
- */
-
 const config: SyncConfig = { url: 'https://sync.test', deviceName: 'Front desk' }
 
 const metaAt = (serverVersion: number, dirty = false): SyncMeta => ({ deviceId: 'dev-1', serverVersion, dirty })
 
-/** One local document for the whole file: a fresh one per call would carry a
- * new clinic id — and a new fingerprint — and prove nothing about retries. */
 const local: ClinicState = createEmptyClinicState()
 
 const document = (): ClinicState => local
 
 const owner: Owner = { id: 'o-9', name: 'Nan', phone: '0810000000', version: 1 }
 
-/** A server copy that differs from the local one by one extra owner. */
 const serverCopy = (): ClinicState => ({ ...createEmptyClinicState(), clinic: local.clinic, owners: [owner] })
 
 const mockedPush = vi.mocked(pushDocument)
@@ -145,8 +133,6 @@ describe('runSync — refusals', () => {
     const result = await run({ dirty: true })
 
     expect(result.outcome).toMatchObject({ type: 'conflict', version: 6, document: { owners: [owner] } })
-    // The local bookkeeping is untouched: the device still sits on version 3
-    // with its change pending.
     expect(result.meta).toEqual(metaAt(3, true))
     expect(mockedPull).toHaveBeenCalledWith(config, document().clinic.id, 0)
   })
@@ -195,8 +181,6 @@ describe('runSync — a device with nothing pending', () => {
   })
 
   it('refuses a copy this device cannot read', async () => {
-    // The server refuses such a document on the way in; a corrupt copy must
-    // still never reach the reducer on the way out.
     mockedPull.mockResolvedValueOnce({ version: 6, document: { clinic: { id: 'c-1' }, visits: 'corrupt' }, updatedAt: null } satisfies PullResult)
     const result = await run()
 
@@ -231,22 +215,18 @@ const baseStore = (): Store => ({ data: document(), session: { ...initialSession
 
 const connected = () => reducer(baseStore(), { type: 'syncConfigure', url: 'https://sync.test/', deviceName: ' Front desk ' })
 
-/** A device that pushed version 3 while the server had moved to version 6. */
 const conflicted = () => {
   const store = connected()
   return reducer(store, { type: 'syncSettled', outcome: { type: 'conflict', version: 6, document: serverCopy() }, sent: store.data })
 }
 
-/** The same store an instant after the server acknowledged everything. */
 const syncedStore = (store: Store): Store => ({ data: store.data, session: { ...store.session, syncDirty: false } })
 
-/** Another clinic that already lives on the server. */
 const foreignClinic = (): ClinicState => ({ ...createEmptyClinicState(), clinic: { ...createEmptyClinicState().clinic, id: 'clinic-other', name: 'Baan Sathorn Animal Clinic', setupComplete: true }, owners: [owner] })
 
 const firstTime = (overrides: Partial<SyncInput<ClinicState>> = {}) =>
   runSync({ config, meta: metaAt(0), document: local, dirty: true, online: true, adapter: clinicSyncAdapter, ...overrides })
 
-/** The first call a new device makes: "which clinic does this server hold?" */
 const askedWhichClinic = () => expect(mockedPull.mock.calls[0].slice(1)).toEqual([null, 0])
 
 describe('runSync — a device meeting the server for the first time', () => {
@@ -282,7 +262,6 @@ describe('runSync — a device meeting the server for the first time', () => {
   })
 
   it('carries on when the server already holds this very clinic, leaving the version check to decide', async () => {
-    // A reinstalled device: same clinic id, local records the server may not have.
     pullCopy(serverCopy(), 4)
     mockedPush.mockResolvedValueOnce({ ok: false, reason: 'conflict', version: 4 } satisfies PushResult)
     pullCopy(serverCopy(), 4)
@@ -406,7 +385,6 @@ describe('reducer — settled cycles', () => {
 
     const revoked = reducer(store, { type: 'syncSettled', outcome: { type: 'revoked' }, sent: store.data })
     expect(revoked.session).toMatchObject({ syncStatus: 'revoked', syncDirty: true })
-    // A revoked device stops asking; the server would only refuse again.
     expect(reducer(revoked, { type: 'syncRequest' })).toBe(revoked)
   })
 })

@@ -13,11 +13,6 @@ import type { Appointment, Owner, Patient } from '@/shared/domain/types'
 import { Button } from '@/shared/ui/button'
 import { Popover, type AnchorPoint } from './popover'
 
-/**
- * Google-Calendar-style appointment popover: click a block to see its details
- * and run the lifecycle actions in place (check in, start the encounter,
- * complete, reschedule, no-show, cancel). Replaces the old inline day card.
- */
 export const AppointmentDetails = ({
   appointment: a,
   patient,
@@ -117,9 +112,6 @@ export const AppointmentDetails = ({
               </Button>
             )}
           </div>
-          {/* A checked-in patient can still leave, be marked no-show or be
-              moved — the same exits as a booked appointment (BUG-15). An
-              in-consult appointment can only be cancelled outright. */}
           {(a.status === 'booked' || a.status === 'checked_in' || a.status === 'in_consult') && (
             <div className="appointment-secondary">
               {a.status !== 'in_consult' && (

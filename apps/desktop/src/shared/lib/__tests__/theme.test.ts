@@ -52,7 +52,6 @@ describe('mobile theme lock (issue 0004)', () => {
     expect(getTheme()).toBe('system')
     applyTheme()
     expect(document.documentElement.classList.contains('dark')).toBe(true)
-    // setTheme must not overwrite the stored desktop preference.
     setTheme('light')
     expect(window.localStorage.getItem('clinicbook:theme')).toBe('light')
     expect(document.documentElement.classList.contains('dark')).toBe(true)

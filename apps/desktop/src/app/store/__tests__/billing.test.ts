@@ -1,32 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { batchRemaining } from '@/shared/domain/pharmacy'
-import { createEmptyPharmacyState, type PharmacyState } from '@/shared/domain/pharmacy-document'
+import { type PharmacyState } from '@/shared/domain/pharmacy-document'
+import { pharmacyBaseStore as baseStore, pharmacyProductDraft as productDraft } from '@/test/factories'
 import { initialPharmacySession as initialSession, pharmacyReducer as reducer, type PharmacyStore as Store } from '../pharmacy-store'
-
-/**
- * Counter, dispensing, billing and refunds. The rules pinned here are the
- * ones that keep money and stock honest: a sale consumes stock once, a
- * dispensing is billed once, and a refund never rewrites or deletes the sale.
- */
-
-const baseStore = (data?: Partial<PharmacyState>): Store => ({
-  data: { ...createEmptyPharmacyState(), ...data },
-  session: { ...initialSession },
-})
-
-const productDraft = {
-  name: 'Amoxicillin 50 mg',
-  sku: 'AMOX-50',
-  category: 'medicine' as const,
-  type: 'medicine' as const,
-  regulatory: 'veterinary_medicine' as const,
-  unit: 'box',
-  purchasePriceMinor: 12000,
-  sellingPriceMinor: 18000,
-  trackBatches: true,
-  trackExpiry: true,
-  minimumStock: 5,
-}
 
 const receive = (store: Store, invoiceNumber: string, batchNumber: string, expiryDate: string, quantity: number, unitCostMinor = 10000): Store =>
   reducer(store, {
@@ -37,14 +13,12 @@ const receive = (store: Store, invoiceNumber: string, batchNumber: string, expir
     lines: [{ productId: store.data.products[0].id, batchNumber, expiryDate, quantity, unitCostMinor }],
   })
 
-/** A supplier, one product and one received batch of 100. */
 const withStock = () => {
   const supplied = reducer(baseStore(), { type: 'supplierCreate', supplier: { name: 'Vet Supply Co' } })
   const catalogued = reducer(supplied, { type: 'productCreate', product: productDraft })
   return receive(catalogued, 'INV-001', 'A001', '2099-12', 100)
 }
 
-/** A prescription for the stocked product, so it can be dispensed. */
 const withPrescription = (): Store =>
   reducer(withStock(), {
     type: 'prescriptionCreate',
@@ -157,7 +131,6 @@ describe('dispensing', () => {
     expect(sale.status).toBe('open')
     expect(sale.lines[0]).toMatchObject({ sourceType: 'dispensing', sourceId: dispensing.id })
 
-    // Settling the clinical bill records money only: the stock left at dispensing.
     const settled = reducer(dispensed, { type: 'saleSettle', saleId: sale.id, payment: { method: 'cash' } })
     expect(settled.data.sales[0].status).toBe('paid')
     expect(settled.data.stockMovements.length).toBe(before + 1)
@@ -222,7 +195,6 @@ describe('prescription-only products', () => {
   })
 })
 
-/** A clinic with a sync server configured, in the given connection state. */
 const configured = (syncStatus: 'offline' | 'synced') => {
   const store = withStock()
   return { ...store, session: { ...store.session, syncConfig: { url: 'https://sync.test', deviceName: 'Counter' }, syncStatus } }
@@ -235,7 +207,6 @@ describe('online validation once sync is configured', () => {
     expect(attempted.data.sales).toHaveLength(0)
     expect(attempted.session.lastRejection).toMatchObject({ code: 'sync.offline' })
 
-    // A held bill reserves nothing, so it is safe to prepare offline.
     const held = hold(offline)
     expect(held.data.sales).toHaveLength(1)
     expect(held.data.sales[0].status).toBe('open')

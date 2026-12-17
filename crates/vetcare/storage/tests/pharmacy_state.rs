@@ -8,8 +8,6 @@ fn open_temp() -> db::Db {
     db::open(&path).expect("init failed")
 }
 
-/// contracts/fixtures/pharmacy-document.json is the canonical pharmacy document the TS
-/// isPharmacyState guard is pinned to as well.
 const FIXTURE_STATE: &str = include_str!("../../../../contracts/fixtures/pharmacy-document.json");
 
 #[test]
@@ -34,7 +32,6 @@ fn the_two_documents_are_stored_independently() {
     pharmacy::state_save(&database, &pharmacy_document).unwrap();
     vetcare_storage::clinic::state_save(&database, &clinic_document).unwrap();
 
-    // Writing the clinic never touches the pharmacy, and the other way round.
     assert_eq!(
         pharmacy::state_load(&database).unwrap()["pharmacy"]["id"],
         "pharmacy-01"

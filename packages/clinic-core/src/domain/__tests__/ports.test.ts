@@ -4,12 +4,6 @@ import { isClinicState, parseClinicState } from '../guards'
 import { initialSession, reducer, type Store } from '../../store/clinic-reducer'
 import type { ReducerPorts } from '../ports'
 
-/**
- * Port-contract tests (Phase 1): fixture guards accept/backfill/reject, and
- * the clinic reducer reads ids and time only through the injected ports —
- * the exact seam the Expo mobile provider uses in Phase 2.
- */
-
 const fakePorts = (ids: string[]): ReducerPorts => {
   let next = 0
   return {
@@ -66,7 +60,6 @@ describe('reducer port injection', () => {
       code: 'patient.duplicate_microchip',
       message: 'A patient with that microchip number already exists.',
     })
-    // Blank chips never collide, and keeping your own chip is not a duplicate.
     const unchipped = reducer(store, { type: 'patientCreate', ownerId: 'owner-1', patient: { ...draft, name: 'Luna', microchip: '' } }, ports)
     expect(unchipped.data.patients).toHaveLength(2)
     expect(unchipped.session.lastRejection).toBeUndefined()

@@ -24,13 +24,9 @@ export default defineConfig({
     ],
   },
   server: {
-    // Pin IPv4: on this machine `localhost` otherwise binds ::1 only,
-    // which the Tauri WebView (127.0.0.1) cannot reach in dev.
     host: "127.0.0.1",
     port: 1420,
     strictPort: true,
-    // Fonts live in `contracts/design/fonts` (ADR-0034); the dev
-    // server must be allowed to serve them from outside the app root.
     fs: {
       allow: [path.resolve(import.meta.dirname, "../..")],
     },

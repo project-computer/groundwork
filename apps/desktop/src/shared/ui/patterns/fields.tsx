@@ -21,7 +21,6 @@ interface SearchFieldProps extends Omit<ComponentProps<'input'>, 'value' | 'onCh
   onValueChange: (value: string) => void
 }
 
-/** Search input with a leading icon and a clear affordance. */
 export const SearchField = ({ value, onValueChange, className, ...props }: SearchFieldProps) => {
   const { t } = useLingui()
   return (
@@ -90,7 +89,6 @@ export const PageHeader = ({ title, description, action }: { title: string; desc
   )
 }
 
-/** Compact count pills that summarise a list page (visits, patients…). */
 export const StatChips = ({ children }: { children: ReactNode }) => <div className="stat-chips">{children}</div>
 
 export const StatChip = ({ value, label }: { value: ReactNode; label?: ReactNode }) => (
@@ -100,11 +98,6 @@ export const StatChip = ({ value, label }: { value: ReactNode; label?: ReactNode
   </span>
 )
 
-/**
- * The one empty state for primary content: dashed card, icon, a plain
- * statement and an optional hint or action. Side panels keep the lighter
- * one-line `.empty-state` text.
- */
 export const EmptyState = ({ icon, title, hint, action }: { icon?: ReactNode; title: ReactNode; hint?: ReactNode; action?: ReactNode }) => (
   <div className="empty-state-card">
     {icon && (

@@ -7,11 +7,6 @@ import { LocaleProvider } from "@/shared/lib/i18n"
 import { Encounter } from "@/features/visits/encounter"
 import { readDocument, seedDocument as persistDocument } from "@/test/document"
 
-/**
- * The encounter is one structured page: every section is on it, the section
- * index jumps between them, and edits save straight into the visit.
- */
-
 const seed = () =>
   persistDocument({
       clinic: { id: "c-1", name: "Layout Clinic", timezone: "Asia/Bangkok", currency: "THB", setupComplete: true },
@@ -41,7 +36,6 @@ const savedCc = async () => (await readDocument<{ visits?: { cc?: string }[] }>(
 
 const encounter = () => document.querySelector('[data-testid="encounter"]')
 
-/** Renders the encounter once the store has hydrated the seeded document. */
 const Harness = () => {
   const { data, hydrated } = useClinic()
   const visit = data.visits[0]
@@ -92,7 +86,6 @@ it("switches between split sections and one document, and remembers the choice",
   expect((single.element() as HTMLTextAreaElement).value).toContain("CC: Vomiting for 2 days")
   expect(localStorage.getItem("vetcare:encounter-layout:v2")).toBe("single")
 
-  // The one-box note writes back into the visit's own fields.
   await single.fill("CC: Vomiting for 4 days")
   await expect.poll(savedCc, { timeout: 2000 }).toBe("Vomiting for 4 days")
 

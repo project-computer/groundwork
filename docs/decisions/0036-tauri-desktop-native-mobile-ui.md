@@ -9,7 +9,7 @@
 
 ADR-0034 replaced the single web UI in platform shells with a fully
 native UI per platform. All six shells shipped, but the cost is now
-visible in `docs/UI-PARITY.md`: every feature (POS cart, reports,
+visible: every feature (POS cart, reports,
 calendar, visit review, localization) is implemented once per UI
 surface, surfaces lag each other (Windows reporting, full TH form
 labels outside Android), and look-and-feel drift has to be chased per

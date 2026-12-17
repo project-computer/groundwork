@@ -18,10 +18,6 @@ interface InventoryPanelProps {
   onReceive: () => void
 }
 
-/**
- * Batch-level inventory. Quantities are read from the ledger, never from an
- * editable balance, so this table is the truth the reducer already enforces.
- */
 export const InventoryPanel = ({ onReceive }: InventoryPanelProps) => {
   const { data } = usePharmacy()
   const { t } = useLingui()

@@ -1,12 +1,6 @@
 import type { SyncConfig, SyncMeta } from '@groundwork/clinic-core'
 import { mobileTransport, registerDeviceWithAdminToken } from '../transport'
 
-/**
- * Contract tests for the mobile fetch transport: status→outcome mapping must
- * match the desktop transport exactly (protocol v1 parity), proven against
- * a fake fetch — no server, no device.
- */
-
 const config: SyncConfig = { url: 'https://sync.example.test/', token: 'dev-token', deviceName: 'Phone' }
 const meta: SyncMeta = { deviceId: 'device-1', serverVersion: 3, dirty: true }
 const doc = { clinic: { id: 'clinic-1', name: 'Test' } }

@@ -6,20 +6,10 @@ import { useTheme } from './theme'
 
 export interface SaveStatusProps {
   status: Session['saveStatus']
-  /** Stable save error code/message (`session.saveError`), when failed. */
   saveError?: string
-  /** Re-attempts the failed save; shown only on failure. */
   onRetry?: () => void
 }
 
-/**
- * Honest persistence feedback (R-2): mirrors the web save status — quiet
- * idle, "Saving…" while the debounced write is pending, "Saved" once the
- * document is durably stored, and a loud failure with retry. A failed save
- * keeps the document in memory, so the copy says so instead of implying
- * the edit was dropped; a low-storage failure (`storage.full`, R-10)
- * explains the likely cause.
- */
 export const SaveStatus = ({ status, saveError, onRetry }: SaveStatusProps) => {
   const theme = useTheme()
   if (status === 'idle') return null

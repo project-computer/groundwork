@@ -7,11 +7,6 @@ import { Input } from '@/shared/ui/input'
 import { useClinic } from '@/app/store/store'
 import { prefersFinePointer } from '@/shared/lib/utils'
 
-/**
- * First run (issue 0006): the only thing the clinic must provide before the
- * app is usable is its own identity — name, contact, address. Everything
- * else keeps a working default and is editable later in Settings.
- */
 export const Onboarding = () => {
   const { dispatch } = useClinic()
   const { t } = useLingui()

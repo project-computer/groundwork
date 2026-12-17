@@ -1,9 +1,5 @@
 import { expect, test } from '@playwright/test'
 
-// Page tests stay shell-level: the boundary between the two documents and the
-// counter's own stock. Detailed forms are covered by component tests.
-// No imports from src/: the dev server serves the compiled app.
-
 const clinicDocument = {
   clinic: { id: 'clinic-e2e', name: 'E2E Clinic', timezone: 'Asia/Bangkok', currency: 'THB', setupComplete: true },
   owners: [{ id: 'o-1', name: 'Clinic Owner', phone: '0810000000', version: 1 }],
@@ -57,7 +53,6 @@ const pharmacyDocument = {
   audit: [],
 }
 
-/** Both documents, through the localStorage keys the browser build migrates on first load. */
 const seedBoth = async (page: import('@playwright/test').Page) => {
   await page.addInitScript(
     ({ clinic, pharmacy }) => {
@@ -72,7 +67,6 @@ test('the clinic and the pharmacy are separate documents in one shell', async ({
   await seedBoth(page)
   await page.goto('/')
 
-  // The clinic starts with its own records and none of the pharmacy's.
   await expect(page.getByText('Clinic Pet').first()).toBeVisible()
   await expect(page.getByText('Pharmacy Medicine')).toHaveCount(0)
 
@@ -82,7 +76,6 @@ test('the clinic and the pharmacy are separate documents in one shell', async ({
   await expect(page.getByText('Pharmacy Medicine').first()).toBeVisible()
   await expect(page.getByText('Clinic Pet')).toHaveCount(0)
 
-  // And the clinic never picks up pharmacy records.
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Patients', exact: true }).click()
   await expect(page.getByText('Clinic Pet').first()).toBeVisible()
   await expect(page.getByText('Pharmacy Medicine')).toHaveCount(0)
@@ -114,7 +107,6 @@ test('the pharmacy counter sells from the pharmacy stock', async ({ page }) => {
   await expect(page.getByText(/SL-\d{4}-0001/)).toBeVisible()
   await expect(page.getByText('Paid').first()).toBeVisible()
 
-  // The sale consumed one unit of the batch through the ledger.
   await page.getByRole('tab', { name: 'Inventory' }).click()
   await expect(page.locator('.batches-table .table-row').first()).toContainText('49')
 })

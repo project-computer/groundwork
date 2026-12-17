@@ -8,22 +8,15 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("../migrations/0001_init.sql")),
     (2, include_str!("../migrations/0002_vetdesk_model.sql")),
     (3, include_str!("../migrations/0003_clinic_state.sql")),
-    // 0004 (sync_meta) belonged to the deleted Go sidecar. 0005 removed the
-    // VetDesk-era tables; 0006 removes the rest of the normalized schema —
-    // the document in clinic_state is the only store (0006_p0_scope.sql).
     (5, include_str!("../migrations/0005_drop_dead_tables.sql")),
     (6, include_str!("../migrations/0006_p0_scope.sql")),
-    // The pharmacy is its own document and store (ADR 0031/0032).
     (7, include_str!("../migrations/0007_pharmacy_state.sql")),
 ];
 
 pub struct Db {
     pub conn: Mutex<Connection>,
     pub path: PathBuf,
-    /// Set when a corrupt database file was moved aside at startup
-    /// (docs/BACKEND.md B1.3) — the file is kept, never deleted.
     pub recovered: Option<String>,
-    /// Startup `PRAGMA quick_check` result, surfaced in Settings → Data.
     pub check_ok: bool,
 }
 
@@ -41,15 +34,10 @@ fn open_connection(path: &Path) -> rusqlite::Result<Connection> {
     let conn = Connection::open(path)?;
     conn.pragma_update(None, "foreign_keys", "ON")?;
     conn.pragma_update(None, "journal_mode", "WAL")?;
-    // Durability: with WAL, FULL syncs before every commit, so a power cut
-    // cannot lose a saved note. SQLite's default — pinned here and by a test
-    // so a future change has to argue for it.
     conn.pragma_update(None, "synchronous", "FULL")?;
     Ok(conn)
 }
 
-/// `true` when `PRAGMA quick_check` says the file is healthy; a query error
-/// counts as unhealthy, never as healthy.
 fn quick_check_ok(conn: &Connection) -> bool {
     conn.query_row("PRAGMA quick_check", [], |row| row.get::<_, String>(0))
         .ok()
@@ -57,8 +45,6 @@ fn quick_check_ok(conn: &Connection) -> bool {
         == Some("ok")
 }
 
-/// Moves a broken database (and its WAL/SHM) aside, keeping the bytes for
-/// recovery. The app then starts on a fresh database and tells the clinic.
 fn move_aside(path: &Path) -> rusqlite::Result<String> {
     let stamp = Utc::now().format("%Y%m%d-%H%M%S");
     let mut moved = String::new();
@@ -95,9 +81,6 @@ fn finish(conn: Connection, path: &Path, recovered: Option<String>) -> Result<Db
     })
 }
 
-/// Opens the clinic database, recovering instead of failing when the file is
-/// corrupt: a broken file is moved aside (kept as `clinic.db.corrupt-<stamp>`)
-/// and the app starts on a fresh one. The clinic is never locked out.
 pub fn open(path: &Path) -> Result<Db, rusqlite::Error> {
     let mut recovered: Option<String> = None;
     let conn = match open_connection(path) {

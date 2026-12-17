@@ -5,12 +5,6 @@ import { page } from 'vitest/browser'
 import { App } from '@/app/App'
 import { newVisit } from '@/shared/domain/types'
 
-/**
- * The review dialog has two exits: "Return to edit" goes back to the same
- * encounter, while the primary Close ends the visit session and returns to
- * the visits list, so leaving review is a visible page change.
- */
-
 const STORAGE_KEY = 'vetcare:state:v1'
 
 const seed = () =>

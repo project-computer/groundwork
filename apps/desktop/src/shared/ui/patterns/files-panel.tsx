@@ -14,13 +14,6 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 
-
-/**
- * Documents & photos (design-plan §6.4): choose a file, preview it, add a
- * caption, confirm the destination patient/visit, then the bytes are stored
- * locally and the row is committed with the document. A failed store can be
- * retried without re-selecting the file.
- */
 export const FilesPanel = ({ patient, visits, defaultVisitId, inline = false }: { patient: Patient; visits: Visit[]; defaultVisitId?: string; inline?: boolean }) => {
   const { data, dispatch } = useClinic()
   const [pending, setPending] = useState<{ file: File; kind: Attachment['kind']; preview: string | null } | null>(null)
@@ -34,7 +27,6 @@ export const FilesPanel = ({ patient, visits, defaultVisitId, inline = false }: 
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    // The preview URL is created where the file is chosen — no effect needed.
     const preview = kind === 'photo' && file.type.startsWith('image/') ? URL.createObjectURL(file) : null
     setPending({ file, kind, preview })
   }
@@ -103,7 +95,6 @@ export const FilesPanel = ({ patient, visits, defaultVisitId, inline = false }: 
   )
 }
 
-/** Loads the stored bytes into an <img> source, revoking it on unmount. */
 const useAttachmentUrl = (attachment: Attachment): string | null => {
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
@@ -152,7 +143,6 @@ const AttachmentTile = ({ attachment, visits, onDelete }: { attachment: Attachme
   )
 }
 
-/** Document-style attachment: the image (or file row) reads as part of the note. */
 const AttachmentFigure = ({ attachment, visits, onDelete }: { attachment: Attachment; visits: Visit[]; onDelete: () => void }) => {
   const { t } = useLingui()
   const [previewing, setPreviewing] = useState(false)
@@ -211,7 +201,6 @@ interface AttachDialogProps {
   onClose: () => void
 }
 
-/** Preview → caption → destination → store bytes → commit the row. */
 const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: AttachDialogProps) => {
   const { data, dispatch, session } = useClinic()
   const { t } = useLingui()
@@ -221,7 +210,6 @@ const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: Att
   const [error, setError] = useState<string | null>(null)
   const isPhoto = pending.kind === 'photo' && pending.preview !== null
 
-  // The blob URL lives exactly as long as the dialog is open.
   useEffect(() => {
     return () => {
       if (pending.preview) URL.revokeObjectURL(pending.preview)
@@ -234,9 +222,6 @@ const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: Att
     setError(null)
     void (async () => {
       try {
-        // Photos are downscaled before storage so they stay fast to browse;
-        // documents keep their original bytes. Either way the file stays
-        // selected, so a failed store retries without re-choosing it.
         const blob = isPhoto ? await downscaleImage(pending.file) : pending.file
         const id = crypto.randomUUID()
         const stored = await putPhoto(id, blob)
@@ -253,10 +238,6 @@ const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: Att
           contentHash: stored.contentHash,
           createdAt: new Date().toISOString(),
         }
-        // Learn the verdict from the same reducer, synchronously: accepted
-        // closes the dialog; refused (duplicate content, gone patient)
-        // deletes the just-stored bytes again and explains why here, so no
-        // orphan blob is left behind (BUG-16).
         const simulated = reducer({ data, session }, { type: 'attachmentAdd', attachment })
         dispatch({ type: 'attachmentAdd', attachment })
         const rejection = simulated.session.lastRejection

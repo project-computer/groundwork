@@ -72,7 +72,6 @@ it("lists visits grouped by day with the patient, complaint and vet", async () =
 
   expect(rows().length).toBe(3)
   expect(document.querySelector(".visit-day-head h3")?.textContent).toContain("Today")
-  // The visit linked to an appointment shows that vet.
   expect(document.querySelector(".visit-agenda-title")?.textContent).toContain("Dr. Pim")
 })
 
@@ -94,7 +93,6 @@ it("opens the encounter from a row with every section indexed", async () => {
   await page.getByTestId("visit-row").first().click()
   await expect.poll(() => document.querySelector('[data-testid="encounter"]')).not.toBeNull()
 
-  // One index entry per section, and the section with content is marked.
   expect(document.querySelectorAll(".section-nav a").length).toBe(8)
   expect(document.querySelectorAll(".encounter-section[data-done]").length).toBe(1)
 })

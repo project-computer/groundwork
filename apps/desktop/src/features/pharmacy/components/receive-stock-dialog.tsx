@@ -35,11 +35,6 @@ const emptyLine = (product?: Product): LineDraft => ({
   unitCost: product ? (product.purchasePriceMinor / 100).toFixed(2) : '0.00',
 })
 
-/**
- * The receiving transaction: supplier invoice + repeatable lines. Confirming
- * dispatches one purchase; the reducer creates the batches and ledger
- * movements together, so the screen never writes stock itself.
- */
 export const ReceiveStockDialog = ({ onClose }: ReceiveStockDialogProps) => {
   const { data } = usePharmacy()
   const { t } = useLingui()
@@ -48,8 +43,6 @@ export const ReceiveStockDialog = ({ onClose }: ReceiveStockDialogProps) => {
   const [receivedOn, setReceivedOn] = useState(todayKey())
   const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine(data.products[0])])
   const [error, setError] = useState<string | null>(null)
-  // Closes only when the purchase was accepted (no duplicate invoice, no
-  // expired batch…); a refusal keeps every line and shows the reason.
   const { submit: submitPurchase, error: rejection } = usePharmacySubmit(onClose)
 
   const productById = new Map(data.products.map((product) => [product.id, product]))

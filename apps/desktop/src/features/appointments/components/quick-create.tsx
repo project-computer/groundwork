@@ -17,12 +17,6 @@ const minutesOfTime = (value: string): number => {
   return Number.isFinite(hour) && Number.isFinite(minute) ? hour * 60 + minute : 0
 }
 
-/**
- * Google-Calendar-style quick create: click or drag an empty slot and the
- * small form opens on the spot with patient, reason, time and duration.
- * Saving books straight away; "More options" hands the draft to the full
- * booking dialog (veterinarian, clash override, date editing).
- */
 export const QuickCreate = ({
   slot,
   anchor,

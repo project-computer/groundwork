@@ -11,15 +11,6 @@ import {
   type MobileStoreDeps,
 } from '../mobile-store'
 
-/**
- * Debounced persistence with an honest save status (R-2), driven through the
- * real reducer and a controllable persistence fake: saves can be held
- * (delayed), failed once, or failed with a low-storage error. The pairing
- * provider is the "relaunch" in the kill drill — unmounting before the
- * debounce fires is process death, and the fresh provider boots from
- * whatever the fake actually stored.
- */
-
 interface FakePersistence {
   port: PersistencePort<ClinicState>
   snapshot: () => ClinicState | null
@@ -136,7 +127,6 @@ const renameClinic = async (name: string): Promise<void> => {
   await fireEvent.press(activeScreen.getByTestId('probe-rename'))
 }
 
-/** Flushes passive effects (the debounce effect dispatching `saving`). */
 const flushEffects = async (): Promise<void> => {
   await waitFor(() => expect(activeScreen?.getByTestId('probe-save-status').props.children).toBe('saving'))
 }
@@ -152,13 +142,11 @@ describe('mobile store debounced persistence (R-2)', () => {
 
     await renameClinic('New Name')
     await renameClinic('Newest Name')
-    // Still inside the 400 ms window: nothing written, status says saving.
     await waitFor(() => expect(screen.getByTestId('probe-save-status').props.children).toBe('saving'))
     expect(persistence.calls()).toBe(0)
     expect(screen.getByTestId('probe-name').props.children).toBe('Newest Name')
 
     await waitFor(() => expect(screen.getByTestId('probe-save-status').props.children).toBe('saved'), { timeout: 3000 })
-    // The burst coalesced into one write of the latest document.
     expect(persistence.calls()).toBe(1)
     expect(persistence.snapshot()?.clinic.name).toBe('Newest Name')
     expect(screen.getByTestId('probe-save-error').props.children).toBe('')
@@ -174,11 +162,6 @@ describe('mobile store debounced persistence (R-2)', () => {
     expect(persistence.calls()).toBe(0)
     expect(screen.getByTestId('probe-save-status').props.children).toBe('saving')
 
-    // Process death before the debounce fires: the pending write never
-    // lands (held here, discarded with the killed process's timer — the
-    // first tree is unmounted by cleanup at test end), so a relaunch over
-    // the same store boots from the last persisted document: the old
-    // value, whole and valid, never empty or half-written.
     persistence.holdSaves()
     const relaunched = await renderStore(persistence, lifecycle)
     expect(persistence.snapshot()?.clinic.name).toBe('Old Name')
@@ -227,7 +210,6 @@ describe('mobile store debounced persistence (R-2)', () => {
 
     await waitFor(() => expect(screen.getByTestId('probe-save-status').props.children).toBe('failed'), { timeout: 3000 })
     expect(screen.getByTestId('probe-save-error').props.children).toBe('disk went away')
-    // In memory the edit survives; on disk the old document is untouched.
     expect(screen.getByTestId('probe-name').props.children).toBe('New Name')
     expect(persistence.snapshot()?.clinic.name).toBe('Old Name')
 

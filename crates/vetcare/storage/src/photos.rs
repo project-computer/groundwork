@@ -5,11 +5,6 @@ use std::sync::Mutex;
 use base64::Engine as _;
 use serde_json::Value;
 
-/// Attachment bytes live on the filesystem beside the SQLite document: one
-/// file per attachment under `<app data dir>/photos/`, named by the
-/// attachment id. The document carries only metadata (types.ts `Attachment`),
-/// so storing, browsing and deleting a photo never rewrites clinical records.
-/// The cloud tier later syncs these files up; nothing here changes.
 pub struct PhotoStore {
     dir: Mutex<PathBuf>,
 }
@@ -23,8 +18,6 @@ pub fn init(data_dir: &Path) -> Result<PhotoStore, String> {
 }
 
 fn key_path(store: &PhotoStore, key: &str) -> Result<PathBuf, String> {
-    // Keys are generated ids joined with their extension; anything carrying a
-    // separator or a `..` is rejected, never resolved.
     if key.is_empty()
         || key.len() > 128
         || key
@@ -36,9 +29,6 @@ fn key_path(store: &PhotoStore, key: &str) -> Result<PathBuf, String> {
     Ok(store.dir.lock().map_err(|e| e.to_string())?.join(key))
 }
 
-/// Stores a data URL (`data:<mime>;base64,<payload>`) as a photo file and
-/// returns the storage key `<id>.<ext>`. Writes are atomic: the bytes land in
-/// a temp file first, then rename into place.
 pub fn save(store: &PhotoStore, id: &str, data_url: &str) -> Result<String, String> {
     let payload = data_url
         .strip_prefix("data:")
@@ -64,7 +54,6 @@ pub fn save(store: &PhotoStore, id: &str, data_url: &str) -> Result<String, Stri
     Ok(key)
 }
 
-/// Loads a photo file back as a data URL for the webview's <img>/<embed>.
 pub fn load(store: &PhotoStore, key: &str) -> Result<String, String> {
     let bytes =
         fs::read(key_path(store, key)?).map_err(|e| format!("failed to read photo: {e}"))?;
@@ -91,8 +80,6 @@ pub fn delete(store: &PhotoStore, key: &str) -> Result<(), String> {
     }
 }
 
-/// The photo directory, for modules that bundle files next to it (backups,
-/// snapshots live in sibling directories).
 pub fn dir(store: &PhotoStore) -> PathBuf {
     store
         .dir
@@ -101,12 +88,10 @@ pub fn dir(store: &PhotoStore) -> PathBuf {
         .unwrap_or_else(|_| PathBuf::from("photos"))
 }
 
-/// Raw bytes of one photo file — the backup container packs exactly these.
 pub fn read_bytes(store: &PhotoStore, key: &str) -> Result<Vec<u8>, String> {
     fs::read(key_path(store, key)?).map_err(|e| format!("failed to read photo: {e}"))
 }
 
-/// Writes raw bytes under a storage key, atomically like `save`.
 pub fn write_bytes(store: &PhotoStore, key: &str, bytes: &[u8]) -> Result<(), String> {
     let path = key_path(store, key)?;
     let temp = path.with_extension("tmp");
@@ -114,7 +99,6 @@ pub fn write_bytes(store: &PhotoStore, key: &str, bytes: &[u8]) -> Result<(), St
     fs::rename(&temp, &path).map_err(|e| format!("failed to finalize photo: {e}"))
 }
 
-/// Removes files no attachment refers to any more, and reports what went.
 pub fn prune_except(store: &PhotoStore, keys: &[String]) -> Result<Vec<String>, String> {
     let dir = dir(store);
     let entries = match fs::read_dir(&dir) {
@@ -138,8 +122,6 @@ pub fn prune_except(store: &PhotoStore, keys: &[String]) -> Result<Vec<String>, 
     Ok(removed)
 }
 
-/// Storage keys of local-file Attachments whose file has disappeared
-/// (docs/BACKEND.md B1.3) — shown in Settings → Data, never guessed.
 pub fn missing_files(state: &Value, store: &PhotoStore) -> Vec<String> {
     let mut missing = Vec::new();
     let Some(list) = state.get("attachments").and_then(Value::as_array) else {
@@ -189,7 +171,6 @@ mod tests {
         );
         delete(&store, &key).expect("delete");
         assert!(load(&store, &key).is_err(), "deleted photo must not load");
-        // Deleting again is idempotent.
         assert!(delete(&store, &key).is_ok());
     }
 

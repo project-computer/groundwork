@@ -7,27 +7,13 @@ import { runSync, type SyncResult } from '../sync'
 const url = process.env.SYNC_LIVE_URL
 const token = process.env.SYNC_LIVE_TOKEN
 
-/**
- * End to end: the real sync cycle, transport and reducer against a real sync
- * server (`make test-sync-e2e` builds and starts one). Nothing is mocked —
- * this is the proof that the client and `apps/sync-server` agree on the wire
- * and that two computers end up sharing one clinic document.
- *
- * Skipped unless `SYNC_LIVE_URL` is set, so the ordinary unit run never
- * depends on a server. Each test uses its own clinic and device ids, so the
- * suite is independent of whatever the server already holds.
- */
-
-/** The document a cycle ended with, when it ended by adopting one. */
 const adopted = (result: SyncResult): ClinicState => (result.outcome.type === 'pulled' ? result.outcome.document : createEmptyClinicState())
 
-/** Applies one reducer action to a document, exactly as the app would. */
 const apply = (data: ClinicState, action: Action): ClinicState => reducer({ data, session: initialSession }, action).data
 
 const addOwner = (data: ClinicState, name: string): ClinicState =>
   apply(data, { type: 'ownerCreate', owner: { id: `owner-${name.toLowerCase().replace(/\W+/g, '-')}`, name, phone: '0810000000', version: 0 } })
 
-/** A clinic that has already registered a patient. */
 const workingClinic = (): ClinicState => {
   let data: ClinicState = { ...createEmptyClinicState(), clinic: { ...createEmptyClinicState().clinic, name: 'Live Test Clinic', setupComplete: true } }
   data = apply(data, { type: 'ownerCreate', owner: { id: 'o-1', name: 'Nan', phone: '0810000000', version: 0 } })
@@ -39,11 +25,8 @@ const config = (deviceName: string): SyncConfig => ({ url: url!, token, deviceNa
 const freshMeta = (deviceId: string): SyncMeta => ({ deviceId, serverVersion: 0, dirty: false })
 const ownerNames = (data: unknown) => (data as ClinicState).owners.map((owner) => owner.name).toSorted()
 
-/** Two computers holding the same version of one clinic. */
 const twoComputers = async () => {
   const base = workingClinic()
-  // The server hosts several clinics across this suite, so each computer names
-  // the clinic it belongs to instead of relying on discovery.
   const frontDesk = { config: { ...config('Front desk'), clinicId: base.clinic.id }, meta: freshMeta('dev-front') }
   const backOffice = { config: { ...config('Back office'), clinicId: base.clinic.id }, meta: freshMeta('dev-back') }
 
@@ -55,7 +38,6 @@ const twoComputers = async () => {
   return { frontDesk, backOffice, base, uploaded, joined, backOfficeDocument: adopted(joined) }
 }
 
-/** The back office pushes its own edit after the front desk already moved the document on. */
 const backOfficeConflicts = async () => {
   const pair = await twoComputers()
   const frontDeskEdits = addOwner(pair.base, 'Added at the front desk')
@@ -87,25 +69,18 @@ describe.skipIf(!url)('live sync server', () => {
     expect(backOfficeDocument.clinic.id).toBe(base.clinic.id)
     expect(ownerNames(backOfficeDocument)).toEqual(['Nan'])
     expect(joined.meta).toMatchObject({ serverVersion: 1, dirty: false })
-    // A device appears in the device list when it first writes (pushes). The
-    // back office has only read so far; the conflict test below lists both.
   })
 
   it('refuses to merge two computers that changed the same data', async () => {
     const { base, refused } = await backOfficeConflicts()
 
-    // The back office still sits on version 1 with its edit pending, and is
-    // handed the other copy to look at.
     expect(refused.meta).toMatchObject({ serverVersion: 1, dirty: true })
     const otherCopy = refused.outcome.type === 'conflict' ? refused.outcome.document : null
     expect(otherCopy && ownerNames(otherCopy)).toEqual(['Added at the front desk', 'Nan'])
 
-    // Both computers are now known to the server: the front desk wrote, and
-    // the back office's refused attempt still registered it.
     const devices = await listDevices(config('Front desk'), base.clinic.id)
     expect(devices?.map((device) => device.name).toSorted()).toEqual(['Back office', 'Front desk'])
 
-    // Until someone decides, the server still holds the front desk's version.
     const untouched = await pullDocument(config('Front desk'), base.clinic.id, 0)
     expect(ownerNames(untouched.document)).toEqual(['Added at the front desk', 'Nan'])
   })
@@ -119,7 +94,6 @@ describe.skipIf(!url)('live sync server', () => {
     expect(ownerNames(adopted(chosen))).toEqual(['Added at the front desk', 'Nan'])
     expect(chosen.meta).toMatchObject({ serverVersion: 2, dirty: false })
 
-    // The front desk's work is intact and the back office's edit never reached the server.
     const stored = await pullDocument(config('Front desk'), base.clinic.id, 0)
     expect(ownerNames(stored.document)).toEqual(['Added at the front desk', 'Nan'])
   })
@@ -131,7 +105,6 @@ describe.skipIf(!url)('live sync server', () => {
     expect(kept.outcome).toMatchObject({ type: 'pushed', version: 3 })
     expect(kept.meta).toMatchObject({ serverVersion: 3, dirty: false })
 
-    // The front desk is one version behind with nothing pending: a plain sync catches it up.
     const caughtUp = await runSync({ ...frontDesk, meta: frontDeskPushed.meta, document: frontDeskEdits, dirty: false, online: true, adapter: clinicSyncAdapter })
     expect(caughtUp.outcome).toMatchObject({ type: 'pulled', version: 3 })
     expect(ownerNames(adopted(caughtUp))).toEqual(['Added in the back office', 'Nan'])

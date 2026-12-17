@@ -27,7 +27,6 @@ const appt = (id: string, startsAt: string, durationMin: number): Appointment =>
 
 describe('weekDays', () => {
   it('returns the Monday-start week containing the day', () => {
-    // 2026-10-28 is a Wednesday: the week runs Oct 26 (Mon) – Nov 1 (Sun).
     expect(weekDays('2026-10-28')).toEqual([
       '2026-10-26',
       '2026-10-27',
@@ -46,7 +45,6 @@ describe('weekDays', () => {
 
 describe('clinic day bucketing (BUG-13)', () => {
   it('buckets a UTC instant onto its clinic (+07:00) calendar day', () => {
-    // 01:30 ICT on Dec 13 is still Dec 12 in UTC.
     expect(apptDay('2026-12-12T18:30:04.001Z')).toBe('2026-12-13')
     expect(apptDay('2026-12-13T10:00:00+07:00')).toBe('2026-12-13')
     expect(apptDay('2026-12-13')).toBe('2026-12-13')
@@ -135,7 +133,6 @@ describe('layoutDay', () => {
 
   it('splits overlapping appointments into side-by-side lanes', () => {
     const laid = layoutDay([appt('a', '09:00', 60), appt('b', '09:30', 60), appt('c', '10:00', 60)])
-    // c overlaps b but starts after a ends: group has three events, two lanes.
     expect(laid.find((item) => item.appointment.id === 'a')).toMatchObject({ column: 0, columns: 2 })
     expect(laid.find((item) => item.appointment.id === 'b')).toMatchObject({ column: 1, columns: 2 })
     expect(laid.find((item) => item.appointment.id === 'c')).toMatchObject({ column: 0, columns: 2 })
@@ -143,8 +140,6 @@ describe('layoutDay', () => {
 
   it('reuses a lane once its appointment has ended', () => {
     const laid = layoutDay([appt('a', '09:00', 30), appt('b', '09:15', 30), appt('c', '09:45', 30)])
-    // a and b overlap (two lanes); c starts after both ended but stays in the
-    // same transitive group only if it overlaps b's end... it does not.
     expect(laid.map((item) => [item.appointment.id, item.column, item.columns])).toEqual([
       ['a', 0, 2],
       ['b', 1, 2],

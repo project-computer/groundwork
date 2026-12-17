@@ -5,7 +5,6 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 
-/** Inline walk-in form under the waiting queue (moved verbatim from index). */
 export const WalkInForm = ({
   patients,
   onSubmit,

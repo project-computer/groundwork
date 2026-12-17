@@ -64,9 +64,6 @@ describe('patient profile routes (R5 deep link)', () => {
   it('opens the right profile from the vetcare://patients/<id> deep link', async () => {
     const deepLink = 'vetcare://patients/p1'
     expect(appConfig.expo.scheme).toBe('vetcare')
-    // Expo Router maps vetcare://patients/<id> onto patients/[id] (the
-    // (tabs) group is stripped from the path) and hands the screen the
-    // id param; the route file itself is what makes that mapping real.
     mockParams = { id: deepLink.split('/').pop() }
     const { getAllByText, getByText, queryByText } = await renderWithStore(<PatientProfileScreen />)
     await waitFor(() => expect(getByText('Milo')).toBeTruthy())

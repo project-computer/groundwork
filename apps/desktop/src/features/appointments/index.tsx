@@ -30,13 +30,6 @@ import { UpcomingList } from './components/upcoming-list'
 import { WaitingQueue } from './components/waiting-queue'
 import type { AnchorPoint } from './components/popover'
 
-/**
- * Appointments & queue View — the calendar composition root. The Google-
- * Calendar-style time grid (day/week), month board, quick-create and details
- * popovers live in components beside this file; this owns the selected date,
- * mode, popover state and the reducer dispatches.
- */
-
 type CalendarMode = 'day' | 'week' | 'month'
 
 export const ScheduleView = () => {
@@ -129,7 +122,6 @@ export const ScheduleView = () => {
     })
   }
 
-  /** A drop or resize that lands on an occupied vet slot reopens the dialog so the clash is visible. */
   const attemptReschedule = (appointmentId: string, slot: AppointmentSlot) => {
     if (findAppointmentConflict(data.appointments, slot, appointmentId)) {
       openReschedule(appointmentId, {
@@ -162,9 +154,6 @@ export const ScheduleView = () => {
     setDetails({ id: appointment.id, anchor })
   }
 
-  // Google Calendar keyboard shortcuts: d/w/m switch views, t jumps to today,
-  // arrows step through the calendar, c/n start a booking. Ignored while a
-  // field, dialog or popover owns the keyboard.
   useEffect(() => {
     const go = (next: string) => {
       setDayIso(next)

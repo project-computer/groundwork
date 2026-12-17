@@ -1,6 +1,3 @@
-/** Clinic document (ADR-0012): the one JSON document in the local store. Domain words: CONTEXT.md. */
-
-/** Clinic identity — the tenant record shown across the workspace. */
 interface Clinic {
   id: string
   name: string
@@ -9,13 +6,9 @@ interface Clinic {
   email?: string
   timezone: string
   currency: string
-  /** False only on a freshly created document until first-run names the
-   * clinic (issue 0006). Undefined counts as initialised so documents from
-   * before the flag existed never see the onboarding screen. */
   setupComplete?: boolean
 }
 
-/** The person responsible for one or more Patients (see CONTEXT.md). */
 export interface Owner {
   id: string
   name: string
@@ -31,7 +24,6 @@ export type Species = (typeof SPECIES)[number]
 export const SEXES = ['Male', 'Female', 'Male (neutered)', 'Female (spayed)', 'Unknown'] as const
 export type Sex = (typeof SEXES)[number]
 
-/** An animal receiving care at the clinic. Identified by its MRN. */
 export interface Patient {
   id: string
   ownerId: string
@@ -56,7 +48,6 @@ export type AppointmentStatus =
   | 'cancelled'
   | 'no_show'
 
-/** A scheduled encounter (CONTEXT.md); `vetName` is free text — no staff directory in P0. */
 export interface Appointment {
   id: string
   patientId: string
@@ -68,7 +59,6 @@ export interface Appointment {
   version: number
 }
 
-/** Structured PE measurements (all strings — the form owns parsing). */
 interface Vitals {
   weightKg: string
   tempC: string
@@ -76,7 +66,6 @@ interface Vitals {
   respRate: string
 }
 
-/** One prescribed medication row (RX). */
 interface Prescription {
   id: string
   medication: string
@@ -88,7 +77,6 @@ interface Prescription {
   instructions?: string
 }
 
-/** One treatment performed at the clinic (TX). */
 interface Treatment {
   id: string
   description: string
@@ -100,34 +88,21 @@ export interface Diagnosis {
   status: 'provisional' | 'confirmed'
 }
 
-/**
- * One clinical encounter (CONTEXT.md): seven sections (CC…Plan), saved
- * continuously and editable in place; appointment status tracks the day's work.
- */
 export interface Visit {
   id: string
   patientId: string
-  /** Set when the visit was opened from an appointment. */
   appointmentId?: string
   openedAt: string
-  /** Chief complaint — the main reason for the visit. */
   cc: string
-  /** History — present illness and relevant background. */
   hx: string
-  /** Physical examination — structured measurements plus findings. */
   pe: Vitals & { notes: string }
-  /** Clinical impression — diagnosis list plus notes. */
   assessment: { notes: string; diagnoses: Diagnosis[] }
-  /** Treatment performed at the clinic. */
   tx: { items: Treatment[] }
-  /** Medication prescribed or dispensed. */
   rx: { items: Prescription[] }
-  /** Next steps, owner instructions and follow-up. */
   plan: { text: string; followUpDate?: string }
   version: number
 }
 
-/** Attachment metadata; bytes live beside the document (filesystem/IndexedDB — shared/api/photos.ts). */
 export interface Attachment {
   id: string
   patientId: string
@@ -137,14 +112,11 @@ export interface Attachment {
   mime: string
   bytes: number
   storage: 'local-file' | 'local-idb' | 'cloud'
-  /** File name inside the app's photos directory ('local-file' only). */
   storageKey?: string
-  /** SHA-256 of the bytes — retrying the same photo never duplicates it. */
   contentHash?: string
   createdAt: string
 }
 
-/** Append-only trail of who changed what, for the clinical record. */
 export interface AuditEvent {
   id: string
   action: string
@@ -164,7 +136,6 @@ export interface ClinicState {
   audit: AuditEvent[]
 }
 
-/** Fixture-derived collection list (AGENT.md rule 6): tests pin both directions. */
 export const CLINIC_STATE_COLLECTIONS = [
   'owners',
   'patients',
@@ -174,7 +145,6 @@ export const CLINIC_STATE_COLLECTIONS = [
   'audit',
 ] as const
 
-/** An empty, uninitialised document — onboarding fills the clinic identity. */
 export const createEmptyClinicState = (newId: () => string = () => crypto.randomUUID()): ClinicState => ({
   clinic: {
     id: newId(),
@@ -191,8 +161,6 @@ export const createEmptyClinicState = (newId: () => string = () => crypto.random
   audit: [],
 })
 
-/** A blank visit with every section present — the reducer never sees
- * undefined section objects on documents saved by older builds. */
 export const newVisit = (id: string, patientId: string, openedAt: string): Visit => ({
   id,
   patientId,
@@ -207,8 +175,6 @@ export const newVisit = (id: string, patientId: string, openedAt: string): Visit
   version: 1,
 })
 
-/** Backfills sections a document saved by an older build may be missing and
- * strips fields the editable-visit model retired (status, finalizedAt). */
 export const normalizeVisit = (visit: Visit): Visit => {
   const { status: _status, finalizedAt: _finalizedAt, ...rest } = visit as Visit & Record<string, unknown>
   const blank = newVisit(rest.id, rest.patientId, rest.openedAt)

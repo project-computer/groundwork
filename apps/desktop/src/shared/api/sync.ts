@@ -1,16 +1,3 @@
-/**
- * Sync transport. The only module beside `persistence`/`photos`
- * that talks to the network. It carries the whole clinic document — every
- * collection, pharmacy stock included — so the server holds one authoritative
- * copy and devices never merge quantities on their own.
- *
- * Sync bookkeeping (this device's id, the server version it last saw, the
- * pending request id) is device-local and deliberately kept OUT of the clinic
- * document: it describes this computer, not the clinic.
- */
-
-// Wire types live in @groundwork/clinic-core/sync/types since the Phase 1
-// extraction (ADR-0039); re-exported here so existing imports keep working.
 import type { NetworkFailure, PullFailure, PullResult, PushResult, SyncConfig, SyncDevice, SyncMeta } from '@groundwork/clinic-core/sync/types'
 
 export type { PullFailure, PullResult, PushResult, SyncConfig, SyncDevice, SyncMeta } from '@groundwork/clinic-core/sync/types'
@@ -20,7 +7,6 @@ const emptySyncMeta = (): SyncMeta => ({ deviceId: crypto.randomUUID(), serverVe
 const CONFIG_KEY = 'vetcare:sync:config:v1'
 const META_KEY = 'vetcare:sync:meta:v1'
 
-/** Device-local sync bookkeeping keys; each system gets its own pair. */
 export interface SyncStorageKeys {
   config: string
   meta: string
@@ -48,7 +34,6 @@ export const saveSyncConfig = (config: SyncConfig | null, keys: SyncStorageKeys 
   else window.localStorage.removeItem(keys.config)
 }
 
-/** Loads this device's sync bookkeeping, creating it on first use. */
 export const loadSyncMeta = (keys: SyncStorageKeys = defaultSyncKeys): SyncMeta => {
   try {
     const raw = window.localStorage.getItem(keys.meta)
@@ -85,10 +70,8 @@ const headers = (config: SyncConfig): Record<string, string> => {
   return result
 }
 
-/** One request; a network failure is folded into the result instead of thrown. */
 const request = async (config: SyncConfig, path: string, init: RequestInit): Promise<TransportResponse | NetworkFailure> => {
   try {
-    // A hung server must never leave the device stuck in "syncing".
     const response = await fetch(`${baseUrl(config)}/v1/sync${path}`, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
     const body = (await response.json().catch(() => ({}))) as Record<string, unknown>
     return { ok: true, status: response.status, body }
@@ -114,36 +97,22 @@ export const pushDocument = async (config: SyncConfig, meta: SyncMeta, requestId
   if (response.status === 200) return { ok: true, version: Number(response.body.version), duplicate: response.body.duplicate === true }
   if (response.status === 409) return { ok: false, reason: 'conflict', version: Number(response.body.version) }
   if (response.status === 403) {
-    // Only an explicit device_revoked refusal is a revocation; any other
-    // 403 (mismatch, forbidden) is a correctable configuration error.
     if (response.body.error === 'device_revoked') return { ok: false, reason: 'revoked' }
     return { ok: false, reason: 'invalid', message: String(response.body.message ?? 'The server refused this device (403).') }
   }
   if (response.status === 401) {
     return { ok: false, reason: 'invalid', message: 'The sync server refused the device token (401). Check the token in Settings and sync again.' }
   }
-  // The document outgrew what the server accepts (its request-body limit).
-  // Name the remedy: without it the clinic is stuck in "failed", and shared
-  // stock and money actions refuse until sync works again.
   if (response.status === 413) {
     return { ok: false, reason: 'invalid', message: 'The clinic document is larger than the sync server accepts. Raise the server\u2019s SYNC_MAX_BODY_BYTES limit and sync again.' }
   }
   return { ok: false, reason: 'invalid', message: String(response.body.message ?? `The server refused the document (${response.status}).`) }
 }
 
-/**
- * Pulls the clinic's document if it is newer than `since`. A device that does
- * not know which clinic the server holds passes `null` and is answered with
- * the server's single clinic — or an empty result, or a refusal when the
- * server holds several and will not guess.
- */
 export const pullDocument = async (config: SyncConfig, clinicId: string | null, since: number): Promise<PullResult | PullFailure> => {
   const query = clinicId === null ? `?since=${since}` : `?clinicId=${encodeURIComponent(clinicId)}&since=${since}`
   const response = await request(config, `/pull${query}`, { method: 'GET', headers: headers(config) })
   if (!response.ok) return response
-  // 401 = unknown/rotated token, not a revocation (BUG-21): report it as a
-  // correctable invalid-token failure so sync can retry after fixing the
-  // token, instead of wedging in the terminal 'revoked' state.
   if (response.status === 401) {
     return { ok: false, reason: 'invalid', message: 'The sync server refused the device token (401). Check the token in Settings and sync again.' }
   }
@@ -162,7 +131,6 @@ export const pullDocument = async (config: SyncConfig, clinicId: string | null, 
   }
 }
 
-/** Null when the list could not be fetched. */
 export const listDevices = async (config: SyncConfig, clinicId: string): Promise<SyncDevice[] | null> => {
   const response = await request(config, `/devices?clinicId=${encodeURIComponent(clinicId)}`, { method: 'GET', headers: headers(config) })
   return !response.ok || response.status !== 200 ? null : ((response.body.devices as SyncDevice[]) ?? [])
@@ -187,11 +155,6 @@ export type RegisterResult =
   | { ok: true; registration: DeviceRegistration }
   | { ok: false; reason: 'network' | 'forbidden' | 'invalid'; message?: string }
 
-/**
- * Provisions this device (or rotates its token) with the administrator token
- * currently in `config`. The returned token replaces the administrator one, so
- * the device keeps working after the shared secret is taken away.
- */
 export const registerDevice = async (config: SyncConfig, clinicId: string, deviceId: string, name: string): Promise<RegisterResult> => {
   const response = await request(config, '/devices', {
     method: 'POST',

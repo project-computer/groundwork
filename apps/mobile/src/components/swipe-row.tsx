@@ -10,9 +10,7 @@ export interface SwipeAction {
 }
 
 export interface SwipeRowProps {
-  /** Revealed by swiping right. */
   primary?: SwipeAction
-  /** Revealed by swiping left. */
   secondary?: SwipeAction
   children: ReactNode
 }
@@ -22,9 +20,6 @@ const TRIGGER = 72
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value))
 
-/** Swipeable row shell (ADR-0041 Gesture Handler): horizontal pan reveals a
- * primary/secondary action past a threshold; the row springs back either way.
- * Buttons stay available separately — swipe is never the only path. */
 export const SwipeRow = ({ primary, secondary, children }: SwipeRowProps) => {
   const translateX = useMemo(() => new Animated.Value(0), [])
   const primaryRef = useRef(primary)

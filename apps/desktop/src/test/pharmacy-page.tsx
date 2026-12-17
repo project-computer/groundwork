@@ -6,8 +6,6 @@ import { createEmptyPharmacyState, type PharmacyState } from '@/shared/domain/ph
 import { createEmptyClinicState } from '@/shared/domain/types'
 import { clearPharmacyDocument, seedDocument, seedPharmacyDocument } from './document'
 
-/** Shared harness for the pharmacy workspace component tests. */
-
 export const pharmacyProduct = (overrides: Record<string, unknown> = {}) => ({
   id: 'pr-1',
   name: 'Amoxicillin 50 mg',
@@ -51,7 +49,6 @@ export const pharmacySale = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
-/** Clinic shell doc (skips onboarding) + pharmacy doc seeded with overrides. */
 export const seedPharmacy = async (overrides: Partial<PharmacyState> = {}): Promise<void> => {
   const shell = createEmptyClinicState(() => 'c-1')
   await seedDocument({

@@ -1,33 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { batchRemaining, productAvailable, productOnHand, stockValueMinor } from '@/shared/domain/pharmacy'
-import { createEmptyPharmacyState, type PharmacyState } from '@/shared/domain/pharmacy-document'
+import { type PharmacyState } from '@/shared/domain/pharmacy-document'
+import { pharmacyBaseStore as baseStore, pharmacyProductDraft as productDraft } from '@/test/factories'
 import { todayKey } from '@/shared/lib/format'
-import { initialPharmacySession as initialSession, pharmacyReducer as reducer, type PharmacyStore as Store } from '../pharmacy-store'
-
-/**
- * Pharmacy reducer tests: the stock ledger is append-only, batches merge per
- * lot, supplier invoices never receive twice, and a manual adjustment can
- * never take a batch below zero.
- */
-
-const baseStore = (data?: Partial<PharmacyState>): Store => ({
-  data: { ...createEmptyPharmacyState(), ...data },
-  session: { ...initialSession },
-})
-
-const productDraft = {
-  name: 'Amoxicillin 50 mg',
-  sku: 'AMOX-50',
-  category: 'medicine' as const,
-  type: 'medicine' as const,
-  regulatory: 'veterinary_medicine' as const,
-  unit: 'box',
-  purchasePriceMinor: 12000,
-  sellingPriceMinor: 18000,
-  trackBatches: true,
-  trackExpiry: true,
-  minimumStock: 5,
-}
+import { pharmacyReducer as reducer } from '../pharmacy-store'
 
 const withProduct = () => reducer(baseStore(), { type: 'productCreate', product: productDraft })
 
@@ -112,7 +88,6 @@ describe('purchaseReceive', () => {
     expect(second.data.batches).toHaveLength(1)
     expect(second.data.stockMovements).toHaveLength(2)
     expect(batchRemaining(second.data.stockMovements, second.data.batches[0].id)).toBe(150)
-    // (100 × 10,000 + 50 × 20,000) / 150 = 13,333.33 → 13,333
     expect(second.data.batches[0].unitCostMinor).toBe(13333)
     expect(stockValueMinor(second.data)).toBe(150 * 13333)
   })

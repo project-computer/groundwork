@@ -49,7 +49,6 @@ const REJECTION_MESSAGES: Record<string, () => string> = {
 const rejectionMessage = (code: string, fallback: string): string =>
   REJECTION_MESSAGES[code]?.() ?? fallback
 
-/** Clash acknowledgement applies only to the exact slot acknowledged (ADR-0013). */
 export const BookingForm = ({ mode, appointmentId, patientId: initialPatientId, initialDate, onDone, onCancel }: BookingFormProps) => {
   const theme = useTheme()
   const { store, dispatch, newId } = useMobileStore()
@@ -153,7 +152,6 @@ export const BookingForm = ({ mode, appointmentId, patientId: initialPatientId, 
             },
           }
         : { type: 'rescheduleAppointment', id: target?.id as string, startsAt, durationMin }
-    // Simulate for the verdict only; the real dispatch re-runs through the store.
     const simulationPorts: ReducerPorts = { clock: { now: () => new Date() }, id: { newId } }
     const simulated = clinicReducer(store, action, simulationPorts)
     const rejection = simulated.session.lastRejection

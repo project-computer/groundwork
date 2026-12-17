@@ -6,15 +6,6 @@ import { useTheme } from '../src/components/theme'
 import { translate } from '../src/lib/i18n'
 import { useMobileStore } from '../src/store/mobile-store'
 
-/** First run (ADR-0046): naming the clinic is the only thing the app
- * needs before the tabs open — everything stays on this device and sync
- * is optional afterwards (Settings). Mirrors the web onboarding fields
- * and defaults (`apps/desktop/src/features/onboarding`): the timezone
- * starts at the device default the empty document carries. There is no
- * pharmacy field: the mobile app has no pharmacy document/store yet
- * (Phase 4), so there is nothing to set up here. Submitting dispatches
- * `clinicUpdate` through the real reducer; the store's persist effect
- * saves the document and the gate then routes to the tabs. */
 const OnboardingScreen = () => {
   const theme = useTheme()
   const { store, dispatch } = useMobileStore()

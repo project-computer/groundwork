@@ -6,8 +6,6 @@ import { createMemoryPersistence, createMemoryPhotoStore, createMemoryTokenStore
 import { MobileStoreProvider, useMobileStore, type MobileStoreDeps, type PhotoCandidate, type PhotoSourcePort, type PhotoSourceResult } from '../../../store/mobile-store'
 import { PatientPhotos } from '../patient-photos'
 
-// Fake source stands in for the device-only Expo adapter.
-
 const seededState = (attachments: Attachment[] = []): ClinicState => ({
   ...createEmptyClinicState(() => 'clinic-1'),
   clinic: { id: 'clinic-1', name: 'Baan Sathorn Animal Clinic', timezone: 'Asia/Bangkok', currency: 'THB', setupComplete: true },

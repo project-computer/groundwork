@@ -3,11 +3,6 @@ import { msg } from '@lingui/core/macro'
 import type { Sex, Species } from '@/shared/domain/types'
 import type { PaymentMethod, ProductCategory, ProductType, RegulatoryClassification, SaleStatus, StockMovementType } from '@/shared/domain/pharmacy-document'
 
-/**
- * Turns a map of Lingui message descriptors into a map of lazily translated
- * strings. Property access always reads the active locale, so `map[key]`
- * call sites keep working across language switches.
- */
 const translatedMap = <K extends string>(messages: Record<K, MessageDescriptor>): Record<K, string> => {
   const output = {} as Record<K, string>
   for (const key of Object.keys(messages) as K[]) {
@@ -19,12 +14,6 @@ const translatedMap = <K extends string>(messages: Record<K, MessageDescriptor>)
   return output
 }
 
-/**
- * Pure formatters (dates, money, MRNs) moved to @groundwork/clinic-core
- * in the Phase 1 extraction (ADR-0039); re-exported here so every existing
- * `@/shared/lib/format` import keeps working. The Lingui-backed label maps
- * below stay web-side: shared code must not depend on Lingui macros.
- */
 export * from '@groundwork/clinic-core/lib/format'
 
 export const speciesLabel = translatedMap<Species>({
@@ -56,7 +45,6 @@ const statusMessages: Record<string, MessageDescriptor> = {
   no_show: msg`no show`,
 }
 
-/** Human-readable status label; unknown statuses fall back to the raw value. */
 export const statusLabel = (status: string): string => {
   const descriptor = statusMessages[status]
   return descriptor ? i18n._(descriptor) : status.replace(/_/g, ' ')
@@ -111,4 +99,3 @@ export const saleStatusLabel = translatedMap<SaleStatus>({
   paid: msg`Paid`,
   voided: msg`Voided`,
 })
-

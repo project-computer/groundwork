@@ -7,12 +7,6 @@ import { useClinic } from '@/app/store/store'
 import { formatTime } from '@/shared/lib/format'
 import { Pill } from '@/shared/ui/patterns/fields'
 
-/**
- * Honest persistence feedback in the topbar (design-plan §7): the label
- * tracks the real save lifecycle — nothing changed / saving / saved at time
- * / failed — and never claims a save that has not happened. It is a live
- * region so the transitions are announced, not only drawn.
- */
 export const SaveStatus = () => {
   const { session } = useClinic()
   const status =

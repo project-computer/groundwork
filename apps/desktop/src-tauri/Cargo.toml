@@ -1,7 +1,3 @@
-# Tauri desktop shell (ADR-0036): hosts the apps/desktop React app and
-# exposes the shared Rust storage engine as commands. Deliberately NOT a
-# root-workspace member — it keeps its own lockfile, like the original
-# Tauri shell did, so desktop builds stay independent of the core CI jobs.
 [workspace]
 
 [package]
@@ -15,14 +11,6 @@ name = "vetcare_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]
-# Release builds MUST enable this (`make tauri-build` does). Without
-# `tauri/custom-protocol` the tauri crate compiles in dev mode
-# (`is_dev()`): the window loads `devUrl` and no `frontendDist` assets
-# are embedded, so a plain `cargo build --release` binary shows a blank
-# WebKit error page ("Could not connect to 127.0.0.1") on Linux instead
-# of the UI. Deliberately not a default feature — the dev flow
-# (`make tauri`, a plain `cargo run` against the Vite server) needs
-# dev mode. See ADR-0036 status update 2026-12-16 and docs/RUN.md.
 custom-protocol = ["tauri/custom-protocol"]
 
 [build-dependencies]

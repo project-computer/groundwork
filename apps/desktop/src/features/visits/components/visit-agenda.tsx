@@ -10,15 +10,8 @@ import type { Appointment, Patient, Visit } from '@/shared/domain/types'
 
 type Period = 'all' | 'today' | 'week' | 'followup'
 
-/** Local calendar day of a timestamp, matching the todayKey convention. */
 const dayOf = (iso: string): string => todayKey(new Date(iso))
 
-/**
- * Visit history as a Google-Calendar-style agenda: search plus a period
- * filter above day groups ("Today", "Yesterday", then plain dates), each row
- * carrying the patient, the chief complaint and the vet from the linked
- * appointment. Rows open the encounter.
- */
 export const VisitAgenda = ({
   visits,
   patientsById,
