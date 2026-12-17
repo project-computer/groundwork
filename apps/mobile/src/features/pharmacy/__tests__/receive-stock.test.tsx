@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { fireEvent, render, within } from '@testing-library/react-native'
 import type { PharmacyAction, PharmacyState } from '@groundwork/clinic-core'
 import { ReceiveStock } from '../receive-stock'
 import { pharmacyFixture } from './fixture'
@@ -86,6 +86,21 @@ describe('ReceiveStock (#95)', () => {
     await fireEvent.changeText(getByTestId('receive-quantity-0'), '0')
     await fireEvent.press(getByTestId('receive-submit'))
     expect(getByTestId('receive-form-error').props.children).toBe('Enter a quantity above zero for Metronidazole 500.')
+    expect(onDispatch).not.toHaveBeenCalled()
+  })
+
+  it('settle-only-when-synced: the gate notice blocks a finalizing receipt and shows the last sync', async () => {
+    const onDispatch = jest.fn()
+    const gate = { message: 'This device is offline. Save the bill as a draft and settle it when the sync server is reachable.', lastSyncedAt: '2026-02-01T09:00:00Z' }
+    const { getByTestId } = await render(<ReceiveStock data={dataWithSupplier()} onDispatch={onDispatch} onSaved={jest.fn()} syncGate={gate} />)
+    expect(within(getByTestId('sync-gate-notice')).getByText(gate.message)).toBeTruthy()
+    expect(within(getByTestId('sync-gate-notice')).getByText(/Last synced/)).toBeTruthy()
+    await fireEvent.press(getByTestId('receive-supplier-s1'))
+    await fireEvent.changeText(getByTestId('receive-invoice'), 'INV-9')
+    await fireEvent.press(getByTestId('receive-product-0-p-met'))
+    await fireEvent.changeText(getByTestId('receive-quantity-0'), '1')
+    await fireEvent.press(getByTestId('receive-submit'))
+    expect(getByTestId('receive-form-error').props.children).toBe(gate.message)
     expect(onDispatch).not.toHaveBeenCalled()
   })
 })
