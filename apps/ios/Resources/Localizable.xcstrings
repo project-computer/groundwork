@@ -65,6 +65,38 @@
         }
       }
     },
+    "30 days": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 days"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 วัน"
+          }
+        }
+      }
+    },
+    "7 days": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 days"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 วัน"
+          }
+        }
+      }
+    },
     "A bill held at the counter waits here until it is settled or voided.": {
       "localizations": {
         "en": {
@@ -1453,6 +1485,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Available excludes expired batches; on hand includes them until they are written off."
+          }
+        }
+      }
+    },
+    "Average bill": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average bill"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บิลเฉลี่ย"
           }
         }
       }
@@ -4241,6 +4289,22 @@
         }
       }
     },
+    "Dispensing records": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dispensing records"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บันทึกการจ่ายยา"
+          }
+        }
+      }
+    },
     "Documents & photos": {
       "localizations": {
         "en": {
@@ -4397,6 +4461,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "แก้ไข"
+          }
+        }
+      }
+    },
+    "Edit license": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit license"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แก้ไขใบอนุญาต"
           }
         }
       }
@@ -5053,6 +5133,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ส่งออกข้อมูลคลินิกเป็น JSON"
+          }
+        }
+      }
+    },
+    "Export compliance records": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export compliance records"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ส่งออกบันทึกการปฏิบัติตามกฎ"
           }
         }
       }
@@ -7537,6 +7633,38 @@
         }
       }
     },
+    "No expired batches hold stock.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No expired batches hold stock."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่มีล็อตที่หมดอายุคงเหลือ"
+          }
+        }
+      }
+    },
+    "No license recorded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No license recorded"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยังไม่ได้บันทึกใบอนุญาต"
+          }
+        }
+      }
+    },
     "No matches": {
       "localizations": {
         "en": {
@@ -7757,6 +7885,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ยังไม่มีใบสั่งยา"
+          }
+        }
+      }
+    },
+    "No product is at or below its minimum.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No product is at or below its minimum."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่มีสินค้าที่ต่ำกว่าหรือเท่ากับขั้นต่ำ"
           }
         }
       }
@@ -8285,6 +8429,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ยังไม่มีนัดหมายล่วงหน้า"
+          }
+        }
+      }
+    },
+    "Nothing expires in the next 90 days.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing expires in the next 90 days."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่มีอะไรหมดอายุใน 90 วันข้างหน้า"
           }
         }
       }
@@ -10209,6 +10369,22 @@
         }
       }
     },
+    "Purchases": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purchases"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยอดซื้อ"
+          }
+        }
+      }
+    },
     "Purchases in this period": {
       "localizations": {
         "en": {
@@ -10749,6 +10925,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recording a license here does not make the pharmacy compliant. Validate permitted products, packaging, labeling, premises and records with the ข.ย.3 authority."
+          }
+        }
+      }
+    },
+    "Recording the license does not make the pharmacy compliant.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording the license does not make the pharmacy compliant."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การบันทึกใบอนุญาตไม่ได้ทำให้ร้านยาผ่านข้อกำหนด"
           }
         }
       }
@@ -11549,6 +11741,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "คืนแล้ว"
+          }
+        }
+      }
+    },
+    "Revenue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenue"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รายได้"
           }
         }
       }
@@ -14257,6 +14465,22 @@
         }
       }
     },
+    "The license number or the responsible practitioner is missing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The license number or the responsible practitioner is missing."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยังไม่มีเลขใบอนุญาตหรือผู้รับผิดชอบ"
+          }
+        }
+      }
+    },
     "The license this pharmacy operates under, its premises and its responsible practitioner.": {
       "localizations": {
         "en": {
@@ -14349,6 +14573,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "The payment is recorded once the amount is received. A QR code on screen is not proof of payment."
+          }
+        }
+      }
+    },
+    "The recorded license expired on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recorded license expired on"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใบอนุญาตที่บันทึกไว้หมดอายุเมื่อ"
           }
         }
       }
@@ -15745,6 +15985,22 @@
         }
       }
     },
+    "Valid from (YYYY-MM-DD)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valid from (YYYY-MM-DD)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เริ่มใช้ (YYYY-MM-DD)"
+          }
+        }
+      }
+    },
     "Valid until": {
       "localizations": {
         "en": {
@@ -15757,6 +16013,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ใช้ได้ถึง"
+          }
+        }
+      }
+    },
+    "Valid until (YYYY-MM-DD)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valid until (YYYY-MM-DD)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สิ้นสุด (YYYY-MM-DD)"
           }
         }
       }
@@ -17185,6 +17457,22 @@
         }
       }
     },
+    "expired batches still hold stock.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "expired batches still hold stock."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ล็อตที่หมดอายุยังมีสต็อกอยู่"
+          }
+        }
+      }
+    },
     "expiry alerts": {
       "localizations": {
         "en": {
@@ -17645,6 +17933,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "สินค้าที่ยังไม่มีการจัดประเภทตามกฎระเบียบ"
+          }
+        }
+      }
+    },
+    "products have no regulatory classification.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "products have no regulatory classification."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สินค้ายังไม่มีการจำแนกประเภท"
           }
         }
       }

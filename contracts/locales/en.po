@@ -4970,3 +4970,79 @@ msgstr "Prescription sent to the pharmacy."
 #: apps/mobile (prescriptions, issue #105)
 msgid "Turn this visit's RX into a prescription to dispense."
 msgstr "Turn this visit's RX into a prescription to dispense."
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "30 days"
+msgstr "30 days"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "7 days"
+msgstr "7 days"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Average bill"
+msgstr "Average bill"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Dispensing records"
+msgstr "Dispensing records"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Edit license"
+msgstr "Edit license"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "expired batches still hold stock."
+msgstr "expired batches still hold stock."
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Export compliance records"
+msgstr "Export compliance records"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "No expired batches hold stock."
+msgstr "No expired batches hold stock."
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "No license recorded"
+msgstr "No license recorded"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "No product is at or below its minimum."
+msgstr "No product is at or below its minimum."
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Nothing expires in the next 90 days."
+msgstr "Nothing expires in the next 90 days."
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "products have no regulatory classification."
+msgstr "products have no regulatory classification."
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Purchases"
+msgstr "Purchases"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Recording the license does not make the pharmacy compliant."
+msgstr "Recording the license does not make the pharmacy compliant."
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Revenue"
+msgstr "Revenue"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "The license number or the responsible practitioner is missing."
+msgstr "The license number or the responsible practitioner is missing."
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "The recorded license expired on"
+msgstr "The recorded license expired on"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Valid from (YYYY-MM-DD)"
+msgstr "Valid from (YYYY-MM-DD)"
+
+#: apps/mobile (reports + compliance, issue #107)
+msgid "Valid until (YYYY-MM-DD)"
+msgstr "Valid until (YYYY-MM-DD)"
