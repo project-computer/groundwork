@@ -1528,6 +1528,34 @@ msgstr "History"
 msgid "Hold bill"
 msgstr "Hold bill"
 
+#: apps/mobile (POS cart, issue #97)
+msgid "Add at least one item to the bill."
+msgstr "Add at least one item to the bill."
+
+#: apps/mobile (POS cart, issue #97)
+msgid "Add by name, SKU or barcode"
+msgstr "Add by name, SKU or barcode"
+
+#: apps/mobile (POS cart, issue #97)
+msgid "A price cannot be negative."
+msgstr "A price cannot be negative."
+
+#: apps/mobile (POS cart, issue #97)
+msgid "Every line needs a quantity above zero."
+msgstr "Every line needs a quantity above zero."
+
+#: apps/mobile (POS cart, issue #97)
+msgid "Load into cart"
+msgstr "Load into cart"
+
+#: apps/mobile (POS cart, issue #97)
+msgid "The cart is empty. Search above to add an item."
+msgstr "The cart is empty. Search above to add an item."
+
+#: apps/mobile (POS cart, issue #97)
+msgid "Unit price"
+msgstr "Unit price"
+
 #: src/features/visits/encounter.tsx
 #: src/features/visits/review-dialog.tsx
 msgid "Hx — History"

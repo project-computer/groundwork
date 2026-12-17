@@ -1527,6 +1527,34 @@ msgstr "ประวัติ"
 msgid "Hold bill"
 msgstr "พักบิล"
 
+#: apps/mobile (POS cart, issue #97)
+msgid "Add at least one item to the bill."
+msgstr "เพิ่มรายการอย่างน้อยหนึ่งรายการในบิล"
+
+#: apps/mobile (POS cart, issue #97)
+msgid "Add by name, SKU or barcode"
+msgstr "เพิ่มด้วยชื่อ SKU หรือบาร์โค้ด"
+
+#: apps/mobile (POS cart, issue #97)
+msgid "A price cannot be negative."
+msgstr "ราคาต้องไม่ติดลบ"
+
+#: apps/mobile (POS cart, issue #97)
+msgid "Every line needs a quantity above zero."
+msgstr "ทุกรายการต้องมีจำนวนมากกว่าศูนย์"
+
+#: apps/mobile (POS cart, issue #97)
+msgid "Load into cart"
+msgstr "โหลดเข้าตะกร้า"
+
+#: apps/mobile (POS cart, issue #97)
+msgid "The cart is empty. Search above to add an item."
+msgstr "ตะกร้าว่าง ค้นหาด้านบนเพื่อเพิ่มสินค้า"
+
+#: apps/mobile (POS cart, issue #97)
+msgid "Unit price"
+msgstr "ราคาต่อหน่วย"
+
 #: src/features/visits/encounter.tsx
 #: src/features/visits/review-dialog.tsx
 msgid "Hx — History"
