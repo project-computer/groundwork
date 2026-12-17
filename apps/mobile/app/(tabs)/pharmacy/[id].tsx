@@ -9,7 +9,12 @@ const ProductDetailScreen = () => {
   const { store } = usePharmacyStore()
   return (
     <Screen scroll={false}>
-      <ProductDetail data={store.data} productId={id ?? ''} onEdit={() => router.push(`/(tabs)/pharmacy/edit/${id ?? ''}`)} />
+      <ProductDetail
+        data={store.data}
+        productId={id ?? ''}
+        onEdit={() => router.push(`/(tabs)/pharmacy/edit/${id ?? ''}`)}
+        onAdjustBatch={(batchId) => router.push(`/(tabs)/pharmacy/adjust-stock?batchId=${batchId}`)}
+      />
     </Screen>
   )
 }

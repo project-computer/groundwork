@@ -21,13 +21,15 @@ export interface ProductDetailProps {
   productId: string
   /** Opens the edit form (route pushes it); omitted renders read-only. */
   onEdit?: () => void
+  /** Opens the stock-adjust form for a batch; omitted leaves batch rows read-only. */
+  onAdjustBatch?: (batchId: string) => void
 }
 
 const quantityText = (value: number, unit: string): string => `${formatQuantity(value)} ${unit}`
 const deltaText = (value: number): string => (value > 0 ? `+${formatQuantity(value)}` : formatQuantity(value))
 const qtyRemaining = (remaining: number, unit: string): string => `${formatQuantity(remaining)} ${unit}`
 
-export const ProductDetail = ({ data, productId, onEdit }: ProductDetailProps) => {
+export const ProductDetail = ({ data, productId, onEdit, onAdjustBatch }: ProductDetailProps) => {
   const theme = useTheme()
   const today = todayKey()
   const product = data.products.find((row) => row.id === productId)
@@ -103,6 +105,7 @@ export const ProductDetail = ({ data, productId, onEdit }: ProductDetailProps) =
                 testID={`product-batch-${batch.id}`}
                 title={batch.batchNumber}
                 subtitle={`${translate('Expiry')}: ${formatExpiry(batch.expiryDate)} • ${qtyRemaining(remaining, product.unit)}`}
+                onPress={onAdjustBatch ? () => onAdjustBatch(batch.id) : undefined}
                 trailing={
                   isExpired(batch.expiryDate, today) ? (
                     <View testID={`product-batch-expired-${batch.id}`} style={[styles.badge, { backgroundColor: theme.muted, borderColor: theme.border }]}>
