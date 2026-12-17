@@ -4938,3 +4938,35 @@ msgstr "Settle bill"
 #: apps/mobile (charge a sale, issue #101)
 msgid "Settled and held bills appear here."
 msgstr "Settled and held bills appear here."
+
+#: apps/mobile (prescriptions, issue #105)
+msgid "Bill after dispensing"
+msgstr "Bill after dispensing"
+
+#: apps/mobile (prescriptions, issue #105)
+msgid "Create prescription"
+msgstr "Create prescription"
+
+#: apps/mobile (prescriptions, issue #105)
+msgid "items"
+msgstr "items"
+
+#: apps/mobile (prescriptions, issue #105)
+msgid "No prescriptions yet."
+msgstr "No prescriptions yet."
+
+#: apps/mobile (prescriptions, issue #105)
+msgid "Open pharmacy"
+msgstr "Open pharmacy"
+
+#: apps/mobile (prescriptions, issue #105)
+msgid "Prescriptions"
+msgstr "Prescriptions"
+
+#: apps/mobile (prescriptions, issue #105)
+msgid "Prescription sent to the pharmacy."
+msgstr "Prescription sent to the pharmacy."
+
+#: apps/mobile (prescriptions, issue #105)
+msgid "Turn this visit's RX into a prescription to dispense."
+msgstr "Turn this visit's RX into a prescription to dispense."

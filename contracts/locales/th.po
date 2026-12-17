@@ -4937,3 +4937,35 @@ msgstr "ปิดบิล"
 #: apps/mobile (charge a sale, issue #101)
 msgid "Settled and held bills appear here."
 msgstr "บิลที่ชำระแล้วและบิลที่พักไว้จะแสดงที่นี่"
+
+#: apps/mobile (prescriptions, issue #105)
+msgid "Bill after dispensing"
+msgstr "ออกบิลหลังจ่ายยา"
+
+#: apps/mobile (prescriptions, issue #105)
+msgid "Create prescription"
+msgstr "สร้างใบสั่งยา"
+
+#: apps/mobile (prescriptions, issue #105)
+msgid "items"
+msgstr "รายการ"
+
+#: apps/mobile (prescriptions, issue #105)
+msgid "No prescriptions yet."
+msgstr "ยังไม่มีใบสั่งยา"
+
+#: apps/mobile (prescriptions, issue #105)
+msgid "Open pharmacy"
+msgstr "เปิดห้องยา"
+
+#: apps/mobile (prescriptions, issue #105)
+msgid "Prescriptions"
+msgstr "ใบสั่งยา"
+
+#: apps/mobile (prescriptions, issue #105)
+msgid "Prescription sent to the pharmacy."
+msgstr "ส่งใบสั่งยาไปที่ห้องยาแล้ว"
+
+#: apps/mobile (prescriptions, issue #105)
+msgid "Turn this visit's RX into a prescription to dispense."
+msgstr "แปลง RX ของการเข้าพบนี้เป็นใบสั่งยาเพื่อจ่ายยา"
