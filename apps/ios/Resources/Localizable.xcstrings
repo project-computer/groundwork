@@ -193,6 +193,22 @@
         }
       }
     },
+    "A price cannot be negative.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A price cannot be negative."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ราคาต้องไม่ติดลบ"
+          }
+        }
+      }
+    },
     "A refund keeps the original sale and records why the money went back.": {
       "localizations": {
         "en": {
@@ -449,6 +465,22 @@
         }
       }
     },
+    "Add at least one item to the bill.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add at least one item to the bill."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เพิ่มรายการอย่างน้อยหนึ่งรายการในบิล"
+          }
+        }
+      }
+    },
     "Add at least one medication.": {
       "localizations": {
         "en": {
@@ -461,6 +493,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add at least one medication."
+          }
+        }
+      }
+    },
+    "Add by name, SKU or barcode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add by name, SKU or barcode"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เพิ่มด้วยชื่อ SKU หรือบาร์โค้ด"
           }
         }
       }
@@ -4689,6 +4737,22 @@
         }
       }
     },
+    "Every line needs a quantity above zero.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every line needs a quantity above zero."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ทุกรายการต้องมีจำนวนมากกว่าศูนย์"
+          }
+        }
+      }
+    },
     "Everything is above its minimum.": {
       "localizations": {
         "en": {
@@ -6301,6 +6365,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "เชื่อมโยงกับการรักษา (ไม่บังคับ)"
+          }
+        }
+      }
+    },
+    "Load into cart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load into cart"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "โหลดเข้าตะกร้า"
           }
         }
       }
@@ -13857,6 +13937,22 @@
         }
       }
     },
+    "The cart is empty. Search above to add an item.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cart is empty. Search above to add an item."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตะกร้าว่าง ค้นหาด้านบนเพื่อเพิ่มสินค้า"
+          }
+        }
+      }
+    },
     "The change is recorded against the batch with your reason.": {
       "localizations": {
         "en": {
@@ -15293,6 +15389,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ต้นทุนต่อหน่วย (THB)"
+          }
+        }
+      }
+    },
+    "Unit price": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unit price"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ราคาต่อหน่วย"
           }
         }
       }
