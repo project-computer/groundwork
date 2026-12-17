@@ -1,0 +1,78 @@
+name: Task
+description: One small, self-contained piece of VetCare work in the canonical format (why / what / acceptance / testing).
+title: "mobile: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One issue = one task a single agent or person can finish and verify.
+        Every issue states **why**, **what**, **acceptance criteria** and a **testing plan**.
+        Device/Mac/human steps are marked HITL and never claimed as verified by an agent.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - mobile
+        - desktop / web
+        - core (clinic-core)
+        - sync / server
+        - docs
+        - release / CI
+    validations:
+      required: true
+  - type: dropdown
+    id: ready-for
+    attributes:
+      label: Ready for
+      options:
+        - agent (AFK)
+        - human (HITL)
+    validations:
+      required: true
+  - type: input
+    id: parent
+    attributes:
+      label: Parent / epic
+      description: The epic issue this belongs to, e.g. "#38 Android on Expo".
+  - type: textarea
+    id: why
+    attributes:
+      label: Why we need this
+      description: The problem, who it helps and the decision record behind it. Not a restatement of the title.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What we are going to do
+      description: The approach as a short list. Name the files or modules when they are known.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checkable outcomes, not activities. A reader must be able to say yes/no.
+      value: |
+        - [ ] 
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: testing
+    attributes:
+      label: Testing plan
+      description: How the change is proven (unit/RNTL/CI) and which steps are manual or on a device.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: ADRs, docs, screens or files that anchor the work.
+  - type: textarea
+    id: blocked-by
+    attributes:
+      label: Blocked by
+      description: Issue numbers that must close first. Leave empty when it can start now.
