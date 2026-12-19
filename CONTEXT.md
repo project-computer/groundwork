@@ -6,6 +6,29 @@ A veterinary clinic management system covering patient medical records, clinical
 
 **Scope (P0 validation build):** Patients (search, profile: overview / visit history / documents & photos), Visits (clinical encounter: CC, Hx, PE, Assessment, TX, RX, Plan), Appointments (calendar, waiting queue, walk-ins), Pharmacy (catalog, shared stock ledger, POS, dispensing, billing, reports, compliance workspace), Settings (clinic profile, preferences, sync, export). Vaccinations, RBAC and the cloud tier beyond document sync return after validation — see the bottom of this file.
 
+## Software vocabulary
+
+**Outbox**:
+The local, append-only queue of idempotent Mutations waiting to reach the API.
+A local commit writes the entity and its outbox row in one transaction.
+
+**Mutation**:
+One client-generated change (`visit_section`, `visit_treatment`,
+`visit_prescription`) with a UUID `mutation_id`. Retrying the same id is safe.
+
+**Save state**:
+What the status pill may truthfully say: `Saving…` → `Saved on device` (with a
+`Waiting to sync` badge) → `Synced to clinic`, or `Needs review` / `Sync failed`.
+
+**Amendment**:
+An append-only correction recorded after a Visit is finalized. A finalized
+Visit is never edited in place.
+
+**StorageAdapter**:
+The platform persistence boundary. The web implements it over IndexedDB, the
+mobile companion over expo-sqlite. (The PostgreSQL table `clients` is the
+historic persistence name for Owners; the product language is Owner.)
+
 ## Language
 
 ### People & Animals

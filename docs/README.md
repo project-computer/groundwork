@@ -1,48 +1,12 @@
-# Documentation map
+# Documentation
 
-Four kinds of documents live here. Check which one you are reading before
-acting on it.
-
-| Kind | Lives in | Rule |
-|---|---|---|
-| **Plan** | [`PLAN.md`](PLAN.md) | The single active plan: goal, P0 scope, progress, next steps. Update it when the plan changes. |
-| **Living reference** | [`RUN.md`](RUN.md), [`architecture.md`](architecture.md), [`data-model.md`](data-model.md), [`engineering-guide.md`](engineering-guide.md), [`design-system/`](design-system/), [`../CONTEXT.md`](../CONTEXT.md), [`../AGENT.md`](../AGENT.md) | Describe the system **as it is**. Update them in the same change as the code. |
-| **Decisions** | [`decisions/`](decisions/) | Technical choices that still bind the code. Append new numbers; never renumber; cite the number. |
-| **History** | [`HISTORY.md`](HISTORY.md) | Frozen record of the move to P0. Never update it to match later code. |
-
-## Read in this order
-
-1. [`../CONTEXT.md`](../CONTEXT.md) — the domain language. Use these words in
-   code, tests, docs and commits.
-2. [`PLAN.md`](PLAN.md) — what we are building and why, what is in and out of
-   P0, and what comes next. Its backend companion is
-   [`BACKEND.md`](BACKEND.md).
-3. [`../AGENT.md`](../AGENT.md) — how to work in the repo (if you are an agent
-   or a new contributor).
-4. [`engineering-guide.md`](engineering-guide.md) — a guided tour: the mental
-   model, the directories, and one change traced end to end.
-5. [`architecture.md`](architecture.md) — how the app is wired (UI → store →
-   persistence → SQLite / localStorage).
-6. [`data-model.md`](data-model.md) — the clinic document shape and the
-   storage tables.
-7. [`decisions/`](decisions/) — the rationale behind the choices that still
-   hold.
-8. [`HISTORY.md`](HISTORY.md) — why the scope was cut and what was removed
-   (read only if you need the context of the reset).
-
-## Decisions index
-
-The ADR series was pruned in the P0 reset: decisions describing retired
-systems (Go sidecar, REST server, staff PIN, inventory, vaccines, backups,
-multi-tenancy, weight history) were removed. The surviving numbers are
-historical identifiers and are **not** renumbered — see
-[`decisions/README.md`](decisions/README.md).
-
-## Where things live
-
-| Path | Contents |
+| Document | Read it for |
 |---|---|
-| `apps/clinic` | The app: React UI, Rust local backend, tests, locales |
-| `docs/` | Plan, history, architecture, data model, decisions, design system |
-| `apps/core/fixtures/clinic-document.json` | Pinned clinic-document shape (single source) |
-| `.agents/skills/` | Repo-specific agent skills (structure, code style, tests) |
+| [`PLAN.md`](PLAN.md) | The active roadmap, what is in this build, deliberate deviations |
+| [`HISTORY.md`](HISTORY.md) | Frozen history of earlier platform work (never updated) |
+| [`decisions/`](decisions/) | Append-only ADRs that bind the code; index in `decisions/README.md` |
+| [`../CONTEXT.md`](../CONTEXT.md) | Domain language |
+| [`../AGENT.md`](../AGENT.md) | Rules for agents and contributors |
+| [`../apps/api/README.md`](../apps/api/README.md) | API environment and endpoints |
+| [`../apps/mobile/README.md`](../apps/mobile/README.md) | Mobile companion setup |
+| [`../README.md`](../README.md) | Repo overview and commands |

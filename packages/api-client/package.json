@@ -1,0 +1,23 @@
+{
+  "name": "@vetcare/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@vetcare/sync-engine": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "~7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "vetcare",
+  "private": true,
+  "packageManager": "pnpm@12.6.0",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "api": "cargo run -p vetcare-api",
+    "api:test": "cargo test -p vetcare-api",
+    "api:lint": "cargo clippy -p vetcare-api --all-targets -- -D warnings"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.17",
+    "typescript": "~7.1.2"
+  }
+}

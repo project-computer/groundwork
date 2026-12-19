@@ -3,9 +3,8 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
-      "@/*": ["./src/*"],
-      "@clinic-core/*": ["../shared/clinic-core/src/*"]
+      "@/*": ["./src/*"]
     }
   },
-  "include": ["app", "src", "babel.config.js", "metro.config.js", "lingui.config.ts"]
+  "include": ["app", "src", "expo-env.d.ts"]
 }

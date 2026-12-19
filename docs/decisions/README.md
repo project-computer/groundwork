@@ -42,6 +42,8 @@ This file is the index; each ADR is a separate file.
 | [0042](0042-local-database-and-synchronization.md) | Local DB & sync: document store joins protocol v1 unchanged | plan record (see 0034) |
 | [0043](0043-state-management-reducers.md) | State: reducers + sync session, no new libraries | plan record |
 | [0044](0044-native-modules-platform-adapters.md) | Native modules behind platform ports | plan record |
+| [0045](0045-attachment-bytes-sync.md) | Attachment bytes sync by content hash (amends 0032) | superseded by 0046 |
+| [0046](0046-unified-vetcare-architecture.md) | Unified architecture: pnpm/Turbo monorepo, Expo mobile, Rust Axum + SQLx API, ts-rs contracts, visit lifecycle | active (supersedes 0001/0002/0003/0012/0032/0034/0035/0036/0038/0039/0042/0045) |
 
 ## Retired in the P0 reset
 

@@ -1,21 +1,8 @@
-# Root Rust workspace (ADR-0034/0036): the shared core Android/iOS shell
-# onto, the one Rust sync server, and the codegen tool.
-# `apps/desktop/src-tauri` is deliberately NOT a member: the Tauri
-# desktop shell depends on `vetcare-storage` by path and keeps its own
-# lockfile so desktop builds stay independent of the core CI jobs.
-
 [workspace]
 resolver = "2"
-members = [
-    "apps/core/vetcare-domain",
-    "apps/core/vetcare-storage",
-    "apps/core/vetcare-ffi",
-    "apps/core/vetcare-wasm",
-    "server",
-    "apps/tools/vetcare-codegen",
-]
+members = ["apps/api"]
 
 [workspace.package]
 edition = "2024"
-version = "0.6.4"
+version = "0.1.0"
 license = "MIT"

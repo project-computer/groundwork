@@ -1,28 +1,20 @@
-# VetCare mobile (Expo companion app)
+# VetCare mobile companion
 
-Staff companion app for the revived multi-platform plan
-(`docs/multiplatform/`, ADR-0037…0044): read-only clinic sync in Phase 2 —
-enroll this device, pull the clinic document, browse Patients/Appointments
-offline, and see sync status. Clinical/pharmacy writes are later phases.
-
-## Run (local, Windows/macOS/Linux)
+Expo (React Native + Expo Router) app purpose-built for capture: active floor
+visits, QR handoff from the desktop, camera photos compressed to WebP, voice
+notes, and a resilient media upload queue backed by expo-sqlite and
+expo-file-system.
 
 ```bash
-npm install --legacy-peer-deps   # required: react 19.3.0 pin vs transitive react-dom peer patch
-npx expo start                   # then open in Expo Go / emulator
-npm run typecheck
-npm test                         # Jest (jest-expo) unit + component tests
-npx expo export --platform android   # Metro bundle smoke check (no device needed)
+pnpm --filter @vetcare/mobile dev
 ```
 
-Notes:
+Set `EXPO_PUBLIC_API_URL` to the API reachable from the device (the desktop's
+LAN address, not `localhost`, when running on a phone):
 
-- SDK 58 / React Native 0.88 / React 19.3 (see `package.json`).
-- Shared TS core is consumed from `apps/shared/clinic-core/src` via Metro
-  `watchFolders` + tsconfig paths (`@clinic-core/*`) — no workspace install.
-- i18n: Lingui 6.13 macros (`babel.config.js` adds
-  `@lingui/babel-plugin-lingui-macro` explicitly — the preset does not add
-  it for you) over the single-source catalogs in `apps/shared/locales/`.
-- Device runtime (Hermes Intl, expo-crypto values, SQLite durability, EAS
-  builds) is **not yet verified** — it needs an emulator/device and an Expo
-  account; see `docs/multiplatform/00-phase0-spike-notes.md` carried items.
+```bash
+EXPO_PUBLIC_API_URL=http://192.168.1.20:8787 pnpm --filter @vetcare/mobile dev
+```
+
+Screens live in `app/` (Expo Router), persistence in `src/storage/`, and the
+presign → upload → confirm pipeline in `src/services/media-uploader.ts`.

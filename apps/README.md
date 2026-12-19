@@ -1,18 +1,10 @@
-# apps/ — the three VetCare applications
+# apps/ — the VetCare applications
 
-| Folder | App | UI stack | Talks to the Rust core via |
+| Folder | App | Stack | Persistence |
 |---|---|---|---|
-| `desktop/` | Web PWA **and** Tauri desktop window (same React UI) | React 19 + TypeScript + Vite | Browser: IndexedDB · Desktop: Tauri commands (`src-tauri/`) |
-| `android/` | Android phone app | Kotlin + Jetpack Compose | `apps/core/vetcare-ffi` → `.so` (UniFFI bindings) |
-| `ios/` | iPhone/iPad app | Swift + SwiftUI | `apps/core/vetcare-ffi` → XCFramework (`apple-shared/` package inside) |
+| `web/` | VetCare clinic UI (restored pre-migration app) | React + Vite + Tailwind | IndexedDB / localStorage via `src/shared/api/` |
+| `mobile/` | Mobile companion (capture, QR handoff, uploads) | Expo + React Native + Expo Router | expo-sqlite + expo-file-system |
+| `api/` | Clinic API (sync, visits, media) | Rust: Axum + SQLx + S3 | PostgreSQL + S3-compatible object storage |
 
-All three share: the Rust core (`../apps/core/`), design tokens and locales
-(`../shared/`, turned into per-app files by `make generate`), and the
-same on-device store layout (SQLite document + `photos/`).
-
-How to run each one: [`../docs/RUN.md`](../docs/RUN.md).
-UI/requirement parity between them: [`../docs/UI-PARITY.md`](../docs/UI-PARITY.md).
-
-Not here anymore: the former native desktop shells (Linux GTK,
-Windows WinUI, macOS Swift) were deleted Dec 14 — desktop is Tauri
-now (ADR-0036, `../docs/decisions/`).
+Shared TypeScript lives in [`../packages/`](../packages): `domain`,
+`sync-engine` and `api-client` (wire types generated from the Rust API).

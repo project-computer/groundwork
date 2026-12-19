@@ -1,298 +1,33 @@
-# CI — pushes + manual runs. Milestone 5 parallel layout (ADR-0035),
-# simplified by ADR-0036 (Tauri desktop + native Android/iOS only):
-# one `changes` job gates independent per-stack jobs:
-#
-#   core-and-server  pure Rust workspace: fmt/clippy/tests + Postgres
-#   codegen-check    make generate-check drift gate (~15s)
-#   web              TS lint/typecheck/i18n/build/vitest/playwright/pwa
-#   desktop          Tauri shell build with the embedded web dist
-#   android          NDK .so + Gradle debug APK
-#   ios              XCFramework + simulator build (macOS runner)
-#   sync-e2e         live web client <-> Rust sync server (protocol drift)
-#
-# Touching apps/android/** runs only `android`; touching apps/core/**
-# fans out to every platform job. Manual runs force every stack.
-#
-# `pull_request` is deliberately off: with this repo's public MIT posture, a
-# fork's PR would execute unreviewed code on our runners, and pushing to the
-# branch plus the manual run already covers mainline CI. Re-enable PR CI only
-# with an approval gate (e.g. label-gated workflow_run) once external
-# contributions become expected.
-#
-# Runs on GitHub-hosted runners; stacks are independent, so they run in
-# parallel and a failure in one never hides the others.
-
 name: CI
 
 on:
   push:
-  workflow_dispatch:
-
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
-permissions:
-  contents: read
+    branches: [main]
+  pull_request:
 
 jobs:
-  changes:
-    name: Detect changed stacks
+  workspace:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      core: ${{ steps.filter.outputs.core == 'true' || github.event_name == 'workflow_dispatch' }}
-      codegen: ${{ steps.filter.outputs.codegen == 'true' || github.event_name == 'workflow_dispatch' }}
-      web: ${{ steps.filter.outputs.web == 'true' || github.event_name == 'workflow_dispatch' }}
-      android: ${{ steps.filter.outputs.android == 'true' || github.event_name == 'workflow_dispatch' }}
-      ios: ${{ steps.filter.outputs.ios == 'true' || github.event_name == 'workflow_dispatch' }}
-      sync: ${{ steps.filter.outputs.sync == 'true' || github.event_name == 'workflow_dispatch' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
         with:
-          fetch-depth: 0
-      - uses: dorny/paths-filter@v4
-        id: filter
+          version: 12.6.0
+      - uses: actions/setup-node@v4
         with:
-          filters: |
-            core:
-              - 'apps/core/**'
-              - 'server/**'
-              - 'fixtures/**'
-              - 'Cargo.toml'
-              - 'Cargo.lock'
-              - 'Makefile'
-              - '.github/workflows/ci.yml'
-            codegen:
-              - 'apps/shared/**'
-              - 'apps/tools/**'
-              - 'apps/core/vetcare-ffi/**'
-              - 'Cargo.toml'
-              - 'Cargo.lock'
-              - 'Makefile'
-              - '.github/workflows/ci.yml'
-            web:
-              - 'apps/desktop/**'
-              - 'apps/shared/locales/**'
-              - 'fixtures/**'
-              - 'Makefile'
-              - '.github/workflows/ci.yml'
-            android:
-              - 'apps/android/**'
-              - 'apps/core/**'
-              - 'apps/shared/**'
-              - 'Cargo.toml'
-              - 'Cargo.lock'
-              - 'Makefile'
-              - '.github/workflows/ci.yml'
-            ios:
-              - 'apps/ios/**'
-              - 'apps/core/**'
-              - 'apps/shared/**'
-              - 'Cargo.toml'
-              - 'Cargo.lock'
-              - 'Makefile'
-              - '.github/workflows/ci.yml'
-            sync:
-              - 'apps/core/**'
-              - 'server/**'
-              - 'apps/desktop/**'
-              - 'fixtures/**'
-              - 'Makefile'
-              - '.github/workflows/ci.yml'
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
 
-  core-and-server:
-    name: Core — fmt, clippy, tests
-    needs: changes
-    if: needs.changes.outputs.core == 'true'
+  api:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: sync_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 5s
-          --health-retries 10
     steps:
-      - uses: actions/checkout@v7
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: .
-          key: core-and-server
-      - name: Lint (Rust workspace)
-        run: make lint-rust
-      - name: Tests (Rust workspace)
-        env:
-          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/sync_test
-        run: make test-rust
-
-  codegen-check:
-    name: Codegen — drift gate
-    needs: changes
-    if: needs.changes.outputs.codegen == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: .
-          key: codegen-check
-      - name: Generated outputs in sync with shared/
-        run: make generate-check
-
-  web:
-    name: Web — lint, build, tests, e2e
-    needs: changes
-    if: needs.changes.outputs.web == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 12
-      - name: Install Node + pnpm store cache
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: apps/desktop/pnpm-lock.yaml
-      - name: Install JS deps
-        run: pnpm -C apps/desktop install --frozen-lockfile
-      - name: Lint + typecheck + i18n
-        run: |
-          make lint-ts
-          make typecheck
-          make i18n-compile
-      - name: Build (tsc + vite)
-        run: make build
-      - name: Cache Playwright browsers
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ hashFiles('apps/desktop/pnpm-lock.yaml') }}
-      - name: Install Playwright Chromium
-        run: pnpm -C apps/desktop exec playwright install --with-deps chromium
-      - name: Tests (unit + component)
-        run: make test-ts
-      - name: Page tests (Playwright)
-        run: make test-pages
-      - name: Offline e2e (service worker)
-        run: make test-pwa
-
-  desktop:
-    name: Desktop — Tauri shell build
-    needs: changes
-    if: needs.changes.outputs.web == 'true' || needs.changes.outputs.core == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: apps/desktop/src-tauri
-          key: desktop-native
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 12
-      - name: Install Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: apps/desktop/pnpm-lock.yaml
-      - name: Install JS deps
-        run: pnpm -C apps/desktop install --frozen-lockfile
-      - name: Install Tauri Linux build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev build-essential pkg-config librsvg2-dev
-      - name: Build desktop binary (with embedded web dist)
-        run: make tauri-build
-      - name: Upload desktop binary
-        uses: actions/upload-artifact@v7
-        with:
-          name: vetcare-desktop-linux-x64
-          path: apps/desktop/src-tauri/target/release/vetcare-desktop
-          if-no-files-found: error
-
-  android:
-    name: Android — debug APK
-    needs: changes
-    if: needs.changes.outputs.android == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      ANDROID_PACKAGES: "platform-tools platforms;android-37.1 build-tools;37.0.0 ndk;27.2.12479018"
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install Rust + Android targets
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,x86_64-linux-android
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: .
-          key: android-native
-      - name: Install JDK 17
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 17
-      - name: Install Android SDK + NDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: ${{ env.ANDROID_PACKAGES }}
-      - name: Build debug APK
-        run: make android
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: vetcare-android-debug-apk
-          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-
-  ios:
-    name: iOS — simulator build
-    needs: changes
-    if: needs.changes.outputs.ios == 'true'
-    runs-on: macos-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install Rust + iOS targets
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios,aarch64-apple-darwin
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: .
-          key: ios-native
-      - name: Install XcodeGen
-        run: brew install xcodegen
-      - name: Build iOS (simulator, unsigned)
-        run: make ios-build
-
+      - run: cargo fmt --all --check
+      - run: cargo clippy -p vetcare-api --all-targets -- -D warnings
+      - run: cargo test -p vetcare-api
