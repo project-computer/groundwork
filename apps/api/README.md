@@ -82,6 +82,16 @@ TEST_DATABASE_URL=postgres://vetcare:vetcare@127.0.0.1:55432/vetcare_test \
 
 `apps/api/tests/tenancy.rs` skips and passes when `TEST_DATABASE_URL` is unset.
 
+## Container deployment
+
+The repo `Dockerfile` builds the API and `vetcare-admin` into one non-root
+image; `deploy/backup/Dockerfile` packages the encrypted backup/restore tools.
+`deploy/compose.yaml` and `deploy/env/*/*.env.example` are the staging and
+production Compose definitions. See
+[`docs/DEPLOYMENT.md`](../../docs/DEPLOYMENT.md) for the full runbook:
+Cloudflare Tunnel/DNS, R2 buckets, explicit `vetcare-admin migrate` step,
+scheduled encrypted backups and restore procedure.
+
 ## Errors
 
 Every error response uses the same JSON envelope:

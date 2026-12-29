@@ -38,7 +38,7 @@ environments), ADR-0049 (web sync, Visit lifecycle and go-live scope).
 - **Phase 0 — Decisions and toolchain** (done)
   - ADRs 0047–0049 recorded; Rust toolchain pinned in `rust-toolchain.toml`;
     plan and domain glossary updated.
-- **Phase 1 — Tenancy and API hardening**
+- **Phase 1 — Tenancy and API hardening** (done)
   - Migration 0002: `clinics`, `devices` (hashed tokens, revocation),
     `clinic_id` on every table, and a server change-log sequence for pull.
   - Device enrolment, listing and revocation endpoints; Bearer middleware;
@@ -51,7 +51,7 @@ environments), ADR-0049 (web sync, Visit lifecycle and go-live scope).
   - Operator admin CLI (`create-clinic`, `rotate-enrolment-token`,
     `list-devices`, `migrate`, `sweep-pending-media`), audit events, and
     PostgreSQL integration tests (`apps/api/tests/tenancy.rs`).
-- **Phase 2 — Packaging and hosting**
+- **Phase 2 — Packaging and hosting** (done)
   - API Dockerfile; Compose projects `vetcare-staging` and `vetcare-prod` on
     one VPS, each with its own API, PostgreSQL and network.
   - Cloudflare Tunnel ingress (no open inbound ports), DNS, per-environment
@@ -102,10 +102,10 @@ environments), ADR-0049 (web sync, Visit lifecycle and go-live scope).
 
 ## Next steps
 
-1. Phase 1: tenancy migration, device auth, API hardening and PostgreSQL
-   integration tests.
+1. Phase 3: web entity staging plus Amendment dialog and attachment viewer;
+   presigned R2 uploads from the web UI.
 2. OPFS SQLite adapter for the web behind the existing interface.
-3. Web entity staging plus Amendment dialog and attachment viewer (Phase 3).
+3. Phase 4: enrolment flow, secure device-token storage and 401 reconnect.
 4. Background upload task and push notifications on mobile.
-5. Package staging and production stacks, rehearse backup/restore, then run
-   the staging pilot (Phases 2 and 5).
+5. Phase 5: staging pilot, restore drill, Wi-Fi cutout and mid-upload drop
+   tests, then promote the same image tag to production.

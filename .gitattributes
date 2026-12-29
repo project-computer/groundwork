@@ -1,0 +1,6 @@
+# Shell scripts and Compose files run in Linux containers; keep LF everywhere.
+*.sh text eol=lf
+Dockerfile text eol=lf
+deploy/**/Dockerfile text eol=lf
+deploy/**/*.yaml text eol=lf
+deploy/env/** text eol=lf

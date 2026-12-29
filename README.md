@@ -65,12 +65,15 @@ cargo test -p vetcare-api   # Rust tests + ts-rs binding generation
 ```
 
 `apps/api/README.md` documents the API environment variables and endpoints.
+`docs/DEPLOYMENT.md` covers the production Compose stacks, Cloudflare Tunnel
+and R2 setup, backups and the restore runbook.
 
 ## Docs
 
 | Document | Read it for |
 |---|---|
 | [`docs/PLAN.md`](docs/PLAN.md) | The active roadmap and what is in this build |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Production deployment, backups and restore runbook |
 | [`docs/HISTORY.md`](docs/HISTORY.md) | Frozen history of earlier platform work |
 | [`CONTEXT.md`](CONTEXT.md) | Domain language |
 | [`AGENT.md`](AGENT.md) | Rules for agents and contributors |
