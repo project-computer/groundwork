@@ -4,6 +4,30 @@ VetCare changelog
 Plain-text log of delivered changes. Newest entry first. One block per version;
 never rewrite an older block.
 
+0.4.0 - 2026-12-29
+------------------
+- Hotel back office, the second app on Groundwork (ADR-0047): `apps/hotel-api`
+  (Rust, Axum + SQLx + PostgreSQL) owns room types, rooms, guests, bookings
+  and hotel settings; `apps/hotel` (React + Vite + Tailwind + Lingui, English
+  and Thai) is the back-office UI; `packages/hotel-api-client` holds ts-rs
+  generated wire types and a typed fetch client.
+- Rooms: a floor-grouped board with available / occupied / cleaning /
+  out-of-order states and counts, add/edit/archive/restore, and manual status
+  changes except `occupied` (owned by check-in / check-out).
+- Bookings: create with availability search, edit while reserved, check-in
+  (room becomes occupied), check-out (room becomes cleaning), cancel and
+  no-show; overlapping stays on a room are refused as ROOM_UNAVAILABLE.
+- Guests: search by name, phone or email; profile with contact details and
+  stay history.
+- Settings: hotel profile, currency (THB/USD/EUR/GBP), check-in/out times and
+  a one-way JSON export.
+- Tests: 45 hotel-api unit tests plus a PostgreSQL-backed end-to-end HTTP
+  test; hotel-api-client client tests; hotel app formatting, booking-form,
+  shell, room-board and Thai-language tests.
+- CI: the api job provisions PostgreSQL 17 and runs clippy + tests for
+  groundwork-hotel-api beside vetcare-api.
+- Note: there is no authentication yet and exactly one hotel per database.
+
 0.3.1 - 2026-12-11
 ------------------
 - Patients: microchip numbers are searchable. A partial chip filters the

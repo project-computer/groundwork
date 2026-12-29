@@ -9,4 +9,6 @@
 | [`../AGENT.md`](../AGENT.md) | Rules for agents and contributors |
 | [`../apps/api/README.md`](../apps/api/README.md) | API environment and endpoints |
 | [`../apps/mobile/README.md`](../apps/mobile/README.md) | Mobile companion setup |
+| [`../apps/hotel-api/README.md`](../apps/hotel-api/README.md) | Hotel API environment, endpoints, rules and tests |
+| [`../apps/hotel/README.md`](../apps/hotel/README.md) | Hotel back-office UI setup, layout and rules (glossary: [`../apps/hotel/CONTEXT.md`](../apps/hotel/CONTEXT.md)) |
 | [`../README.md`](../README.md) | Repo overview and commands |

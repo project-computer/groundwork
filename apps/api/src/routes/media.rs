@@ -1,4 +1,4 @@
-use axum::{Json, extract::State};
+use axum::{Json, Router, extract::State, routing::post};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
@@ -8,6 +8,8 @@ use crate::{
     domain::visit::{MediaType, UploadStatus, VisitAttachment},
     error::AppError,
 };
+
+use super::extract::ApiJson;
 
 const MAX_UPLOAD_BYTES: i64 = 100 * 1024 * 1024;
 
@@ -45,18 +47,20 @@ pub struct ConfirmRequest {
     pub attachment_id: Uuid,
 }
 
+pub(crate) fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/v1/media/presign", post(presign))
+        .route("/v1/media/confirm", post(confirm))
+}
+
 /// Creates (or re-uses) the pending attachment row and returns a presigned
 /// PUT URL. Retrying with the same `attachment_id` never duplicates a gallery
 /// entry.
-pub async fn presign(
+pub(crate) async fn presign(
     State(state): State<AppState>,
-    Json(body): Json<PresignRequest>,
+    ApiJson(body): ApiJson<PresignRequest>,
 ) -> Result<Json<PresignResponse>, AppError> {
-    if body.byte_size <= 0 || body.byte_size > MAX_UPLOAD_BYTES {
-        return Err(AppError::Validation(format!(
-            "byte_size must be between 1 and {MAX_UPLOAD_BYTES}"
-        )));
-    }
+    validate_byte_size(body.byte_size)?;
 
     let media_type = media_type_for(&body.mime_type)?;
 
@@ -67,17 +71,12 @@ pub async fn presign(
             .await?
             .ok_or(AppError::NotFound)?;
     if visit_patient != body.patient_id {
-        return Err(AppError::Validation(
-            "patient_id does not belong to this visit".to_owned(),
+        return Err(AppError::validation(
+            "patient_id does not belong to this visit",
         ));
     }
 
-    let storage_key = format!(
-        "visits/{}/{}.{}",
-        body.visit_id,
-        body.attachment_id,
-        extension_for(&body.mime_type)
-    );
+    let storage_key = storage_key(body.visit_id, body.attachment_id, &body.mime_type);
 
     let inserted = sqlx::query_scalar::<_, UploadStatus>(
         "INSERT INTO visit_attachments
@@ -102,8 +101,8 @@ pub async fn presign(
     .await?;
 
     if inserted.is_none() {
-        return Err(AppError::Conflict(
-            "attachment already exists for another visit or is already uploaded".to_owned(),
+        return Err(AppError::conflict(
+            "attachment already exists for another visit or is already uploaded",
         ));
     }
 
@@ -116,14 +115,14 @@ pub async fn presign(
         attachment_id: body.attachment_id,
         storage_key,
         upload_url,
-        expires_in: 15 * 60,
+        expires_in: state.storage.presign_ttl_secs(),
     }))
 }
 
 /// Marks the binary as uploaded after the object store accepted it.
-pub async fn confirm(
+pub(crate) async fn confirm(
     State(state): State<AppState>,
-    Json(body): Json<ConfirmRequest>,
+    ApiJson(body): ApiJson<ConfirmRequest>,
 ) -> Result<Json<VisitAttachment>, AppError> {
     let updated = sqlx::query_as::<_, VisitAttachment>(
         "UPDATE visit_attachments
@@ -154,13 +153,29 @@ pub async fn confirm(
     Ok(Json(attachment))
 }
 
+fn validate_byte_size(byte_size: i64) -> Result<(), AppError> {
+    if (1..=MAX_UPLOAD_BYTES).contains(&byte_size) {
+        return Ok(());
+    }
+    Err(AppError::validation(format!(
+        "byte_size must be between 1 and {MAX_UPLOAD_BYTES}"
+    )))
+}
+
+fn storage_key(visit_id: Uuid, attachment_id: Uuid, mime_type: &str) -> String {
+    format!(
+        "visits/{visit_id}/{attachment_id}.{}",
+        extension_for(mime_type)
+    )
+}
+
 fn media_type_for(mime_type: &str) -> Result<MediaType, AppError> {
     if mime_type.starts_with("image/") {
         Ok(MediaType::Photo)
     } else if mime_type.starts_with("audio/") {
         Ok(MediaType::Audio)
     } else {
-        Err(AppError::Validation(format!(
+        Err(AppError::validation(format!(
             "unsupported mime type: {mime_type}"
         )))
     }
@@ -180,8 +195,9 @@ fn extension_for(mime_type: &str) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use super::{extension_for, media_type_for};
+    use super::{MAX_UPLOAD_BYTES, extension_for, media_type_for, storage_key, validate_byte_size};
     use crate::domain::visit::MediaType;
+    use uuid::Uuid;
 
     #[test]
     fn classifies_supported_media() {
@@ -195,5 +211,23 @@ mod tests {
         assert_eq!(extension_for("image/webp"), "webp");
         assert_eq!(extension_for("audio/m4a"), "m4a");
         assert_eq!(extension_for("application/octet-stream"), "bin");
+    }
+
+    #[test]
+    fn bounds_upload_byte_size() {
+        assert!(validate_byte_size(1).is_ok());
+        assert!(validate_byte_size(MAX_UPLOAD_BYTES).is_ok());
+        assert!(validate_byte_size(0).is_err());
+        assert!(validate_byte_size(MAX_UPLOAD_BYTES + 1).is_err());
+    }
+
+    #[test]
+    fn builds_visit_scoped_storage_key() {
+        let visit_id = Uuid::from_u128(1);
+        let attachment_id = Uuid::from_u128(2);
+        assert_eq!(
+            storage_key(visit_id, attachment_id, "image/webp"),
+            format!("visits/{visit_id}/{attachment_id}.webp")
+        );
     }
 }

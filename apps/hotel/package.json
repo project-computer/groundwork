@@ -1,0 +1,47 @@
+{
+  "name": "@groundwork/hotel",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "test": "vitest run",
+    "i18n:extract": "lingui extract --clean",
+    "i18n:compile": "lingui compile --strict"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "@groundwork/hotel-api-client": "workspace:*",
+    "@lingui/core": "^6.13.0",
+    "@lingui/react": "^6.13.0",
+    "@solar-icons/react": "^2.8.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vetcare/design-tokens": "workspace:*",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@lingui/babel-plugin-lingui-macro": "^6.13.0",
+    "@lingui/cli": "^6.13.0",
+    "@lingui/conf": "^6.13.0",
+    "@lingui/format-po": "^6.13.0",
+    "@lingui/vite-plugin": "^6.13.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.3.0",
+    "oxlint": "^1.98.0",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

@@ -23,6 +23,22 @@ jobs:
 
   api:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: hotel
+          POSTGRES_PASSWORD: hotel
+          POSTGRES_DB: hotel_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hotel -d hotel_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://hotel:hotel@localhost:5432/hotel_test
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -31,3 +47,5 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy -p vetcare-api --all-targets -- -D warnings
       - run: cargo test -p vetcare-api
+      - run: cargo clippy -p groundwork-hotel-api --all-targets -- -D warnings
+      - run: cargo test -p groundwork-hotel-api

@@ -1,0 +1,796 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-29 17:47+0700\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/features/rooms/components/room-card.tsx
+msgid " / night"
+msgstr " / night"
+
+#. placeholder {0}: booking.adults
+#: src/features/bookings/components/booking-detail.tsx
+msgid "{0, plural, one {# adult} other {# adults}}"
+msgstr "{0, plural, one {# adult} other {# adults}}"
+
+#. placeholder {0}: booking.children
+#: src/features/bookings/components/booking-detail.tsx
+msgid "{0, plural, one {# child} other {# children}}"
+msgstr "{0, plural, one {# child} other {# children}}"
+
+#. placeholder {0}: booking.adults + booking.children
+#. placeholder {0}: room.room_type_capacity
+#. placeholder {0}: roomType.capacity
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/bookings/index.tsx
+#: src/features/room-types/index.tsx
+#: src/features/rooms/components/room-card.tsx
+#: src/features/rooms/components/room-dialog.tsx
+msgid "{0, plural, one {# guest} other {# guests}}"
+msgstr "{0, plural, one {# guest} other {# guests}}"
+
+#. placeholder {0}: booking.nights
+#. placeholder {0}: stay.nights
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/bookings/index.tsx
+#: src/features/guests/components/guest-profile.tsx
+msgid "{0, plural, one {# night} other {# nights}}"
+msgstr "{0, plural, one {# night} other {# nights}}"
+
+#. placeholder {0}: floorRooms.length
+#: src/features/rooms/index.tsx
+msgid "{0, plural, one {# room} other {# rooms}}"
+msgstr "{0, plural, one {# room} other {# rooms}}"
+
+#. placeholder {0}: room.current_guest_name
+#. placeholder {1}: formatDate(room.current_check_out_date ?? '')
+#: src/features/rooms/components/room-card.tsx
+msgid "{0} until {1}"
+msgstr "{0} until {1}"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "{nights, plural, one {# night} other {# nights}}"
+msgstr "{nights, plural, one {# night} other {# nights}}"
+
+#: src/features/guests/components/guest-dialog.tsx
+msgid "A guest needs a phone number or an email address."
+msgstr "A guest needs a phone number or an email address."
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Add a guest first, then book their stay."
+msgstr "Add a guest first, then book their stay."
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Add a room type before creating a room."
+msgstr "Add a room type before creating a room."
+
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/guests/index.tsx
+msgid "Add guest"
+msgstr "Add guest"
+
+#: src/features/rooms/components/room-dialog.tsx
+#: src/features/rooms/index.tsx
+msgid "Add room"
+msgstr "Add room"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+#: src/features/room-types/index.tsx
+msgid "Add room type"
+msgstr "Add room type"
+
+#: src/features/rooms/index.tsx
+msgid "Add the first room to start tracking availability."
+msgstr "Add the first room to start tracking availability."
+
+#: src/features/settings/index.tsx
+msgid "Address"
+msgstr "Address"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Adults"
+msgstr "Adults"
+
+#: src/features/bookings/index.tsx
+#: src/features/rooms/index.tsx
+msgid "All"
+msgstr "All"
+
+#: src/features/room-types/index.tsx
+msgid "Amenities"
+msgstr "Amenities"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Amenities (comma-separated)"
+msgstr "Amenities (comma-separated)"
+
+#: src/features/room-types/index.tsx
+#: src/features/rooms/components/room-card.tsx
+msgid "Archive"
+msgstr "Archive"
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "archived"
+msgstr "archived"
+
+#: src/features/room-types/index.tsx
+#: src/features/rooms/components/room-card.tsx
+msgid "Archived"
+msgstr "Archived"
+
+#: src/features/rooms/index.tsx
+msgid "available"
+msgstr "available"
+
+#: src/shared/lib/labels.ts
+msgid "Available"
+msgstr "Available"
+
+#: src/app/layouts/index.tsx
+msgid "Back office"
+msgstr "Back office"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Base rate per night ({currency})"
+msgstr "Base rate per night ({currency})"
+
+#. placeholder {0}: Math.abs(floor)
+#: src/features/rooms/index.tsx
+msgid "Basement {0}"
+msgstr "Basement {0}"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Book room"
+msgstr "Book room"
+
+#: src/features/bookings/components/booking-detail.tsx
+msgid "Booked"
+msgstr "Booked"
+
+#: src/features/bookings/components/booking-detail.tsx
+msgid "Booking"
+msgstr "Booking"
+
+#: src/app/layouts/index.tsx
+#: src/features/bookings/index.tsx
+msgid "Bookings"
+msgstr "Bookings"
+
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/room-types/components/room-type-dialog.tsx
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/features/bookings/components/booking-detail.tsx
+msgid "Cancel booking"
+msgstr "Cancel booking"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/shared/lib/labels.ts
+msgid "Cancelled"
+msgstr "Cancelled"
+
+#: src/features/room-types/index.tsx
+msgid "Capacity"
+msgstr "Capacity"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Capacity (guests)"
+msgstr "Capacity (guests)"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Capacity must be a whole number of at least 1."
+msgstr "Capacity must be a whole number of at least 1."
+
+#: src/features/room-types/index.tsx
+msgid "Categories of room with their capacity, nightly base rate and amenities."
+msgstr "Categories of room with their capacity, nightly base rate and amenities."
+
+#. placeholder {0}: i18n._(themeName[choice])
+#. placeholder {1}: i18n._(themeName[next])
+#: src/app/layouts/theme-toggle.tsx
+msgid "Change theme (current: {0}, switches to {1})"
+msgstr "Change theme (current: {0}, switches to {1})"
+
+#: src/features/bookings/components/booking-detail.tsx
+msgid "Check in"
+msgstr "Check in"
+
+#: src/features/bookings/components/booking-detail.tsx
+msgid "Check out"
+msgstr "Check out"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Check-in"
+msgstr "Check-in"
+
+#: src/features/settings/index.tsx
+msgid "Check-in time"
+msgstr "Check-in time"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Check-out"
+msgstr "Check-out"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Check-out must be after the check-in date."
+msgstr "Check-out must be after the check-in date."
+
+#: src/features/settings/index.tsx
+msgid "Check-out time"
+msgstr "Check-out time"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/shared/lib/labels.ts
+msgid "Checked in"
+msgstr "Checked in"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/shared/lib/labels.ts
+msgid "Checked out"
+msgstr "Checked out"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Checking which rooms are free…"
+msgstr "Checking which rooms are free…"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Children"
+msgstr "Children"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Choose a guest."
+msgstr "Choose a guest."
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Choose a room type."
+msgstr "Choose a room type."
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Choose an available room."
+msgstr "Choose an available room."
+
+#: src/features/rooms/index.tsx
+msgid "cleaning"
+msgstr "cleaning"
+
+#: src/shared/lib/labels.ts
+msgid "Cleaning"
+msgstr "Cleaning"
+
+#: src/shared/ui/patterns/fields.tsx
+msgid "Clear search"
+msgstr "Clear search"
+
+#: src/shared/ui/patterns/modal.tsx
+msgid "Close dialog"
+msgstr "Close dialog"
+
+#: src/app/layouts/index.tsx
+msgid "Close menu"
+msgstr "Close menu"
+
+#: src/app/layouts/index.tsx
+msgid "Close navigation"
+msgstr "Close navigation"
+
+#: src/features/room-types/index.tsx
+msgid "Create a room type first, then add rooms to it."
+msgstr "Create a room type first, then add rooms to it."
+
+#: src/features/settings/index.tsx
+msgid "Currency"
+msgstr "Currency"
+
+#: src/app/layouts/theme-toggle.tsx
+msgid "dark"
+msgstr "dark"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Description"
+msgstr "Description"
+
+#: src/features/settings/index.tsx
+msgid "Download a JSON file with the hotel settings, room types, rooms, guests and bookings."
+msgstr "Download a JSON file with the hotel settings, room types, rooms, guests and bookings."
+
+#: src/features/settings/index.tsx
+msgid "Download JSON"
+msgstr "Download JSON"
+
+#: src/features/settings/index.tsx
+msgid "Downloaded {downloaded}. Keep it somewhere safe."
+msgstr "Downloaded {downloaded}. Keep it somewhere safe."
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "e.g. Deluxe double"
+msgstr "e.g. Deluxe double"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "e.g. Garden wing, king bed"
+msgstr "e.g. Garden wing, king bed"
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "e.g. Pool view, near the lift"
+msgstr "e.g. Pool view, near the lift"
+
+#: src/features/guests/components/guest-dialog.tsx
+msgid "e.g. Somchai Jaidee"
+msgstr "e.g. Somchai Jaidee"
+
+#: src/features/guests/components/guest-dialog.tsx
+msgid "e.g. Thai"
+msgstr "e.g. Thai"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/guests/index.tsx
+#: src/features/room-types/index.tsx
+#: src/features/rooms/components/room-card.tsx
+msgid "Edit"
+msgstr "Edit"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Edit booking"
+msgstr "Edit booking"
+
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/guests/components/guest-profile.tsx
+msgid "Edit guest"
+msgstr "Edit guest"
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Edit room"
+msgstr "Edit room"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Edit room type"
+msgstr "Edit room type"
+
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/guests/components/guest-profile.tsx
+#: src/features/guests/index.tsx
+#: src/features/settings/index.tsx
+msgid "Email"
+msgstr "Email"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Enter at least one guest as whole numbers."
+msgstr "Enter at least one guest as whole numbers."
+
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Enter the nightly rate as a number, for example 1500 or 1500.50."
+msgstr "Enter the nightly rate as a number, for example 1500 or 1500.50."
+
+#: src/features/settings/index.tsx
+msgid "Export"
+msgstr "Export"
+
+#: src/features/settings/index.tsx
+msgid "Exporting…"
+msgstr "Exporting…"
+
+#: src/features/bookings/index.tsx
+msgid "Filter bookings by status"
+msgstr "Filter bookings by status"
+
+#: src/features/rooms/index.tsx
+msgid "Filter rooms by status"
+msgstr "Filter rooms by status"
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Floor"
+msgstr "Floor"
+
+#: src/features/rooms/index.tsx
+msgid "Floor {floor}"
+msgstr "Floor {floor}"
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Floor must be a whole number."
+msgstr "Floor must be a whole number."
+
+#: src/features/guests/components/guest-dialog.tsx
+msgid "Full name"
+msgstr "Full name"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/bookings/index.tsx
+#: src/features/guests/components/guest-profile.tsx
+#: src/features/guests/index.tsx
+msgid "Guest"
+msgstr "Guest"
+
+#: src/app/layouts/index.tsx
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/guests/index.tsx
+msgid "Guests"
+msgstr "Guests"
+
+#: src/app/layouts/index.tsx
+msgid "Hotel"
+msgstr "Hotel"
+
+#: src/features/settings/index.tsx
+msgid "Hotel name"
+msgstr "Hotel name"
+
+#: src/features/settings/index.tsx
+msgid "Hotel profile"
+msgstr "Hotel profile"
+
+#: src/features/settings/index.tsx
+msgid "Hotel profile, currency and check-in times, plus a copy of your data."
+msgstr "Hotel profile, currency and check-in times, plus a copy of your data."
+
+#: src/features/settings/index.tsx
+msgid "Hotel settings saved."
+msgstr "Hotel settings saved."
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Late arrival, extra bed, anything the front desk should know"
+msgstr "Late arrival, extra bed, anything the front desk should know"
+
+#: src/app/layouts/theme-toggle.tsx
+msgid "light"
+msgstr "light"
+
+#: src/features/bookings/components/booking-detail.tsx
+msgid "Loading booking…"
+msgstr "Loading booking…"
+
+#: src/features/bookings/index.tsx
+msgid "Loading bookings…"
+msgstr "Loading bookings…"
+
+#: src/features/guests/components/guest-profile.tsx
+msgid "Loading guest…"
+msgstr "Loading guest…"
+
+#: src/features/guests/index.tsx
+msgid "Loading guests…"
+msgstr "Loading guests…"
+
+#: src/features/room-types/index.tsx
+msgid "Loading room types…"
+msgstr "Loading room types…"
+
+#: src/features/rooms/index.tsx
+msgid "Loading rooms…"
+msgstr "Loading rooms…"
+
+#: src/features/settings/index.tsx
+msgid "Loading settings…"
+msgstr "Loading settings…"
+
+#: src/features/guests/components/guest-profile.tsx
+msgid "Loading stays…"
+msgstr "Loading stays…"
+
+#: src/app/layouts/index.tsx
+msgid "Main navigation"
+msgstr "Main navigation"
+
+#: src/shared/lib/labels.ts
+msgid "Mark available"
+msgstr "Mark available"
+
+#: src/shared/lib/labels.ts
+msgid "Mark cleaning"
+msgstr "Mark cleaning"
+
+#: src/shared/lib/labels.ts
+msgid "Mark occupied"
+msgstr "Mark occupied"
+
+#: src/shared/lib/labels.ts
+msgid "Mark out of order"
+msgstr "Mark out of order"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Name"
+msgstr "Name"
+
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/guests/components/guest-profile.tsx
+#: src/features/guests/index.tsx
+msgid "Nationality"
+msgstr "Nationality"
+
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/bookings/index.tsx
+msgid "New booking"
+msgstr "New booking"
+
+#: src/features/bookings/components/booking-detail.tsx
+msgid "Nightly rate"
+msgstr "Nightly rate"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Nightly rate ({currency})"
+msgstr "Nightly rate ({currency})"
+
+#: src/features/bookings/index.tsx
+msgid "No bookings with this status."
+msgstr "No bookings with this status."
+
+#: src/features/bookings/index.tsx
+msgid "No bookings yet. Add a guest, then book a room for them."
+msgstr "No bookings yet. Add a guest, then book a room for them."
+
+#: src/features/guests/index.tsx
+msgid "No guests match this search."
+msgstr "No guests match this search."
+
+#: src/features/guests/index.tsx
+msgid "No guests yet. Add the first guest to start booking stays."
+msgstr "No guests yet. Add the first guest to start booking stays."
+
+#: src/features/room-types/index.tsx
+msgid "No room types yet"
+msgstr "No room types yet"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "No rooms are free for these dates. Try different dates."
+msgstr "No rooms are free for these dates. Try different dates."
+
+#: src/features/rooms/index.tsx
+msgid "No rooms with this status"
+msgstr "No rooms with this status"
+
+#: src/features/rooms/index.tsx
+msgid "No rooms yet"
+msgstr "No rooms yet"
+
+#: src/shared/lib/labels.ts
+msgid "No show"
+msgstr "No show"
+
+#: src/features/guests/components/guest-profile.tsx
+msgid "No stays yet."
+msgstr "No stays yet."
+
+#: src/features/bookings/components/booking-detail.tsx
+msgid "No-show"
+msgstr "No-show"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/guests/components/guest-profile.tsx
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Notes"
+msgstr "Notes"
+
+#: src/features/rooms/index.tsx
+msgid "occupied"
+msgstr "occupied"
+
+#: src/shared/lib/labels.ts
+msgid "Occupied"
+msgstr "Occupied"
+
+#: src/app/layouts/index.tsx
+msgid "Open menu"
+msgstr "Open menu"
+
+#: src/features/rooms/index.tsx
+msgid "out of order"
+msgstr "out of order"
+
+#: src/shared/lib/labels.ts
+msgid "Out of order"
+msgstr "Out of order"
+
+#: src/features/guests/index.tsx
+msgid "People who stay with the hotel, their contact details and stay history."
+msgstr "People who stay with the hotel, their contact details and stay history."
+
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/guests/components/guest-profile.tsx
+#: src/features/guests/index.tsx
+#: src/features/settings/index.tsx
+msgid "Phone"
+msgstr "Phone"
+
+#: src/features/rooms/index.tsx
+msgid "Pick another status filter or clear the filter."
+msgstr "Pick another status filter or clear the filter."
+
+#: src/features/guests/components/guest-dialog.tsx
+msgid "Preferences, allergies, anything the front desk should know"
+msgstr "Preferences, allergies, anything the front desk should know"
+
+#: src/features/room-types/index.tsx
+msgid "Rate / night"
+msgstr "Rate / night"
+
+#: src/app/error-boundary.tsx
+msgid "Reload the app"
+msgstr "Reload the app"
+
+#: src/features/bookings/index.tsx
+msgid "Reservations, check-ins and check-outs. A room turns occupied at check-in and needs cleaning after check-out."
+msgstr "Reservations, check-ins and check-outs. A room turns occupied at check-in and needs cleaning after check-out."
+
+#: src/shared/lib/labels.ts
+msgid "Reserved"
+msgstr "Reserved"
+
+#: src/features/room-types/index.tsx
+#: src/features/rooms/components/room-card.tsx
+msgid "Restore"
+msgstr "Restore"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/bookings/index.tsx
+msgid "Room"
+msgstr "Room"
+
+#. placeholder {0}: booking.room_number
+#. placeholder {0}: room.number
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/rooms/components/room-card.tsx
+msgid "Room {0}"
+msgstr "Room {0}"
+
+#. placeholder {0}: booking.room_number
+#. placeholder {0}: stay.room_number
+#. placeholder {1}: booking.room_type_name
+#. placeholder {1}: stay.room_type_name
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/guests/components/guest-profile.tsx
+msgid "Room {0} · {1}"
+msgstr "Room {0} · {1}"
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Room number"
+msgstr "Room number"
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Room type"
+msgstr "Room type"
+
+#: src/app/layouts/index.tsx
+#: src/features/room-types/index.tsx
+msgid "Room types"
+msgstr "Room types"
+
+#: src/features/rooms/index.tsx
+msgid "rooms"
+msgstr "rooms"
+
+#: src/app/layouts/index.tsx
+#: src/features/room-types/index.tsx
+#: src/features/rooms/index.tsx
+msgid "Rooms"
+msgstr "Rooms"
+
+#: src/app/layouts/index.tsx
+msgid "Rooms · guests · bookings"
+msgstr "Rooms · guests · bookings"
+
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/room-types/components/room-type-dialog.tsx
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Save changes"
+msgstr "Save changes"
+
+#: src/features/settings/index.tsx
+msgid "Save settings"
+msgstr "Save settings"
+
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/room-types/components/room-type-dialog.tsx
+#: src/features/rooms/components/room-dialog.tsx
+#: src/features/settings/index.tsx
+msgid "Saving…"
+msgstr "Saving…"
+
+#: src/features/guests/index.tsx
+msgid "Search by name, phone or email"
+msgstr "Search by name, phone or email"
+
+#: src/features/guests/index.tsx
+msgid "Search guests"
+msgstr "Search guests"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Select a guest…"
+msgstr "Select a guest…"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Select a room…"
+msgstr "Select a room…"
+
+#: src/app/layouts/index.tsx
+#: src/features/settings/index.tsx
+msgid "Settings"
+msgstr "Settings"
+
+#: src/features/rooms/index.tsx
+msgid "Show archived"
+msgstr "Show archived"
+
+#: src/features/settings/index.tsx
+msgid "Shown across the workspace and in exports. Times are local to the hotel."
+msgstr "Shown across the workspace and in exports. Times are local to the hotel."
+
+#: src/app/layouts/index.tsx
+msgid "Skip to content"
+msgstr "Skip to content"
+
+#: src/features/bookings/index.tsx
+msgid "Status"
+msgstr "Status"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/bookings/index.tsx
+msgid "Stay"
+msgstr "Stay"
+
+#: src/features/guests/components/guest-profile.tsx
+msgid "Stay history"
+msgstr "Stay history"
+
+#: src/app/layouts/language-toggle.tsx
+msgid "Switch language"
+msgstr "Switch language"
+
+#: src/app/layouts/language-toggle.tsx
+msgid "Switch language to English"
+msgstr "Switch language to English"
+
+#: src/app/layouts/language-toggle.tsx
+msgid "Switch language to Thai"
+msgstr "Switch language to Thai"
+
+#: src/app/layouts/theme-toggle.tsx
+msgid "system"
+msgstr "system"
+
+#: src/features/rooms/index.tsx
+msgid "The room board: what is free, occupied, being cleaned or out of order."
+msgstr "The room board: what is free, occupied, being cleaned or out of order."
+
+#: src/app/error-boundary.tsx
+msgid "The workspace could not be displayed"
+msgstr "The workspace could not be displayed"
+
+#. placeholder {0}: i18n._(themeName[choice])
+#. placeholder {1}: i18n._(themeName[next])
+#: src/app/layouts/theme-toggle.tsx
+msgid "Theme: {0} — switch to {1}"
+msgstr "Theme: {0} — switch to {1}"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/bookings/index.tsx
+msgid "Total"
+msgstr "Total"
+
+#: src/app/error-boundary.tsx
+#: src/shared/ui/patterns/fields.tsx
+msgid "Try again"
+msgstr "Try again"
+
+#: src/features/room-types/index.tsx
+msgid "Type"
+msgstr "Type"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Wi-Fi, Air conditioning, Breakfast"
+msgstr "Wi-Fi, Air conditioning, Breakfast"
+
+#: src/app/error-boundary.tsx
+msgid "Your hotel records are stored on the API server — nothing was lost."
+msgstr "Your hotel records are stored on the API server — nothing was lost."

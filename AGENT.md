@@ -1,7 +1,9 @@
 # AGENT.md — repo standard for agents (and humans)
 
-You are working in the VetCare repo: a local-first veterinary clinic app built
-as one pnpm + Turborepo TypeScript workspace plus a Rust API.
+You are working in the Groundwork repo: a local-first foundation for
+small-business software. Its first application is **VetCare**, a veterinary
+clinic app; its second is the **hotel back office** (ADR-0047). Everything is
+one pnpm + Turborepo TypeScript workspace plus Rust APIs.
 
 Read this file before writing code. Where a rule points to a canonical source,
 the source wins.
@@ -13,9 +15,15 @@ the source wins.
 | `apps/web` | Clinic web/desktop UI (the restored pre-migration React app) — React + Vite + Tailwind |
 | `apps/mobile` | Mobile companion — Expo Router, camera, voice notes, upload queue |
 | `apps/api` | Rust API — Axum + SQLx (PostgreSQL) + S3-compatible media storage |
+| `apps/hotel` | Hotel back-office UI — React + Vite + Tailwind + Lingui (EN/TH), shares design tokens |
+| `apps/hotel-api` | Hotel API — Axum + SQLx (PostgreSQL): rooms, room types, guests, bookings, settings |
 | `packages/domain` | Shared clinical rules, RX helpers, Zod forms |
 | `packages/sync-engine` | Platform-agnostic outbox worker, storage boundary, save-status resolver |
 | `packages/api-client` | Typed HTTP client; wire types generated from Rust with ts-rs |
+| `packages/hotel-api-client` | Typed hotel HTTP client; wire types generated from the hotel API with ts-rs |
+
+Hotel domain vocabulary is in `apps/hotel/CONTEXT.md`; the VetCare vocabulary
+below is the repo-wide default.
 
 ## Non-negotiables
 
@@ -70,6 +78,11 @@ pnpm lint            # tsc-based lint across the workspace
 cargo run -p vetcare-api    # API on :8787 (runs migrations)
 cargo test -p vetcare-api   # Rust tests + ts-rs binding generation
 cargo clippy -p vetcare-api --all-targets -- -D warnings
+
+cargo run -p groundwork-hotel-api    # Hotel API on :8788 (runs migrations)
+cargo test -p groundwork-hotel-api   # Hotel Rust tests + ts-rs; tests/http.rs needs TEST_DATABASE_URL
+cargo clippy -p groundwork-hotel-api --all-targets -- -D warnings
+pnpm --filter @groundwork/hotel dev  # Hotel UI on http://127.0.0.1:1421 (needs the hotel API)
 ```
 
 The API needs PostgreSQL (`DATABASE_URL`) and an S3-compatible bucket for
@@ -79,7 +92,10 @@ mobile.
 
 ## Docs discipline
 
-- `CONTEXT.md` is the domain language; keep it current when concepts change.
+- `CONTEXT.md` is the domain language (VetCare); `apps/hotel/CONTEXT.md` is the
+  hotel back-office domain language. Keep both current when concepts change.
+- Hotel data lives in PostgreSQL behind `apps/hotel-api`; the hotel UI reads
+  and writes only through `apps/hotel/src/app/api/api-provider.tsx`.
 - `docs/decisions/` is the **single, append-only** ADR series. New decisions
   append a new number; never edit or renumber old ADRs.
 - `docs/PLAN.md` is the one active plan; `docs/HISTORY.md` is frozen and is

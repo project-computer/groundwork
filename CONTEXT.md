@@ -1,6 +1,6 @@
 # VetCare Clinic Management System
 
-VetCare is the first application built on the Groundwork foundation — free, local-first business software (see `README.md`).
+VetCare is the first application built on the Groundwork foundation — free, local-first business software (see `README.md`). The second application, the **hotel back office** (rooms, guests, bookings), has its own domain language in [`apps/hotel/CONTEXT.md`](apps/hotel/CONTEXT.md).
 
 A veterinary clinic management system covering patient medical records, clinical visits, appointments, and patient photos. Single-clinic at launch; cloud sync is a planned future layer, not a dependency.
 

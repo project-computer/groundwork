@@ -56,9 +56,13 @@ Universal — no file, directory or package is exempt:
 - **Generated/vendor code** (lockfiles, build output, third-party patches) is
   the only exemption.
 - **Tests, scripts and config** follow the same rules as app code.
-- **Tool configs are the one exception**: `vite.config.ts`,
-  `vitest.config.ts`, `playwright.config.ts` and `lingui.config.ts` must keep
-  the `export default` their tools load. Everywhere else, no default export.
+- **Framework-required default exports are the exception**: Expo Router screens
+  under `apps/mobile/app/` (`_layout.tsx` and route screens) and tool configs
+  (`vite.config.ts`, `vitest.config.ts`, `playwright*.config.ts`,
+  `lingui.config.ts`) keep the default export their framework loads — still
+  defined as an arrow `const` and exported on its own line
+  (`const RootLayout = () => ...; export default RootLayout`). Everywhere else,
+  no default export.
 - When a rule is added, migrate the whole repo, so two eras of style never
   coexist.
 

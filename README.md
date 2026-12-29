@@ -15,6 +15,17 @@ The current codebase is the unified VetCare architecture:
 - **Rust API** (`apps/api`, Axum + SQLx + PostgreSQL) with idempotent sync,
   visit lifecycle locks, append-only amendments and presigned S3/R2 media.
 
+The second application on the foundation is the **hotel back office**
+([ADR-0047](docs/decisions/0047-hotel-back-office-on-groundwork.md)):
+
+- **Hotel UI** (`apps/hotel`, `@groundwork/hotel`) — room board, room types,
+  guests, bookings with check-in / check-out, and settings; React + Vite +
+  Tailwind + Lingui, English and Thai, sharing the VetCare design tokens.
+- **Hotel API** (`apps/hotel-api`, `groundwork-hotel-api`) — Axum + SQLx +
+  PostgreSQL; owns the room and booking lifecycle rules.
+- **Hotel client** (`packages/hotel-api-client`) — ts-rs wire types generated
+  from the Rust API plus a typed fetch client.
+
 ## Principles
 
 - **Free core.** Operating a business on the software requires no
@@ -37,10 +48,13 @@ apps/
   web/        React + Vite + Tailwind clinic UI
   mobile/     Expo companion app (capture + upload queue)
   api/        Rust API (Axum + SQLx + S3)
+  hotel/      React + Vite + Tailwind hotel back office (EN/TH)
+  hotel-api/  Rust hotel API (Axum + SQLx + PostgreSQL)
 packages/
   domain/     clinical rules, RX helpers, Zod forms
   sync-engine/ outbox worker, StorageAdapter, save-status resolver
   api-client/ typed HTTP client + ts-rs generated wire types
+  hotel-api-client/ typed hotel HTTP client + ts-rs generated wire types
 ```
 
 ## Prerequisites
@@ -62,9 +76,17 @@ pnpm lint          # workspace lint
 
 cargo run -p vetcare-api    # API on :8787 (migrations run on startup)
 cargo test -p vetcare-api   # Rust tests + ts-rs binding generation
+
+# hotel back office
+docker compose -f apps/hotel-api/compose.yml up -d   # local PostgreSQL 17
+cargo run -p groundwork-hotel-api                    # Hotel API on :8788 (runs migrations)
+cargo test -p groundwork-hotel-api                   # unit tests + ts-rs; tests/http.rs needs TEST_DATABASE_URL
+pnpm --filter @groundwork/hotel dev                  # Hotel UI on http://127.0.0.1:1421
 ```
 
-`apps/api/README.md` documents the API environment variables and endpoints.
+`apps/api/README.md` documents the VetCare API and `apps/hotel-api/README.md`
+the hotel API (environment variables, endpoints, rules, tests). The hotel
+domain glossary is [`apps/hotel/CONTEXT.md`](apps/hotel/CONTEXT.md).
 
 ## Docs
 

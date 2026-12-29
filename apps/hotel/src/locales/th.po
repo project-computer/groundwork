@@ -1,0 +1,796 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-29 17:47+0700\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: th\n"
+
+#: src/features/rooms/components/room-card.tsx
+msgid " / night"
+msgstr " / คืน"
+
+#. placeholder {0}: booking.adults
+#: src/features/bookings/components/booking-detail.tsx
+msgid "{0, plural, one {# adult} other {# adults}}"
+msgstr "{0, plural, one {ผู้ใหญ่ # คน} other {ผู้ใหญ่ # คน}}"
+
+#. placeholder {0}: booking.children
+#: src/features/bookings/components/booking-detail.tsx
+msgid "{0, plural, one {# child} other {# children}}"
+msgstr "{0, plural, one {เด็ก # คน} other {เด็ก # คน}}"
+
+#. placeholder {0}: booking.adults + booking.children
+#. placeholder {0}: room.room_type_capacity
+#. placeholder {0}: roomType.capacity
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/bookings/index.tsx
+#: src/features/room-types/index.tsx
+#: src/features/rooms/components/room-card.tsx
+#: src/features/rooms/components/room-dialog.tsx
+msgid "{0, plural, one {# guest} other {# guests}}"
+msgstr "{0, plural, one {# คน} other {# คน}}"
+
+#. placeholder {0}: booking.nights
+#. placeholder {0}: stay.nights
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/bookings/index.tsx
+#: src/features/guests/components/guest-profile.tsx
+msgid "{0, plural, one {# night} other {# nights}}"
+msgstr "{0, plural, one {# คืน} other {# คืน}}"
+
+#. placeholder {0}: floorRooms.length
+#: src/features/rooms/index.tsx
+msgid "{0, plural, one {# room} other {# rooms}}"
+msgstr "{0, plural, one {# ห้อง} other {# ห้อง}}"
+
+#. placeholder {0}: room.current_guest_name
+#. placeholder {1}: formatDate(room.current_check_out_date ?? '')
+#: src/features/rooms/components/room-card.tsx
+msgid "{0} until {1}"
+msgstr "{0} ถึง {1}"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "{nights, plural, one {# night} other {# nights}}"
+msgstr "{nights, plural, one {# คืน} other {# คืน}}"
+
+#: src/features/guests/components/guest-dialog.tsx
+msgid "A guest needs a phone number or an email address."
+msgstr "ผู้เข้าพักต้องมีเบอร์โทรหรืออีเมลอย่างน้อยหนึ่งอย่าง"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Add a guest first, then book their stay."
+msgstr "เพิ่มผู้เข้าพักก่อน แล้วจึงจองห้องพักให้"
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Add a room type before creating a room."
+msgstr "เพิ่มประเภทห้องก่อนสร้างห้อง"
+
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/guests/index.tsx
+msgid "Add guest"
+msgstr "เพิ่มผู้เข้าพัก"
+
+#: src/features/rooms/components/room-dialog.tsx
+#: src/features/rooms/index.tsx
+msgid "Add room"
+msgstr "เพิ่มห้อง"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+#: src/features/room-types/index.tsx
+msgid "Add room type"
+msgstr "เพิ่มประเภทห้อง"
+
+#: src/features/rooms/index.tsx
+msgid "Add the first room to start tracking availability."
+msgstr "เพิ่มห้องแรกเพื่อเริ่มติดตามสถานะห้องว่าง"
+
+#: src/features/settings/index.tsx
+msgid "Address"
+msgstr "ที่อยู่"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Adults"
+msgstr "ผู้ใหญ่"
+
+#: src/features/bookings/index.tsx
+#: src/features/rooms/index.tsx
+msgid "All"
+msgstr "ทั้งหมด"
+
+#: src/features/room-types/index.tsx
+msgid "Amenities"
+msgstr "สิ่งอำนวยความสะดวก"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Amenities (comma-separated)"
+msgstr "สิ่งอำนวยความสะดวก (คั่นด้วยจุลภาค)"
+
+#: src/features/room-types/index.tsx
+#: src/features/rooms/components/room-card.tsx
+msgid "Archive"
+msgstr "เก็บถาวร"
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "archived"
+msgstr "เก็บถาวรแล้ว"
+
+#: src/features/room-types/index.tsx
+#: src/features/rooms/components/room-card.tsx
+msgid "Archived"
+msgstr "เก็บถาวรแล้ว"
+
+#: src/features/rooms/index.tsx
+msgid "available"
+msgstr "ว่าง"
+
+#: src/shared/lib/labels.ts
+msgid "Available"
+msgstr "ว่าง"
+
+#: src/app/layouts/index.tsx
+msgid "Back office"
+msgstr "ระบบหลังบ้าน"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Base rate per night ({currency})"
+msgstr "ราคาฐานต่อคืน ({currency})"
+
+#. placeholder {0}: Math.abs(floor)
+#: src/features/rooms/index.tsx
+msgid "Basement {0}"
+msgstr "ชั้นใต้ดิน {0}"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Book room"
+msgstr "จองห้อง"
+
+#: src/features/bookings/components/booking-detail.tsx
+msgid "Booked"
+msgstr "จองเมื่อ"
+
+#: src/features/bookings/components/booking-detail.tsx
+msgid "Booking"
+msgstr "การจอง"
+
+#: src/app/layouts/index.tsx
+#: src/features/bookings/index.tsx
+msgid "Bookings"
+msgstr "การจอง"
+
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/room-types/components/room-type-dialog.tsx
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Cancel"
+msgstr "ยกเลิก"
+
+#: src/features/bookings/components/booking-detail.tsx
+msgid "Cancel booking"
+msgstr "ยกเลิกการจอง"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/shared/lib/labels.ts
+msgid "Cancelled"
+msgstr "ยกเลิกแล้ว"
+
+#: src/features/room-types/index.tsx
+msgid "Capacity"
+msgstr "ความจุ"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Capacity (guests)"
+msgstr "ความจุ (จำนวนผู้เข้าพัก)"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Capacity must be a whole number of at least 1."
+msgstr "ความจุต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป"
+
+#: src/features/room-types/index.tsx
+msgid "Categories of room with their capacity, nightly base rate and amenities."
+msgstr "ประเภทห้องพร้อมความจุ ราคาฐานต่อคืน และสิ่งอำนวยความสะดวก"
+
+#. placeholder {0}: i18n._(themeName[choice])
+#. placeholder {1}: i18n._(themeName[next])
+#: src/app/layouts/theme-toggle.tsx
+msgid "Change theme (current: {0}, switches to {1})"
+msgstr "เปลี่ยนธีม (ปัจจุบัน: {0} จะเปลี่ยนเป็น {1})"
+
+#: src/features/bookings/components/booking-detail.tsx
+msgid "Check in"
+msgstr "เช็กอิน"
+
+#: src/features/bookings/components/booking-detail.tsx
+msgid "Check out"
+msgstr "เช็กเอาต์"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Check-in"
+msgstr "วันเช็กอิน"
+
+#: src/features/settings/index.tsx
+msgid "Check-in time"
+msgstr "เวลาเช็กอิน"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Check-out"
+msgstr "วันเช็กเอาต์"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Check-out must be after the check-in date."
+msgstr "วันเช็กเอาต์ต้องมาหลังวันเช็กอิน"
+
+#: src/features/settings/index.tsx
+msgid "Check-out time"
+msgstr "เวลาเช็กเอาต์"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/shared/lib/labels.ts
+msgid "Checked in"
+msgstr "เช็กอินแล้ว"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/shared/lib/labels.ts
+msgid "Checked out"
+msgstr "เช็กเอาต์แล้ว"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Checking which rooms are free…"
+msgstr "กำลังตรวจสอบห้องว่าง…"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Children"
+msgstr "เด็ก"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Choose a guest."
+msgstr "เลือกผู้เข้าพัก"
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Choose a room type."
+msgstr "เลือกประเภทห้อง"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Choose an available room."
+msgstr "เลือกห้องที่ว่าง"
+
+#: src/features/rooms/index.tsx
+msgid "cleaning"
+msgstr "รอทำความสะอาด"
+
+#: src/shared/lib/labels.ts
+msgid "Cleaning"
+msgstr "รอทำความสะอาด"
+
+#: src/shared/ui/patterns/fields.tsx
+msgid "Clear search"
+msgstr "ล้างการค้นหา"
+
+#: src/shared/ui/patterns/modal.tsx
+msgid "Close dialog"
+msgstr "ปิดหน้าต่าง"
+
+#: src/app/layouts/index.tsx
+msgid "Close menu"
+msgstr "ปิดเมนู"
+
+#: src/app/layouts/index.tsx
+msgid "Close navigation"
+msgstr "ปิดแถบนำทาง"
+
+#: src/features/room-types/index.tsx
+msgid "Create a room type first, then add rooms to it."
+msgstr "สร้างประเภทห้องก่อน แล้วจึงเพิ่มห้องในประเภทนั้น"
+
+#: src/features/settings/index.tsx
+msgid "Currency"
+msgstr "สกุลเงิน"
+
+#: src/app/layouts/theme-toggle.tsx
+msgid "dark"
+msgstr "มืด"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Description"
+msgstr "คำอธิบาย"
+
+#: src/features/settings/index.tsx
+msgid "Download a JSON file with the hotel settings, room types, rooms, guests and bookings."
+msgstr "ดาวน์โหลดไฟล์ JSON ที่มีข้อมูลโรงแรม ประเภทห้อง ห้อง ผู้เข้าพัก และการจองทั้งหมด"
+
+#: src/features/settings/index.tsx
+msgid "Download JSON"
+msgstr "ดาวน์โหลด JSON"
+
+#: src/features/settings/index.tsx
+msgid "Downloaded {downloaded}. Keep it somewhere safe."
+msgstr "ดาวน์โหลด {downloaded} แล้ว เก็บไฟล์ไว้ในที่ปลอดภัย"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "e.g. Deluxe double"
+msgstr "เช่น ห้องดีลักซ์เตียงคู่"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "e.g. Garden wing, king bed"
+msgstr "เช่น ฝั่งสวน เตียงคิง"
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "e.g. Pool view, near the lift"
+msgstr "เช่น วิวสระว่ายน้ำ ใกล้ลิฟต์"
+
+#: src/features/guests/components/guest-dialog.tsx
+msgid "e.g. Somchai Jaidee"
+msgstr "เช่น สมชาย ใจดี"
+
+#: src/features/guests/components/guest-dialog.tsx
+msgid "e.g. Thai"
+msgstr "เช่น ไทย"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/guests/index.tsx
+#: src/features/room-types/index.tsx
+#: src/features/rooms/components/room-card.tsx
+msgid "Edit"
+msgstr "แก้ไข"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Edit booking"
+msgstr "แก้ไขการจอง"
+
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/guests/components/guest-profile.tsx
+msgid "Edit guest"
+msgstr "แก้ไขข้อมูลผู้เข้าพัก"
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Edit room"
+msgstr "แก้ไขห้อง"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Edit room type"
+msgstr "แก้ไขประเภทห้อง"
+
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/guests/components/guest-profile.tsx
+#: src/features/guests/index.tsx
+#: src/features/settings/index.tsx
+msgid "Email"
+msgstr "อีเมล"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Enter at least one guest as whole numbers."
+msgstr "ระบุจำนวนผู้เข้าพักอย่างน้อยหนึ่งคนเป็นจำนวนเต็ม"
+
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Enter the nightly rate as a number, for example 1500 or 1500.50."
+msgstr "กรอกราคาต่อคืนเป็นตัวเลข เช่น 1500 หรือ 1500.50"
+
+#: src/features/settings/index.tsx
+msgid "Export"
+msgstr "ส่งออกข้อมูล"
+
+#: src/features/settings/index.tsx
+msgid "Exporting…"
+msgstr "กำลังส่งออก…"
+
+#: src/features/bookings/index.tsx
+msgid "Filter bookings by status"
+msgstr "กรองการจองตามสถานะ"
+
+#: src/features/rooms/index.tsx
+msgid "Filter rooms by status"
+msgstr "กรองห้องตามสถานะ"
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Floor"
+msgstr "ชั้น"
+
+#: src/features/rooms/index.tsx
+msgid "Floor {floor}"
+msgstr "ชั้น {floor}"
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Floor must be a whole number."
+msgstr "ชั้นต้องเป็นจำนวนเต็ม"
+
+#: src/features/guests/components/guest-dialog.tsx
+msgid "Full name"
+msgstr "ชื่อ-นามสกุล"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/bookings/index.tsx
+#: src/features/guests/components/guest-profile.tsx
+#: src/features/guests/index.tsx
+msgid "Guest"
+msgstr "ผู้เข้าพัก"
+
+#: src/app/layouts/index.tsx
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/guests/index.tsx
+msgid "Guests"
+msgstr "ผู้เข้าพัก"
+
+#: src/app/layouts/index.tsx
+msgid "Hotel"
+msgstr "โรงแรม"
+
+#: src/features/settings/index.tsx
+msgid "Hotel name"
+msgstr "ชื่อโรงแรม"
+
+#: src/features/settings/index.tsx
+msgid "Hotel profile"
+msgstr "ข้อมูลโรงแรม"
+
+#: src/features/settings/index.tsx
+msgid "Hotel profile, currency and check-in times, plus a copy of your data."
+msgstr "ข้อมูลโรงแรม สกุลเงิน เวลาเช็กอิน-เอาต์ และสำเนาข้อมูลของคุณ"
+
+#: src/features/settings/index.tsx
+msgid "Hotel settings saved."
+msgstr "บันทึกการตั้งค่าโรงแรมแล้ว"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Late arrival, extra bed, anything the front desk should know"
+msgstr "มาถึงดึก เตียงเสริม หรือข้อมูลอื่นที่หน้าเคาน์เตอร์ควรทราบ"
+
+#: src/app/layouts/theme-toggle.tsx
+msgid "light"
+msgstr "สว่าง"
+
+#: src/features/bookings/components/booking-detail.tsx
+msgid "Loading booking…"
+msgstr "กำลังโหลดการจอง…"
+
+#: src/features/bookings/index.tsx
+msgid "Loading bookings…"
+msgstr "กำลังโหลดรายการจอง…"
+
+#: src/features/guests/components/guest-profile.tsx
+msgid "Loading guest…"
+msgstr "กำลังโหลดข้อมูลผู้เข้าพัก…"
+
+#: src/features/guests/index.tsx
+msgid "Loading guests…"
+msgstr "กำลังโหลดรายชื่อผู้เข้าพัก…"
+
+#: src/features/room-types/index.tsx
+msgid "Loading room types…"
+msgstr "กำลังโหลดประเภทห้อง…"
+
+#: src/features/rooms/index.tsx
+msgid "Loading rooms…"
+msgstr "กำลังโหลดรายการห้อง…"
+
+#: src/features/settings/index.tsx
+msgid "Loading settings…"
+msgstr "กำลังโหลดการตั้งค่า…"
+
+#: src/features/guests/components/guest-profile.tsx
+msgid "Loading stays…"
+msgstr "กำลังโหลดประวัติการเข้าพัก…"
+
+#: src/app/layouts/index.tsx
+msgid "Main navigation"
+msgstr "เมนูหลัก"
+
+#: src/shared/lib/labels.ts
+msgid "Mark available"
+msgstr "ตั้งเป็นว่าง"
+
+#: src/shared/lib/labels.ts
+msgid "Mark cleaning"
+msgstr "ตั้งเป็นรอทำความสะอาด"
+
+#: src/shared/lib/labels.ts
+msgid "Mark occupied"
+msgstr "ตั้งเป็นมีผู้เข้าพัก"
+
+#: src/shared/lib/labels.ts
+msgid "Mark out of order"
+msgstr "ตั้งเป็นปิดซ่อม"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Name"
+msgstr "ชื่อ"
+
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/guests/components/guest-profile.tsx
+#: src/features/guests/index.tsx
+msgid "Nationality"
+msgstr "สัญชาติ"
+
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/bookings/index.tsx
+msgid "New booking"
+msgstr "จองใหม่"
+
+#: src/features/bookings/components/booking-detail.tsx
+msgid "Nightly rate"
+msgstr "ราคาต่อคืน"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Nightly rate ({currency})"
+msgstr "ราคาต่อคืน ({currency})"
+
+#: src/features/bookings/index.tsx
+msgid "No bookings with this status."
+msgstr "ไม่มีการจองที่มีสถานะนี้"
+
+#: src/features/bookings/index.tsx
+msgid "No bookings yet. Add a guest, then book a room for them."
+msgstr "ยังไม่มีการจอง เพิ่มผู้เข้าพักแล้วจึงจองห้องให้"
+
+#: src/features/guests/index.tsx
+msgid "No guests match this search."
+msgstr "ไม่พบผู้เข้าพักที่ตรงกับการค้นหา"
+
+#: src/features/guests/index.tsx
+msgid "No guests yet. Add the first guest to start booking stays."
+msgstr "ยังไม่มีผู้เข้าพัก เพิ่มผู้เข้าพักคนแรกเพื่อเริ่มจองห้องพัก"
+
+#: src/features/room-types/index.tsx
+msgid "No room types yet"
+msgstr "ยังไม่มีประเภทห้อง"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "No rooms are free for these dates. Try different dates."
+msgstr "ไม่มีห้องว่างสำหรับช่วงวันที่นี้ ลองเลือกวันอื่น"
+
+#: src/features/rooms/index.tsx
+msgid "No rooms with this status"
+msgstr "ไม่มีห้องที่มีสถานะนี้"
+
+#: src/features/rooms/index.tsx
+msgid "No rooms yet"
+msgstr "ยังไม่มีห้อง"
+
+#: src/shared/lib/labels.ts
+msgid "No show"
+msgstr "ไม่มาเข้าพัก"
+
+#: src/features/guests/components/guest-profile.tsx
+msgid "No stays yet."
+msgstr "ยังไม่มีประวัติการเข้าพัก"
+
+#: src/features/bookings/components/booking-detail.tsx
+msgid "No-show"
+msgstr "ไม่มาเข้าพัก"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/guests/components/guest-profile.tsx
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Notes"
+msgstr "บันทึก"
+
+#: src/features/rooms/index.tsx
+msgid "occupied"
+msgstr "มีผู้เข้าพัก"
+
+#: src/shared/lib/labels.ts
+msgid "Occupied"
+msgstr "มีผู้เข้าพัก"
+
+#: src/app/layouts/index.tsx
+msgid "Open menu"
+msgstr "เปิดเมนู"
+
+#: src/features/rooms/index.tsx
+msgid "out of order"
+msgstr "ปิดซ่อม"
+
+#: src/shared/lib/labels.ts
+msgid "Out of order"
+msgstr "ปิดซ่อม"
+
+#: src/features/guests/index.tsx
+msgid "People who stay with the hotel, their contact details and stay history."
+msgstr "ผู้ที่เข้าพักกับโรงแรม ข้อมูลติดต่อ และประวัติการเข้าพัก"
+
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/guests/components/guest-profile.tsx
+#: src/features/guests/index.tsx
+#: src/features/settings/index.tsx
+msgid "Phone"
+msgstr "โทรศัพท์"
+
+#: src/features/rooms/index.tsx
+msgid "Pick another status filter or clear the filter."
+msgstr "เลือกสถานะอื่น หรือล้างตัวกรอง"
+
+#: src/features/guests/components/guest-dialog.tsx
+msgid "Preferences, allergies, anything the front desk should know"
+msgstr "ความต้องการพิเศษ การแพ้ยา หรือข้อมูลอื่นที่หน้าเคาน์เตอร์ควรทราบ"
+
+#: src/features/room-types/index.tsx
+msgid "Rate / night"
+msgstr "ราคา / คืน"
+
+#: src/app/error-boundary.tsx
+msgid "Reload the app"
+msgstr "โหลดแอปใหม่"
+
+#: src/features/bookings/index.tsx
+msgid "Reservations, check-ins and check-outs. A room turns occupied at check-in and needs cleaning after check-out."
+msgstr "การจอง การเช็กอิน และการเช็กเอาต์ ห้องจะเปลี่ยนเป็นมีผู้เข้าพักเมื่อเช็กอิน และต้องทำความสะอาดหลังเช็กเอาต์"
+
+#: src/shared/lib/labels.ts
+msgid "Reserved"
+msgstr "จองแล้ว"
+
+#: src/features/room-types/index.tsx
+#: src/features/rooms/components/room-card.tsx
+msgid "Restore"
+msgstr "กู้คืน"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/bookings/index.tsx
+msgid "Room"
+msgstr "ห้อง"
+
+#. placeholder {0}: booking.room_number
+#. placeholder {0}: room.number
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/rooms/components/room-card.tsx
+msgid "Room {0}"
+msgstr "ห้อง {0}"
+
+#. placeholder {0}: booking.room_number
+#. placeholder {0}: stay.room_number
+#. placeholder {1}: booking.room_type_name
+#. placeholder {1}: stay.room_type_name
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/guests/components/guest-profile.tsx
+msgid "Room {0} · {1}"
+msgstr "ห้อง {0} · {1}"
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Room number"
+msgstr "เลขที่ห้อง"
+
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Room type"
+msgstr "ประเภทห้อง"
+
+#: src/app/layouts/index.tsx
+#: src/features/room-types/index.tsx
+msgid "Room types"
+msgstr "ประเภทห้อง"
+
+#: src/features/rooms/index.tsx
+msgid "rooms"
+msgstr "ห้อง"
+
+#: src/app/layouts/index.tsx
+#: src/features/room-types/index.tsx
+#: src/features/rooms/index.tsx
+msgid "Rooms"
+msgstr "ห้องพัก"
+
+#: src/app/layouts/index.tsx
+msgid "Rooms · guests · bookings"
+msgstr "ห้องพัก · ผู้เข้าพัก · การจอง"
+
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/room-types/components/room-type-dialog.tsx
+#: src/features/rooms/components/room-dialog.tsx
+msgid "Save changes"
+msgstr "บันทึกการแก้ไข"
+
+#: src/features/settings/index.tsx
+msgid "Save settings"
+msgstr "บันทึกการตั้งค่า"
+
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/guests/components/guest-dialog.tsx
+#: src/features/room-types/components/room-type-dialog.tsx
+#: src/features/rooms/components/room-dialog.tsx
+#: src/features/settings/index.tsx
+msgid "Saving…"
+msgstr "กำลังบันทึก…"
+
+#: src/features/guests/index.tsx
+msgid "Search by name, phone or email"
+msgstr "ค้นหาด้วยชื่อ เบอร์โทร หรืออีเมล"
+
+#: src/features/guests/index.tsx
+msgid "Search guests"
+msgstr "ค้นหาผู้เข้าพัก"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Select a guest…"
+msgstr "เลือกผู้เข้าพัก…"
+
+#: src/features/bookings/components/booking-dialog.tsx
+msgid "Select a room…"
+msgstr "เลือกห้อง…"
+
+#: src/app/layouts/index.tsx
+#: src/features/settings/index.tsx
+msgid "Settings"
+msgstr "ตั้งค่า"
+
+#: src/features/rooms/index.tsx
+msgid "Show archived"
+msgstr "แสดงรายการที่เก็บถาวร"
+
+#: src/features/settings/index.tsx
+msgid "Shown across the workspace and in exports. Times are local to the hotel."
+msgstr "แสดงทั่วทั้งระบบและในไฟล์ส่งออก เวลาเป็นเวลาท้องถิ่นของโรงแรม"
+
+#: src/app/layouts/index.tsx
+msgid "Skip to content"
+msgstr "ข้ามไปยังเนื้อหา"
+
+#: src/features/bookings/index.tsx
+msgid "Status"
+msgstr "สถานะ"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/bookings/index.tsx
+msgid "Stay"
+msgstr "ช่วงเข้าพัก"
+
+#: src/features/guests/components/guest-profile.tsx
+msgid "Stay history"
+msgstr "ประวัติการเข้าพัก"
+
+#: src/app/layouts/language-toggle.tsx
+msgid "Switch language"
+msgstr "เปลี่ยนภาษา"
+
+#: src/app/layouts/language-toggle.tsx
+msgid "Switch language to English"
+msgstr "เปลี่ยนภาษาเป็นภาษาอังกฤษ"
+
+#: src/app/layouts/language-toggle.tsx
+msgid "Switch language to Thai"
+msgstr "เปลี่ยนภาษาเป็นภาษาไทย"
+
+#: src/app/layouts/theme-toggle.tsx
+msgid "system"
+msgstr "ตามระบบ"
+
+#: src/features/rooms/index.tsx
+msgid "The room board: what is free, occupied, being cleaned or out of order."
+msgstr "กระดานห้องพัก: ห้องไหนว่าง มีผู้เข้าพัก กำลังทำความสะอาด หรือปิดซ่อม"
+
+#: src/app/error-boundary.tsx
+msgid "The workspace could not be displayed"
+msgstr "ไม่สามารถแสดงหน้าจอได้"
+
+#. placeholder {0}: i18n._(themeName[choice])
+#. placeholder {1}: i18n._(themeName[next])
+#: src/app/layouts/theme-toggle.tsx
+msgid "Theme: {0} — switch to {1}"
+msgstr "ธีม: {0} — เปลี่ยนเป็น {1}"
+
+#: src/features/bookings/components/booking-detail.tsx
+#: src/features/bookings/components/booking-dialog.tsx
+#: src/features/bookings/index.tsx
+msgid "Total"
+msgstr "รวม"
+
+#: src/app/error-boundary.tsx
+#: src/shared/ui/patterns/fields.tsx
+msgid "Try again"
+msgstr "ลองอีกครั้ง"
+
+#: src/features/room-types/index.tsx
+msgid "Type"
+msgstr "ประเภท"
+
+#: src/features/room-types/components/room-type-dialog.tsx
+msgid "Wi-Fi, Air conditioning, Breakfast"
+msgstr "Wi-Fi, เครื่องปรับอากาศ, อาหารเช้า"
+
+#: src/app/error-boundary.tsx
+msgid "Your hotel records are stored on the API server — nothing was lost."
+msgstr "ข้อมูลโรงแรมของคุณถูกเก็บไว้ที่เซิร์ฟเวอร์ API ไม่มีข้อมูลสูญหาย"
