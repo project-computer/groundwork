@@ -46,7 +46,7 @@ packages/
 ## Prerequisites
 
 - Node 20+ and pnpm 12
-- Rust stable (2024 edition)
+- Rust 1.97 (pinned in `rust-toolchain.toml`; 2024 edition)
 - PostgreSQL 15+ for the API
 - An S3-compatible bucket (AWS S3, Cloudflare R2 or MinIO) for media
 
