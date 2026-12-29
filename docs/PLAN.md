@@ -1,6 +1,6 @@
 # VetCare Plan
 
-> **Status:** Active · **Updated:** Dec 19, 2026
+> **Status:** Active · **Updated:** Dec 29, 2026
 
 ## Goal
 
@@ -26,9 +26,61 @@ TypeScript sync core, and one Rust API (Axum + SQLx + PostgreSQL + S3).
 - **Phase 4 — Mobile companion & media**
   - Active visits + QR handoff, camera capture (WebP), voice notes, the
     presign → direct upload → confirm retry queue.
-- **Phase 5 — Clinic validation & hardening** (next)
+- **Phase 5 — Clinic validation & hardening**
   - Shadow-mode pilot, simulated Wi-Fi cutouts and mid-upload drops,
     export/backup portability.
+
+## Production cloud deployment
+
+Decisions: ADR-0047 (tenancy and device auth), ADR-0048 (cloud topology and
+environments), ADR-0049 (web sync, Visit lifecycle and go-live scope).
+
+- **Phase 0 — Decisions and toolchain** (done)
+  - ADRs 0047–0049 recorded; Rust toolchain pinned in `rust-toolchain.toml`;
+    plan and domain glossary updated.
+- **Phase 1 — Tenancy and API hardening**
+  - Migration 0002: `clinics`, `devices` (hashed tokens, revocation),
+    `clinic_id` on every table, and a server change-log sequence for pull.
+  - Device enrolment, listing and revocation endpoints; Bearer middleware;
+    all queries scoped to the calling clinic (cross-clinic ids = not found).
+  - Production config refuses dev defaults; explicit CORS allowlist; request
+    size limits; `/healthz` (liveness) and `/readyz` (database); graceful
+    SIGTERM; rate limits on enrolment/auth failures.
+  - Media presign/confirm scoped to the clinic; confirm verifies the object
+    with HEAD and records the verified byte size.
+  - Operator admin CLI (`create-clinic`, `rotate-enrolment-token`,
+    `list-devices`, `migrate`, `sweep-pending-media`), audit events, and
+    PostgreSQL integration tests (`apps/api/tests/tenancy.rs`).
+- **Phase 2 — Packaging and hosting**
+  - API Dockerfile; Compose projects `vetcare-staging` and `vetcare-prod` on
+    one VPS, each with its own API, PostgreSQL and network.
+  - Cloudflare Tunnel ingress (no open inbound ports), DNS, per-environment
+    R2 buckets, scheduled encrypted `pg_dump` backups to R2 and a restore
+    runbook.
+  - CI: PostgreSQL service for API tests and image build.
+- **Phase 3 — Web sync and Visit lifecycle**
+  - Align web Owner/Patient/Visit/Attachment shapes with the API schema
+    (owner address, MRN, microchip, allergies, diagnoses, visit
+    status/finalizedAt, optional visit link on attachments).
+  - Replace the whole-document web transport with entity-staged outbox sync
+    over `/v1/sync/push` and sequence-cursor `/v1/sync/pull`.
+  - Finalized Visit lock plus append-only Amendment flow in the web UI; Draft
+    visits keep saving continuously.
+  - Attachments upload through presigned R2 PUT and verified confirm.
+- **Phase 4 — Client auth**
+  - Enrolment flow and secure device-token storage on web and mobile; API
+    base URL per environment; `401` returns to reconnect.
+- **Phase 5 — Go-live validation**
+  - Staging pilot with the clinical core only; restore drill, Wi-Fi cutout and
+    mid-upload drop tests, backup verification, logs/alerts.
+  - Promote the same image tag from staging to production.
+
+### Go-live scope
+
+- **On the server:** Owners, Patients, Visits (with sections, treatments,
+  prescriptions, amendments) and Attachments.
+- **Local-only for now:** Appointments, audit events, pharmacy/billing
+  (catalog, stock ledger, dispensing, sales, payments), and RBAC/user accounts.
 
 ## Deliberate deviations from the original proposal
 
@@ -50,7 +102,10 @@ TypeScript sync core, and one Rust API (Axum + SQLx + PostgreSQL + S3).
 
 ## Next steps
 
-1. OPFS SQLite adapter for the web behind the existing interface.
-2. Amendment dialog and attachment viewer in the web app.
-3. Background upload task and push notifications on mobile.
-4. Automated backup/export and the multi-clinic deployment story.
+1. Phase 1: tenancy migration, device auth, API hardening and PostgreSQL
+   integration tests.
+2. OPFS SQLite adapter for the web behind the existing interface.
+3. Web entity staging plus Amendment dialog and attachment viewer (Phase 3).
+4. Background upload task and push notifications on mobile.
+5. Package staging and production stacks, rehearse backup/restore, then run
+   the staging pilot (Phases 2 and 5).

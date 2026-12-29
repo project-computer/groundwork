@@ -2,7 +2,7 @@
 
 VetCare is the first application built on the Groundwork foundation — free, local-first business software (see `README.md`).
 
-A veterinary clinic management system covering patient medical records, clinical visits, appointments, and patient photos. Single-clinic at launch; cloud sync is a planned future layer, not a dependency.
+A veterinary clinic management system covering patient medical records, clinical visits, appointments, and patient photos. Each Clinic is a tenant in the hosted tier; the app works offline and cloud sync is an optional hosted layer, not a dependency.
 
 **Scope (P0 validation build):** Patients (search, profile: overview / visit history / documents & photos), Visits (clinical encounter: CC, Hx, PE, Assessment, TX, RX, Plan), Appointments (calendar, waiting queue, walk-ins), Pharmacy (catalog, shared stock ledger, POS, dispensing, billing, reports, compliance workspace), Settings (clinic profile, preferences, sync, export). Vaccinations, RBAC and the cloud tier beyond document sync return after validation — see the bottom of this file.
 
@@ -52,7 +52,7 @@ _Avoid_: Account (overloaded).
 ### Clinical Records
 
 **Visit**:
-A single clinical encounter with a Patient. The atomic unit of medical history. One page, seven labelled sections: CC (chief complaint), Hx (history), PE (physical examination — structured vitals + findings), Assessment (diagnoses + notes), TX (treatment performed), RX (prescriptions), Plan (next steps + follow-up date). The encounter saves continuously and stays editable — corrections happen in place; completion is tracked on the Appointment, never by locking the record.
+A single clinical encounter with a Patient. The atomic unit of medical history. One page, seven labelled sections: CC (chief complaint), Hx (history), PE (physical examination — structured vitals + findings), Assessment (diagnoses + notes), TX (treatment performed), RX (prescriptions), Plan (next steps + follow-up date). The encounter saves continuously while a draft. Finalizing locks the Visit: it is never edited in place, and later corrections are append-only Amendments (ADR-0046, ADR-0049).
 _Avoid_: Medical record, encounter, consultation, appointment.
 
 **Medical Record**:
@@ -64,7 +64,7 @@ A unique human-readable identifier assigned to each Patient (e.g. `PT-2026-0042`
 _Avoid_: Patient ID, record number.
 
 **Attachment**:
-A photo or document attached to a Patient (optionally linked to the one Visit where it was captured). Metadata lives in the clinic document; the bytes live beside it — the desktop's `photos/` directory or browser IndexedDB. The content hash keeps a retried upload from duplicating a row.
+A photo or document attached to a Patient (optionally linked to the one Visit where it was captured). Metadata is part of the clinic's records; locally the bytes live beside the clinic document (the desktop's `photos/` directory or browser IndexedDB), and in the hosted tier they live in object storage. The content hash keeps a retried upload from duplicating a row.
 _Avoid_: Photo record, upload, media.
 
 ### Scheduling & Workflow
@@ -79,7 +79,7 @@ The checked-in Appointments of the selected day, plus walk-ins — a checked-in 
 ### Operations
 
 **Clinic**:
-A tenant in the system. Every operational record (Patient, Visit, Appointment) belongs to exactly one Clinic. In the P0 build there is exactly one clinic per device, created on first run and edited in Settings.
+A tenant in the system. Every operational record (Patient, Visit, Appointment) belongs to exactly one Clinic. A local database holds exactly one Clinic, created on first run and edited in Settings; the hosted API serves many Clinics and isolates them per enrolled device (ADR-0047).
 
 **Backup**:
 One file holding the clinic document and every Attachment file, restorable on any device. Local backups and restores are free; the planned cloud tier uploads the same file.
