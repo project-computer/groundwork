@@ -4,7 +4,7 @@ import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { cn } from '@/shared/lib/utils'
 
-export interface SelectOption<Value extends string | number> {
+interface SelectOption<Value extends string | number> {
   value: Value
   label: ReactNode
   disabled?: boolean

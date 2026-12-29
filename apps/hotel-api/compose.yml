@@ -3,7 +3,7 @@
 #   docker compose -f apps/hotel-api/compose.yml up -d
 services:
   postgres:
-    image: postgres:17
+    image: postgres:18
     environment:
       POSTGRES_USER: hotel
       POSTGRES_PASSWORD: hotel
@@ -11,7 +11,9 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
-      - hotel-pgdata:/var/lib/postgresql/data
+      # PostgreSQL 18 keeps PGDATA at /var/lib/postgresql/18/docker, so the
+      # volume mounts the parent directory.
+      - hotel-pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U hotel -d hotel"]
       interval: 5s

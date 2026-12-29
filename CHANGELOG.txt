@@ -4,6 +4,30 @@ VetCare changelog
 Plain-text log of delivered changes. Newest entry first. One block per version;
 never rewrite an older block.
 
+0.4.2 - 2026-12-29
+------------------
+- Dependencies to latest: JS workspace now on Expo 58.1.5, expo-router 58.1.2,
+  expo-sqlite 58.0.20, react-native-reanimated 4.9.0, worklets 0.15.0,
+  react-native-gesture-handler 3.5.2, Vite 8.4.6, @vitejs/plugin-react 6.4.0,
+  oxlint 1.100.0, knip 6.59.0 (`pnpm outdated -r` is empty). Cargo lockfile
+  refreshed (tokio 1.55.1, thiserror 2.0.27, uuid 1.30.0, aws-smithy/aws-sdk
+  patches); every direct crate is at its latest release.
+- Toolchain: Node 26 (LTS, 26.15.1) for CI and local fnm; CI actions updated
+  and pinned to checkout v7.0.1, pnpm/action-setup v6.1.1, setup-node v7.2.0,
+  cache v6.1.0 (rust-cache v2.9.3 and paths-filter v4.0.3 were already
+  current); Docker images moved to postgres:18 (data directory under
+  /var/lib/postgresql) in CI and apps/hotel-api/compose.yml.
+- Tooling: knip moved to the repo root (`knip.json`, `pnpm knip`) and added to
+  CI as a workspace-wide dead-code gate. Fixed its findings: removed the
+  unused clinic-core barrel, the unused `packages/domain` workspace, unused
+  mobile deps (@vetcare/domain, @vetcare/sync-engine) and @lingui/native-tools;
+  added expo-system-ui (declared by app.json); web i18n loads compiled
+  th.mjs; trimmed unused exports/types and the hotel `partySize` helper.
+- Security re-scan after the updates: `pnpm audit` clean, `cargo audit` clean
+  (chrono unmaintained warning accepted, no fixed release), source scan found
+  no secrets, unsafe Rust or dangerous DOM sinks. Local hotel Postgres volume
+  was reset for the PostgreSQL 18 data layout.
+
 0.4.1 - 2026-12-29
 ------------------
 - Shared Rust crate `crates/api-common` (`groundwork-api-common`): the error

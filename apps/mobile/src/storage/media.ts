@@ -16,10 +16,6 @@ export const persistMediaFile = async (
   return target
 }
 
-export const deleteMediaFile = async (uri: string): Promise<void> => {
-  await FileSystem.deleteAsync(uri, { idempotent: true })
-}
-
 export const fileSize = async (uri: string): Promise<number> => {
   const info = await FileSystem.getInfoAsync(uri)
   return info.exists && !info.isDirectory ? info.size : 0

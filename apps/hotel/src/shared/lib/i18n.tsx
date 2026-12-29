@@ -4,13 +4,8 @@ import { I18nProvider } from '@lingui/react'
 import { messages as enMessages } from '../../locales/en.mjs'
 import { messages as thMessages } from '../../locales/th.mjs'
 
-export const LOCALES = ['en', 'th'] as const
+const LOCALES = ['en', 'th'] as const
 export type Locale = (typeof LOCALES)[number]
-
-export const localeLabel: Record<Locale, string> = {
-  en: 'English',
-  th: 'ไทย',
-}
 
 const STORAGE_KEY = 'hotel.locale'
 

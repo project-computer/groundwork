@@ -62,7 +62,7 @@ export type PullFailure =
   | { ok: false; reason: 'revoked' }
   | { ok: false; reason: 'invalid'; message: string }
 
-export interface DeviceRegistration {
+interface DeviceRegistration {
   deviceId: string
   name: string
   token: string

@@ -13,7 +13,7 @@ export type BookingFormValues = {
 }
 
 /** The validated request body shared by create and update. */
-export type BookingDraft = {
+type BookingDraft = {
   guest_id: string
   room_id: string
   check_in_date: string

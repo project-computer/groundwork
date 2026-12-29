@@ -18,7 +18,6 @@ the source wins.
 | `apps/hotel` | Hotel back-office UI — React + Vite + Tailwind + Lingui (EN/TH), shares design tokens |
 | `apps/hotel-api` | Hotel API — Axum + SQLx (PostgreSQL): rooms, room types, guests, bookings, settings |
 | `crates/api-common` | Shared Rust HTTP plumbing (`groundwork-api-common`): error envelope, extractors, CORS allowlist, security headers, timeout |
-| `packages/domain` | Shared clinical rules, RX helpers, Zod forms |
 | `packages/sync-engine` | Platform-agnostic outbox worker, storage boundary, save-status resolver |
 | `packages/api-client` | Typed HTTP client; wire types generated from Rust with ts-rs |
 | `packages/hotel-api-client` | Typed hotel HTTP client; wire types generated from the hotel API with ts-rs |
@@ -75,6 +74,7 @@ pnpm build           # web production build
 pnpm test            # vitest across packages and web
 pnpm typecheck       # tsc --noEmit everywhere
 pnpm lint            # tsc-based lint across the workspace
+pnpm knip            # unused files, exports and dependencies (knip.json)
 
 cargo run -p vetcare-api    # API on :8787 (runs migrations)
 cargo test -p vetcare-api   # Rust tests + ts-rs binding generation
@@ -90,6 +90,20 @@ The API needs PostgreSQL (`DATABASE_URL`) and an S3-compatible bucket for
 presigned media uploads; see `apps/api/README.md`. Browser storage is
 IndexedDB behind the same `StorageAdapter` interface that expo-sqlite uses on
 mobile.
+
+## Tooling
+
+- **Frontend / TypeScript:** pnpm + Turbo, TypeScript (`tsc --noEmit`),
+  oxlint, Vitest (jsdom; `@vitest/browser` + Playwright in `apps/web`),
+  Playwright page/e2e tests, Lingui (`i18n:extract` / `i18n:compile`) and
+  knip at the repo root (`pnpm knip`) for unused files, exports and
+  dependencies.
+- **Backend / Rust:** rustfmt (`cargo fmt --all --check`), clippy
+  (`cargo clippy --workspace --all-targets -- -D warnings`),
+  `cargo test --workspace` (the hotel HTTP test needs `TEST_DATABASE_URL`),
+  and `cargo audit` for dependency advisories (run before a release).
+- **Dependency updates:** `pnpm update -r --latest` and `cargo update`, then
+  re-run the checks above plus `pnpm audit` and `cargo audit`.
 
 ## Docs discipline
 

@@ -7,7 +7,6 @@ export type {
   BookingStatus,
   BookingView,
   Guest,
-  HotelExport,
   HotelSettings,
   RoomStatus,
   RoomType,

@@ -9,9 +9,8 @@ The current codebase is the unified VetCare architecture:
 - **Web/desktop clinic UI** (`apps/web`) for high-density clinical encounters.
 - **Mobile companion** (`apps/mobile`, Expo) for camera capture, voice notes and
   resilient background uploads.
-- **Shared TypeScript core** (`packages/domain`, `packages/sync-engine`,
-  `packages/api-client`) including the offline outbox and the truthful save-state
-  machine.
+- **Shared TypeScript core** (`packages/sync-engine`, `packages/api-client`)
+  including the offline outbox and the truthful save-state machine.
 - **Rust API** (`apps/api`, Axum + SQLx + PostgreSQL) with idempotent sync,
   visit lifecycle locks, append-only amendments and presigned S3/R2 media.
 
@@ -54,7 +53,6 @@ crates/
   api-common/ shared Rust HTTP plumbing for both APIs: error envelope,
               extractors, CORS allowlist, security headers, timeout
 packages/
-  domain/     clinical rules, RX helpers, Zod forms
   sync-engine/ outbox worker, StorageAdapter, save-status resolver
   api-client/ typed HTTP client + ts-rs generated wire types
   hotel-api-client/ typed hotel HTTP client + ts-rs generated wire types
@@ -62,7 +60,7 @@ packages/
 
 ## Prerequisites
 
-- Node 20+ and pnpm 12
+- Node 26 (LTS) and pnpm 12
 - Rust stable (2024 edition)
 - PostgreSQL 15+ for the API
 - An S3-compatible bucket (AWS S3, Cloudflare R2 or MinIO) for media
@@ -76,12 +74,13 @@ pnpm build         # web production build
 pnpm test          # vitest across the workspace
 pnpm typecheck     # tsc --noEmit everywhere
 pnpm lint          # workspace lint
+pnpm knip          # unused files / exports / dependencies
 
 cargo run -p vetcare-api    # API on :8787 (migrations run on startup)
 cargo test -p vetcare-api   # Rust tests + ts-rs binding generation
 
 # hotel back office
-docker compose -f apps/hotel-api/compose.yml up -d   # local PostgreSQL 17
+docker compose -f apps/hotel-api/compose.yml up -d   # local PostgreSQL 18
 cargo run -p groundwork-hotel-api                    # Hotel API on :8788 (runs migrations)
 cargo test -p groundwork-hotel-api                   # unit tests + ts-rs; tests/http.rs needs TEST_DATABASE_URL
 pnpm --filter @groundwork/hotel dev                  # Hotel UI on http://127.0.0.1:1421

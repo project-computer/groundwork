@@ -95,6 +95,3 @@ export const initials = (name: string): string => {
   const last = words.length > 1 ? (words[words.length - 1]?.[0] ?? '') : ''
   return (first + last).toUpperCase()
 }
-
-/** Guest label for "2 adults, 1 child" style summaries. */
-export const partySize = (adults: number, children: number): number => adults + children

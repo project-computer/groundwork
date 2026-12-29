@@ -8,7 +8,7 @@ profile. The matching UI is [`apps/hotel`](../hotel).
 
 ```bash
 # from the repo root
-docker compose -f apps/hotel-api/compose.yml up -d   # local PostgreSQL 17 (user/pass/db: hotel)
+docker compose -f apps/hotel-api/compose.yml up -d   # local PostgreSQL 18 (user/pass/db: hotel)
 cargo run -p groundwork-hotel-api                    # API on :8788, runs migrations
 ```
 

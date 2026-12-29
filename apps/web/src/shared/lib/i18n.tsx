@@ -40,7 +40,7 @@ const loadedLocales = new Set<Locale>([])
 const loadLocale = async (locale: Locale): Promise<void> => {
   if (loadedLocales.has(locale)) return
   if (locale === 'th') {
-    const { messages } = await import('../../../../shared/locales/th.po')
+    const { messages } = await import('../../../../shared/locales/th.mjs')
     i18n.load({ th: messages })
   } else {
     const { messages } = await import('../../../../shared/locales/en.mjs')

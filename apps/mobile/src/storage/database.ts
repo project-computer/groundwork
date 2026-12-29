@@ -1,6 +1,6 @@
 import * as SQLite from 'expo-sqlite'
 
-export type MediaStatus = 'pending' | 'uploading' | 'uploaded' | 'failed'
+type MediaStatus = 'pending' | 'uploading' | 'uploaded' | 'failed'
 
 export type MediaQueueRow = {
   attachment_id: string
@@ -23,7 +23,7 @@ export type NewMedia = Omit<
 
 let database: SQLite.SQLiteDatabase | null = null
 
-export const getDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
+const getDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
   if (database !== null) return database
   const opened = await SQLite.openDatabaseAsync('vetcare.db')
   await opened.execAsync(`
@@ -87,7 +87,7 @@ export const listMedia = async (): Promise<MediaQueueRow[]> => {
   )
 }
 
-export const getMedia = async (
+const getMedia = async (
   attachmentId: string,
 ): Promise<MediaQueueRow | null> => {
   const db = await getDatabase()
