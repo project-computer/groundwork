@@ -1,6 +1,7 @@
 use axum::{
-    Json,
-    extract::{Path, Query, State},
+    Json, Router,
+    extract::State,
+    routing::{get, post},
 };
 use serde::Deserialize;
 use ts_rs::TS;
@@ -11,6 +12,8 @@ use crate::{
     domain::visit::{Visit, VisitAmendment, VisitStatus},
     error::AppError,
 };
+
+use super::extract::{ApiJson, ApiPath, ApiQuery};
 
 #[derive(Debug, Clone, Deserialize, TS)]
 #[ts(export, export_to = "../../../packages/api-client/src/generated/")]
@@ -25,7 +28,7 @@ pub struct NewVisitRequest {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct VisitQuery {
-    pub status: Option<String>,
+    pub status: Option<VisitStatus>,
 }
 
 #[derive(Debug, Clone, Deserialize, TS)]
@@ -34,10 +37,17 @@ pub struct FinalizeRequest {
     pub finalized_by: Uuid,
 }
 
+pub(crate) fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/v1/visits", get(list).post(create))
+        .route("/v1/visits/{id}/finalize", post(finalize))
+        .route("/v1/visits/{id}/amendments", post(amend))
+}
+
 /// Opens a draft Visit for a Patient.
-pub async fn create(
+pub(crate) async fn create(
     State(state): State<AppState>,
-    Json(body): Json<NewVisitRequest>,
+    ApiJson(body): ApiJson<NewVisitRequest>,
 ) -> Result<Json<Visit>, AppError> {
     let id = body.id.unwrap_or_else(Uuid::new_v4);
     let inserted = sqlx::query_as::<_, Visit>(
@@ -65,24 +75,20 @@ pub async fn create(
 }
 
 /// Lists Visits, newest first; `?status=draft` is the mobile floor view.
-pub async fn list(
+pub(crate) async fn list(
     State(state): State<AppState>,
-    Query(query): Query<VisitQuery>,
+    ApiQuery(query): ApiQuery<VisitQuery>,
 ) -> Result<Json<Vec<Visit>>, AppError> {
-    let rows = match query.status.as_deref() {
-        Some("draft") => {
+    let rows = match query.status {
+        Some(status) => {
             sqlx::query_as::<_, Visit>(
-                "SELECT * FROM visits WHERE status = 'draft' ORDER BY updated_at DESC LIMIT 100",
+                "SELECT * FROM visits WHERE status = $1 ORDER BY updated_at DESC LIMIT 100",
             )
+            .bind(status)
             .fetch_all(&state.db)
             .await?
         }
-        Some("finalized") => sqlx::query_as::<_, Visit>(
-            "SELECT * FROM visits WHERE status = 'finalized' ORDER BY updated_at DESC LIMIT 100",
-        )
-        .fetch_all(&state.db)
-        .await?,
-        _ => {
+        None => {
             sqlx::query_as::<_, Visit>("SELECT * FROM visits ORDER BY updated_at DESC LIMIT 100")
                 .fetch_all(&state.db)
                 .await?
@@ -105,10 +111,10 @@ pub struct AmendmentRequest {
 
 /// Draft -> Finalized. Repeating the call on a finalized Visit is a no-op
 /// that returns the current record.
-pub async fn finalize(
+pub(crate) async fn finalize(
     State(state): State<AppState>,
-    Path(id): Path<Uuid>,
-    Json(body): Json<FinalizeRequest>,
+    ApiPath(id): ApiPath<Uuid>,
+    ApiJson(body): ApiJson<FinalizeRequest>,
 ) -> Result<Json<Visit>, AppError> {
     let updated = sqlx::query_as::<_, Visit>(
         "UPDATE visits
@@ -136,16 +142,12 @@ pub async fn finalize(
 
 /// Append-only amendment after finalization. A finalized Visit is never
 /// edited in place.
-pub async fn amend(
+pub(crate) async fn amend(
     State(state): State<AppState>,
-    Path(id): Path<Uuid>,
-    Json(body): Json<AmendmentRequest>,
+    ApiPath(id): ApiPath<Uuid>,
+    ApiJson(body): ApiJson<AmendmentRequest>,
 ) -> Result<Json<VisitAmendment>, AppError> {
-    if body.reason.trim().is_empty() || body.content.trim().is_empty() {
-        return Err(AppError::Validation(
-            "an amendment needs both a reason and content".to_owned(),
-        ));
-    }
+    validate_amendment(&body)?;
 
     let status = sqlx::query_scalar::<_, VisitStatus>("SELECT status FROM visits WHERE id = $1")
         .bind(id)
@@ -154,8 +156,8 @@ pub async fn amend(
         .ok_or(AppError::NotFound)?;
 
     if status != VisitStatus::Finalized {
-        return Err(AppError::Validation(
-            "the visit must be finalized before it can be amended".to_owned(),
+        return Err(AppError::validation(
+            "the visit must be finalized before it can be amended",
         ));
     }
 
@@ -190,4 +192,51 @@ pub async fn amend(
         .await?;
 
     Ok(Json(amendment))
+}
+
+fn validate_amendment(body: &AmendmentRequest) -> Result<(), AppError> {
+    if body.reason.trim().is_empty() || body.content.trim().is_empty() {
+        return Err(AppError::validation(
+            "an amendment needs both a reason and content",
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{AmendmentRequest, VisitQuery, VisitStatus, validate_amendment};
+    use uuid::Uuid;
+
+    fn amendment(reason: &str, content: &str) -> AmendmentRequest {
+        AmendmentRequest {
+            id: None,
+            author_id: Uuid::nil(),
+            reason: reason.to_owned(),
+            content: content.to_owned(),
+        }
+    }
+
+    #[test]
+    fn amendment_needs_reason_and_content() {
+        assert!(validate_amendment(&amendment(" ", "content")).is_err());
+        assert!(validate_amendment(&amendment("reason", " ")).is_err());
+        assert!(validate_amendment(&amendment("corrected dose", "2 ml")).is_ok());
+    }
+
+    #[test]
+    fn visit_query_accepts_known_statuses_only() {
+        let draft: VisitQuery =
+            serde_json::from_str(r#"{"status":"draft"}"#).expect("draft is a known Visit status");
+        assert_eq!(draft.status, Some(VisitStatus::Draft));
+
+        let finalized: VisitQuery = serde_json::from_str(r#"{"status":"finalized"}"#)
+            .expect("finalized is a known Visit status");
+        assert_eq!(finalized.status, Some(VisitStatus::Finalized));
+
+        assert!(
+            serde_json::from_str::<VisitQuery>(r#"{"status":"cancelled"}"#).is_err(),
+            "unknown statuses should be rejected instead of listing every Visit"
+        );
+    }
 }

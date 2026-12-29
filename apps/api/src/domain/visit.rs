@@ -1,11 +1,11 @@
 use chrono::{DateTime, NaiveDate, Utc};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
 
 /// Lifecycle of a clinical Visit. Finalized visits are read-only; later
 /// corrections are appended as amendments.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, sqlx::Type, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type, TS)]
 #[serde(rename_all = "lowercase")]
 #[sqlx(type_name = "text", rename_all = "lowercase")]
 #[ts(export, export_to = "../../../packages/api-client/src/generated/")]
@@ -31,6 +31,7 @@ pub struct Visit {
     pub status: VisitStatus,
     pub cc: String,
     pub hx: String,
+    #[ts(type = "Record<string, unknown>")]
     pub pe_vitals: serde_json::Value,
     pub pe_notes: String,
     pub assessment: String,

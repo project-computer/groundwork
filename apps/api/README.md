@@ -38,3 +38,18 @@ Migrations in `migrations/` run automatically on startup.
 
 TypeScript bindings are generated from the Rust types by `ts-rs`:
 `cargo test -p vetcare-api` writes them to `packages/api-client/src/generated/`.
+
+## Errors
+
+Every error response uses the same JSON envelope:
+
+```json
+{ "code": "VALIDATION", "message": "invalid request: ..." }
+```
+
+This includes malformed or invalid JSON, query and path parameters
+(`PARSE`, `UNSUPPORTED_MEDIA_TYPE`, `PAYLOAD_TOO_LARGE`, `VALIDATION`),
+conflicts (`VISIT_LOCKED`, `CONFLICT`), and unknown routes or methods
+(`NOT_FOUND`, `METHOD_NOT_ALLOWED`). Unexpected database, storage and internal
+failures are logged with their details server-side and return a stable message
+with `DATABASE`, `STORAGE` or `INTERNAL`.

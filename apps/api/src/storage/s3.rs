@@ -47,6 +47,10 @@ impl S3Storage {
         }
     }
 
+    pub fn presign_ttl_secs(&self) -> u64 {
+        self.presign_ttl.as_secs()
+    }
+
     pub async fn presign_put(&self, key: &str, content_type: &str) -> Result<String, AppError> {
         let presigning = PresigningConfig::expires_in(self.presign_ttl)
             .map_err(|error| AppError::Storage(error.to_string()))?;

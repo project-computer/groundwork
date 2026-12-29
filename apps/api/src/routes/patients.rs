@@ -1,13 +1,12 @@
-use axum::{
-    Json,
-    extract::{Query, State},
-};
+use axum::{Json, Router, extract::State, routing::get};
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
 
 use crate::{AppState, error::AppError};
+
+use super::extract::{ApiJson, ApiQuery};
 
 #[derive(Debug, Clone, Deserialize, TS)]
 #[ts(export, export_to = "../../../packages/api-client/src/generated/")]
@@ -76,9 +75,13 @@ const BY_ID_SQL: &str = "SELECT p.id, p.name, p.species, p.breed, p.sex, p.alert
      FROM patients p JOIN clients c ON c.id = p.client_id
      WHERE p.id = $1";
 
-pub async fn list(
+pub(crate) fn routes() -> Router<AppState> {
+    Router::new().route("/v1/patients", get(list).post(create))
+}
+
+pub(crate) async fn list(
     State(state): State<AppState>,
-    Query(query): Query<PatientQuery>,
+    ApiQuery(query): ApiQuery<PatientQuery>,
 ) -> Result<Json<Vec<PatientSummary>>, AppError> {
     let needle = format!("%{}%", query.query.unwrap_or_default().trim());
     let rows = sqlx::query_as::<_, PatientSummary>(LIST_SQL)
@@ -88,18 +91,11 @@ pub async fn list(
     Ok(Json(rows))
 }
 
-pub async fn create(
+pub(crate) async fn create(
     State(state): State<AppState>,
-    Json(body): Json<NewPatientRequest>,
+    ApiJson(body): ApiJson<NewPatientRequest>,
 ) -> Result<Json<PatientSummary>, AppError> {
-    if body.name.trim().is_empty()
-        || body.owner.full_name.trim().is_empty()
-        || body.owner.phone.trim().is_empty()
-    {
-        return Err(AppError::Validation(
-            "patient name, owner name and owner phone are required".to_owned(),
-        ));
-    }
+    validate_new_patient(&body)?;
 
     let client_id = body.client_id.unwrap_or_else(Uuid::new_v4);
     let patient_id = body.id.unwrap_or_else(Uuid::new_v4);
@@ -145,4 +141,59 @@ pub async fn create(
         .fetch_one(&state.db)
         .await?;
     Ok(Json(summary))
+}
+
+fn validate_new_patient(body: &NewPatientRequest) -> Result<(), AppError> {
+    if body.name.trim().is_empty()
+        || body.owner.full_name.trim().is_empty()
+        || body.owner.phone.trim().is_empty()
+    {
+        return Err(AppError::validation(
+            "patient name, owner name and owner phone are required",
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{NewOwnerRequest, NewPatientRequest, validate_new_patient};
+
+    fn new_patient() -> NewPatientRequest {
+        NewPatientRequest {
+            id: None,
+            client_id: None,
+            name: "Mochi".to_owned(),
+            species: "cat".to_owned(),
+            breed: None,
+            sex: None,
+            dob: None,
+            alerts_text: None,
+            owner: NewOwnerRequest {
+                full_name: "Somchai".to_owned(),
+                phone: "0800000000".to_owned(),
+                email: None,
+            },
+        }
+    }
+
+    #[test]
+    fn requires_patient_and_owner_contact_details() {
+        let mut body = new_patient();
+        body.name = "  ".to_owned();
+        assert!(validate_new_patient(&body).is_err());
+
+        let mut body = new_patient();
+        body.owner.full_name = "  ".to_owned();
+        assert!(validate_new_patient(&body).is_err());
+
+        let mut body = new_patient();
+        body.owner.phone = "  ".to_owned();
+        assert!(validate_new_patient(&body).is_err());
+    }
+
+    #[test]
+    fn accepts_complete_patient_registration() {
+        assert!(validate_new_patient(&new_patient()).is_ok());
+    }
 }
