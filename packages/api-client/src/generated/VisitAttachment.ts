@@ -2,4 +2,8 @@
 import type { MediaType } from "./MediaType";
 import type { UploadStatus } from "./UploadStatus";
 
-export type VisitAttachment = { id: string, visit_id: string, patient_id: string, media_type: MediaType, storage_key: string, caption: string, category: string, upload_status: UploadStatus, created_at: string, updated_at: string, };
+export type VisitAttachment = { id: string, visit_id: string, patient_id: string, media_type: MediaType, storage_key: string, caption: string, category: string, upload_status: UploadStatus, 
+/**
+ * Verified object size recorded by `media/confirm` after HEAD.
+ */
+byte_size: number | null, created_at: string, updated_at: string, };

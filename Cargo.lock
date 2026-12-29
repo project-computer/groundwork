@@ -2727,6 +2727,7 @@ dependencies = [
  "tower-layer",
  "tower-service",
  "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -2944,8 +2945,11 @@ dependencies = [
  "axum",
  "chrono",
  "dotenvy",
+ "getrandom 0.4.4",
+ "hex",
  "serde",
  "serde_json",
+ "sha2",
  "sqlx",
  "thiserror",
  "tokio",

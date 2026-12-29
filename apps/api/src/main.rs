@@ -1,7 +1,9 @@
+use std::sync::Arc;
+
 use sqlx::postgres::PgPoolOptions;
 use tracing_subscriber::EnvFilter;
 
-use vetcare_api::{AppState, app, config::Config, storage::s3::S3Storage};
+use vetcare_api::{AppState, app, auth::RateLimiters, config::Config, storage::s3::S3Storage};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -16,13 +18,25 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .max_connections(config.db_max_connections)
         .connect(&config.database_url)
         .await?;
-    sqlx::migrate!("./migrations").run(&pool).await?;
+    if config.is_production() {
+        tracing::info!(
+            env = %config.app_env,
+            "skipping automatic migrations; run `vetcare-admin migrate` before starting"
+        );
+    } else {
+        sqlx::migrate!("./migrations").run(&pool).await?;
+    }
 
     let storage = S3Storage::new(&config).await;
-    let state = AppState { db: pool, storage };
+    let state = AppState {
+        db: pool,
+        storage,
+        config: config.clone(),
+        rate_limits: Arc::new(RateLimiters::default()),
+    };
 
     let listener = tokio::net::TcpListener::bind(&config.bind_addr).await?;
-    tracing::info!(addr = %config.bind_addr, "vetcare-api listening");
+    tracing::info!(addr = %config.bind_addr, env = %config.app_env, "vetcare-api listening");
     axum::serve(listener, app(state))
         .with_graceful_shutdown(shutdown_signal())
         .await?;
@@ -30,5 +44,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 async fn shutdown_signal() {
-    let _ = tokio::signal::ctrl_c().await;
+    let ctrl_c = async {
+        if let Err(error) = tokio::signal::ctrl_c().await {
+            tracing::error!(%error, "failed to listen for Ctrl+C");
+        }
+    };
+
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut signal) => {
+                signal.recv().await;
+            }
+            Err(error) => tracing::error!(%error, "failed to listen for SIGTERM"),
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        _ = ctrl_c => {},
+        _ = terminate => {},
+    }
+    tracing::info!("shutdown signal received; draining connections");
 }

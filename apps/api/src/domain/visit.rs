@@ -105,6 +105,9 @@ pub struct VisitAttachment {
     pub caption: String,
     pub category: String,
     pub upload_status: UploadStatus,
+    /// Verified object size recorded by `media/confirm` after HEAD.
+    #[ts(type = "number | null")]
+    pub byte_size: Option<i64>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }

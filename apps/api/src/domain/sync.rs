@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
 
-use super::visit::{Visit, VisitAttachment, VisitPrescription, VisitTreatment};
+use super::visit::{Visit, VisitAmendment, VisitAttachment, VisitPrescription, VisitTreatment};
 
 /// The seven labelled sections of a Visit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -155,17 +155,22 @@ pub struct PushResponse {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct PullQuery {
-    pub since: Option<DateTime<Utc>>,
+    /// Server change-log sequence returned as the previous pull's `cursor`.
+    pub since: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export, export_to = "../../../packages/api-client/src/generated/")]
 pub struct PullResponse {
     pub server_time: DateTime<Utc>,
+    /// Sequence cursor to pass as `since` on the next pull.
+    #[ts(type = "number")]
+    pub cursor: i64,
     pub visits: Vec<Visit>,
     pub treatments: Vec<VisitTreatment>,
     pub prescriptions: Vec<VisitPrescription>,
     pub attachments: Vec<VisitAttachment>,
+    pub amendments: Vec<VisitAmendment>,
 }
 
 /// Applies the fields present in `payload` when the client timestamp is at

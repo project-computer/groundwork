@@ -37,7 +37,7 @@ export type ApiClient = {
   listVisits: (status?: 'draft' | 'finalized') => Promise<Visit[]>
   createVisit: (body: NewVisitRequest) => Promise<Visit>
   push: (mutations: Mutation[]) => Promise<PushResponse>
-  pull: (since?: string | null) => Promise<PullResponse>
+  pull: (since?: number | null) => Promise<PullResponse>
   finalizeVisit: (visitId: string, body: FinalizeRequest) => Promise<Visit>
   amendVisit: (
     visitId: string,
@@ -181,7 +181,7 @@ export const createSyncTransport = (client: ApiClient): SyncTransport => ({
     const response = await client.pull(since)
     return {
       server_time: response.server_time,
-      cursor: response.server_time,
+      cursor: response.cursor,
       entities: [
         ...response.visits.map((visit) =>
           record('visit', visit.id, visit, visit.updated_at),
@@ -194,6 +194,9 @@ export const createSyncTransport = (client: ApiClient): SyncTransport => ({
         ),
         ...response.attachments.map((row) =>
           record('attachment', row.id, row, row.updated_at),
+        ),
+        ...response.amendments.map((row) =>
+          record('visit_amendment', row.id, row, row.created_at),
         ),
       ],
     }

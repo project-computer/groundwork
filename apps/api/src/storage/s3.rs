@@ -3,6 +3,7 @@ use std::time::Duration;
 use aws_sdk_s3::{
     Client,
     config::{Credentials, Region},
+    error::SdkError,
     presigning::PresigningConfig,
 };
 
@@ -64,5 +65,23 @@ impl S3Storage {
             .await
             .map_err(|error| AppError::Storage(error.to_string()))?;
         Ok(request.uri().to_string())
+    }
+
+    /// Returns the stored object's size, or `None` when no object exists for
+    /// the key. Used by `media/confirm` to verify an upload before the
+    /// attachment becomes visible.
+    pub async fn head(&self, key: &str) -> Result<Option<i64>, AppError> {
+        match self
+            .client
+            .head_object()
+            .bucket(&self.bucket)
+            .key(key)
+            .send()
+            .await
+        {
+            Ok(output) => Ok(Some(output.content_length().unwrap_or(0))),
+            Err(SdkError::ServiceError(context)) if context.err().is_not_found() => Ok(None),
+            Err(error) => Err(AppError::Storage(error.to_string())),
+        }
     }
 }

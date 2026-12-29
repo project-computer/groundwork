@@ -4,9 +4,9 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
 
-use crate::{AppState, error::AppError};
+use crate::{AppState, change_log, error::AppError};
 
-use super::extract::{ApiJson, ApiQuery};
+use super::extract::{ApiJson, ApiQuery, CurrentDevice};
 
 #[derive(Debug, Clone, Deserialize, TS)]
 #[ts(export, export_to = "../../../packages/api-client/src/generated/")]
@@ -67,13 +67,14 @@ pub struct PatientQuery {
 const LIST_SQL: &str = "SELECT p.id, p.name, p.species, p.breed, p.sex, p.alerts_text,
         c.full_name AS owner_name, c.phone AS owner_phone, p.updated_at
      FROM patients p JOIN clients c ON c.id = p.client_id
-     WHERE $1 = '%%' OR p.name ILIKE $1 OR c.full_name ILIKE $1
+     WHERE p.clinic_id = $1 AND c.clinic_id = $1
+       AND ($2 = '%%' OR p.name ILIKE $2 OR c.full_name ILIKE $2)
      ORDER BY p.updated_at DESC LIMIT 100";
 
 const BY_ID_SQL: &str = "SELECT p.id, p.name, p.species, p.breed, p.sex, p.alerts_text,
         c.full_name AS owner_name, c.phone AS owner_phone, p.updated_at
      FROM patients p JOIN clients c ON c.id = p.client_id
-     WHERE p.id = $1";
+     WHERE p.id = $1 AND p.clinic_id = $2 AND c.clinic_id = $2";
 
 pub(crate) fn routes() -> Router<AppState> {
     Router::new().route("/v1/patients", get(list).post(create))
@@ -81,10 +82,12 @@ pub(crate) fn routes() -> Router<AppState> {
 
 pub(crate) async fn list(
     State(state): State<AppState>,
+    CurrentDevice(device): CurrentDevice,
     ApiQuery(query): ApiQuery<PatientQuery>,
 ) -> Result<Json<Vec<PatientSummary>>, AppError> {
     let needle = format!("%{}%", query.query.unwrap_or_default().trim());
     let rows = sqlx::query_as::<_, PatientSummary>(LIST_SQL)
+        .bind(device.clinic_id)
         .bind(needle)
         .fetch_all(&state.db)
         .await?;
@@ -93,38 +96,53 @@ pub(crate) async fn list(
 
 pub(crate) async fn create(
     State(state): State<AppState>,
+    CurrentDevice(device): CurrentDevice,
     ApiJson(body): ApiJson<NewPatientRequest>,
 ) -> Result<Json<PatientSummary>, AppError> {
     validate_new_patient(&body)?;
 
+    let clinic_id = device.clinic_id;
     let client_id = body.client_id.unwrap_or_else(Uuid::new_v4);
     let patient_id = body.id.unwrap_or_else(Uuid::new_v4);
 
     let mut tx = state.db.begin().await?;
-    sqlx::query(
-        "INSERT INTO clients (id, full_name, phone, email)
-         VALUES ($1, $2, $3, $4)
+    change_log::lock_clinic(tx.as_mut(), clinic_id).await?;
+
+    // Upserts are clinic-scoped: an id owned by another clinic conflicts with
+    // the primary key, updates no row and is reported as not found.
+    let client = sqlx::query_scalar::<_, Uuid>(
+        "INSERT INTO clients (id, clinic_id, full_name, phone, email)
+         VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (id) DO UPDATE
          SET full_name = EXCLUDED.full_name, phone = EXCLUDED.phone,
-             email = EXCLUDED.email, updated_at = NOW()",
+             email = EXCLUDED.email, updated_at = NOW()
+         WHERE clients.clinic_id = EXCLUDED.clinic_id
+         RETURNING id",
     )
     .bind(client_id)
+    .bind(clinic_id)
     .bind(body.owner.full_name.trim())
     .bind(body.owner.phone.trim())
     .bind(&body.owner.email)
-    .execute(&mut *tx)
+    .fetch_optional(tx.as_mut())
     .await?;
+    if client.is_none() {
+        return Err(AppError::NotFound);
+    }
 
-    sqlx::query(
+    let patient = sqlx::query_scalar::<_, Uuid>(
         "INSERT INTO patients
-             (id, client_id, name, species, breed, sex, dob, alerts_text, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+             (id, clinic_id, client_id, name, species, breed, sex, dob, alerts_text, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
          ON CONFLICT (id) DO UPDATE
          SET name = EXCLUDED.name, species = EXCLUDED.species, breed = EXCLUDED.breed,
              sex = EXCLUDED.sex, dob = EXCLUDED.dob, alerts_text = EXCLUDED.alerts_text,
-             updated_at = NOW()",
+             updated_at = NOW()
+         WHERE patients.clinic_id = EXCLUDED.clinic_id
+         RETURNING id",
     )
     .bind(patient_id)
+    .bind(clinic_id)
     .bind(client_id)
     .bind(body.name.trim())
     .bind(body.species.trim())
@@ -132,12 +150,20 @@ pub(crate) async fn create(
     .bind(&body.sex)
     .bind(body.dob)
     .bind(&body.alerts_text)
-    .execute(&mut *tx)
+    .fetch_optional(tx.as_mut())
     .await?;
+    if patient.is_none() {
+        return Err(AppError::NotFound);
+    }
+
+    let device_id = Some(device.device_id);
+    change_log::record(tx.as_mut(), clinic_id, "client", client_id, device_id).await?;
+    change_log::record(tx.as_mut(), clinic_id, "patient", patient_id, device_id).await?;
     tx.commit().await?;
 
     let summary = sqlx::query_as::<_, PatientSummary>(BY_ID_SQL)
         .bind(patient_id)
+        .bind(clinic_id)
         .fetch_one(&state.db)
         .await?;
     Ok(Json(summary))

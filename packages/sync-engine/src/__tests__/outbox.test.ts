@@ -16,7 +16,7 @@ const transportWith = (push: SyncTransport['push']): SyncTransport => ({
   push,
   pull: async (): Promise<PullBatch> => ({
     server_time: '2026-01-01T00:00:00Z',
-    cursor: '2026-01-01T00:00:00Z',
+    cursor: 0,
     entities: [],
   }),
 })

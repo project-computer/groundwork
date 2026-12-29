@@ -8,12 +8,12 @@ use ts_rs::TS;
 use uuid::Uuid;
 
 use crate::{
-    AppState,
+    AppState, change_log,
     domain::visit::{Visit, VisitAmendment, VisitStatus},
     error::AppError,
 };
 
-use super::extract::{ApiJson, ApiPath, ApiQuery};
+use super::extract::{ApiJson, ApiPath, ApiQuery, CurrentDevice};
 
 #[derive(Debug, Clone, Deserialize, TS)]
 #[ts(export, export_to = "../../../packages/api-client/src/generated/")]
@@ -44,54 +44,89 @@ pub(crate) fn routes() -> Router<AppState> {
         .route("/v1/visits/{id}/amendments", post(amend))
 }
 
-/// Opens a draft Visit for a Patient.
+/// Opens a draft Visit for a Patient in the caller's clinic.
 pub(crate) async fn create(
     State(state): State<AppState>,
+    CurrentDevice(device): CurrentDevice,
     ApiJson(body): ApiJson<NewVisitRequest>,
 ) -> Result<Json<Visit>, AppError> {
+    let clinic_id = device.clinic_id;
     let id = body.id.unwrap_or_else(Uuid::new_v4);
+
+    let mut tx = state.db.begin().await?;
+    change_log::lock_clinic(tx.as_mut(), clinic_id).await?;
+
+    let patient_exists =
+        sqlx::query_scalar::<_, Uuid>("SELECT id FROM patients WHERE id = $1 AND clinic_id = $2")
+            .bind(body.patient_id)
+            .bind(clinic_id)
+            .fetch_optional(tx.as_mut())
+            .await?
+            .is_some();
+    if !patient_exists {
+        return Err(AppError::NotFound);
+    }
+
     let inserted = sqlx::query_as::<_, Visit>(
-        "INSERT INTO visits (id, patient_id, veterinarian_id)
-         VALUES ($1, $2, $3)
+        "INSERT INTO visits (id, clinic_id, patient_id, veterinarian_id)
+         VALUES ($1, $2, $3, $4)
          ON CONFLICT (id) DO NOTHING
          RETURNING *",
     )
     .bind(id)
+    .bind(clinic_id)
     .bind(body.patient_id)
     .bind(body.veterinarian_id)
-    .fetch_optional(&state.db)
+    .fetch_optional(tx.as_mut())
     .await?;
 
     let visit = match inserted {
-        Some(visit) => visit,
+        Some(visit) => {
+            change_log::record(tx.as_mut(), clinic_id, "visit", id, Some(device.device_id)).await?;
+            tx.commit().await?;
+            visit
+        }
         None => {
-            sqlx::query_as::<_, Visit>("SELECT * FROM visits WHERE id = $1")
+            drop(tx);
+            sqlx::query_as::<_, Visit>("SELECT * FROM visits WHERE id = $1 AND clinic_id = $2")
                 .bind(id)
-                .fetch_one(&state.db)
+                .bind(clinic_id)
+                .fetch_optional(&state.db)
                 .await?
+                .ok_or(AppError::NotFound)?
         }
     };
     Ok(Json(visit))
 }
 
-/// Lists Visits, newest first; `?status=draft` is the mobile floor view.
+/// Lists Visits in the caller's clinic, newest first; `?status=draft` is the
+/// mobile floor view.
 pub(crate) async fn list(
     State(state): State<AppState>,
+    CurrentDevice(device): CurrentDevice,
     ApiQuery(query): ApiQuery<VisitQuery>,
 ) -> Result<Json<Vec<Visit>>, AppError> {
     let rows = match query.status {
         Some(status) => {
             sqlx::query_as::<_, Visit>(
-                "SELECT * FROM visits WHERE status = $1 ORDER BY updated_at DESC LIMIT 100",
+                "SELECT * FROM visits
+                 WHERE clinic_id = $1 AND status = $2
+                 ORDER BY updated_at DESC LIMIT 100",
             )
+            .bind(device.clinic_id)
             .bind(status)
             .fetch_all(&state.db)
             .await?
         }
         None => {
-            sqlx::query_as::<_, Visit>("SELECT * FROM visits ORDER BY updated_at DESC LIMIT 100")
-                .fetch_all(&state.db)
-                .await?
+            sqlx::query_as::<_, Visit>(
+                "SELECT * FROM visits
+                 WHERE clinic_id = $1
+                 ORDER BY updated_at DESC LIMIT 100",
+            )
+            .bind(device.clinic_id)
+            .fetch_all(&state.db)
+            .await?
         }
     };
     Ok(Json(rows))
@@ -113,30 +148,42 @@ pub struct AmendmentRequest {
 /// that returns the current record.
 pub(crate) async fn finalize(
     State(state): State<AppState>,
+    CurrentDevice(device): CurrentDevice,
     ApiPath(id): ApiPath<Uuid>,
     ApiJson(body): ApiJson<FinalizeRequest>,
 ) -> Result<Json<Visit>, AppError> {
+    let clinic_id = device.clinic_id;
+
+    let mut tx = state.db.begin().await?;
+    change_log::lock_clinic(tx.as_mut(), clinic_id).await?;
+
     let updated = sqlx::query_as::<_, Visit>(
         "UPDATE visits
          SET status = 'finalized', finalized_at = NOW(), finalized_by = $2,
              version = version + 1, updated_at = NOW()
-         WHERE id = $1 AND status = 'draft'
+         WHERE id = $1 AND clinic_id = $3 AND status = 'draft'
          RETURNING *",
     )
     .bind(id)
     .bind(body.finalized_by)
-    .fetch_optional(&state.db)
+    .bind(clinic_id)
+    .fetch_optional(tx.as_mut())
     .await?;
 
     if let Some(visit) = updated {
+        change_log::record(tx.as_mut(), clinic_id, "visit", id, Some(device.device_id)).await?;
+        tx.commit().await?;
         return Ok(Json(visit));
     }
 
-    let existing = sqlx::query_as::<_, Visit>("SELECT * FROM visits WHERE id = $1")
-        .bind(id)
-        .fetch_optional(&state.db)
-        .await?
-        .ok_or(AppError::NotFound)?;
+    drop(tx);
+    let existing =
+        sqlx::query_as::<_, Visit>("SELECT * FROM visits WHERE id = $1 AND clinic_id = $2")
+            .bind(id)
+            .bind(clinic_id)
+            .fetch_optional(&state.db)
+            .await?
+            .ok_or(AppError::NotFound)?;
     Ok(Json(existing))
 }
 
@@ -144,16 +191,24 @@ pub(crate) async fn finalize(
 /// edited in place.
 pub(crate) async fn amend(
     State(state): State<AppState>,
+    CurrentDevice(device): CurrentDevice,
     ApiPath(id): ApiPath<Uuid>,
     ApiJson(body): ApiJson<AmendmentRequest>,
 ) -> Result<Json<VisitAmendment>, AppError> {
     validate_amendment(&body)?;
+    let clinic_id = device.clinic_id;
 
-    let status = sqlx::query_scalar::<_, VisitStatus>("SELECT status FROM visits WHERE id = $1")
-        .bind(id)
-        .fetch_optional(&state.db)
-        .await?
-        .ok_or(AppError::NotFound)?;
+    let mut tx = state.db.begin().await?;
+    change_log::lock_clinic(tx.as_mut(), clinic_id).await?;
+
+    let status = sqlx::query_scalar::<_, VisitStatus>(
+        "SELECT status FROM visits WHERE id = $1 AND clinic_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(clinic_id)
+    .fetch_optional(tx.as_mut())
+    .await?
+    .ok_or(AppError::NotFound)?;
 
     if status != VisitStatus::Finalized {
         return Err(AppError::validation(
@@ -163,33 +218,53 @@ pub(crate) async fn amend(
 
     let amendment_id = body.id.unwrap_or_else(Uuid::new_v4);
     let inserted = sqlx::query_as::<_, VisitAmendment>(
-        "INSERT INTO visit_amendments (id, visit_id, author_id, reason, content, created_at)
-         VALUES ($1, $2, $3, $4, $5, NOW())
+        "INSERT INTO visit_amendments
+             (id, clinic_id, visit_id, author_id, reason, content, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, NOW())
          ON CONFLICT (id) DO NOTHING
          RETURNING *",
     )
     .bind(amendment_id)
+    .bind(clinic_id)
     .bind(id)
     .bind(body.author_id)
     .bind(body.reason.trim())
     .bind(body.content.trim())
-    .fetch_optional(&state.db)
+    .fetch_optional(tx.as_mut())
     .await?;
 
     let amendment = match inserted {
-        Some(amendment) => amendment,
+        Some(amendment) => {
+            let device_id = Some(device.device_id);
+            sqlx::query("UPDATE visits SET updated_at = NOW() WHERE id = $1 AND clinic_id = $2")
+                .bind(id)
+                .bind(clinic_id)
+                .execute(tx.as_mut())
+                .await?;
+            change_log::record(
+                tx.as_mut(),
+                clinic_id,
+                "visit_amendment",
+                amendment_id,
+                device_id,
+            )
+            .await?;
+            change_log::record(tx.as_mut(), clinic_id, "visit", id, device_id).await?;
+            tx.commit().await?;
+            amendment
+        }
         None => {
-            sqlx::query_as::<_, VisitAmendment>("SELECT * FROM visit_amendments WHERE id = $1")
-                .bind(amendment_id)
-                .fetch_one(&state.db)
-                .await?
+            drop(tx);
+            sqlx::query_as::<_, VisitAmendment>(
+                "SELECT * FROM visit_amendments WHERE id = $1 AND clinic_id = $2",
+            )
+            .bind(amendment_id)
+            .bind(clinic_id)
+            .fetch_optional(&state.db)
+            .await?
+            .ok_or(AppError::NotFound)?
         }
     };
-
-    sqlx::query("UPDATE visits SET updated_at = NOW() WHERE id = $1")
-        .bind(id)
-        .execute(&state.db)
-        .await?;
 
     Ok(Json(amendment))
 }

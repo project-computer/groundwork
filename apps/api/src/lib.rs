@@ -1,13 +1,28 @@
+pub mod admin;
+pub mod audit;
+pub mod auth;
+pub mod change_log;
 pub mod config;
 pub mod domain;
 pub mod error;
 pub mod routes;
 pub mod storage;
 
-use axum::Router;
-use sqlx::PgPool;
-use tower_http::{cors::CorsLayer, trace::TraceLayer};
+use std::sync::Arc;
 
+use axum::{
+    Router,
+    http::{HeaderName, HeaderValue, Method, header},
+};
+use sqlx::PgPool;
+use tower_http::{
+    cors::{AllowOrigin, CorsLayer},
+    request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer},
+    trace::TraceLayer,
+};
+
+use auth::RateLimiters;
+use config::Config;
 use storage::s3::S3Storage;
 
 /// Shared state handed to every route.
@@ -15,12 +30,41 @@ use storage::s3::S3Storage;
 pub struct AppState {
     pub db: PgPool,
     pub storage: S3Storage,
+    pub config: Config,
+    pub rate_limits: Arc<RateLimiters>,
 }
 
 /// The complete HTTP surface of the API.
 pub fn app(state: AppState) -> Router {
-    routes::router()
-        .layer(CorsLayer::permissive())
-        .layer(TraceLayer::new_for_http())
-        .with_state(state)
+    let request_id_header = HeaderName::from_static("x-request-id");
+    let origins: Vec<HeaderValue> = state
+        .config
+        .cors_allowed_origins
+        .iter()
+        .filter_map(|origin| HeaderValue::from_str(origin).ok())
+        .collect();
+    let cors = CorsLayer::new()
+        .allow_origin(AllowOrigin::list(origins))
+        .allow_methods([Method::GET, Method::POST, Method::DELETE])
+        .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE]);
+
+    routes::router(state)
+        .layer(
+            TraceLayer::new_for_http().make_span_with(|request: &axum::http::Request<_>| {
+                let request_id = request
+                    .extensions()
+                    .get::<tower_http::request_id::RequestId>()
+                    .and_then(|id| id.header_value().to_str().ok())
+                    .unwrap_or("");
+                tracing::info_span!(
+                    "http",
+                    request_id = %request_id,
+                    method = %request.method(),
+                    path = %request.uri().path()
+                )
+            }),
+        )
+        .layer(PropagateRequestIdLayer::new(request_id_header.clone()))
+        .layer(SetRequestIdLayer::new(request_id_header, MakeRequestUuid))
+        .layer(cors)
 }

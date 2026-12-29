@@ -71,7 +71,7 @@ export const createMemoryStorage = (): MemoryStorage => {
       for (const entity of batch.entities) {
         entities.set(`${entity.entity_type}:${entity.entity_id}`, entity)
       }
-      meta.set('cursor', batch.cursor)
+      meta.set('cursor', String(batch.cursor))
     },
     getMeta: async (key) => meta.get(key) ?? null,
     setMeta: async (key, value) => {

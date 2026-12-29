@@ -5,7 +5,27 @@ use axum::{
 };
 use serde::de::DeserializeOwned;
 
-use crate::error::AppError;
+use crate::{auth::AuthDevice, error::AppError};
+
+/// The authenticated device for this request, inserted by the auth middleware.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct CurrentDevice(pub(crate) AuthDevice);
+
+impl<S> FromRequestParts<S> for CurrentDevice
+where
+    S: Send + Sync,
+{
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
+        parts
+            .extensions
+            .get::<AuthDevice>()
+            .copied()
+            .map(Self)
+            .ok_or(AppError::Unauthorized)
+    }
+}
 
 /// `Json<T>` with the API's stable JSON error envelope.
 #[derive(Debug)]
