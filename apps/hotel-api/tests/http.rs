@@ -96,7 +96,10 @@ async fn full_hotel_flow_over_real_postgres() {
     .await
     .expect("settings should reset");
 
-    let api = app(AppState { db: pool.clone() });
+    let api = app(AppState {
+        db: pool.clone(),
+        cors_allowed_origins: Vec::new(),
+    });
 
     // --- health and settings ---
     let health = expect_status(get(&api, "/health").await, StatusCode::OK, "health");

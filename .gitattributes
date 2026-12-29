@@ -1,0 +1,4 @@
+# SQLx embeds migration files byte-for-byte and verifies their checksum at
+# startup. Force LF so Windows checkouts (core.autocrlf=true) keep the same
+# bytes as the applied migration.
+apps/*/migrations/*.sql text eol=lf

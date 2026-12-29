@@ -169,15 +169,18 @@ fn storage_key(visit_id: Uuid, attachment_id: Uuid, mime_type: &str) -> String {
     )
 }
 
+/// Only formats the clients actually upload are accepted. In particular
+/// `image/svg+xml` (scriptable) and arbitrary `image/*` / `audio/*` types are
+/// refused instead of being passed through to the object store.
 fn media_type_for(mime_type: &str) -> Result<MediaType, AppError> {
-    if mime_type.starts_with("image/") {
-        Ok(MediaType::Photo)
-    } else if mime_type.starts_with("audio/") {
-        Ok(MediaType::Audio)
-    } else {
-        Err(AppError::validation(format!(
+    match mime_type {
+        "image/webp" | "image/jpeg" | "image/png" => Ok(MediaType::Photo),
+        "audio/m4a" | "audio/mp4" | "audio/x-m4a" | "audio/wav" | "audio/x-wav" | "audio/webm" => {
+            Ok(MediaType::Audio)
+        }
+        _ => Err(AppError::validation(format!(
             "unsupported mime type: {mime_type}"
-        )))
+        ))),
     }
 }
 
@@ -202,8 +205,24 @@ mod tests {
     #[test]
     fn classifies_supported_media() {
         assert!(matches!(media_type_for("image/webp"), Ok(MediaType::Photo)));
+        assert!(matches!(media_type_for("image/jpeg"), Ok(MediaType::Photo)));
         assert!(matches!(media_type_for("audio/m4a"), Ok(MediaType::Audio)));
         assert!(media_type_for("application/pdf").is_err());
+    }
+
+    #[test]
+    fn rejects_scriptable_or_unknown_media_types() {
+        for rejected in [
+            "image/svg+xml",
+            "text/html",
+            "application/javascript",
+            "image/webp; charset=utf-8",
+        ] {
+            assert!(
+                media_type_for(rejected).is_err(),
+                "`{rejected}` must not be accepted for upload"
+            );
+        }
     }
 
     #[test]

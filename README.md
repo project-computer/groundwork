@@ -50,6 +50,9 @@ apps/
   api/        Rust API (Axum + SQLx + S3)
   hotel/      React + Vite + Tailwind hotel back office (EN/TH)
   hotel-api/  Rust hotel API (Axum + SQLx + PostgreSQL)
+crates/
+  api-common/ shared Rust HTTP plumbing for both APIs: error envelope,
+              extractors, CORS allowlist, security headers, timeout
 packages/
   domain/     clinical rules, RX helpers, Zod forms
   sync-engine/ outbox worker, StorageAdapter, save-status resolver

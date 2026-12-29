@@ -1,7 +1,7 @@
 {
   "name": "vetcare",
   "private": true,
-  "packageManager": "pnpm@12.6.0",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",

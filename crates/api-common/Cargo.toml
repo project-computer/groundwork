@@ -1,0 +1,20 @@
+[package]
+name = "groundwork-api-common"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Shared HTTP plumbing for Groundwork APIs: error envelope, extractors, CORS and security headers"
+
+[dependencies]
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.9", default-features = false, features = ["postgres"] }
+thiserror = "2"
+tower-http = { version = "0.7", features = ["cors", "timeout"] }
+tracing = "0.1"
+
+[dev-dependencies]
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+tower = { version = "0.5", features = ["util"] }
+uuid = { version = "1", features = ["v4"] }

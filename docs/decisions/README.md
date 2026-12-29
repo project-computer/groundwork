@@ -45,6 +45,7 @@ This file is the index; each ADR is a separate file.
 | [0045](0045-attachment-bytes-sync.md) | Attachment bytes sync by content hash (amends 0032) | superseded by 0046 |
 | [0046](0046-unified-vetcare-architecture.md) | Unified architecture: pnpm/Turbo monorepo, Expo mobile, Rust Axum + SQLx API, ts-rs contracts, visit lifecycle | active (supersedes 0001/0002/0003/0012/0032/0034/0035/0036/0038/0039/0042/0045) |
 | [0047](0047-hotel-back-office-on-groundwork.md) | Hotel back office as the second app: own Rust API + PostgreSQL, React UI, typed client package; room and booking lifecycle rules | active |
+| [0048](0048-api-common-and-security-baseline.md) | Shared `crates/api-common` HTTP plumbing; CORS allowlist, loopback default, security headers, timeout, upload MIME allowlist, dependency and CI hardening | active |
 
 ## Retired in the P0 reset
 
@@ -59,4 +60,4 @@ credentials), 0025 (REST-first writes).
 
 If a topic returns as a validated layer (e.g. staff accounts with the cloud
 tier), write a **new** ADR with the next free number (0026+). The next free
-number after 0047 is 0048.
+number after 0048 is 0049.

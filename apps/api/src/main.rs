@@ -19,7 +19,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     sqlx::migrate!("./migrations").run(&pool).await?;
 
     let storage = S3Storage::new(&config).await;
-    let state = AppState { db: pool, storage };
+    let state = AppState {
+        db: pool,
+        storage,
+        cors_allowed_origins: config.cors_allowed_origins,
+    };
 
     let listener = tokio::net::TcpListener::bind(&config.bind_addr).await?;
     tracing::info!(addr = %config.bind_addr, "vetcare-api listening");

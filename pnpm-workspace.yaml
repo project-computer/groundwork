@@ -2,6 +2,11 @@ packages:
   - apps/*
   - packages/*
 
+# Pin transitive dependencies with known advisories to their fixed releases.
+overrides:
+  node-forge: ^1.6.0
+  '@expo/fingerprint>minimatch': ^11.0.30
+
 minimumReleaseAgeExclude:
   - '@typescript/typescript-aix-ppc64@7.1.2'
   - '@typescript/typescript-android-arm64@7.1.2'
@@ -25,6 +30,9 @@ minimumReleaseAgeExclude:
   - '@typescript/typescript-win32-arm64@7.1.2'
   - '@typescript/typescript-win32-x64@7.1.2'
   - typescript@7.1.2
+  - '@isaacs/nonrecursive-glob-match@1.1.14'
+  - minimatch@11.0.30
+  - node-forge@1.6.0
 
 onlyBuiltDependencies:
   - esbuild

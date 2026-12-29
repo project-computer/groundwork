@@ -1,20 +1,14 @@
-# apps/shared/ — single-source look & language (not code)
+# apps/shared/ — shared VetCare inputs (not a package)
 
-Non-code inputs every app is generated from. Editing here + running
-`make generate` updates all apps at once; editing a generated copy
-in an app will be overwritten (and fails `make generate-check`).
+Data shared by the VetCare web UI (`apps/web`). The hotel app has its own
+catalogs in `apps/hotel/src/locales/` and uses the `@vetcare/design-tokens`
+workspace package.
 
 | Path | What |
 |---|---|
-| `design/tokens.json` | Canonical colors (light+dark), radii, type scale, font stack |
-| `design/fonts/` | LINE Seed Sans TH fonts (woff2 for web, TTF copies for mobile) |
-| `design/icons/` | App icon source |
-| `locales/en.po`, `locales/th.po` | All UI strings (English source, Thai translation) |
+| `clinic-core/` | Platform-free domain logic, reducers and sync protocol, imported by `apps/web` through the `@clinic-core/*` path alias |
+| `design/tokens.json`, `design/fonts/`, `design/icons/` | Canonical colors, radii, type scale, LINE Seed Sans TH fonts and the app icon; `apps/web/src/shared/styles/tokens.generated.css` is the generated CSS copy |
+| `locales/en.po`, `locales/th.po` | Canonical Lingui catalogs for `apps/web` (English source, Thai translation) |
 
-Generated outputs (by `apps/tools/vetcare-codegen`): web
-`tokens.generated.css`, Android `strings.xml` + `Tokens.kt`, iOS
-`Localizable.xcstrings` + `GeneratedTokens.swift`, plus UniFFI
-bindings. See `design/README.md` and `locales/README.md` for the
-per-folder editing rules. This folder is *not* part of the Rust
-`apps/core/` workspace — it's data that codegen turns into each app's
-native resources.
+See `design/README.md` and `locales/README.md` for the per-folder editing
+rules.

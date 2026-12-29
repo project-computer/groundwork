@@ -1,4 +1,5 @@
-# Local PostgreSQL for the hotel back-office API.
+# Local PostgreSQL for the hotel back-office API (development only; the
+# credentials are throwaway and the port is bound to loopback).
 #   docker compose -f apps/hotel-api/compose.yml up -d
 services:
   postgres:
@@ -8,7 +9,7 @@ services:
       POSTGRES_PASSWORD: hotel
       POSTGRES_DB: hotel
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - hotel-pgdata:/var/lib/postgresql/data
     healthcheck:

@@ -4,6 +4,31 @@ VetCare changelog
 Plain-text log of delivered changes. Newest entry first. One block per version;
 never rewrite an older block.
 
+0.4.1 - 2026-12-29
+------------------
+- Shared Rust crate `crates/api-common` (`groundwork-api-common`): the error
+  envelope, request extractors, CORS allowlist, security-headers middleware
+  and request timeout now live once and are re-exported by both APIs
+  (ADR-0048); removes the duplicated error/extract modules.
+- Security baseline: CORS restricted to `CORS_ALLOWED_ORIGINS` (local dev
+  origins by default) instead of permissive; `BIND_ADDR` defaults to
+  127.0.0.1; nosniff / frame-deny / no-referrer / no-store on every
+  response; 30s request timeout; media presign accepts only the known
+  image/audio MIME types (no SVG/HTML); local Postgres compose binds
+  loopback; `.gitattributes` keeps migration SQL at LF so SQLx checksums
+  stay stable on Windows.
+- Dependencies: pnpm 12.31.0 (fixes a critical pnpm advisory); overrides for
+  node-forge ^1.6.0 and @expo/fingerprint>minimatch ^11.0.30; `pnpm audit`
+  clean; `cargo audit` clean (one accepted chrono "unmaintained" warning).
+- Tests: 10 shared-crate tests, hotel-api 39 unit + PostgreSQL HTTP
+  integration test, vetcare-api 46 unit tests.
+- CI: path-filtered jobs, Turbo --affected with cached .turbo/cache,
+  rust-cache with split vetcare-api/hotel-api jobs, read-only permissions,
+  superseded-run cancellation, actions pinned to commit SHAs.
+- Cleanup: removed 4 stale agent skills that pointed at `apps/clinic`, fixed
+  outdated `apps/shared` and `apps/web/e2e` READMEs, dropped dead CSS rules
+  and unused tower-http features.
+
 0.4.0 - 2026-12-29
 ------------------
 - Hotel back office, the second app on Groundwork (ADR-0047): `apps/hotel-api`

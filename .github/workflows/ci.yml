@@ -5,24 +5,111 @@ on:
     branches: [main]
   pull_request:
 
+# Least privilege: CI only reads the repository.
+permissions:
+  contents: read
+
+# One run per ref; a new push cancels the superseded run (never on main).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
 jobs:
-  workspace:
+  # Cheap path gate (~15s): only changed stacks pay for their jobs. A change to
+  # this workflow runs everything. Third-party actions are pinned to commits.
+  changes:
     runs-on: ubuntu-latest
+    outputs:
+      workspace: ${{ steps.filter.outputs.workspace }}
+      vetcare: ${{ steps.filter.outputs.vetcare }}
+      hotel: ${{ steps.filter.outputs.hotel }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
+        id: filter
         with:
-          version: 12.6.0
-      - uses: actions/setup-node@v4
+          filters: |
+            workspace:
+              - 'apps/web/**'
+              - 'apps/hotel/**'
+              - 'apps/mobile/**'
+              - 'apps/shared/**'
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+              - 'tsconfig.base.json'
+              - 'skills-lock.json'
+              - '.github/workflows/ci.yml'
+            vetcare:
+              - 'apps/api/**'
+              - 'crates/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - '.github/workflows/ci.yml'
+            hotel:
+              - 'apps/hotel-api/**'
+              - 'crates/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - '.github/workflows/ci.yml'
+
+  workspace:
+    needs: changes
+    if: needs.changes.outputs.workspace == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Turbo's --affected diffs the base commit against this commit; full
+      # history below guarantees both endpoints exist locally.
+      TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before || 'HEAD~1') }}
+      TURBO_SCM_HEAD: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4 (reads packageManager: pnpm@12.31.0)
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: pnpm
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm test
+      # One Turbo graph: only packages affected by the diff are typechecked and
+      # tested (dependents included), so a hotel-only change skips VetCare.
+      - run: pnpm exec turbo run typecheck test --affected --output-logs=errors-only
 
-  api:
+  vetcare-api:
+    needs: changes
+    if: needs.changes.outputs.vetcare == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: vetcare-api
+      - run: cargo fmt --all --check
+      - run: cargo clippy -p vetcare-api --all-targets -- -D warnings
+      - run: cargo test -p vetcare-api
+
+  hotel-api:
+    needs: changes
+    if: needs.changes.outputs.hotel == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17
@@ -40,12 +127,14 @@ jobs:
     env:
       TEST_DATABASE_URL: postgres://hotel:hotel@localhost:5432/hotel_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
+          toolchain: stable
           components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: hotel-api
       - run: cargo fmt --all --check
-      - run: cargo clippy -p vetcare-api --all-targets -- -D warnings
-      - run: cargo test -p vetcare-api
       - run: cargo clippy -p groundwork-hotel-api --all-targets -- -D warnings
       - run: cargo test -p groundwork-hotel-api

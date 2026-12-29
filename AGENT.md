@@ -17,6 +17,7 @@ the source wins.
 | `apps/api` | Rust API — Axum + SQLx (PostgreSQL) + S3-compatible media storage |
 | `apps/hotel` | Hotel back-office UI — React + Vite + Tailwind + Lingui (EN/TH), shares design tokens |
 | `apps/hotel-api` | Hotel API — Axum + SQLx (PostgreSQL): rooms, room types, guests, bookings, settings |
+| `crates/api-common` | Shared Rust HTTP plumbing (`groundwork-api-common`): error envelope, extractors, CORS allowlist, security headers, timeout |
 | `packages/domain` | Shared clinical rules, RX helpers, Zod forms |
 | `packages/sync-engine` | Platform-agnostic outbox worker, storage boundary, save-status resolver |
 | `packages/api-client` | Typed HTTP client; wire types generated from Rust with ts-rs |

@@ -15,8 +15,9 @@ cargo run -p groundwork-hotel-api                    # API on :8788, runs migrat
 | Variable | Default | Purpose |
 |---|---|---|
 | `DATABASE_URL` | `postgres://hotel:hotel@localhost:5432/hotel` | PostgreSQL connection |
-| `BIND_ADDR` | `0.0.0.0:8788` | HTTP listen address |
+| `BIND_ADDR` | `127.0.0.1:8788` | HTTP listen address (loopback by default — no auth yet) |
 | `DB_MAX_CONNECTIONS` | `10` | SQLx pool size |
+| `CORS_ALLOWED_ORIGINS` | `http://127.0.0.1:1421`, `http://localhost:1421` | Comma-separated browser origins allowed to call the API; blank allows no cross-origin caller |
 
 Migrations in `migrations/` run automatically on startup and are append-only:
 change the schema with a new numbered file, never edit an applied one.
@@ -87,6 +88,20 @@ cargo +1.97.0-x86_64-pc-windows-gnu test -p groundwork-hotel-api
   same id returns the record it created.
 - **One hotel per database.** Settings are a seeded singleton row. There is
   no authentication or role model yet.
+
+## Security
+
+- **No authentication yet.** The API listens on `127.0.0.1` by default and
+  only answers browser calls from `CORS_ALLOWED_ORIGINS`; do not bind it to a
+  public interface until authentication and authorization are added.
+- Every response carries `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and
+  `Cache-Control: no-store` (via `groundwork-api-common`).
+- Requests are cut off after 30 seconds; JSON bodies are capped at Axum's
+  2 MiB default.
+- The local `compose.yml` database binds PostgreSQL to `127.0.0.1` and uses
+  throwaway development credentials.
+- Audit the dependency tree with `pnpm audit` and `cargo audit`.
 
 ## Errors
 

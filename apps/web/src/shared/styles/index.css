@@ -247,17 +247,6 @@ button:disabled {
     opacity: 0.5;
 }
 
-/* Print: only the .print-area subtree (the receipt) is inked, absolutely
-   positioned at the page top; everything else opts out. The blanket
-   visibility flip cannot be expressed per element, so this is the one
-   global print block. */
-@media print {
-    body * {
-        visibility: hidden;
-    }
-
-}
-
 /* ---------- shell: app chrome + shared primitives (buttons, tables, modals) ---------- */
 .app-shell {
     min-height: 100vh;
@@ -778,34 +767,6 @@ button:disabled {
 .p-4>.panel-footer {
     /* Footers rendered inside a Panel body inherit its padding already. */
     padding: 0;
-}
-
-.status-stack {
-    padding: 4px 0 8px;
-}
-
-.status-line {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--row-border);
-}
-
-.status-line div {
-    flex: 1;
-}
-
-.status-line strong,
-.status-line>div span {
-    display: block;
-    font-size: 11px;
-}
-
-.status-line>div span {
-    color: var(--muted-foreground);
-    font-size: 11px;
-    margin-top: 3px;
 }
 
 .data-actions {
@@ -1946,12 +1907,6 @@ textarea.input {
     justify-content: flex-end;
     align-items: center;
     gap: 8px;
-}
-
-.list-heading {
-    margin: 26px 0 10px;
-    font-size: 13px;
-    font-weight: 650;
 }
 
 .button.ghost {
@@ -3446,7 +3401,6 @@ li {
 
 .brand>div,
 .profile>div,
-.status-line>div,
 .export-card>div:nth-child(2),
 .encounter-context {
     min-width: 0;
@@ -3461,9 +3415,7 @@ li {
 }
 
 .page-wrap h1,
-.profile-name,
-.status-line strong,
-.status-line>div span {
+.profile-name {
     overflow-wrap: anywhere;
 }
 

@@ -1,15 +1,11 @@
-# Shared design assets
+# Shared design assets (VetCare)
 
-Canonical look-and-feel inputs. Edit here, run `make generate` —
-never edit the generated per-app outputs.
+Canonical look-and-feel inputs for the VetCare web UI. The hotel app uses the
+`@vetcare/design-tokens` workspace package instead.
 
-- `tokens.json` — semantic colors (light + dark), radii, shadows, and
-  the font stack. Generates: web `tokens.generated.css`, Android
-  `Tokens.kt` (Material 3 scheme), iOS `GeneratedTokens.swift`.
-  Extracted originally from the web stylesheet's `:root`/`.dark`;
-  the web CSS now imports the generated file so the two never drift.
-  Prose mapping: `docs/design-system/design-tokens.md`.
-- `fonts/` — LINE Seed Sans TH (self-hosted, offline): woff2 for web,
-  TTF copies generated into Android `res/font/` and iOS `Resources/Fonts/`.
-- `icons/` — source app icon (`icon.png`), used by the Tauri shell
-  and packaging.
+- `tokens.json` - semantic colors (light + dark), radii, shadows and the
+  font stack. The generated CSS copy lives at
+  `apps/web/src/shared/styles/tokens.generated.css`; keep the two in sync.
+- `fonts/` - LINE Seed Sans TH (self-hosted, offline): woff2 for web, TTF
+  copies for the mobile companion.
+- `icons/` - source app icon (`icon.png`).
