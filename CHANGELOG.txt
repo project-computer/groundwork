@@ -4,6 +4,23 @@ VetCare changelog
 Plain-text log of delivered changes. Newest entry first. One block per version;
 never rewrite an older block.
 
+0.4.3 - 2026-12-29
+------------------
+- Tooling/security: adopted Semgrep (pinned `semgrep/semgrep:1.189.0`
+  container) as a CI job scanning `p/default`, `p/security-audit`,
+  `p/secrets`, `p/typescript`, `p/rust`, `p/react` and `p/github-actions`
+  with `--error`. Scan result on the clean tree: 0 findings across 286 rules
+  and 533 tracked files.
+- Fixed the findings from the first scan: removed the dynamic `RegExp` in
+  `encounter-text.ts`'s `vitalsValue` (ReDoS audit rule), enabled pnpm
+  `trustPolicy: no-downgrade` and `blockExoticSubdeps: true`, and annotated
+  the inline favicon data URI (SRI does not apply) plus the deliberately
+  paused 7-day `minimumReleaseAge` rule with rationale.
+- The 7-day `minimumReleaseAge` / `.npmrc` `min-release-age` cooldown is
+  intentionally deferred: the 0.4.2 update intentionally took 90 lockfile
+  entries younger than 7 days, so enabling it now would break
+  `pnpm install --frozen-lockfile`; revisit after those releases age out.
+
 0.4.2 - 2026-12-29
 ------------------
 - Dependencies to latest: JS workspace now on Expo 58.1.5, expo-router 58.1.2,

@@ -102,8 +102,18 @@ mobile.
   (`cargo clippy --workspace --all-targets -- -D warnings`),
   `cargo test --workspace` (the hotel HTTP test needs `TEST_DATABASE_URL`),
   and `cargo audit` for dependency advisories (run before a release).
+- **Security scanning:** Semgrep runs in CI from the pinned
+  `semgrep/semgrep:1.189.0` container (`p/default`, `p/security-audit`,
+  `p/secrets`, `p/typescript`, `p/rust`, `p/react`, `p/github-actions`,
+  `--error`). Run it locally with the same `docker run` command from
+  `.github/workflows/ci.yml` against a clean export/copy of the repo:
+  semgrep 1.189's target enumeration descends into ignored `node_modules/`
+  and `target/` and stalls on them.
 - **Dependency updates:** `pnpm update -r --latest` and `cargo update`, then
-  re-run the checks above plus `pnpm audit` and `cargo audit`.
+  re-run the checks above plus `pnpm audit`, `cargo audit` and Semgrep.
+  `pnpm-workspace.yaml` enables `trustPolicy: no-downgrade` and
+  `blockExoticSubdeps: true`; the 7-day `minimumReleaseAge` cooldown is
+  deferred until the 0.4.2 latest-release upgrade ages past it.
 
 ## Docs discipline
 

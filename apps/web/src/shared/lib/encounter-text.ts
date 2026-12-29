@@ -109,10 +109,12 @@ const listLines = (sections: Map<Header, string[]>, header: Header): string[] =>
 const vitalsValue = (segments: string[], label: string, unit?: string): string => {
   for (const segment of segments) {
     const trimmed = segment.trim()
-    const match = new RegExp(`^${label}\\s+(.+)$`).exec(trimmed)
-    if (match) {
-      const value = match[1].trim()
-      return unit && value.endsWith(` ${unit}`) ? value.slice(0, -(unit.length + 1)).trimEnd() : value
+    if (trimmed.startsWith(label)) {
+      const rest = trimmed.slice(label.length)
+      if (/^\s/.test(rest)) {
+        const value = rest.trim()
+        return unit && value.endsWith(` ${unit}`) ? value.slice(0, -(unit.length + 1)).trimEnd() : value
+      }
     }
     if (trimmed === label) return ''
   }

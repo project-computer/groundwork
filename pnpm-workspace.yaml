@@ -1,3 +1,4 @@
+# nosemgrep: package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age
 packages:
   - apps/*
   - packages/*
@@ -6,6 +7,14 @@ packages:
 overrides:
   node-forge: ^1.6.0
   '@expo/fingerprint>minimatch': ^11.0.30
+
+# Supply-chain hardening: only registry-resolved tarballs for transitive
+# dependencies, and reject releases whose trust evidence was downgraded.
+# minimumReleaseAge (7-day cooldown) is intentionally not enabled yet: the
+# current lockfile intentionally contains releases younger than 7 days from
+# the 0.4.2 "update everything to latest" pass (90 entries as of 2026-12-29).
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
 
 minimumReleaseAgeExclude:
   - '@typescript/typescript-aix-ppc64@7.1.2'

@@ -90,6 +90,26 @@ jobs:
       # Dead-code / unused-dependency gate across every JS workspace.
       - run: pnpm knip --no-progress
 
+  # Static security / supply-chain scan on a clean checkout. The container is
+  # pinned like the other actions; rules come from the official registry packs.
+  semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Semgrep scan
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep:1.189.0 \
+            semgrep scan \
+              --config p/default \
+              --config p/security-audit \
+              --config p/secrets \
+              --config p/typescript \
+              --config p/rust \
+              --config p/react \
+              --config p/github-actions \
+              --metrics=off --error
+
   vetcare-api:
     needs: changes
     if: needs.changes.outputs.vetcare == 'true'
