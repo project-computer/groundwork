@@ -17,7 +17,9 @@
     "noFallthroughCasesInSwitch": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@clinic-core/*": ["../shared/clinic-core/src/*"]
+      "@clinic-core/*": ["../shared/clinic-core/src/*"],
+      "@vetcare/api-client": ["../../packages/api-client/src/index.ts"],
+      "@vetcare/sync-engine": ["../../packages/sync-engine/src/index.ts"]
     }
   },
   "include": ["src", "vite.config.ts", "vitest.config.ts", "pwa.config.ts"],

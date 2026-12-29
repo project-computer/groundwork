@@ -1,66 +1,64 @@
 /**
- * Sync transport. The only module beside `persistence`/`photos`
- * that talks to the network. It carries the whole clinic document — every
- * collection, pharmacy stock included — so the server holds one authoritative
- * copy and devices never merge quantities on their own.
+ * Device-local sync bookkeeping, the entity-staged outbox and the HTTP
+ * transport over `/v1/sync/push` + `/v1/sync/pull` (ADR-0049).
  *
- * Sync bookkeeping (this device's id, the server version it last saw, the
- * pending request id) is device-local and deliberately kept OUT of the clinic
- * document: it describes this computer, not the clinic.
+ * The clinic document stays the local source of truth. Saves are diffed into
+ * row-level idempotent Mutations in an outbox (localStorage) and drained in
+ * order; the server answers per mutation (`applied`, `duplicate`, `rejected`).
+ * Pulls advance a change-log sequence cursor and merge returned rows back into
+ * the document.
  */
 
-import type { SyncConfig, SyncMeta, PushResult, PullResult, SyncDevice, PullFailure, RegisterResult } from '@clinic-core/sync/transport'
+import { createApiClient, type ApiClient, type ApiError } from '@vetcare/api-client'
+import type { Mutation, OutboxRow } from '@vetcare/sync-engine'
+import type { SyncConfig, SyncMeta, SyncOutcome, SyncRejectedMutation } from '@clinic-core/sync/types'
 
-export type { SyncConfig, SyncMeta, PushResult, PullResult, SyncDevice, PullFailure, RegisterResult } from '@clinic-core/sync/transport'
+export type { SyncConfig, SyncMeta, SyncOutcome, SyncRejectedMutation } from '@clinic-core/sync/types'
 
-interface TransportResponse {
-  ok: true
-  status: number
-  body: Record<string, unknown>
+export interface SyncDevice {
+  deviceId: string
+  name: string
+  registeredAt: string
+  lastSeenAt: string
+  revoked: boolean
 }
-
-interface NetworkFailure {
-  ok: false
-  reason: 'network'
-}
-
-const emptySyncMeta = (): SyncMeta => ({ deviceId: crypto.randomUUID(), serverVersion: 0, dirty: false })
 
 const CONFIG_KEY = 'vetcare:sync:config:v1'
 const META_KEY = 'vetcare:sync:meta:v1'
+const OUTBOX_KEY = 'vetcare:sync:outbox:v1'
 
-/** Device-local sync bookkeeping keys; each system gets its own pair. */
-export interface SyncStorageKeys {
-  config: string
-  meta: string
-}
+type StoredOutboxRow = OutboxRow & { sent?: boolean }
 
-export const defaultSyncKeys: SyncStorageKeys = { config: CONFIG_KEY, meta: META_KEY }
+const emptySyncMeta = (): SyncMeta => ({ deviceId: crypto.randomUUID(), serverVersion: 0, dirty: false })
 
-export const pharmacySyncKeys: SyncStorageKeys = { config: 'vetcare:pharmacy:sync:config:v1', meta: 'vetcare:pharmacy:sync:meta:v1' }
-
-export const loadSyncConfig = (keys: SyncStorageKeys = defaultSyncKeys): SyncConfig | null => {
+export const loadSyncConfig = (): SyncConfig | null => {
   try {
-    const raw = window.localStorage.getItem(keys.config)
+    const raw = window.localStorage.getItem(CONFIG_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<SyncConfig> | null
     return parsed && typeof parsed.url === 'string' && parsed.url.trim()
-      ? { url: parsed.url.trim(), token: parsed.token, deviceName: parsed.deviceName ?? 'This device', clinicId: typeof parsed.clinicId === 'string' && parsed.clinicId.trim() ? parsed.clinicId.trim() : undefined }
+      ? {
+          url: parsed.url.trim(),
+          token: typeof parsed.token === 'string' && parsed.token.trim() ? parsed.token.trim() : undefined,
+          deviceName: typeof parsed.deviceName === 'string' && parsed.deviceName.trim() ? parsed.deviceName : 'This device',
+          clinicId: typeof parsed.clinicId === 'string' && parsed.clinicId.trim() ? parsed.clinicId.trim() : undefined,
+          deviceId: typeof parsed.deviceId === 'string' && parsed.deviceId.trim() ? parsed.deviceId.trim() : undefined,
+        }
       : null
   } catch {
     return null
   }
 }
 
-export const saveSyncConfig = (config: SyncConfig | null, keys: SyncStorageKeys = defaultSyncKeys): void => {
-  if (config) window.localStorage.setItem(keys.config, JSON.stringify(config))
-  else window.localStorage.removeItem(keys.config)
+export const saveSyncConfig = (config: SyncConfig | null): void => {
+  if (config) window.localStorage.setItem(CONFIG_KEY, JSON.stringify(config))
+  else window.localStorage.removeItem(CONFIG_KEY)
 }
 
 /** Loads this device's sync bookkeeping, creating it on first use. */
-export const loadSyncMeta = (keys: SyncStorageKeys = defaultSyncKeys): SyncMeta => {
+export const loadSyncMeta = (): SyncMeta => {
   try {
-    const raw = window.localStorage.getItem(keys.meta)
+    const raw = window.localStorage.getItem(META_KEY)
     if (!raw) return emptySyncMeta()
     const parsed = JSON.parse(raw) as Partial<SyncMeta> | null
     if (!parsed || typeof parsed.deviceId !== 'string' || !parsed.deviceId) return emptySyncMeta()
@@ -74,137 +72,358 @@ export const loadSyncMeta = (keys: SyncStorageKeys = defaultSyncKeys): SyncMeta 
   }
 }
 
-export const saveSyncMeta = (meta: SyncMeta, keys: SyncStorageKeys = defaultSyncKeys): void => {
-  window.localStorage.setItem(keys.meta, JSON.stringify(meta))
+export const saveSyncMeta = (meta: SyncMeta): void => {
+  window.localStorage.setItem(META_KEY, JSON.stringify(meta))
 }
 
-const baseUrl = (config: SyncConfig) => config.url.replace(/\/+$/, '')
+const baseUrl = (config: SyncConfig): string => config.url.replace(/\/+$/, '')
+
+const normaliseUrl = (url: string): string => url.trim().replace(/\/+$/, '')
+
+export type EnrolmentResult =
+  | { ok: true; deviceId: string; clinicId: string; token: string }
+  | { ok: false; message: string }
+
+/** Exchanges the clinic enrolment token for this device's own bearer token. */
+const SECURE_URL_MESSAGE = 'Enter the server address starting with https:// (http:// is only allowed for localhost).'
+
+const isSecureServerUrl = (target: string): boolean => {
+  try {
+    const parsed = new URL(target)
+    if (parsed.username || parsed.password) return false
+    if (parsed.protocol === 'https:') return true
+    if (parsed.protocol === 'http:') {
+      return ['localhost', '127.0.0.1', '[::1]', '10.0.2.2'].includes(parsed.hostname)
+    }
+    return false
+  } catch {
+    return false
+  }
+}
+
+export const enrolDevice = async (url: string, deviceName: string, enrolmentToken: string): Promise<EnrolmentResult> => {
+  const target = normaliseUrl(url)
+  if (!isSecureServerUrl(target)) return { ok: false, message: SECURE_URL_MESSAGE }
+  if (!deviceName.trim()) return { ok: false, message: 'Enter a name for this device.' }
+  if (!enrolmentToken.trim()) return { ok: false, message: 'Enter the enrolment token from the clinic administrator.' }
+  try {
+    const response = await runWithTimeout(() =>
+      fetch(`${target}/v1/devices/enrol`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ enrolment_token: enrolmentToken.trim(), device_name: deviceName.trim() }),
+      }),
+    )
+    if (!response.ok) {
+      if (response.status === 401) return { ok: false, message: 'The enrolment token was refused. Check it with the clinic administrator.' }
+      if (response.status === 429) return { ok: false, message: 'Too many enrolment attempts. Wait a minute and try again.' }
+      const body = (await response.json().catch(() => null)) as { message?: string } | null
+      return { ok: false, message: body?.message || `The server refused enrolment (${response.status}).` }
+    }
+    const body = (await response.json()) as { device_id?: string; clinic_id?: string; device_token?: string }
+    if (!body.device_id || !body.clinic_id || !body.device_token) return { ok: false, message: 'The server returned an incomplete enrolment response.' }
+    return { ok: true, deviceId: body.device_id, clinicId: body.clinic_id, token: body.device_token }
+  } catch {
+    return { ok: false, message: 'The sync server could not be reached. Check the address and connection.' }
+  }
+}
+
+export const createClinicApi = (config: SyncConfig): ApiClient => createApiClient({ baseUrl: baseUrl(config), token: config.token })
 
 const REQUEST_TIMEOUT_MS = 30_000
 
-const headers = (config: SyncConfig): Record<string, string> => {
-  const result: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (config.token) result.Authorization = `Bearer ${config.token}`
-  return result
+const authHeaders = (config: SyncConfig, json = false): Record<string, string> => {
+  const headers: Record<string, string> = {}
+  if (json) headers['Content-Type'] = 'application/json'
+  if (config.token) headers.Authorization = `Bearer ${config.token}`
+  return headers
 }
 
-/** One request; a network failure is folded into the result instead of thrown. */
-const request = async (config: SyncConfig, path: string, init: RequestInit): Promise<TransportResponse | NetworkFailure> => {
+// --- outbox ------------------------------------------------------------------
+
+const isStoredRow = (value: unknown): value is StoredOutboxRow => {
+  if (!value || typeof value !== 'object') return false
+  const row = value as Record<string, unknown>
+  return (
+    typeof row.mutation_id === 'string' &&
+    typeof row.entity_type === 'string' &&
+    typeof row.entity_id === 'string' &&
+    typeof row.payload === 'object' &&
+    row.payload !== null &&
+    !Array.isArray(row.payload)
+  )
+}
+
+export const loadOutbox = (): StoredOutboxRow[] => {
   try {
-    // A hung server must never leave the device stuck in "syncing".
-    const response = await fetch(`${baseUrl(config)}/v1/sync${path}`, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
-    const body = (await response.json().catch(() => ({}))) as Record<string, unknown>
-    return { ok: true, status: response.status, body }
+    const raw = window.localStorage.getItem(OUTBOX_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    return Array.isArray(parsed) ? parsed.filter(isStoredRow) : []
   } catch {
-    return { ok: false, reason: 'network' }
+    return []
   }
 }
 
-export const pushDocument = async (config: SyncConfig, meta: SyncMeta, requestId: string, document: unknown): Promise<PushResult> => {
-  const response = await request(config, '/push', {
-    method: 'POST',
-    headers: headers(config),
-    body: JSON.stringify({
-      clinicId: (document as { clinic: { id: string } }).clinic.id,
-      deviceId: meta.deviceId,
-      deviceName: config.deviceName,
-      baseVersion: meta.serverVersion,
-      requestId,
-      document,
-    }),
-  })
-  if (response.ok === false) return response
-  if (response.status === 200) return { ok: true, version: Number(response.body.version), duplicate: response.body.duplicate === true }
-  if (response.status === 409) return { ok: false, reason: 'conflict', version: Number(response.body.version) }
-  if (response.status === 403) {
-    // Only an explicit device_revoked refusal is a revocation; any other
-    // 403 (mismatch, forbidden) is a correctable configuration error.
-    if (response.body.error === 'device_revoked') return { ok: false, reason: 'revoked' }
-    return { ok: false, reason: 'invalid', message: String(response.body.message ?? 'The server refused this device (403).') }
-  }
-  if (response.status === 401) {
-    return { ok: false, reason: 'invalid', message: 'The sync server refused the device token (401). Check the token in Settings and sync again.' }
-  }
-  // The document outgrew what the server accepts (its request-body limit).
-  // Name the remedy: without it the clinic is stuck in "failed", and shared
-  // stock and money actions refuse until sync works again.
-  if (response.status === 413) {
-    return { ok: false, reason: 'invalid', message: 'The clinic document is larger than the sync server accepts. Raise the server\u2019s SYNC_MAX_BODY_BYTES limit and sync again.' }
-  }
-  return { ok: false, reason: 'invalid', message: String(response.body.message ?? `The server refused the document (${response.status}).`) }
-}
-
-/**
- * Pulls the clinic's document if it is newer than `since`. A device that does
- * not know which clinic the server holds passes `null` and is answered with
- * the server's single clinic — or an empty result, or a refusal when the
- * server holds several and will not guess.
- */
-export const pullDocument = async (config: SyncConfig, clinicId: string | null, since: number): Promise<PullResult | PullFailure> => {
-  const query = clinicId === null ? `?since=${since}` : `?clinicId=${encodeURIComponent(clinicId)}&since=${since}`
-  const response = await request(config, `/pull${query}`, { method: 'GET', headers: headers(config) })
-  if (!response.ok) return response
-  // 401 = unknown/rotated token, not a revocation (BUG-21): report it as a
-  // correctable invalid-token failure so sync can retry after fixing the
-  // token, instead of wedging in the terminal 'revoked' state.
-  if (response.status === 401) {
-    return { ok: false, reason: 'invalid', message: 'The sync server refused the device token (401). Check the token in Settings and sync again.' }
-  }
-  if (response.status === 403) {
-    if (response.body.error === 'device_revoked') return { ok: false, reason: 'revoked' }
-    return { ok: false, reason: 'invalid', message: String(response.body.message ?? 'The server refused this device (403).') }
-  }
-  if (response.status !== 200) {
-    return { ok: false, reason: 'invalid', message: String(response.body.message ?? `The server answered ${response.status}.`) }
-  }
-  return {
-    version: Number(response.body.version),
-    document: response.body.document ?? null,
-    updatedAt: (response.body.updatedAt as string | null) ?? null,
-    clinicId: (response.body.clinicId as string | null) ?? null,
+const saveOutbox = (rows: StoredOutboxRow[]): void => {
+  try {
+    if (rows.length === 0) window.localStorage.removeItem(OUTBOX_KEY)
+    else window.localStorage.setItem(OUTBOX_KEY, JSON.stringify(rows))
+  } catch {
+    // Quota errors leave the outbox untouched; the document save banner reports storage pressure.
   }
 }
 
-/** Null when the list could not be fetched. */
-export const listDevices = async (config: SyncConfig, clinicId: string): Promise<SyncDevice[] | null> => {
-  const response = await request(config, `/devices?clinicId=${encodeURIComponent(clinicId)}`, { method: 'GET', headers: headers(config) })
-  return !response.ok || response.status !== 200 ? null : ((response.body.devices as SyncDevice[]) ?? [])
+const mergePayload = (existing: Record<string, unknown>, incoming: Record<string, unknown>): Record<string, unknown> => {
+  const merged: Record<string, unknown> = { ...existing, ...incoming }
+  if (merged.section === 'plan') {
+    if ('clear_follow_up_date' in incoming && incoming.clear_follow_up_date === true) delete merged.follow_up_date
+    if ('follow_up_date' in incoming) delete merged.clear_follow_up_date
+  }
+  return merged
 }
 
-export const revokeDevice = async (config: SyncConfig, clinicId: string, deviceId: string): Promise<boolean> => {
-  const response = await request(config, `/devices/${encodeURIComponent(deviceId)}/revoke`, {
-    method: 'POST',
-    headers: headers(config),
-    body: JSON.stringify({ clinicId }),
-  })
-  return response.ok && response.status === 200
+const canCoalesce = (row: StoredOutboxRow, mutation: Mutation): boolean => {
+  if (row.status !== 'pending' || row.attempts > 0 || row.sent === true) return false
+  if (row.entity_type !== mutation.entity_type || row.entity_id !== mutation.entity_id) return false
+  if (row.payload.section !== undefined || mutation.payload.section !== undefined) return row.payload.section === mutation.payload.section
+  const rowDeleted = row.payload.deleted === true
+  const nextDeleted = mutation.payload.deleted === true
+  return !rowDeleted && !nextDeleted
 }
 
-/**
- * Provisions this device (or rotates its token) with the administrator token
- * currently in `config`. The returned token replaces the administrator one, so
- * the device keeps working after the shared secret is taken away.
- */
-export const registerDevice = async (config: SyncConfig, clinicId: string, deviceId: string, name: string): Promise<RegisterResult> => {
-  const response = await request(config, '/devices', {
-    method: 'POST',
-    headers: headers(config),
-    body: JSON.stringify({ clinicId, deviceId, name }),
-  })
-  if (response.ok === false) return response
-  if (response.status === 200) {
-    return {
-      ok: true,
-      registration: {
-        deviceId: String(response.body.deviceId),
-        name: String(response.body.name),
-        token: String(response.body.token),
-      },
+/** Stages freshly diffed mutations, coalescing unsent updates for the same entity. */
+export const enqueueClinicMutations = (mutations: Mutation[]): void => {
+  if (mutations.length === 0) return
+  const rows = loadOutbox()
+  const known = new Set(rows.map((row) => row.mutation_id))
+  for (const mutation of mutations) {
+    if (known.has(mutation.mutation_id)) continue
+    const existing = rows.find((row) => canCoalesce(row, mutation))
+    if (existing) {
+      existing.payload = mergePayload(existing.payload, mutation.payload)
+      existing.client_timestamp = mutation.client_timestamp
+      continue
+    }
+    rows.push({ ...mutation, attempts: 0, next_attempt_at: 0, status: 'pending', last_code: null, last_message: null, sent: false })
+    known.add(mutation.mutation_id)
+  }
+  saveOutbox(rows)
+}
+
+export const clearOutbox = (): void => saveOutbox([])
+
+/** Drops queued work for a discarded Draft Visit (and its child rows). */
+export const purgeOutboxForVisit = (visitId: string): void => {
+  saveOutbox(loadOutbox().filter((row) => row.entity_id !== visitId && row.payload.visit_id !== visitId))
+}
+
+export const pendingMutationCount = (): number => loadOutbox().filter((row) => row.status !== 'conflict').length
+
+export const conflictMutations = (): SyncRejectedMutation[] =>
+  loadOutbox()
+    .filter((row) => row.status === 'conflict')
+    .map((row) => ({
+      mutationId: row.mutation_id,
+      entityType: row.entity_type,
+      entityId: row.entity_id,
+      code: row.last_code ?? 'REJECTED',
+      message: row.last_message ?? 'The server rejected this change.',
+    }))
+
+export const discardRejectedMutations = (): void => {
+  saveOutbox(loadOutbox().filter((row) => row.status !== 'conflict'))
+}
+
+const markSent = (rows: StoredOutboxRow[]): void => {
+  const ids = new Set(rows.map((row) => row.mutation_id))
+  const stored = loadOutbox()
+  for (const row of stored) {
+    if (ids.has(row.mutation_id)) row.sent = true
+  }
+  saveOutbox(stored)
+}
+
+const mutateRows = (ids: string[], update: (row: StoredOutboxRow) => StoredOutboxRow): void => {
+  const targets = new Set(ids)
+  saveOutbox(loadOutbox().map((row) => (targets.has(row.mutation_id) ? update(row) : row)))
+}
+
+export type DrainOutcome =
+  | { kind: 'done'; applied: number; duplicates: number; rejected: number }
+  | { kind: 'network' }
+  | { kind: 'revoked' }
+  | { kind: 'invalid'; message: string }
+
+const apiErrorMessage = (error: ApiError): string => {
+  if (error.status === 401) return 'The sync server refused the device token (401). Check the token in Settings and sync again.'
+  if (error.status === 413) return 'The change batch is larger than the sync server accepts.'
+  return error.message || `The sync server refused the change (${error.status}).`
+}
+
+const isApiError = (error: unknown): error is ApiError => typeof error === 'object' && error !== null && 'status' in error && 'code' in error
+
+/** Pushes all pending outbox rows in batches. Conflicts stay for Needs review. */
+export const drainClinicOutbox = async (client: ApiClient): Promise<DrainOutcome> => {
+  let applied = 0
+  let duplicates = 0
+  let rejected = 0
+  for (let batch = 0; batch < 50; batch += 1) {
+    const now = Date.now()
+    const rows = loadOutbox()
+      .filter((row) => row.status !== 'conflict' && row.next_attempt_at <= now)
+      .toSorted((left, right) => left.client_timestamp - right.client_timestamp)
+      .slice(0, 100)
+    if (rows.length === 0) break
+    markSent(rows)
+    let response
+    try {
+      // Batches are pushed in order so the server sees the same causal order.
+      // oxlint-disable-next-line eslint/no-await-in-loop
+      response = await client.push(
+        rows.map(({ mutation_id, entity_type, entity_id, payload, client_timestamp }) => ({
+          mutation_id,
+          entity_type,
+          entity_id,
+          payload,
+          client_timestamp,
+        })) as Parameters<ApiClient['push']>[0],
+      )
+    } catch (error) {
+      if (isApiError(error)) {
+        if (error.status === 401 || error.status === 403) return { kind: 'revoked' }
+        if (error.status >= 400 && error.status < 500) {
+          return { kind: 'invalid', message: apiErrorMessage(error) }
+        }
+      }
+      const ids = rows.map((row) => row.mutation_id)
+      mutateRows(ids, (row) => ({ ...row, status: 'failed', attempts: row.attempts + 1, next_attempt_at: Date.now(), last_code: 'NETWORK', last_message: error instanceof Error ? error.message : 'network request failed' }))
+      return { kind: 'network' }
+    }
+    const results = new Map(response.results.map((result) => [result.mutation_id, result]))
+    const settled: string[] = []
+    for (const row of rows) {
+      const result = results.get(row.mutation_id)
+      if (result === undefined) {
+        mutateRows([row.mutation_id], (current) => ({ ...current, status: 'failed', attempts: current.attempts + 1, next_attempt_at: Date.now() + 1000, last_code: 'NO_RESULT', last_message: 'server returned no result for this mutation' }))
+        continue
+      }
+      if (result.status === 'applied') {
+        settled.push(row.mutation_id)
+        applied += 1
+      } else if (result.status === 'duplicate') {
+        settled.push(row.mutation_id)
+        duplicates += 1
+      } else {
+        mutateRows([row.mutation_id], (current) => ({
+          ...current,
+          status: 'conflict',
+          sent: true,
+          last_code: result.code ?? 'REJECTED',
+          last_message: result.message ?? 'mutation rejected',
+        }))
+        rejected += 1
+      }
+    }
+    if (settled.length > 0) {
+      const done = new Set(settled)
+      saveOutbox(loadOutbox().filter((row) => !done.has(row.mutation_id)))
+    }
+    if (rows.some((row) => !settled.some((id) => id === row.mutation_id) && results.has(row.mutation_id) && results.get(row.mutation_id)?.status !== 'rejected')) {
+      break
     }
   }
+  return { kind: 'done', applied, duplicates, rejected }
+}
+
+// --- HTTP helpers -------------------------------------------------------------
+
+export const syncErrorOutcome = (error: unknown, online = true): SyncOutcome => {
+  if (isApiError(error)) {
+    if (error.status === 401 || error.status === 403) return { type: 'revoked' }
+    return { type: 'invalid', message: apiErrorMessage(error) }
+  }
+  return { type: 'network', online }
+}
+
+export const runWithTimeout = async <T>(run: () => Promise<T>): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | null = null
+  try {
+    return await Promise.race([
+      run(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new TypeError('The sync server did not respond in time.')), REQUEST_TIMEOUT_MS)
+      }),
+    ])
+  } finally {
+    if (timer !== null) clearTimeout(timer)
+  }
+}
+
+// --- device management --------------------------------------------------------
+
+/** Null when the list could not be fetched. */
+export const listDevices = async (config: SyncConfig): Promise<SyncDevice[] | null> => {
+  try {
+    const response = await fetch(`${baseUrl(config)}/v1/devices`, { headers: authHeaders(config) })
+    if (!response.ok) return null
+    const rows = (await response.json()) as Array<{
+      id: string
+      name: string
+      enrolled_at: string
+      last_seen_at: string
+      revoked_at: string | null
+    }>
+    return rows.map((row) => ({
+      deviceId: row.id,
+      name: row.name,
+      registeredAt: row.enrolled_at,
+      lastSeenAt: row.last_seen_at,
+      revoked: row.revoked_at !== null,
+    }))
+  } catch {
+    return null
+  }
+}
+
+export const revokeDevice = async (config: SyncConfig, deviceId: string): Promise<boolean> => {
+  try {
+    const response = await fetch(`${baseUrl(config)}/v1/devices/${encodeURIComponent(deviceId)}`, {
+      method: 'DELETE',
+      headers: authHeaders(config),
+    })
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
+// --- lifecycle calls (online actions) ----------------------------------------
+
+export const finalizeVisitOnServer = async (client: ApiClient, visitId: string, finalizedBy: string): Promise<{ finalizedAt: string }> => {
+  const visit = await runWithTimeout(() => client.finalizeVisit(visitId, { finalized_by: finalizedBy }))
+  return { finalizedAt: visit.finalized_at ?? new Date().toISOString() }
+}
+
+export const amendVisitOnServer = async (
+  client: ApiClient,
+  visitId: string,
+  input: { id: string; authorId: string; reason: string; content: string },
+): Promise<{ id: string; visitId: string; authorId: string; reason: string; content: string; createdAt: string }> => {
+  const amendment = await runWithTimeout(() =>
+    client.amendVisit(visitId, {
+      id: input.id,
+      author_id: input.authorId,
+      reason: input.reason,
+      content: input.content,
+    }),
+  )
   return {
-    ok: false,
-    reason: response.status === 401 || response.status === 403 ? 'forbidden' : 'invalid',
-    message: typeof response.body.message === 'string' ? response.body.message : undefined,
+    id: amendment.id,
+    visitId: amendment.visit_id,
+    authorId: amendment.author_id,
+    reason: amendment.reason,
+    content: amendment.content,
+    createdAt: amendment.created_at,
   }
 }

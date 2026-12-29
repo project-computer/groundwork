@@ -2,8 +2,12 @@
 import type { MediaType } from "./MediaType";
 import type { UploadStatus } from "./UploadStatus";
 
-export type VisitAttachment = { id: string, visit_id: string, patient_id: string, media_type: MediaType, storage_key: string, caption: string, category: string, upload_status: UploadStatus, 
+export type VisitAttachment = { id: string, 
+/**
+ * Null for a patient-level document not linked to one Visit.
+ */
+visit_id: string | null, patient_id: string, media_type: MediaType, mime_type: string, storage_key: string, caption: string, category: string, upload_status: UploadStatus, 
 /**
  * Verified object size recorded by `media/confirm` after HEAD.
  */
-byte_size: number | null, created_at: string, updated_at: string, };
+byte_size: number | null, content_hash: string | null, created_at: string, updated_at: string, };

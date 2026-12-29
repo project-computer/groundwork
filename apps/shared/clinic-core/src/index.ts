@@ -1,9 +1,8 @@
 /**
- * @groundwork/clinic-core — platform-free domain, reducers, sync protocol.
- * Consumed by apps/desktop (via @clinic-core/* path alias) and apps/mobile
- * (Metro watchFolders). No React, DOM, Tauri, React Native, or storage APIs
- * may be imported from this package; platform needs enter via ports
- * (SyncTransport, SyncAdapter) injected by each app's store.
+ * @groundwork/clinic-core - platform-free domain, reducers and entity-sync
+ * transformations. Consumed by the web app via the @clinic-core/* path alias.
+ * No React, DOM, Tauri, React Native or storage APIs may be imported here;
+ * persistence, HTTP and device-token storage live behind each app's adapters.
  */
 export * from './domain/types'
 export * from './domain/pharmacy-document'
@@ -13,8 +12,9 @@ export * from './domain/import'
 export * from './lib/format'
 export * from './lib/schedule'
 export * from './lib/hash'
-export * from './sync/transport'
-export * from './sync/engine'
+export * from './sync/types'
+export * from './sync/mutations'
+export * from './sync/apply-pull'
 export * from './validation/parse'
 export * from './reducers/clinic-reducer'
 export * from './reducers/pharmacy-reducer'

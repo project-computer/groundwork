@@ -1,4 +1,7 @@
 export type EntityType =
+  | 'owner'
+  | 'patient'
+  | 'visit'
   | 'visit_section'
   | 'visit_treatment'
   | 'visit_prescription'

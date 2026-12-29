@@ -10,7 +10,9 @@ the adapters in `src/shared/api/`.
 | `pnpm --filter @vetcare/web dev` | Vite dev server (http://127.0.0.1:1420) |
 | `pnpm --filter @vetcare/web build` | typecheck + production build |
 | `pnpm --filter @vetcare/web test` | unit tests (Vitest) |
+| `pnpm --filter @vetcare/web test:component` | browser component tests (Playwright Chromium) |
 | `pnpm --filter @vetcare/web test:pages` | Playwright page tests |
+| `pnpm --filter @vetcare/web lint:unused` | Knip unused files/exports/dependencies |
 | `pnpm --filter @vetcare/web i18n:extract` | sync Lingui catalogs |
 
 Features: onboarding, patients, visits, appointments, pharmacy and settings,

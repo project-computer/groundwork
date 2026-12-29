@@ -222,34 +222,6 @@ describe('prescription-only products', () => {
   })
 })
 
-/** A clinic with a sync server configured, in the given connection state. */
-const configured = (syncStatus: 'offline' | 'synced') => {
-  const store = withStock()
-  return { ...store, session: { ...store.session, syncConfig: { url: 'https://sync.test', deviceName: 'Counter' }, syncStatus } }
-}
-
-describe('online validation once sync is configured', () => {
-  it('refuses to finalize a stock change offline but still holds a draft', () => {
-    const offline = configured('offline')
-    const attempted = sell(offline)
-    expect(attempted.data.sales).toHaveLength(0)
-    expect(attempted.session.lastRejection).toMatchObject({ code: 'sync.offline' })
-
-    // A held bill reserves nothing, so it is safe to prepare offline.
-    const held = hold(offline)
-    expect(held.data.sales).toHaveLength(1)
-    expect(held.data.sales[0].status).toBe('open')
-  })
-
-  it('allows finalizing when the device is in step with the server', () => {
-    expect(sell(configured('synced')).data.sales).toHaveLength(1)
-  })
-
-  it('does not gate a single-device pharmacy that has no sync server', () => {
-    expect(sell(withStock()).data.sales).toHaveLength(1)
-  })
-})
-
 describe('refunds', () => {
   it('keeps the original sale and records the refund', () => {
     const sold = sell(withStock())

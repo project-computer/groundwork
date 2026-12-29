@@ -9,6 +9,7 @@ const RootLayout = () => (
       <Stack.Screen name="capture/photo" options={{ title: 'Capture photo' }} />
       <Stack.Screen name="capture/audio" options={{ title: 'Voice note' }} />
       <Stack.Screen name="scan" options={{ title: 'Scan visit' }} />
+      <Stack.Screen name="enrol" options={{ title: 'Connect device' }} />
     </Stack>
   </>
 )

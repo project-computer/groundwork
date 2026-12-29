@@ -22,12 +22,12 @@ export const SyncStatus = () => {
     session.syncStatus === 'conflict' ? (
       <Pill tone="bad" dot>
         <CloudCrossIcon size={12} aria-hidden />
-        <Trans>Sync conflict</Trans>
+        <Trans>Needs review</Trans>
       </Pill>
     ) : session.syncStatus === 'revoked' ? (
       <Pill tone="bad" dot>
         <CloudOffIcon size={12} aria-hidden />
-        <Trans>Device revoked</Trans>
+        <Trans>Reconnect required</Trans>
       </Pill>
     ) : session.syncStatus === 'failed' ? (
       <Pill tone="bad" dot>

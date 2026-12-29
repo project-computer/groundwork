@@ -8,7 +8,8 @@ import { Modal } from '@/shared/ui/patterns/modal'
 import { EmptyState, Field, Pill } from '@/shared/ui/patterns/fields'
 import { reducer, useClinic } from '@/app/store/store'
 import { formatBytes, formatDate } from '@/shared/lib/format'
-import { deletePhoto, downscaleImage, loadPhotoUrl, PhotoError, putPhoto } from '@/shared/api/photos'
+import { deletePhoto, downscaleImage, PhotoError, putPhoto } from '@/shared/api/photos'
+import { loadAttachmentUrl } from '@/shared/api/media'
 import type { Attachment, Patient, Visit } from '@/shared/domain/types'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -48,10 +49,10 @@ export const FilesPanel = ({ patient, visits, defaultVisitId, inline = false }: 
         </label>
         <label className={inline ? 'text-button' : 'button secondary'}>
           <DocumentTextIcon size={15} /> <Trans>Add document</Trans>
-          <input type="file" accept="application/pdf,image/*" className="sr-only" data-testid="document-input" onChange={choose('document')} />
+          <input type="file" accept="application/pdf,text/plain,image/*" className="sr-only" data-testid="document-input" onChange={choose('document')} />
         </label>
         <span className="form-hint">
-          <Trans>Stored on this computer — nothing is uploaded anywhere.</Trans>
+          <Trans>Saved on this computer first. When clinic sync is on, files upload to the clinic store.</Trans>
         </span>
       </div>
       {attachments.length === 0 ? (
@@ -109,7 +110,7 @@ const useAttachmentUrl = (attachment: Attachment): string | null => {
   useEffect(() => {
     let objectUrl: string | null = null
     let alive = true
-    void loadPhotoUrl(attachment).then((loaded) => {
+    void loadAttachmentUrl(attachment).then((loaded) => {
       if (!alive) {
         if (loaded?.startsWith('blob:')) URL.revokeObjectURL(loaded)
         return
@@ -141,6 +142,7 @@ const AttachmentTile = ({ attachment, visits, onDelete }: { attachment: Attachme
           <span>
             <time dateTime={attachment.createdAt}>{formatDate(attachment.createdAt)}</time> · {formatBytes(attachment.bytes)}
             {visit ? ` · ${t`visit`} ${formatDate(visit.openedAt)}` : ''}
+            <UploadState attachment={attachment} />
           </span>
         </figcaption>
         <button type="button" className="icon-button attachment-delete" onClick={onDelete} aria-label={t`Remove ${attachment.caption || 'attachment'}`}>
@@ -182,6 +184,7 @@ const AttachmentFigure = ({ attachment, visits, onDelete }: { attachment: Attach
           <span className="doc-figure-meta">
             <time dateTime={attachment.createdAt}>{formatDate(attachment.createdAt)}</time> · {formatBytes(attachment.bytes)}
             {visit ? ` · ${t`visit`} ${formatDate(visit.openedAt)}` : ''}
+            <UploadState attachment={attachment} />
           </span>
           <button type="button" className="text-button" onClick={onDelete}>
             <Trans>Remove</Trans>
@@ -191,6 +194,25 @@ const AttachmentFigure = ({ attachment, visits, onDelete }: { attachment: Attach
       {previewing && url && <PreviewModal attachment={attachment} url={url} onClose={() => setPreviewing(false)} />}
     </>
   )
+}
+
+/** Upload lifecycle badge for sync-enabled clinics (local-only files omit it). */
+const UploadState = ({ attachment }: { attachment: Attachment }) => {
+  if (attachment.uploadStatus === 'pending') {
+    return (
+      <Pill tone="info">
+        <Trans>Upload pending</Trans>
+      </Pill>
+    )
+  }
+  if (attachment.uploadStatus === 'failed') {
+    return (
+      <Pill tone="bad">
+        <Trans>Upload failed</Trans>
+      </Pill>
+    )
+  }
+  return null
 }
 
 const PreviewModal = ({ attachment, url, onClose }: { attachment: Attachment; url: string; onClose: () => void }) => (
@@ -251,6 +273,7 @@ const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: Att
           storage: stored.storage,
           storageKey: stored.storageKey,
           contentHash: stored.contentHash,
+          uploadStatus: 'pending',
           createdAt: new Date().toISOString(),
         }
         // Learn the verdict from the same reducer, synchronously: accepted

@@ -3,4 +3,4 @@
 /**
  * Kinds of entities the outbox can mutate.
  */
-export type EntityType = "visit_section" | "visit_treatment" | "visit_prescription";
+export type EntityType = "owner" | "patient" | "visit" | "visit_section" | "visit_treatment" | "visit_prescription";

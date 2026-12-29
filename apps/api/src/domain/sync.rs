@@ -3,7 +3,10 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
 
-use super::visit::{Visit, VisitAmendment, VisitAttachment, VisitPrescription, VisitTreatment};
+use super::{
+    clinical::{Diagnosis, Owner, Patient},
+    visit::{Visit, VisitAmendment, VisitAttachment, VisitPrescription, VisitTreatment},
+};
 
 /// The seven labelled sections of a Visit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -24,9 +27,60 @@ pub enum VisitSection {
 #[serde(rename_all = "snake_case")]
 #[ts(export, export_to = "../../../packages/api-client/src/generated/")]
 pub enum EntityType {
+    Owner,
+    Patient,
+    Visit,
     VisitSection,
     VisitTreatment,
     VisitPrescription,
+}
+
+/// Upserts an Owner (historic `clients` table) inside the calling clinic.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../../packages/api-client/src/generated/")]
+pub struct OwnerPayload {
+    pub name: String,
+    pub phone: String,
+    #[serde(default)]
+    pub email: Option<String>,
+    #[serde(default)]
+    pub address: Option<String>,
+}
+
+/// Upserts a Patient inside the calling clinic.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../../packages/api-client/src/generated/")]
+pub struct PatientPayload {
+    pub owner_id: Uuid,
+    pub mrn: String,
+    pub name: String,
+    pub species: String,
+    #[serde(default)]
+    pub breed: String,
+    #[serde(default)]
+    pub sex: String,
+    #[serde(default)]
+    pub birth_date: Option<NaiveDate>,
+    #[serde(default)]
+    pub weight_kg: Option<String>,
+    #[serde(default)]
+    pub microchip: Option<String>,
+    #[serde(default)]
+    pub allergies: Vec<String>,
+    #[serde(default)]
+    pub medical_alerts: Vec<String>,
+    #[serde(default)]
+    pub diagnoses: Vec<Diagnosis>,
+}
+
+/// Creates a Draft Visit for a Patient, or refreshes its opening timestamp
+/// while it is still a Draft. Finalized visits reject this mutation.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../../packages/api-client/src/generated/")]
+pub struct VisitPayload {
+    pub patient_id: Uuid,
+    #[serde(default)]
+    pub opened_at: Option<DateTime<Utc>>,
 }
 
 /// One idempotent client mutation from the outbox.
@@ -61,9 +115,16 @@ pub struct VisitSectionPayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub assessment: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(type = "Array<{ id: string; description: string; status: string }> | undefined")]
+    pub diagnoses: Option<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plan: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub follow_up_date: Option<NaiveDate>,
+    /// Explicit removal of the follow-up date (JSON `null`/absent cannot
+    /// distinguish "no change" from "clear" on its own).
+    #[serde(default)]
+    pub clear_follow_up_date: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -166,6 +227,8 @@ pub struct PullResponse {
     /// Sequence cursor to pass as `since` on the next pull.
     #[ts(type = "number")]
     pub cursor: i64,
+    pub owners: Vec<Owner>,
+    pub patients: Vec<Patient>,
     pub visits: Vec<Visit>,
     pub treatments: Vec<VisitTreatment>,
     pub prescriptions: Vec<VisitPrescription>,
@@ -209,11 +272,25 @@ pub fn apply_visit_section(
     if let Some(value) = &payload.plan {
         merge_text("plan", value, &mut visit.plan);
     }
+    if let Some(value) = &payload.diagnoses
+        && should_apply(&mut versions, "diagnoses", client_timestamp)
+        && &visit.diagnoses != value
+    {
+        visit.diagnoses = value.clone();
+        changed = true;
+    }
     if let Some(value) = &payload.pe_vitals
         && should_apply(&mut versions, "pe_vitals", client_timestamp)
         && &visit.pe_vitals != value
     {
         visit.pe_vitals = value.clone();
+        changed = true;
+    }
+    if payload.clear_follow_up_date
+        && should_apply(&mut versions, "follow_up_date", client_timestamp)
+        && visit.follow_up_date.is_some()
+    {
+        visit.follow_up_date = None;
         changed = true;
     }
     if let Some(value) = &payload.follow_up_date
@@ -248,7 +325,7 @@ fn should_apply(
 mod tests {
     use super::{VisitSection, VisitSectionPayload, apply_visit_section};
     use crate::domain::visit::{Visit, VisitStatus};
-    use chrono::Utc;
+    use chrono::{NaiveDate, Utc};
     use uuid::Uuid;
 
     fn visit() -> Visit {
@@ -262,8 +339,10 @@ mod tests {
             pe_vitals: serde_json::json!({}),
             pe_notes: String::new(),
             assessment: String::new(),
+            diagnoses: serde_json::json!([]),
             plan: String::new(),
             follow_up_date: None,
+            opened_at: Utc::now(),
             finalized_at: None,
             finalized_by: None,
             version: 1,
@@ -280,8 +359,10 @@ mod tests {
             pe_vitals: None,
             pe_notes: pe_notes.map(str::to_owned),
             assessment: assessment.map(str::to_owned),
+            diagnoses: None,
             plan: None,
             follow_up_date: None,
+            clear_follow_up_date: false,
         }
     }
 
@@ -311,6 +392,18 @@ mod tests {
             90
         ));
         assert_eq!(visit.assessment, "gastritis");
+    }
+
+    #[test]
+    fn clears_follow_up_date_only_when_requested() {
+        let mut visit = visit();
+        visit.follow_up_date = NaiveDate::from_ymd_opt(2027, 1, 5);
+        let mut clear = payload(None, None);
+        clear.clear_follow_up_date = true;
+        assert!(apply_visit_section(&mut visit, &clear, 100));
+        assert_eq!(visit.follow_up_date, None);
+        // Repeating an already-cleared date is not a change.
+        assert!(!apply_visit_section(&mut visit, &clear, 101));
     }
 
     #[test]

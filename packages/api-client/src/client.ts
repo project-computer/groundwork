@@ -7,6 +7,7 @@ import type {
   AmendmentRequest,
   ConfirmRequest,
   FinalizeRequest,
+  MediaUrlResponse,
   Mutation,
   NewPatientRequest,
   NewVisitRequest,
@@ -45,10 +46,13 @@ export type ApiClient = {
   ) => Promise<VisitAmendment>
   presignMedia: (body: PresignRequest) => Promise<PresignResponse>
   confirmMedia: (body: ConfirmRequest) => Promise<VisitAttachment>
+  mediaUrl: (attachmentId: string) => Promise<MediaUrlResponse>
 }
 
 export type ApiClientOptions = {
   baseUrl: string
+  /** Device bearer token; omitted only for unauthenticated enrolment calls. */
+  token?: string
   fetch?: typeof fetch
 }
 
@@ -59,6 +63,7 @@ type ErrorBody = {
 
 export const createApiClient = ({
   baseUrl,
+  token,
   fetch: fetchImpl = fetch,
 }: ApiClientOptions): ApiClient => {
   const request = async <T>(
@@ -69,6 +74,7 @@ export const createApiClient = ({
       ...init,
       headers: {
         'content-type': 'application/json',
+        ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
         ...init?.headers,
       },
     })
@@ -139,6 +145,8 @@ export const createApiClient = ({
         method: 'POST',
         body: JSON.stringify(body),
       }),
+    mediaUrl: (attachmentId) =>
+      request(`/v1/media/${encodeURIComponent(attachmentId)}/url`),
   }
 }
 
@@ -183,6 +191,12 @@ export const createSyncTransport = (client: ApiClient): SyncTransport => ({
       server_time: response.server_time,
       cursor: response.cursor,
       entities: [
+        ...response.owners.map((owner) =>
+          record('owner', owner.id, owner, owner.updated_at),
+        ),
+        ...response.patients.map((patient) =>
+          record('patient', patient.id, patient, patient.updated_at),
+        ),
         ...response.visits.map((visit) =>
           record('visit', visit.id, visit, visit.updated_at),
         ),

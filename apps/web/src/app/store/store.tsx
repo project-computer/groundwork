@@ -15,44 +15,59 @@ import {
   type RestoreOutcome,
   type SnapshotSummary,
 } from '@/shared/api/backup'
-import { pushDocument, pullDocument, listDevices, loadSyncConfig, loadSyncMeta, registerDevice, revokeDevice, saveSyncConfig, saveSyncMeta, type SyncDevice, type SyncMeta } from '@/shared/api/sync'
+import {
+  amendVisitOnServer,
+  clearOutbox,
+  conflictMutations,
+  createClinicApi,
+  discardRejectedMutations,
+  drainClinicOutbox,
+  enrolDevice,
+  enqueueClinicMutations,
+  finalizeVisitOnServer,
+  listDevices,
+  loadOutbox,
+  loadSyncConfig,
+  loadSyncMeta,
+  pendingMutationCount,
+  purgeOutboxForVisit,
+  revokeDevice,
+  runWithTimeout,
+  saveSyncConfig,
+  saveSyncMeta,
+  syncErrorOutcome,
+  type SyncDevice,
+  type SyncMeta,
+} from '@/shared/api/sync'
+import { uploadAttachment } from '@/shared/api/media'
+import { applyPullResponse } from '@clinic-core/sync/apply-pull'
+import { clinicMutations, isUuid, snapshotMutations } from '@clinic-core/sync/mutations'
+import type { SyncOutcome } from '@clinic-core/sync/types'
 import { CLINIC_STATE_COLLECTIONS, type ClinicState } from '@/shared/domain/types'
 import { sha256Hex } from '@/shared/lib/hash'
 import { decodeText } from '@/shared/lib/import/decode'
 import { parseSpreadsheet } from '@/shared/lib/import/spreadsheet'
 import type { ImportRow, ImportSkipped } from '@/shared/domain/import'
-import { runSync, type SyncAdapter } from './sync'
 import { initialSession, reducer, type Action, type Store } from './clinic-reducer'
 
 export { initialSession, reducer, type Action, type Store, type View } from './clinic-reducer'
 
 const now = () => new Date().toISOString()
+const authorId = (deviceId: string | undefined): string => (deviceId && isUuid(deviceId) ? deviceId : crypto.randomUUID())
 
 /**
  * Domain + orchestration: every mutation flows through the reducer, and the
- * whole document is persisted atomically after each change (SQLite on the
- * desktop, localStorage on the web). The UI never writes state, SQL or files
- * directly — it dispatches, and the store reports save state honestly
- * (draft → saving → saved / failed) so the clinic always knows whether their
- * work is on disk.
+ * whole document is persisted atomically after each change. The UI never
+ * writes state, SQL or files directly — it dispatches, and the store reports
+ * save state honestly (draft → saving → saved / failed) so the clinic always
+ * knows whether their work is on disk.
  *
- * Sync follows the same rule: when a sync server is configured,
- * each saved change is pushed as one whole document and other devices'
- * changes are pulled into the reducer through `hydrate`-style transitions.
- * The sync status is reported as honestly as the save status — a local save
- * is never shown as "synced".
+ * Sync is row-level and outbox-based (ADR-0049): each committed change is
+ * diffed into entity mutations in a durable outbox, drained through
+ * `/v1/sync/push`, and the server change-log cursor is pulled through
+ * `/v1/sync/pull`. A local save is never shown as "synced" until the server
+ * acknowledged every mutation.
  */
-
-/** How the clinic document travels through the shared sync protocol. */
-export const clinicSyncAdapter: SyncAdapter<ClinicState> = {
-  describe: (document) => ({
-    id: document.clinic.id,
-    name: document.clinic.name,
-    payload: document,
-    empty: CLINIC_STATE_COLLECTIONS.every((key) => document[key].length === 0),
-  }),
-  read: parseClinicState,
-}
 
 /** The store context: document, session, dispatch, hydration gate. */
 interface ClinicContextValue extends Store {
@@ -95,23 +110,53 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
   // Eagerly tracked dispatch: the next state is computed synchronously so
   // `latest` is current the instant an action lands — a burst typed and
   // immediately closed is already visible to the page-hide flush (BUG-18),
-  // without writing refs during render.
+  // and the outbox receives mutations in the same transition as the reducer.
   const trackedDispatch = useCallback((action: Action) => {
-    latest.current = reducer(latest.current, action)
+    const before = latest.current
+    const after = reducer(before, action)
+    if (after !== before) {
+      const rejectedNow = after.session.lastRejection !== undefined && after.session.lastRejection !== before.session.lastRejection
+      if (action.type === 'visitDiscard' && after.data !== before.data && !rejectedNow) {
+        purgeOutboxForVisit(action.visitId)
+      } else if (action.type === 'syncDiscardRejected') {
+        discardRejectedMutations()
+      } else if (action.type === 'restore') {
+        clearOutbox()
+        enqueueClinicMutations(snapshotMutations(after.data, { now: Date.now() }))
+      } else if (action.type === 'syncConfigure') {
+        const previousConfig = before.session.syncConfig
+        const nextConfig = after.session.syncConfig
+        const connectionChanged =
+          nextConfig !== undefined &&
+          (previousConfig === undefined || previousConfig.url !== nextConfig.url || previousConfig.clinicId !== nextConfig.clinicId)
+        if (connectionChanged) enqueueClinicMutations(snapshotMutations(after.data, { now: Date.now() }))
+      } else if (after.data !== before.data) {
+        // Pull applications and online lifecycle calls already reflect the
+        // server; only local edits are staged.
+        const skipStaging =
+          action.type === 'syncApplied' ||
+          action.type === 'hydrate' ||
+          action.type === 'session' ||
+          action.type === 'visitFinalized' ||
+          action.type === 'visitAmend' ||
+          action.type === 'attachmentUploadState'
+        if (!skipStaging) enqueueClinicMutations(clinicMutations(before.data, after.data, { now: Date.now() }))
+      }
+      latest.current = after
+    }
     dispatch(action)
   }, [])
   // The last document known to be durably saved; the flush journals only
   // when the live document differs from it.
   const lastSaved = useRef<ClinicState | null>(null)
-  // Last sync connection identity seen this session, for BUG-12 meta resets.
+  // Last sync connection identity seen this session, for cursor resets (BUG-12).
   const syncIdentity = useRef<string | null>(null)
-  // Device-local sync bookkeeping: this computer's id, the server version it
-  // last matched and the change still awaiting the server. It describes the
-  // computer, never the clinic, so it stays out of the document.
+  // Device-local sync bookkeeping: this computer's id, the change-log cursor
+  // it last pulled through, and whether local work is unacknowledged.
   const syncMeta = useRef<SyncMeta | null>(null)
-  // At most one sync cycle runs at a time; a trigger that lands mid-cycle
-  // re-runs when the cycle settles.
+  // At most one sync cycle runs at a time.
   const syncRunning = useRef(false)
+  const uploading = useRef(new Set<string>())
 
   // Restore the persisted document before the first paint of clinic data —
   // the boot screen holds until this resolves (ADR 0012).
@@ -133,8 +178,15 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
         staged = null
       }
       lastSaved.current = state
-      // A change that never reached the server before the app closed is still pending.
-      dispatch({ type: 'hydrate', data: staged ?? state ?? initialDocument(), syncConfig: loadSyncConfig(), unsynced: meta.dirty || staged !== null, deviceId: meta.deviceId })
+      const hasOutbox = pendingMutationCount() > 0 || conflictMutations().length > 0 || loadOutbox().length > 0
+      const config = loadSyncConfig()
+      dispatch({
+        type: 'hydrate',
+        data: staged ?? state ?? initialDocument(),
+        syncConfig: config,
+        unsynced: hasOutbox || meta.dirty || staged !== null,
+        deviceId: config?.deviceId ?? meta.deviceId,
+      })
       setHydrated(true)
     })
     return () => {
@@ -149,8 +201,7 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
   }, [store.session.syncConfig, hydrated])
 
   // Re-pointing the connection at a different server/clinic invalidates the
-  // persisted bookkeeping for the old one (BUG-12, meta side): forget its
-  // version and mark dirty so the local document is pushed to the new server.
+  // persisted cursor for the old one (BUG-12, meta side).
   useEffect(() => {
     if (!hydrated) return
     const config = store.session.syncConfig
@@ -185,9 +236,9 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
         }
         lastSaved.current = store.data
         dispatch({ type: 'session', patch: { saveStatus: 'saved', savedAt: now(), saveError: undefined } })
-        // Local first: only once the record is safely on disk is it offered to
-        // the server. Sync being off, or nothing being unacknowledged, is a no-op.
-        if (latest.current.session.syncConfig && (latest.current.session.syncDirty || syncMeta.current?.dirty)) dispatch({ type: 'syncRequest' })
+        // Local first: only once the record is safely on disk is the outbox
+        // offered to the server. Conflicts need a user decision, not a loop.
+        if (latest.current.session.syncConfig && pendingMutationCount() > 0) dispatch({ type: 'syncRequest' })
       })
     }, SAVE_DEBOUNCE_MS)
     return () => {
@@ -195,39 +246,54 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [store.data, hydrated])
 
-  // One sync cycle per trigger. Pushes when this device has an
-  // unacknowledged change, otherwise pulls. The outcome is applied by the
-  // reducer; this effect only runs the step and persists the bookkeeping. The
-  // status is the trigger: every settled cycle changes it, so "pending" always
-  // re-runs, and a request that lands mid-cycle settles with the running one.
+  // One sync cycle per trigger: drain the outbox (push), then pull the change
+  // log from the saved cursor. A newer edit made during the cycle defers the
+  // pull so nothing on screen is overwritten; the next pass catches up.
   useEffect(() => {
     if (!hydrated || !session.syncConfig || session.syncStatus !== 'pending' || syncRunning.current) return
     const config = session.syncConfig
     const meta = syncMeta.current
     if (!meta) return
-    const sent = latest.current.data
-    const dirty = latest.current.session.syncDirty || meta.dirty
     syncRunning.current = true
     dispatch({ type: 'session', patch: { syncStatus: 'syncing' } })
-    void runSync({ transport: { push: pushDocument, pull: pullDocument }, config, meta, document: sent, dirty, online: navigator.onLine, resolution: session.syncResolution, adapter: clinicSyncAdapter }).then((result) => {
-      syncRunning.current = false
-      // The server's newer copy is never adopted over an edit made while it
-      // was being fetched: the bookkeeping stays as it was, so the pending
-      // push meets that copy as a visible conflict instead of overwriting it.
-      const editedSince = latest.current.data !== sent
-      if (result.outcome.type === 'pulled' && editedSince) {
-        dispatch({ type: 'syncSettled', outcome: result.outcome, sent })
+    const client = createClinicApi(config)
+    const sentData = latest.current.data
+    void (async () => {
+      const drain = await drainClinicOutbox(client)
+      if (drain.kind !== 'done') {
+        syncRunning.current = false
+        const outcome: SyncOutcome =
+          drain.kind === 'network'
+            ? { type: 'network', online: navigator.onLine }
+            : drain.kind === 'revoked'
+              ? { type: 'revoked' }
+              : { type: 'invalid', message: drain.message }
+        dispatch({ type: 'syncSettled', outcome })
         return
       }
-      // An edit made during the cycle stays unsynced whatever the cycle achieved.
-      const stillDirty = result.meta.dirty || (editedSince && latest.current.session.syncDirty)
-      syncMeta.current = stillDirty ? { ...result.meta, dirty: true } : result.meta
-      saveSyncMeta(syncMeta.current)
-      dispatch({ type: 'syncSettled', outcome: result.outcome, sent })
-    })
-  }, [hydrated, session.syncConfig, session.syncStatus, session.syncResolution])
+      try {
+        const response = await runWithTimeout(() => client.pull(meta.serverVersion))
+        if (latest.current.data !== sentData) {
+          syncRunning.current = false
+          dispatch({ type: 'session', patch: { syncStatus: 'pending' } })
+          return
+        }
+        const merged = applyPullResponse(latest.current.data, response)
+        const conflicts = conflictMutations()
+        const pending = pendingMutationCount()
+        syncMeta.current = { ...meta, serverVersion: response.cursor, dirty: pending > 0 || conflicts.length > 0 }
+        saveSyncMeta(syncMeta.current)
+        syncRunning.current = false
+        dispatch({ type: 'syncApplied', data: merged, cursor: response.cursor, rejected: conflicts })
+        if (pending > 0) queueMicrotask(() => dispatch({ type: 'syncRequest' }))
+      } catch (error) {
+        syncRunning.current = false
+        dispatch({ type: 'syncSettled', outcome: syncErrorOutcome(error, navigator.onLine) })
+      }
+    })()
+  }, [hydrated, session.syncConfig, session.syncStatus])
 
-  // Other devices change the document while this one sits open: catch up when
+  // Other devices change the clinic while this one sits open: catch up when
   // the network returns, when the page becomes visible, and periodically.
   useEffect(() => {
     const refresh = () => dispatch({ type: 'syncRequest' })
@@ -243,6 +309,42 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
       document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [])
+
+  // Attachments: upload newly added local files through presign -> PUT ->
+  // confirm when clinic sync is configured. A failed file stays marked and is
+  // retried after the next successful sync pass (or manual Sync now).
+  useEffect(() => {
+    if (!hydrated || !session.syncConfig) return
+    // Attachments created before sync was configured have no uploadStatus yet:
+    // queue them for upload once.
+    const unmarked = store.data.attachments.filter((attachment) => attachment.storage !== 'cloud' && attachment.uploadStatus === undefined)
+    if (unmarked.length > 0) {
+      for (const attachment of unmarked) dispatch({ type: 'attachmentUploadState', id: attachment.id, uploadStatus: 'pending' })
+      return
+    }
+    const pending = store.data.attachments.filter((attachment) => attachment.uploadStatus === 'pending')
+    for (const attachment of pending) {
+      if (uploading.current.has(attachment.id)) continue
+      uploading.current.add(attachment.id)
+      void uploadAttachment(attachment).then((result) => {
+        uploading.current.delete(attachment.id)
+        dispatch({
+          type: 'attachmentUploadState',
+          id: attachment.id,
+          uploadStatus: result.ok ? 'uploaded' : 'failed',
+          ...(result.ok && result.bytes !== undefined ? { bytes: result.bytes } : {}),
+        })
+      })
+    }
+  }, [hydrated, session.syncConfig, store.data.attachments])
+
+  // A successful sync pass is a good moment to retry failed uploads.
+  useEffect(() => {
+    if (!hydrated || !session.syncedAt) return
+    for (const attachment of latest.current.data.attachments) {
+      if (attachment.uploadStatus === 'failed') dispatch({ type: 'attachmentUploadState', id: attachment.id, uploadStatus: 'pending' })
+    }
+  }, [session.syncedAt, hydrated])
 
   // Drafts must be recoverable when the app closes (design-plan §4): a page
   // hide (tab close, window close, navigation) flushes the pending write
@@ -278,57 +380,138 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
 export const useClinic = () => useContext(ClinicContext)
 
 /**
- * The devices registered against the same clinic document, for the sync
- * panel. `devices` is null until the list arrives — and stays null when the
- * server cannot be reached, so the panel never shows a stale list as current.
+ * The devices registered against the same clinic, for the sync panel.
+ * `devices` is null until the list arrives — and stays null when the server
+ * cannot be reached, so the panel never shows a stale list as current.
  */
 export const useSyncDevices = () => {
-  const { data, session, dispatch } = useClinic()
+  const { session } = useClinic()
   const [devices, setDevices] = useState<SyncDevice[] | null>(null)
-  const [notice, setNotice] = useState<'revoked' | 'failed' | 'registered' | 'register-failed' | null>(null)
-  const [registrationError, setRegistrationError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<'revoked' | 'failed' | null>(null)
   const config = session.syncConfig
-  const clinicId = data.clinic.id
 
   useEffect(() => {
     if (!config) return
     let alive = true
-    void listDevices(config, clinicId).then((rows) => {
+    void listDevices(config).then((rows) => {
       if (alive) setDevices(rows)
     })
     return () => {
       alive = false
     }
-  }, [config, clinicId])
+  }, [config])
 
   const revoke = async (deviceId: string) => {
     if (!config) return
-    // Revoking blocks a device from the server; its own records stay on it.
-    const revoked = await revokeDevice(config, clinicId, deviceId)
+    const revoked = await revokeDevice(config, deviceId)
     setNotice(revoked ? 'revoked' : 'failed')
-    if (revoked) setDevices(await listDevices(config, clinicId))
+    if (revoked) setDevices(await listDevices(config))
   }
 
-  /**
-   * Trades the administrator token in the connection for this device's own
-   * token. The device id is the one stored on this computer, so the token can
-   * only ever act as this device.
-   */
-  const register = async () => {
-    if (!config || !session.syncDeviceId) return
-    const result = await registerDevice(config, clinicId, session.syncDeviceId, config.deviceName)
-    if (!result.ok) {
-      setNotice('register-failed')
-      setRegistrationError(result.message ?? null)
-      return
-    }
-    setNotice('registered')
-    setRegistrationError(null)
-    // Saving the connection refreshes the device list and syncs with the new token.
-    dispatch({ type: 'syncConfigure', url: config.url, deviceName: config.deviceName, token: result.registration.token, clinicId })
-  }
+  return { devices, notice, revoke }
+}
 
-  return { devices, notice, revoke, register, registrationError }
+export interface SyncEnrolmentTools {
+  busy: boolean
+  enrol: (input: { url: string; deviceName: string; enrolmentToken: string }) => Promise<{ ok: boolean; message?: string }>
+}
+
+/** Enrols this browser as a device of the clinic (ADR-0047). */
+export const useSyncEnrolment = (): SyncEnrolmentTools => {
+  const { dispatch } = useClinic()
+  const [busy, setBusy] = useState(false)
+  const enrol = useCallback(
+    async (input: { url: string; deviceName: string; enrolmentToken: string }) => {
+      setBusy(true)
+      const result = await enrolDevice(input.url, input.deviceName, input.enrolmentToken)
+      setBusy(false)
+      if (!result.ok) return { ok: false, message: result.message }
+      dispatch({
+        type: 'syncConfigure',
+        url: input.url.trim(),
+        deviceName: input.deviceName.trim(),
+        token: result.token,
+        clinicId: result.clinicId,
+        deviceId: result.deviceId,
+      })
+      return { ok: true }
+    },
+    [dispatch],
+  )
+  return { busy, enrol }
+}
+
+export interface VisitLifecycleTools {
+  /** Finalizes a Draft Visit on the server, then locks it locally. */
+  finalize: (visitId: string) => Promise<{ ok: boolean; message?: string }>
+  /** Appends an amendment after finalization (online, never edits the visit). */
+  amend: (visitId: string, input: { reason: string; content: string }) => Promise<{ ok: boolean; message?: string }>
+}
+
+export const useVisitLifecycle = (): VisitLifecycleTools => {
+  const { session, dispatch } = useClinic()
+  const config = session.syncConfig
+  const deviceId = session.syncDeviceId
+  return useMemo(
+    () => ({
+      finalize: async (visitId) => {
+        if (!config) return { ok: false, message: 'Connect clinic sync to finalize a visit.' }
+        const client = createClinicApi(config)
+        const drain = await drainClinicOutbox(client)
+        if (drain.kind === 'network') return { ok: false, message: 'The sync server could not be reached. Try again when online.' }
+        if (drain.kind === 'revoked') {
+          dispatch({ type: 'syncSettled', outcome: { type: 'revoked' } })
+          return { ok: false, message: 'This device must be reconnected in Settings before finalizing a visit.' }
+        }
+        if (drain.kind === 'invalid') return { ok: false, message: drain.message }
+        if (drain.rejected > 0) return { ok: false, message: 'Some changes could not be synced. Review them before finalizing.' }
+        try {
+          const result = await finalizeVisitOnServer(client, visitId, authorId(deviceId))
+          dispatch({ type: 'visitFinalized', visitId, finalizedAt: result.finalizedAt })
+          return { ok: true }
+        } catch (error) {
+          const outcome = syncErrorOutcome(error, navigator.onLine)
+          if (outcome.type === 'revoked') dispatch({ type: 'syncSettled', outcome })
+          return {
+            ok: false,
+            message:
+              outcome.type === 'invalid'
+                ? outcome.message
+                : outcome.type === 'revoked'
+                  ? 'This device must be reconnected in Settings before finalizing a visit.'
+                  : 'The sync server could not be reached. Try again when online.',
+          }
+        }
+      },
+      amend: async (visitId, input) => {
+        if (!config) return { ok: false, message: 'Connect clinic sync to record an amendment.' }
+        if (!input.reason.trim() || !input.content.trim()) return { ok: false, message: 'An amendment needs both a reason and the correction.' }
+        try {
+          const amendment = await amendVisitOnServer(createClinicApi(config), visitId, {
+            id: crypto.randomUUID(),
+            authorId: authorId(deviceId),
+            reason: input.reason,
+            content: input.content,
+          })
+          dispatch({ type: 'visitAmend', amendment })
+          return { ok: true }
+        } catch (error) {
+          const outcome = syncErrorOutcome(error, navigator.onLine)
+          if (outcome.type === 'revoked') dispatch({ type: 'syncSettled', outcome })
+          return {
+            ok: false,
+            message:
+              outcome.type === 'invalid'
+                ? outcome.message
+                : outcome.type === 'revoked'
+                  ? 'This device must be reconnected in Settings before recording an amendment.'
+                  : 'The sync server could not be reached. Try again when online.',
+          }
+        }
+      },
+    }),
+    [config, deviceId, dispatch],
+  )
 }
 
 /** What a confirmed restore reports back to the clinic. */
@@ -452,4 +635,3 @@ export const useImportTools = (): ImportTools => {
     [data.audit, dispatch],
   )
 }
-

@@ -25,6 +25,14 @@ minimumReleaseAgeExclude:
   - '@typescript/typescript-win32-arm64@7.1.2'
   - '@typescript/typescript-win32-x64@7.1.2'
   - typescript@7.1.2
+  - '@isaacs/nonrecursive-glob-match@1.1.14'
+  - minimatch@11.0.30
+  - node-forge@1.6.0
 
 onlyBuiltDependencies:
   - esbuild
+
+# Patch transitive advisories pulled in by Expo's build tooling.
+overrides:
+  node-forge: ^1.6.0
+  minimatch: ^11.0.30

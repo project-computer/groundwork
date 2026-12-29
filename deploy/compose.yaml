@@ -90,6 +90,13 @@ services:
         condition: service_healthy
     networks: [backend]
     restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     logging: *default-logging
 
   # Operator CLI for everything else:
@@ -105,6 +112,13 @@ services:
         condition: service_healthy
     networks: [backend]
     restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     logging: *default-logging
 
   # One encrypted backup to R2. Triggered from host cron/systemd timer;
@@ -122,6 +136,13 @@ services:
         condition: service_healthy
     networks: [backend]
     restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     logging: *default-logging
 
 networks:

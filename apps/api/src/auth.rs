@@ -68,6 +68,12 @@ impl RateLimiter {
         if map.len() > 1024 {
             let window = self.window;
             map.retain(|_, entry| now.duration_since(entry.started) < window);
+            // Bound memory if a flood of distinct keys fills the window;
+            // resetting only relaxes limits under extreme key-cardinality
+            // pressure instead of letting the map grow without limit.
+            if map.len() > 4096 {
+                map.clear();
+            }
         }
         f(&mut map, now)
     }

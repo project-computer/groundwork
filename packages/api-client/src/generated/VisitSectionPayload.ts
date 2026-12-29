@@ -6,4 +6,9 @@ import type { VisitSection } from "./VisitSection";
  * considered, so concurrent edits to different sections never clobber each
  * other.
  */
-export type VisitSectionPayload = { section: VisitSection, cc?: string | null, hx?: string | null, pe_vitals?: Record<string, unknown> | undefined, pe_notes?: string | null, assessment?: string | null, plan?: string | null, follow_up_date?: string | null, };
+export type VisitSectionPayload = { section: VisitSection, cc?: string | null, hx?: string | null, pe_vitals?: Record<string, unknown> | undefined, pe_notes?: string | null, assessment?: string | null, diagnoses?: Array<{ id: string; description: string; status: string }> | undefined, plan?: string | null, follow_up_date?: string | null, 
+/**
+ * Explicit removal of the follow-up date (JSON `null`/absent cannot
+ * distinguish "no change" from "clear" on its own).
+ */
+clear_follow_up_date: boolean, };

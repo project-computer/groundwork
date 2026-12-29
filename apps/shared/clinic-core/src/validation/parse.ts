@@ -15,6 +15,7 @@ const backfillPatient = (patient: Patient, index: number): Patient => ({
   mrn: patient.mrn ?? formatMrn(index + 1),
   allergies: patient.allergies ?? [],
   medicalAlerts: patient.medicalAlerts ?? [],
+  diagnoses: patient.diagnoses ?? [],
 })
 
 /**

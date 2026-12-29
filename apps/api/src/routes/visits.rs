@@ -11,6 +11,7 @@ use crate::{
     AppState, change_log,
     domain::visit::{Visit, VisitAmendment, VisitStatus},
     error::AppError,
+    validation,
 };
 
 use super::extract::{ApiJson, ApiPath, ApiQuery, CurrentDevice};
@@ -51,6 +52,11 @@ pub(crate) async fn create(
     ApiJson(body): ApiJson<NewVisitRequest>,
 ) -> Result<Json<Visit>, AppError> {
     let clinic_id = device.clinic_id;
+    validation::non_nil(body.patient_id, "patient_id")?;
+    validation::non_nil(body.veterinarian_id, "veterinarian_id")?;
+    if body.id.is_some_and(|id| id.is_nil()) {
+        return Err(AppError::validation("id must not be the nil UUID"));
+    }
     let id = body.id.unwrap_or_else(Uuid::new_v4);
 
     let mut tx = state.db.begin().await?;
@@ -153,6 +159,7 @@ pub(crate) async fn finalize(
     ApiJson(body): ApiJson<FinalizeRequest>,
 ) -> Result<Json<Visit>, AppError> {
     let clinic_id = device.clinic_id;
+    validation::non_nil(body.finalized_by, "finalized_by")?;
 
     let mut tx = state.db.begin().await?;
     change_log::lock_clinic(tx.as_mut(), clinic_id).await?;
@@ -275,6 +282,12 @@ fn validate_amendment(body: &AmendmentRequest) -> Result<(), AppError> {
             "an amendment needs both a reason and content",
         ));
     }
+    validation::non_nil(body.author_id, "author_id")?;
+    if body.id.is_some_and(|id| id.is_nil()) {
+        return Err(AppError::validation("id must not be the nil UUID"));
+    }
+    validation::bounded_text(body.reason.trim(), "reason", validation::MAX_SHORT_TEXT)?;
+    validation::bounded_text(body.content.trim(), "content", validation::MAX_LONG_TEXT)?;
     Ok(())
 }
 
@@ -286,7 +299,7 @@ mod tests {
     fn amendment(reason: &str, content: &str) -> AmendmentRequest {
         AmendmentRequest {
             id: None,
-            author_id: Uuid::nil(),
+            author_id: Uuid::from_u128(1),
             reason: reason.to_owned(),
             content: content.to_owned(),
         }

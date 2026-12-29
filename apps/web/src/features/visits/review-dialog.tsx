@@ -1,5 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Modal } from '@/shared/ui/patterns/modal'
+import { Pill } from '@/shared/ui/patterns/fields'
 import { useClinic } from '@/app/store/store'
 import { formatDate } from '@/shared/lib/format'
 import type { Patient, Visit } from '@/shared/domain/types'
@@ -22,9 +23,27 @@ export const ReviewDialog = ({ visit, patient, onClose, onCloseVisit }: ReviewDi
   const { data } = useClinic()
   const { t } = useLingui()
   const photos = data.attachments.filter((attachment) => attachment.patientId === patient.id).length
+  const locked = visit.status === 'finalized'
+  const amendments = visit.amendments ?? []
 
   return (
     <Modal label={t`Review visit`} title={<Trans>Review visit</Trans>} subtitle={`${patient.name} · ${formatDate(visit.openedAt)}`} onClose={onClose} wide>
+      <div className="flex flex-wrap items-center gap-2">
+        {locked ? (
+          <Pill tone="ok">
+            <Trans>Finalized</Trans>
+          </Pill>
+        ) : (
+          <Pill tone="muted">
+            <Trans>Draft</Trans>
+          </Pill>
+        )}
+        {locked && visit.finalizedAt && (
+          <span className="form-hint">
+            {formatDate(visit.finalizedAt)} · {visit.finalizedAt.slice(11, 16)}
+          </span>
+        )}
+      </div>
       <div className="review-summary" data-testid="review-summary">
         <SummaryRow label={t`CC — Chief complaint`} value={visit.cc} />
         <SummaryRow label={t`Hx — History`} value={visit.hx} />
@@ -54,10 +73,24 @@ export const ReviewDialog = ({ visit, patient, onClose, onCloseVisit }: ReviewDi
           value={[visit.plan.text, visit.plan.followUpDate ? `${t`follow-up`} ${formatDate(visit.plan.followUpDate)}` : ''].filter(Boolean).join(' — ')}
         />
         <SummaryRow label={t`Photos & documents`} value={`${photos}`} plainCount />
+        {amendments.length > 0 && (
+          <div className="review-row" data-testid="review-amendments">
+            <strong>
+              <Trans>Amendments</Trans>
+            </strong>
+            <ul className="flex flex-col gap-1">
+              {amendments.map((amendment) => (
+                <li key={amendment.id}>
+                  <span className="font-medium">{amendment.reason}</span> — {amendment.content}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
       <div className="panel-footer">
         <Button variant="outline" type="button" onClick={onClose} data-testid="review-back">
-          <Trans>Return to edit</Trans>
+          {locked ? <Trans>Return to visit</Trans> : <Trans>Return to edit</Trans>}
         </Button>
         <Button type="button" onClick={onCloseVisit ?? onClose} data-testid="review-close">
           <Trans>Close</Trans>

@@ -75,7 +75,7 @@ pub(crate) async fn enrol(
     }
 
     let enrolment_token = body.enrolment_token.trim();
-    if enrolment_token.is_empty() {
+    if enrolment_token.is_empty() || enrolment_token.len() > 256 {
         return Err(AppError::Unauthorized);
     }
 

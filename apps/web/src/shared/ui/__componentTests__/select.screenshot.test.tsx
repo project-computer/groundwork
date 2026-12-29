@@ -5,6 +5,13 @@ import { render } from "vitest-browser-react";
 import { Field } from "@/shared/ui/patterns/fields";
 import { Select } from "@/shared/ui/select";
 
+// The popup fades/scales in with a CSS transition; wait for it to finish so
+// the screenshot is stable instead of racing the animation.
+const settleAnimations = async (element: HTMLElement) => {
+  await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {})));
+};
+
 it("Select trigger renders default, invalid, and disabled states", async () => {
   const screen = await render(
     <div className="bg-background grid gap-3 p-8">
@@ -104,6 +111,7 @@ it("Select popup renders the option list with the selected item checked", async 
   const popup = listbox.element().closest('[data-slot="select-content"]') as HTMLElement;
   expect(getComputedStyle(popup).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
   await document.fonts.ready;
+  await settleAnimations(popup);
   await expect.element(page.elementLocator(popup)).toMatchScreenshot("select-popup.png");
 });
 
@@ -130,6 +138,7 @@ it("Select popup renders in dark theme", async () => {
   const popup = listbox.element().closest('[data-slot="select-content"]') as HTMLElement;
   expect(getComputedStyle(popup).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
   await document.fonts.ready;
+  await settleAnimations(popup);
   await expect.element(page.elementLocator(popup)).toMatchScreenshot("select-popup-dark.png");
   document.documentElement.classList.remove("dark");
 });

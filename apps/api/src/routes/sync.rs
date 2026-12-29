@@ -15,13 +15,16 @@ use crate::{
     auth::AuthDevice,
     change_log,
     domain::{
+        clinical::{Diagnosis, Owner, Patient},
         sync::{
-            EntityType, Mutation, PrescriptionPayload, PullQuery, PullResponse, PushRequest,
-            PushResponse, PushResult, TreatmentPayload, VisitSectionPayload, apply_visit_section,
+            EntityType, Mutation, OwnerPayload, PatientPayload, PrescriptionPayload, PullQuery,
+            PullResponse, PushRequest, PushResponse, PushResult, TreatmentPayload, VisitPayload,
+            VisitSectionPayload, apply_visit_section,
         },
         visit::{Visit, VisitAmendment, VisitAttachment, VisitPrescription, VisitTreatment},
     },
     error::AppError,
+    validation,
 };
 
 use super::extract::{ApiJson, ApiQuery, CurrentDevice};
@@ -29,6 +32,20 @@ use super::extract::{ApiJson, ApiQuery, CurrentDevice};
 /// Maximum number of change-log rows read by one pull. Remaining changes are
 /// returned on the next pull via the sequence cursor.
 const PULL_CHANGE_LIMIT: i64 = 1_000;
+
+/// Upper bound on one push batch. The request body limit already bounds
+/// bytes; this also bounds the number of sequential transactions per request.
+const MAX_PUSH_MUTATIONS: usize = 200;
+
+const OWNER_SQL: &str = "SELECT id, full_name AS name, phone, email, address, updated_at
+     FROM clients WHERE clinic_id = $1 AND id = ANY($2)
+     ORDER BY updated_at, id";
+
+const PATIENT_SQL: &str = "SELECT id, client_id AS owner_id, mrn, name, species, breed, sex,
+            dob AS birth_date, weight_kg::text AS weight_kg, microchip,
+            allergies, medical_alerts, diagnoses, updated_at
+     FROM patients WHERE clinic_id = $1 AND id = ANY($2)
+     ORDER BY updated_at, id";
 
 pub(crate) fn routes() -> Router<AppState> {
     Router::new()
@@ -44,6 +61,15 @@ pub(crate) async fn push(
     CurrentDevice(device): CurrentDevice,
     ApiJson(request): ApiJson<PushRequest>,
 ) -> Result<Json<PushResponse>, AppError> {
+    if request.mutations.len() > MAX_PUSH_MUTATIONS {
+        return Err(AppError::validation(format!(
+            "a push batch may contain at most {MAX_PUSH_MUTATIONS} mutations"
+        )));
+    }
+    for mutation in &request.mutations {
+        validation::non_nil(mutation.mutation_id, "mutation_id")?;
+        validation::non_nil(mutation.entity_id, "entity_id")?;
+    }
     let mut results = Vec::with_capacity(request.mutations.len());
     for mutation in &request.mutations {
         results.push(push_outcome(
@@ -89,6 +115,8 @@ pub(crate) async fn pull(
 
     let cursor = changes.last().map_or(since, |row| row.seq);
 
+    let mut owner_ids = HashSet::new();
+    let mut patient_ids = HashSet::new();
     let mut visit_ids = HashSet::new();
     let mut treatment_ids = HashSet::new();
     let mut prescription_ids = HashSet::new();
@@ -96,16 +124,20 @@ pub(crate) async fn pull(
     let mut amendment_ids = HashSet::new();
     for change in &changes {
         let target = match change.entity_type.as_str() {
+            "client" | "owner" => &mut owner_ids,
+            "patient" => &mut patient_ids,
             "visit" => &mut visit_ids,
             "visit_treatment" => &mut treatment_ids,
             "visit_prescription" => &mut prescription_ids,
             "visit_attachment" => &mut attachment_ids,
             "visit_amendment" => &mut amendment_ids,
-            // Clients/patients are not part of the visit pull payload yet.
             _ => continue,
         };
         target.insert(change.entity_id);
     }
+
+    let owners = fetch_owners(&state.db, clinic_id, owner_ids).await?;
+    let patients = fetch_patients(&state.db, clinic_id, patient_ids).await?;
 
     let visits = if visit_ids.is_empty() {
         Vec::new()
@@ -185,6 +217,8 @@ pub(crate) async fn pull(
     Ok(Json(PullResponse {
         server_time: Utc::now(),
         cursor,
+        owners,
+        patients,
         visits,
         treatments,
         prescriptions,
@@ -193,8 +227,43 @@ pub(crate) async fn pull(
     }))
 }
 
+async fn fetch_owners(
+    pool: &PgPool,
+    clinic_id: Uuid,
+    ids: HashSet<Uuid>,
+) -> Result<Vec<Owner>, AppError> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let ids: Vec<Uuid> = ids.into_iter().collect();
+    Ok(sqlx::query_as::<_, Owner>(OWNER_SQL)
+        .bind(clinic_id)
+        .bind(&ids)
+        .fetch_all(pool)
+        .await?)
+}
+
+async fn fetch_patients(
+    pool: &PgPool,
+    clinic_id: Uuid,
+    ids: HashSet<Uuid>,
+) -> Result<Vec<Patient>, AppError> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let ids: Vec<Uuid> = ids.into_iter().collect();
+    Ok(sqlx::query_as::<_, Patient>(PATIENT_SQL)
+        .bind(clinic_id)
+        .bind(&ids)
+        .fetch_all(pool)
+        .await?)
+}
+
 #[derive(Debug)]
 enum ParsedMutation {
+    Owner(OwnerPayload),
+    Patient(PatientPayload),
+    Visit(VisitPayload),
     Section(VisitSectionPayload),
     Treatment(TreatmentPayload),
     Prescription(PrescriptionPayload),
@@ -203,21 +272,36 @@ enum ParsedMutation {
 impl ParsedMutation {
     fn from_mutation(mutation: &Mutation) -> Result<Self, AppError> {
         match mutation.entity_type {
-            EntityType::VisitSection => parse_payload(mutation, "visit_section").map(Self::Section),
+            EntityType::Owner => {
+                let payload: OwnerPayload = parse_and_validate(mutation, "owner")?;
+                validate_owner(&payload)?;
+                Ok(Self::Owner(payload))
+            }
+            EntityType::Patient => {
+                let payload: PatientPayload = parse_and_validate(mutation, "patient")?;
+                validate_patient(&payload)?;
+                Ok(Self::Patient(payload))
+            }
+            EntityType::Visit => {
+                let payload: VisitPayload = parse_and_validate(mutation, "visit")?;
+                validation::non_nil(payload.patient_id, "patient_id")?;
+                Ok(Self::Visit(payload))
+            }
+            EntityType::VisitSection => {
+                let payload = parse_payload(mutation, "visit_section")?;
+                validation::visit_section(&payload)?;
+                Ok(Self::Section(payload))
+            }
             EntityType::VisitTreatment => {
-                parse_payload(mutation, "visit_treatment").map(Self::Treatment)
+                let payload: TreatmentPayload = parse_payload(mutation, "visit_treatment")?;
+                validate_treatment(&payload)?;
+                Ok(Self::Treatment(payload))
             }
             EntityType::VisitPrescription => {
-                parse_payload(mutation, "visit_prescription").map(Self::Prescription)
+                let payload: PrescriptionPayload = parse_payload(mutation, "visit_prescription")?;
+                validate_prescription(&payload)?;
+                Ok(Self::Prescription(payload))
             }
-        }
-    }
-
-    fn visit_id(&self, mutation: &Mutation) -> Uuid {
-        match self {
-            Self::Section(_) => mutation.entity_id,
-            Self::Treatment(payload) => payload.visit_id,
-            Self::Prescription(payload) => payload.visit_id,
         }
     }
 }
@@ -225,6 +309,124 @@ impl ParsedMutation {
 fn parse_payload<T: DeserializeOwned>(mutation: &Mutation, label: &str) -> Result<T, AppError> {
     serde_json::from_value(mutation.payload.clone())
         .map_err(|error| AppError::validation(format!("invalid {label} payload: {error}")))
+}
+
+fn parse_and_validate<T: DeserializeOwned>(
+    mutation: &Mutation,
+    label: &str,
+) -> Result<T, AppError> {
+    parse_payload(mutation, label)
+}
+
+fn validate_owner(payload: &OwnerPayload) -> Result<(), AppError> {
+    if payload.name.trim().is_empty() || payload.phone.trim().is_empty() {
+        return Err(AppError::validation(
+            "an owner needs a non-empty name and phone",
+        ));
+    }
+    validation::bounded_text(
+        payload.name.trim(),
+        "owner name",
+        validation::MAX_SHORT_TEXT,
+    )?;
+    validation::bounded_text(payload.phone.trim(), "owner phone", 60)?;
+    validation::optional_text(payload.email.as_deref(), "owner email", 254)?;
+    validation::optional_text(payload.address.as_deref(), "owner address", 500)?;
+    Ok(())
+}
+
+pub(crate) struct PatientFields<'a> {
+    pub name: &'a str,
+    pub species: &'a str,
+    pub mrn: &'a str,
+    pub breed: &'a str,
+    pub sex: &'a str,
+    pub weight_kg: Option<&'a str>,
+    pub microchip: Option<&'a str>,
+    pub allergies: &'a [String],
+    pub medical_alerts: &'a [String],
+    pub diagnoses: &'a [Diagnosis],
+}
+
+pub(crate) fn validate_patient_fields(fields: &PatientFields<'_>) -> Result<(), AppError> {
+    validation::required_text(fields.name, "patient name", validation::MAX_SHORT_TEXT)?;
+    validation::required_text(fields.species, "species", 60)?;
+    validation::bounded_text(fields.breed, "breed", 100)?;
+    validation::bounded_text(fields.sex, "sex", 40)?;
+    validation::bounded_text(fields.mrn, "mrn", 64)?;
+    validation::optional_text(fields.microchip, "microchip", 64)?;
+    validation::text_list(fields.allergies, "allergies", validation::MAX_LIST_ITEMS)?;
+    validation::text_list(
+        fields.medical_alerts,
+        "medical_alerts",
+        validation::MAX_LIST_ITEMS,
+    )?;
+    validation::diagnoses(fields.diagnoses)?;
+    if let Some(weight) = fields.weight_kg
+        && !weight.trim().is_empty()
+    {
+        let parsed = weight.trim().parse::<f64>().map_err(|_| {
+            AppError::validation(format!("weight_kg must be a number, got {weight:?}"))
+        })?;
+        if !parsed.is_finite() || !(0.0..=9999.99).contains(&parsed) {
+            return Err(AppError::validation(
+                "weight_kg must be between 0 and 9999.99",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn validate_patient(payload: &PatientPayload) -> Result<(), AppError> {
+    if payload.name.trim().is_empty() || payload.species.trim().is_empty() {
+        return Err(AppError::validation(
+            "a patient needs a non-empty name and species",
+        ));
+    }
+    validation::non_nil(payload.owner_id, "owner_id")?;
+    validate_patient_fields(&PatientFields {
+        name: &payload.name,
+        species: &payload.species,
+        mrn: &payload.mrn,
+        breed: &payload.breed,
+        sex: &payload.sex,
+        weight_kg: payload.weight_kg.as_deref(),
+        microchip: payload.microchip.as_deref(),
+        allergies: &payload.allergies,
+        medical_alerts: &payload.medical_alerts,
+        diagnoses: &payload.diagnoses,
+    })
+}
+
+fn validate_treatment(payload: &TreatmentPayload) -> Result<(), AppError> {
+    validation::non_nil(payload.visit_id, "visit_id")?;
+    validation::bounded_text(&payload.name, "treatment name", validation::MAX_SHORT_TEXT)?;
+    validation::bounded_text(
+        &payload.notes,
+        "treatment notes",
+        validation::MAX_MEDIUM_TEXT,
+    )?;
+    Ok(())
+}
+
+fn validate_prescription(payload: &PrescriptionPayload) -> Result<(), AppError> {
+    validation::non_nil(payload.visit_id, "visit_id")?;
+    for (label, value) in [
+        ("medication", payload.medication.as_str()),
+        ("dose", payload.dose.as_str()),
+        ("route", payload.route.as_str()),
+        ("frequency", payload.frequency.as_str()),
+        ("duration", payload.duration.as_str()),
+        ("quantity", payload.quantity.as_str()),
+    ] {
+        validation::bounded_text(value, label, validation::MAX_SHORT_TEXT)?;
+    }
+    validation::bounded_text(
+        &payload.instructions,
+        "instructions",
+        validation::MAX_MEDIUM_TEXT,
+    )?;
+    Ok(())
 }
 
 fn push_outcome(
@@ -238,11 +440,29 @@ fn push_outcome(
             "VISIT_LOCKED",
             "visit is finalized; submit an amendment instead",
         )),
-        Err(AppError::NotFound) => Ok(PushResult::rejected(
-            mutation.mutation_id,
-            "VISIT_NOT_FOUND",
-            "the target visit does not exist on this server",
-        )),
+        Err(AppError::NotFound) => {
+            let (code, message) = match mutation.entity_type {
+                EntityType::VisitSection
+                | EntityType::VisitTreatment
+                | EntityType::VisitPrescription => (
+                    "VISIT_NOT_FOUND",
+                    "the target visit does not exist on this server",
+                ),
+                EntityType::Owner => (
+                    "NOT_FOUND",
+                    "the target owner does not exist on this server",
+                ),
+                EntityType::Patient => (
+                    "NOT_FOUND",
+                    "the target patient or its owner does not exist on this server",
+                ),
+                EntityType::Visit => (
+                    "NOT_FOUND",
+                    "the target visit or its patient does not exist on this server",
+                ),
+            };
+            Ok(PushResult::rejected(mutation.mutation_id, code, message))
+        }
         Err(error) => Err(error),
     }
 }
@@ -253,7 +473,6 @@ async fn apply_mutation(
     mutation: &Mutation,
 ) -> Result<PushResult, AppError> {
     let parsed = ParsedMutation::from_mutation(mutation)?;
-    let visit_id = parsed.visit_id(mutation);
     let clinic_id = device.clinic_id;
     let device_id = Some(device.device_id);
 
@@ -278,21 +497,19 @@ async fn apply_mutation(
         return Ok(PushResult::duplicate(mutation.mutation_id));
     }
 
-    let visit = sqlx::query_as::<_, Visit>(
-        "SELECT * FROM visits WHERE id = $1 AND clinic_id = $2 FOR UPDATE",
-    )
-    .bind(visit_id)
-    .bind(clinic_id)
-    .fetch_optional(tx.as_mut())
-    .await?
-    .ok_or(AppError::NotFound)?;
-
-    if visit.status.is_locked() {
-        return Err(AppError::VisitLocked);
-    }
-
     match parsed {
+        ParsedMutation::Owner(payload) => {
+            apply_owner(&mut tx, clinic_id, mutation.entity_id, &payload, device_id).await?;
+        }
+        ParsedMutation::Patient(payload) => {
+            apply_patient(&mut tx, clinic_id, mutation.entity_id, &payload, device_id).await?;
+        }
+        ParsedMutation::Visit(payload) => {
+            apply_visit_mutation(&mut tx, clinic_id, mutation.entity_id, &payload, device_id)
+                .await?;
+        }
         ParsedMutation::Section(payload) => {
+            let visit = locked_visit(&mut tx, clinic_id, mutation.entity_id).await?;
             apply_section(
                 &mut tx,
                 clinic_id,
@@ -304,8 +521,9 @@ async fn apply_mutation(
             .await?;
         }
         ParsedMutation::Treatment(payload) => {
-            apply_treatment(&mut tx, clinic_id, visit_id, mutation.entity_id, &payload).await?;
-            touch_visit(&mut tx, clinic_id, visit_id, device_id).await?;
+            let visit = locked_visit(&mut tx, clinic_id, payload.visit_id).await?;
+            apply_treatment(&mut tx, clinic_id, visit.id, mutation.entity_id, &payload).await?;
+            touch_visit(&mut tx, clinic_id, visit.id, device_id).await?;
             change_log::record(
                 tx.as_mut(),
                 clinic_id,
@@ -316,8 +534,9 @@ async fn apply_mutation(
             .await?;
         }
         ParsedMutation::Prescription(payload) => {
-            apply_prescription(&mut tx, clinic_id, visit_id, mutation.entity_id, &payload).await?;
-            touch_visit(&mut tx, clinic_id, visit_id, device_id).await?;
+            let visit = locked_visit(&mut tx, clinic_id, payload.visit_id).await?;
+            apply_prescription(&mut tx, clinic_id, visit.id, mutation.entity_id, &payload).await?;
+            touch_visit(&mut tx, clinic_id, visit.id, device_id).await?;
             change_log::record(
                 tx.as_mut(),
                 clinic_id,
@@ -333,6 +552,190 @@ async fn apply_mutation(
     Ok(PushResult::applied(mutation.mutation_id))
 }
 
+/// Locks a Draft Visit for a child-field mutation. Finalized visits are
+/// rejected with `VisitLocked` and missing/cross-clinic ids with `NotFound`.
+async fn locked_visit(
+    tx: &mut Transaction<'_, Postgres>,
+    clinic_id: Uuid,
+    visit_id: Uuid,
+) -> Result<Visit, AppError> {
+    let visit = sqlx::query_as::<_, Visit>(
+        "SELECT * FROM visits WHERE id = $1 AND clinic_id = $2 FOR UPDATE",
+    )
+    .bind(visit_id)
+    .bind(clinic_id)
+    .fetch_optional(tx.as_mut())
+    .await?
+    .ok_or(AppError::NotFound)?;
+    if visit.status.is_locked() {
+        return Err(AppError::VisitLocked);
+    }
+    Ok(visit)
+}
+
+async fn apply_owner(
+    tx: &mut Transaction<'_, Postgres>,
+    clinic_id: Uuid,
+    owner_id: Uuid,
+    payload: &OwnerPayload,
+    device_id: Option<Uuid>,
+) -> Result<(), AppError> {
+    let updated = sqlx::query_scalar::<_, Uuid>(
+        "INSERT INTO clients (id, clinic_id, full_name, phone, email, address, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, NOW())
+         ON CONFLICT (id) DO UPDATE
+         SET full_name = EXCLUDED.full_name, phone = EXCLUDED.phone,
+             email = EXCLUDED.email, address = EXCLUDED.address, updated_at = NOW()
+         WHERE clients.clinic_id = EXCLUDED.clinic_id
+         RETURNING id",
+    )
+    .bind(owner_id)
+    .bind(clinic_id)
+    .bind(payload.name.trim())
+    .bind(payload.phone.trim())
+    .bind(&payload.email)
+    .bind(&payload.address)
+    .fetch_optional(tx.as_mut())
+    .await?;
+    if updated.is_none() {
+        return Err(AppError::NotFound);
+    }
+    change_log::record(tx.as_mut(), clinic_id, "client", owner_id, device_id).await?;
+    Ok(())
+}
+
+async fn apply_patient(
+    tx: &mut Transaction<'_, Postgres>,
+    clinic_id: Uuid,
+    patient_id: Uuid,
+    payload: &PatientPayload,
+    device_id: Option<Uuid>,
+) -> Result<(), AppError> {
+    let owner_exists =
+        sqlx::query_scalar::<_, Uuid>("SELECT id FROM clients WHERE id = $1 AND clinic_id = $2")
+            .bind(payload.owner_id)
+            .bind(clinic_id)
+            .fetch_optional(tx.as_mut())
+            .await?
+            .is_some();
+    if !owner_exists {
+        return Err(AppError::NotFound);
+    }
+
+    let allergies = serde_json::to_value(&payload.allergies)
+        .map_err(|error| AppError::validation(format!("invalid allergies: {error}")))?;
+    let medical_alerts = serde_json::to_value(&payload.medical_alerts)
+        .map_err(|error| AppError::validation(format!("invalid medical_alerts: {error}")))?;
+    let diagnoses = serde_json::to_value(&payload.diagnoses)
+        .map_err(|error| AppError::validation(format!("invalid diagnoses: {error}")))?;
+    let weight = payload
+        .weight_kg
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+
+    let updated = sqlx::query_scalar::<_, Uuid>(
+        "INSERT INTO patients
+             (id, clinic_id, client_id, mrn, name, species, breed, sex, dob, weight_kg,
+              microchip, allergies, medical_alerts, diagnoses, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+                 NULLIF($10, '')::numeric(6, 2), $11, $12, $13, $14, NOW())
+         ON CONFLICT (id) DO UPDATE
+         SET client_id = EXCLUDED.client_id, mrn = EXCLUDED.mrn, name = EXCLUDED.name,
+             species = EXCLUDED.species, breed = EXCLUDED.breed, sex = EXCLUDED.sex,
+             dob = EXCLUDED.dob, weight_kg = EXCLUDED.weight_kg,
+             microchip = EXCLUDED.microchip, allergies = EXCLUDED.allergies,
+             medical_alerts = EXCLUDED.medical_alerts, diagnoses = EXCLUDED.diagnoses,
+             updated_at = NOW()
+         WHERE patients.clinic_id = EXCLUDED.clinic_id
+         RETURNING id",
+    )
+    .bind(patient_id)
+    .bind(clinic_id)
+    .bind(payload.owner_id)
+    .bind(payload.mrn.trim())
+    .bind(payload.name.trim())
+    .bind(payload.species.trim())
+    .bind(payload.breed.trim())
+    .bind(payload.sex.trim())
+    .bind(payload.birth_date)
+    .bind(weight)
+    .bind(payload.microchip.as_deref().map(str::trim))
+    .bind(&allergies)
+    .bind(&medical_alerts)
+    .bind(&diagnoses)
+    .fetch_optional(tx.as_mut())
+    .await?;
+    if updated.is_none() {
+        return Err(AppError::NotFound);
+    }
+    change_log::record(tx.as_mut(), clinic_id, "patient", patient_id, device_id).await?;
+    Ok(())
+}
+
+async fn apply_visit_mutation(
+    tx: &mut Transaction<'_, Postgres>,
+    clinic_id: Uuid,
+    visit_id: Uuid,
+    payload: &VisitPayload,
+    device_id: Option<Uuid>,
+) -> Result<(), AppError> {
+    let patient_exists =
+        sqlx::query_scalar::<_, Uuid>("SELECT id FROM patients WHERE id = $1 AND clinic_id = $2")
+            .bind(payload.patient_id)
+            .bind(clinic_id)
+            .fetch_optional(tx.as_mut())
+            .await?
+            .is_some();
+    if !patient_exists {
+        return Err(AppError::NotFound);
+    }
+
+    let existing = sqlx::query_scalar::<_, crate::domain::visit::VisitStatus>(
+        "SELECT status FROM visits WHERE id = $1 AND clinic_id = $2 FOR UPDATE",
+    )
+    .bind(visit_id)
+    .bind(clinic_id)
+    .fetch_optional(tx.as_mut())
+    .await?;
+
+    match existing {
+        Some(status) if status.is_locked() => return Err(AppError::VisitLocked),
+        Some(_) => {
+            sqlx::query(
+                "UPDATE visits
+                 SET opened_at = COALESCE($3, opened_at), updated_at = NOW()
+                 WHERE id = $1 AND clinic_id = $2",
+            )
+            .bind(visit_id)
+            .bind(clinic_id)
+            .bind(payload.opened_at)
+            .execute(tx.as_mut())
+            .await?;
+        }
+        None => {
+            let inserted = sqlx::query_scalar::<_, Uuid>(
+                "INSERT INTO visits (id, clinic_id, patient_id, veterinarian_id, opened_at)
+                 VALUES ($1, $2, $3, $4, COALESCE($5, NOW()))
+                 ON CONFLICT (id) DO NOTHING
+                 RETURNING id",
+            )
+            .bind(visit_id)
+            .bind(clinic_id)
+            .bind(payload.patient_id)
+            .bind(device_id.unwrap_or_else(Uuid::nil))
+            .bind(payload.opened_at)
+            .fetch_optional(tx.as_mut())
+            .await?;
+            if inserted.is_none() {
+                return Err(AppError::NotFound);
+            }
+        }
+    }
+    change_log::record(tx.as_mut(), clinic_id, "visit", visit_id, device_id).await?;
+    Ok(())
+}
+
 async fn apply_section(
     tx: &mut Transaction<'_, Postgres>,
     clinic_id: Uuid,
@@ -345,9 +748,9 @@ async fn apply_section(
         sqlx::query(
             "UPDATE visits
              SET cc = $2, hx = $3, pe_vitals = $4, pe_notes = $5, assessment = $6,
-                 plan = $7, follow_up_date = $8, field_versions = $9,
+                 diagnoses = $7, plan = $8, follow_up_date = $9, field_versions = $10,
                  version = version + 1, updated_at = NOW()
-             WHERE id = $1 AND clinic_id = $10",
+             WHERE id = $1 AND clinic_id = $11",
         )
         .bind(visit.id)
         .bind(&visit.cc)
@@ -355,6 +758,7 @@ async fn apply_section(
         .bind(&visit.pe_vitals)
         .bind(&visit.pe_notes)
         .bind(&visit.assessment)
+        .bind(&visit.diagnoses)
         .bind(&visit.plan)
         .bind(visit.follow_up_date)
         .bind(&visit.field_versions)
@@ -485,7 +889,6 @@ mod tests {
         );
         let parsed =
             ParsedMutation::from_mutation(&section_mutation).expect("valid visit_section payload");
-        assert_eq!(parsed.visit_id(&section_mutation), visit_id);
         match parsed {
             ParsedMutation::Section(payload) => {
                 assert_eq!(payload.section, VisitSection::Cc);
@@ -521,6 +924,44 @@ mod tests {
             ParsedMutation::from_mutation(&prescription_mutation),
             Ok(ParsedMutation::Prescription(_))
         ));
+
+        let owner_mutation = mutation(
+            EntityType::Owner,
+            Uuid::from_u128(13),
+            json!({"name": "Somchai", "phone": "0800000000", "address": "Bangkok"}),
+        );
+        assert!(matches!(
+            ParsedMutation::from_mutation(&owner_mutation),
+            Ok(ParsedMutation::Owner(_))
+        ));
+
+        let patient_mutation = mutation(
+            EntityType::Patient,
+            Uuid::from_u128(14),
+            json!({
+                "owner_id": Uuid::from_u128(13),
+                "mrn": "PT-2026-0001",
+                "name": "Mochi",
+                "species": "Cat",
+                "allergies": ["chicken"],
+                "medical_alerts": [],
+                "diagnoses": []
+            }),
+        );
+        assert!(matches!(
+            ParsedMutation::from_mutation(&patient_mutation),
+            Ok(ParsedMutation::Patient(_))
+        ));
+
+        let visit_mutation = mutation(
+            EntityType::Visit,
+            visit_id,
+            json!({"patient_id": Uuid::from_u128(14)}),
+        );
+        assert!(matches!(
+            ParsedMutation::from_mutation(&visit_mutation),
+            Ok(ParsedMutation::Visit(_))
+        ));
     }
 
     #[test]
@@ -537,6 +978,19 @@ mod tests {
                 .to_string()
                 .starts_with("invalid request: invalid visit_prescription payload:")
         );
+
+        let invalid_weight = mutation(
+            EntityType::Patient,
+            Uuid::from_u128(14),
+            json!({
+                "owner_id": Uuid::from_u128(13),
+                "mrn": "PT-2026-0001",
+                "name": "Mochi",
+                "species": "Cat",
+                "weight_kg": "heavy"
+            }),
+        );
+        assert!(ParsedMutation::from_mutation(&invalid_weight).is_err());
     }
 
     #[test]
@@ -557,6 +1011,13 @@ mod tests {
             .expect("missing visits become per-mutation rejections");
         assert_eq!(missing.status, MutationStatus::Rejected);
         assert_eq!(missing.code.as_deref(), Some("VISIT_NOT_FOUND"));
+
+        let missing_owner = push_outcome(
+            &mutation(EntityType::Owner, Uuid::nil(), json!({})),
+            Err(AppError::NotFound),
+        )
+        .expect("missing owners are rejected per mutation");
+        assert_eq!(missing_owner.code.as_deref(), Some("NOT_FOUND"));
 
         assert!(
             push_outcome(&request, Err(AppError::validation("bad payload"))).is_err(),

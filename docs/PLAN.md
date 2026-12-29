@@ -58,22 +58,31 @@ environments), ADR-0049 (web sync, Visit lifecycle and go-live scope).
     R2 buckets, scheduled encrypted `pg_dump` backups to R2 and a restore
     runbook.
   - CI: PostgreSQL service for API tests and image build.
-- **Phase 3 — Web sync and Visit lifecycle**
-  - Align web Owner/Patient/Visit/Attachment shapes with the API schema
+- **Phase 3 - Web sync and Visit lifecycle** (done)
+  - Web Owner/Patient/Visit/Attachment shapes aligned with the API schema
     (owner address, MRN, microchip, allergies, diagnoses, visit
     status/finalizedAt, optional visit link on attachments).
-  - Replace the whole-document web transport with entity-staged outbox sync
-    over `/v1/sync/push` and sequence-cursor `/v1/sync/pull`.
+  - Whole-document web transport replaced with entity-staged outbox sync over
+    `/v1/sync/push` and sequence-cursor `/v1/sync/pull` (shared pure diff and
+    pull-merge modules in `apps/shared/clinic-core/src/sync`).
   - Finalized Visit lock plus append-only Amendment flow in the web UI; Draft
-    visits keep saving continuously.
-  - Attachments upload through presigned R2 PUT and verified confirm.
-- **Phase 4 — Client auth**
-  - Enrolment flow and secure device-token storage on web and mobile; API
-    base URL per environment; `401` returns to reconnect.
-- **Phase 5 — Go-live validation**
-  - Staging pilot with the clinical core only; restore drill, Wi-Fi cutout and
+    visits keep saving continuously. Pharmacy/billing stay local-only.
+  - Attachments upload through presigned R2 PUT and verified confirm, with
+    pending/failed/uploaded status and presigned GET preview.
+- **Phase 4 - Client auth** (done)
+  - Web enrolment flow exchanges the clinic enrolment token for a per-device
+    bearer token (HTTPS-only except localhost); Settings lists devices,
+    revokes them and reconnects on `401`.
+  - Mobile enrolment screen with the same token exchange and device token
+    stored in the OS keychain/keystore (`expo-secure-store`); `401/403` clears
+    the session and returns to enrolment.
+  - API base URL per environment (`VITE`/`EXPO_PUBLIC_API_URL` or Settings).
+- **Phase 5 - Go-live validation** (runbook ready; execute on staging VPS)
+  - Staging pilot with the clinical core only, restore drill, Wi-Fi cutout and
     mid-upload drop tests, backup verification, logs/alerts.
   - Promote the same image tag from staging to production.
+  - Checklist: [`GO-LIVE.md`](GO-LIVE.md); security controls and scans:
+    [`SECURITY.md`](SECURITY.md), [`TOOLING.md`](TOOLING.md).
 
 ### Go-live scope
 
@@ -88,8 +97,8 @@ environments), ADR-0049 (web sync, Visit lifecycle and go-live scope).
   React clinic app is back at `apps/web` (with its shared TS core, locales and
   design assets in `apps/shared`), running on its existing local
   IndexedDB/localStorage store. The new API, mobile companion and sync packages
-  remain in place; wiring the restored UI to the outbox is the next
-  integration step. See `apps/web/README.md`.
+  remain in place; the restored UI is now wired to the entity outbox and Visit
+  lifecycle (Phase 3/4). See `apps/web/README.md`.
 - Browser local storage for the new sync surfaces is IndexedDB behind the
   `StorageAdapter` interface rather than an OPFS SQLite VFS; the boundary is
   identical, so the VFS can be swapped in without touching the UI or sync
@@ -102,10 +111,11 @@ environments), ADR-0049 (web sync, Visit lifecycle and go-live scope).
 
 ## Next steps
 
-1. Phase 3: web entity staging plus Amendment dialog and attachment viewer;
-   presigned R2 uploads from the web UI.
-2. OPFS SQLite adapter for the web behind the existing interface.
-3. Phase 4: enrolment flow, secure device-token storage and 401 reconnect.
-4. Background upload task and push notifications on mobile.
-5. Phase 5: staging pilot, restore drill, Wi-Fi cutout and mid-upload drop
-   tests, then promote the same image tag to production.
+1. Execute the Phase 5 runbook on the staging VPS (`docs/GO-LIVE.md`): pilot,
+   restore drill, network-cut tests, backup verification, then promote the same
+   image tag to production.
+2. OPFS SQLite adapter for the web behind the existing `StorageAdapter`
+   interface.
+3. Background upload task and push notifications on mobile.
+4. Later ADRs for syncing appointments/pharmacy/billing and for RBAC/user
+   accounts; consider an httpOnly BFF session for the web device token.

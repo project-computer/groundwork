@@ -26,7 +26,7 @@ Environment:
 | `S3_REGION` | `us-east-1` | Bucket region |
 | `S3_ENDPOINT` | AWS default | Set for Cloudflare R2 or MinIO |
 | `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | provider chain | Required in staging/production |
-| `S3_PRESIGN_TTL_SECS` | `900` | Presigned PUT lifetime |
+| `S3_PRESIGN_TTL_SECS` | `900` | Presigned PUT/GET lifetime |
 
 ## Operator CLI
 
@@ -61,6 +61,7 @@ token as `Authorization: Bearer <token>`. Revoking a device
 | `POST` | `/v1/visits/{id}/amendments` | device | Append-only post-finalization amendment |
 | `POST` | `/v1/media/presign` | device | Pending attachment row + presigned PUT URL |
 | `POST` | `/v1/media/confirm` | device | HEAD-verify the upload and record its size |
+| `GET` | `/v1/media/{id}/url` | device | Short-lived presigned GET URL for an uploaded attachment |
 
 All clinical data and queries are scoped to the clinic of the calling device;
 another clinic's ids behave as not found. Enrolment and failed auth attempts

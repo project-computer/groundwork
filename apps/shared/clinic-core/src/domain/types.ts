@@ -29,6 +29,7 @@ export interface Owner {
   email?: string
   address?: string
   version: number
+  updatedAt?: string
 }
 
 export const SPECIES = ['Dog', 'Cat', 'Rabbit', 'Bird', 'Other'] as const
@@ -51,7 +52,10 @@ export interface Patient {
   microchip?: string
   allergies: string[]
   medicalAlerts: string[]
+  /** Structured patient-level diagnoses (aligned with the API Patient entity). */
+  diagnoses?: Diagnosis[]
   version: number
+  updatedAt?: string
 }
 
 export type AppointmentStatus =
@@ -88,7 +92,7 @@ interface Vitals {
 }
 
 /** One prescribed medication row (RX). */
-interface Prescription {
+export interface Prescription {
   id: string
   medication: string
   dose: string
@@ -100,7 +104,7 @@ interface Prescription {
 }
 
 /** One treatment performed at the clinic (TX). */
-interface Treatment {
+export interface Treatment {
   id: string
   description: string
 }
@@ -111,18 +115,31 @@ export interface Diagnosis {
   status: 'provisional' | 'confirmed'
 }
 
+export type VisitStatus = 'draft' | 'finalized'
+
+/**
+ * An append-only correction recorded after a Visit is finalized
+ * (ADR-0046/0049). Amendments are never edited or deleted.
+ */
+export interface VisitAmendment {
+  id: string
+  visitId: string
+  authorId: string
+  reason: string
+  content: string
+  createdAt: string
+}
+
 /**
  * A single clinical encounter (see CONTEXT.md). One page, seven labelled
- * sections — CC, Hx, PE, Assessment, TX, RX, Plan. The encounter saves
- * continuously and stays editable: corrections happen in place (the
- * immutable-records policy returns with the amendment feature, if clinics
- * need one). A review dialog offers a readable summary; the appointment
- * lifecycle (not the record) tracks whether the day's work is finished.
+ * sections — CC, Hx, PE, Assessment, TX, RX, Plan. A Draft saves continuously
+ * and is freely editable; finalizing locks the Visit, after which corrections
+ * are append-only Amendments. A review dialog offers a readable summary.
  */
 export interface Visit {
   id: string
   patientId: string
-  /** Set when the visit was opened from an appointment. */
+  /** Set when the visit was opened from an appointment (local-only link). */
   appointmentId?: string
   openedAt: string
   /** Chief complaint — the main reason for the visit. */
@@ -139,7 +156,12 @@ export interface Visit {
   rx: { items: Prescription[] }
   /** Next steps, owner instructions and follow-up. */
   plan: { text: string; followUpDate?: string }
+  /** Draft visits are editable; finalized visits are locked. */
+  status: VisitStatus
+  finalizedAt?: string
+  amendments: VisitAmendment[]
   version: number
+  updatedAt?: string
 }
 
 /**
@@ -162,7 +184,10 @@ export interface Attachment {
   storageKey?: string
   /** SHA-256 of the bytes — retrying the same photo never duplicates it. */
   contentHash?: string
+  /** Upload lifecycle for cloud sync: pending, uploaded, failed. */
+  uploadStatus?: 'pending' | 'uploaded' | 'failed'
   createdAt: string
+  updatedAt?: string
 }
 
 /** Append-only trail of who changed what, for the clinical record. */
@@ -231,17 +256,22 @@ export const newVisit = (id: string, patientId: string, openedAt: string): Visit
   tx: { items: [] },
   rx: { items: [] },
   plan: { text: '' },
+  status: 'draft',
+  amendments: [],
   version: 1,
 })
 
-/** Backfills sections a document saved by an older build may be missing and
- * strips fields the editable-visit model retired (status, finalizedAt). */
+/** Backfills sections and lifecycle fields a document saved by an older build
+ * may be missing (status, finalizedAt, amendments, patient diagnoses). */
 export const normalizeVisit = (visit: Visit): Visit => {
-  const { status: _status, finalizedAt: _finalizedAt, ...rest } = visit as Visit & Record<string, unknown>
-  const blank = newVisit(rest.id, rest.patientId, rest.openedAt)
+  const raw = visit as Visit & Record<string, unknown>
+  const blank = newVisit(raw.id, raw.patientId, raw.openedAt)
   return {
     ...blank,
-    ...rest,
+    ...raw,
+    status: raw.status === 'finalized' ? 'finalized' : 'draft',
+    finalizedAt: typeof raw.finalizedAt === 'string' ? raw.finalizedAt : undefined,
+    amendments: Array.isArray(raw.amendments) ? (raw.amendments as VisitAmendment[]) : [],
     pe: { ...blank.pe, ...visit.pe },
     assessment: { ...blank.assessment, ...visit.assessment },
     tx: { items: visit.tx?.items ?? [] },

@@ -1,0 +1,14 @@
+# Cloudflare Pages response headers for the static clinic app.
+# Keep in sync with the CSP requirements: Vite emits only same-origin scripts,
+# styles are Tailwind-generated plus inline style attributes (React), and
+# attachment previews load short-lived presigned URLs from R2 over HTTPS.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https:; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self'; object-src 'self' blob: https:; frame-src 'self' blob: https:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cache-Control: no-cache

@@ -23,6 +23,14 @@ Each project (`deploy/compose.yaml`) contains:
 No inbound ports are opened on the VPS (except SSH for administration). The
 web app is a static build served through Cloudflare Pages or the same tunnel;
 its origin is listed explicitly in the API's `CORS_ALLOWED_ORIGINS`.
+`apps/web/public/_headers` ships the CSP and security headers for Cloudflare
+Pages (copied into `dist/` by Vite); keep it enabled in production.
+
+Security checks run in CI and locally: `pnpm audit --prod --audit-level high`,
+`cargo audit`, and `semgrep scan --config semgrep.yml` (plus the registry
+`p/secrets` ruleset). See [`SECURITY.md`](SECURITY.md) and
+[`TOOLING.md`](TOOLING.md) for the controls, threat model and commands.
+The full staging pilot and promotion checklist is [`GO-LIVE.md`](GO-LIVE.md).
 
 Secrets live only in `deploy/env/<env>/*.env` on the VPS (ignored by Git and
 excluded from the Docker build context). Images are built from this repo and
@@ -316,3 +324,15 @@ is separate and must already exist with the clinic-scoped objects.
   pending attachment rows and prints their storage keys for R2 cleanup.
 - **Upgrades:** patch the VPS OS, Docker Engine and base images; rebuild and
   promote a new commit tag through staging.
+- **Security headers:** API responses are `Cache-Control: no-store` with
+  `nosniff`/`DENY`/`no-referrer`/HSTS; the static web app ships its CSP in
+  `apps/web/public/_headers` (Vite copies it into `dist/` for Cloudflare
+  Pages).
+- **Tool hardening:** `api`, `migrate`, `admin` and `backup` run read-only
+  with all capabilities dropped and `no-new-privileges`; PostgreSQL is on the
+  private network only.
+- **Security checks:** CI runs `pnpm audit --prod --audit-level high`,
+  `cargo audit` and Semgrep (`semgrep.yml` + registry secrets rules); see
+  [`SECURITY.md`](SECURITY.md) and [`TOOLING.md`](TOOLING.md).
+- **Staging validation:** run the Phase 5 checks in [`GO-LIVE.md`](GO-LIVE.md)
+  before promoting the same image tag to production.

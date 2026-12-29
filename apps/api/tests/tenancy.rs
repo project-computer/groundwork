@@ -1739,7 +1739,7 @@ async fn media_presign_confirm_scope_and_pending_sweep() {
             "image/webp",
             StatusCode::UNPROCESSABLE_ENTITY,
         ),
-        (10, "application/pdf", StatusCode::UNPROCESSABLE_ENTITY),
+        (10, "application/zip", StatusCode::UNPROCESSABLE_ENTITY),
     ] {
         let (status, body) = send(
             &ctx.app,
@@ -1958,6 +1958,355 @@ async fn media_presign_confirm_scope_and_pending_sweep() {
     assert_eq!(status, StatusCode::OK);
     assert!(body["attachments"].as_array().expect("array").is_empty());
     let _ = cursor;
+}
+
+#[tokio::test]
+async fn clinical_core_sync_covers_owners_patients_visits_and_attachments() {
+    let Some(ctx) = TestContext::setup().await else {
+        return;
+    };
+    let clinic_a = clinic_with_device(&ctx).await;
+    let clinic_b = clinic_with_device(&ctx).await;
+
+    let owner_id = Uuid::new_v4();
+    let patient_id = Uuid::new_v4();
+    let visit_id = Uuid::new_v4();
+    let treatment_id = Uuid::new_v4();
+    let prescription_id = Uuid::new_v4();
+    let diagnosis_id = Uuid::new_v4().to_string();
+    let opened_at = "2026-12-20T09:30:00Z";
+
+    let (status, body) = push(
+        &ctx,
+        &clinic_a.token,
+        vec![
+            mutation(
+                Uuid::new_v4(),
+                "owner",
+                owner_id,
+                json!({
+                    "name": "Somchai",
+                    "phone": "0800000000",
+                    "email": "somchai@example.com",
+                    "address": "128 Charoen Krung Rd, Bangkok"
+                }),
+                100,
+            ),
+            mutation(
+                Uuid::new_v4(),
+                "patient",
+                patient_id,
+                json!({
+                    "owner_id": owner_id,
+                    "mrn": "PT-2026-0001",
+                    "name": "Mochi",
+                    "species": "Cat",
+                    "breed": "Scottish fold",
+                    "sex": "Female (spayed)",
+                    "birth_date": "2024-02-10",
+                    "weight_kg": "4.25",
+                    "microchip": "985112004567890",
+                    "allergies": ["chicken"],
+                    "medical_alerts": ["seizures"],
+                    "diagnoses": [{ "id": "pdiag-1", "description": "Chronic otitis", "status": "confirmed" }]
+                }),
+                101,
+            ),
+            mutation(
+                Uuid::new_v4(),
+                "visit",
+                visit_id,
+                json!({ "patient_id": patient_id, "opened_at": opened_at }),
+                102,
+            ),
+            mutation(
+                Uuid::new_v4(),
+                "visit_section",
+                visit_id,
+                json!({
+                    "section": "assessment",
+                    "assessment": "Otitis externa",
+                    "diagnoses": [{ "id": diagnosis_id, "description": "Parasitic otitis externa", "status": "provisional" }]
+                }),
+                103,
+            ),
+            mutation(
+                Uuid::new_v4(),
+                "visit_section",
+                visit_id,
+                json!({ "section": "plan", "plan": "Recheck in 7 days", "follow_up_date": "2026-12-27" }),
+                104,
+            ),
+            mutation(
+                Uuid::new_v4(),
+                "visit_treatment",
+                treatment_id,
+                json!({ "visit_id": visit_id, "name": "Ear cleaning", "notes": "both ears" }),
+                105,
+            ),
+            mutation(
+                Uuid::new_v4(),
+                "visit_prescription",
+                prescription_id,
+                json!({
+                    "visit_id": visit_id,
+                    "medication": "Amoxicillin",
+                    "dose": "250 mg",
+                    "route": "PO",
+                    "frequency": "BID",
+                    "duration": "7 days",
+                    "quantity": "14 tablets",
+                    "instructions": "with food"
+                }),
+                106,
+            ),
+        ],
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "push clinical core: {body}");
+    for result in body["results"].as_array().expect("results") {
+        assert_eq!(result["status"], "applied", "result: {result}");
+    }
+
+    // Clear the follow-up date with the explicit flag.
+    let (status, body) = push(
+        &ctx,
+        &clinic_a.token,
+        vec![mutation(
+            Uuid::new_v4(),
+            "visit_section",
+            visit_id,
+            json!({ "section": "plan", "clear_follow_up_date": true }),
+            107,
+        )],
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "clear follow-up: {body}");
+    assert_eq!(body["results"][0]["status"], "applied");
+
+    // A full pull returns the aligned clinical core rows to clinic A only.
+    let (status, body) = pull(&ctx, &clinic_a.token, None).await;
+    assert_eq!(status, StatusCode::OK);
+    let cursor = body["cursor"].as_i64().expect("numeric cursor");
+    let owners = body["owners"].as_array().expect("owners array");
+    let owner = owners
+        .iter()
+        .find(|owner| owner["id"] == owner_id.to_string())
+        .expect("pushed owner is returned");
+    assert_eq!(owner["name"], "Somchai");
+    assert_eq!(owner["address"], "128 Charoen Krung Rd, Bangkok");
+
+    let patients = body["patients"].as_array().expect("patients array");
+    let patient = patients
+        .iter()
+        .find(|patient| patient["id"] == patient_id.to_string())
+        .expect("pushed patient is returned");
+    assert_eq!(patient["owner_id"], owner_id.to_string());
+    assert_eq!(patient["mrn"], "PT-2026-0001");
+    assert_eq!(patient["microchip"], "985112004567890");
+    assert_eq!(patient["weight_kg"], "4.25");
+    assert_eq!(patient["allergies"], json!(["chicken"]));
+    assert_eq!(patient["medical_alerts"], json!(["seizures"]));
+    assert_eq!(patient["diagnoses"][0]["description"], "Chronic otitis");
+
+    let visits = body["visits"].as_array().expect("visits array");
+    let visit = visits
+        .iter()
+        .find(|visit| visit["id"] == visit_id.to_string())
+        .expect("pushed visit is returned");
+    assert_eq!(visit["patient_id"], patient_id.to_string());
+    assert_eq!(visit["status"], "draft");
+    assert_eq!(visit["opened_at"], opened_at);
+    assert_eq!(visit["assessment"], "Otitis externa");
+    assert_eq!(
+        visit["diagnoses"][0]["description"],
+        "Parasitic otitis externa"
+    );
+    assert!(visit["follow_up_date"].is_null());
+    assert_eq!(
+        identifiers(&body["treatments"]),
+        HashSet::from([treatment_id.to_string()])
+    );
+    assert_eq!(body["treatments"][0]["name"], "Ear cleaning");
+    assert_eq!(
+        identifiers(&body["prescriptions"]),
+        HashSet::from([prescription_id.to_string()])
+    );
+    assert!(body["attachments"].as_array().expect("array").is_empty());
+
+    // Another clinic only sees its own clinical core entities.
+    let (status, body) = pull(&ctx, &clinic_b.token, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(
+        body["owners"]
+            .as_array()
+            .expect("owners")
+            .iter()
+            .all(|row| row["id"] != owner_id.to_string())
+    );
+    assert!(
+        body["patients"]
+            .as_array()
+            .expect("patients")
+            .iter()
+            .all(|row| row["id"] != patient_id.to_string())
+    );
+    assert!(body["visits"].as_array().expect("visits").is_empty());
+    assert!(
+        body["treatments"]
+            .as_array()
+            .expect("treatments")
+            .is_empty()
+    );
+    assert!(
+        body["prescriptions"]
+            .as_array()
+            .expect("prescriptions")
+            .is_empty()
+    );
+
+    // Cross-clinic references are rejected per mutation, not applied.
+    let (status, body) = push(
+        &ctx,
+        &clinic_b.token,
+        vec![
+            mutation(
+                Uuid::new_v4(),
+                "patient",
+                Uuid::new_v4(),
+                json!({
+                    "owner_id": owner_id,
+                    "mrn": "PT-2026-9999",
+                    "name": "Hijack",
+                    "species": "Dog"
+                }),
+                200,
+            ),
+            mutation(
+                Uuid::new_v4(),
+                "visit",
+                Uuid::new_v4(),
+                json!({ "patient_id": patient_id }),
+                201,
+            ),
+        ],
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "cross-clinic push: {body}");
+    for result in body["results"].as_array().expect("results") {
+        assert_eq!(result["status"], "rejected", "result: {result}");
+        assert_eq!(result["code"], "NOT_FOUND");
+    }
+
+    // Patient-level documents upload without a visit link.
+    let attachment_id = Uuid::new_v4();
+    let expected_key = format!(
+        "clinics/{}/patients/{patient_id}/{attachment_id}.pdf",
+        clinic_a.clinic_id
+    );
+    let (status, body) = send(
+        &ctx.app,
+        Method::POST,
+        "/v1/media/presign",
+        Some(&clinic_a.token),
+        Some(json!({
+            "attachment_id": attachment_id,
+            "patient_id": patient_id,
+            "mime_type": "application/pdf",
+            "byte_size": 2048,
+            "caption": "Lab report",
+            "category": "document",
+            "content_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "presign patient doc: {body}");
+    assert_eq!(body["storage_key"], expected_key);
+
+    ctx.put_object(&expected_key, 2048);
+    let (status, body) = send(
+        &ctx.app,
+        Method::POST,
+        "/v1/media/confirm",
+        Some(&clinic_a.token),
+        Some(json!({ "attachment_id": attachment_id })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "confirm patient doc: {body}");
+    assert!(body["visit_id"].is_null());
+    assert_eq!(body["patient_id"], patient_id.to_string());
+    assert_eq!(body["media_type"], "document");
+    assert_eq!(body["mime_type"], "application/pdf");
+    assert_eq!(body["byte_size"], 2048);
+    assert_eq!(
+        body["content_hash"],
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    );
+
+    let (status, body) = pull(&ctx, &clinic_a.token, Some(cursor)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        identifiers(&body["attachments"]),
+        HashSet::from([attachment_id.to_string()])
+    );
+    assert!(body["attachments"][0]["visit_id"].is_null());
+    assert_eq!(body["attachments"][0]["mime_type"], "application/pdf");
+
+    // Unsupported document types still fail validation.
+    let (status, body) = send(
+        &ctx.app,
+        Method::POST,
+        "/v1/media/presign",
+        Some(&clinic_a.token),
+        Some(json!({
+            "attachment_id": Uuid::new_v4(),
+            "patient_id": patient_id,
+            "mime_type": "application/zip",
+            "byte_size": 10
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(body["code"], "VALIDATION");
+
+    // Finalizing locks Visit mutations, including the visit upsert itself.
+    let (status, body) = send(
+        &ctx.app,
+        Method::POST,
+        &format!("/v1/visits/{visit_id}/finalize"),
+        Some(&clinic_a.token),
+        Some(json!({ "finalized_by": Uuid::new_v4() })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "finalize: {body}");
+    assert_eq!(body["status"], "finalized");
+
+    let (status, body) = push(
+        &ctx,
+        &clinic_a.token,
+        vec![
+            mutation(
+                Uuid::new_v4(),
+                "visit_section",
+                visit_id,
+                json!({ "section": "cc", "cc": "late edit" }),
+                300,
+            ),
+            mutation(
+                Uuid::new_v4(),
+                "visit",
+                visit_id,
+                json!({ "patient_id": patient_id }),
+                301,
+            ),
+        ],
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "locked push: {body}");
+    for result in body["results"].as_array().expect("results") {
+        assert_eq!(result["status"], "rejected", "result: {result}");
+        assert_eq!(result["code"], "VISIT_LOCKED");
+    }
 }
 
 #[tokio::test]

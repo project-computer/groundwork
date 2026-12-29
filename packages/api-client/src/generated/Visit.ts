@@ -5,4 +5,8 @@ import type { VisitStatus } from "./VisitStatus";
  * A clinical encounter. `field_versions` is server bookkeeping for
  * field-level last-write-wins and never leaves the API.
  */
-export type Visit = { id: string, patient_id: string, veterinarian_id: string, status: VisitStatus, cc: string, hx: string, pe_vitals: Record<string, unknown>, pe_notes: string, assessment: string, plan: string, follow_up_date: string | null, finalized_at: string | null, finalized_by: string | null, version: number, updated_at: string, };
+export type Visit = { id: string, patient_id: string, veterinarian_id: string, status: VisitStatus, cc: string, hx: string, pe_vitals: Record<string, unknown>, pe_notes: string, assessment: string, 
+/**
+ * Structured assessment diagnoses (web `Visit.assessment.diagnoses`).
+ */
+diagnoses: Array<{ id: string; description: string; status: string }>, plan: string, follow_up_date: string | null, opened_at: string, finalized_at: string | null, finalized_by: string | null, version: number, updated_at: string, };

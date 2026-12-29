@@ -30,6 +30,12 @@ source_file="$backup_name"
 # A relative name that is not mounted locally is fetched from the environment's
 # R2 backup bucket.
 if [[ "$source_file" != /* && ! -f "$source_file" ]]; then
+  # R2 object arguments are plain file names; reject traversal, path
+  # separators and option-like values before touching the local filesystem.
+  if [[ "$backup_name" == *"/"* || "$backup_name" == *".."* || "$backup_name" == -* ]]; then
+    echo "restore: backup object name must be a plain file name" >&2
+    exit 2
+  fi
   require BACKUP_R2_ENDPOINT BACKUP_R2_BUCKET BACKUP_R2_ACCESS_KEY_ID \
     BACKUP_R2_SECRET_ACCESS_KEY
   export RCLONE_CONFIG_R2_TYPE=s3

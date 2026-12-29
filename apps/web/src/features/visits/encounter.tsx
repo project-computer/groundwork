@@ -6,9 +6,9 @@ import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
 import { ClipboardListIcon } from '@solar-icons/react/linear/clipboard-list'
 import { TrashBin2Icon } from '@solar-icons/react/linear/trash-bin-2'
 import { DatePicker } from '@/shared/ui/patterns/date-picker'
-import { Field } from '@/shared/ui/patterns/fields'
+import { Field, Pill } from '@/shared/ui/patterns/fields'
 import { Modal } from '@/shared/ui/patterns/modal'
-import { reducer, useClinic } from '@/app/store/store'
+import { reducer, useClinic, useVisitLifecycle } from '@/app/store/store'
 import { formatDate, formatClinicTime, initials, speciesLabel } from '@/shared/lib/format'
 import { applyEncounterText, serializeEncounterText } from '@/shared/lib/encounter-text'
 import { readEncounterLayout, saveEncounterLayout, type EncounterLayout } from '@/shared/lib/encounter-layout'
@@ -61,11 +61,34 @@ interface SectionDef {
 export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: EncounterProps) => {
   const { data, dispatch, session } = useClinic()
   const { t } = useLingui()
+  const lifecycle = useVisitLifecycle()
   const [reviewing, setReviewing] = useState(false)
   const [discarding, setDiscarding] = useState(false)
   const [layout, setLayout] = useState<EncounterLayout>(readEncounterLayout)
+  const [finalizing, setFinalizing] = useState(false)
+  const [finalizeBusy, setFinalizeBusy] = useState(false)
+  const [finalizeError, setFinalizeError] = useState<string | null>(null)
+  const [amending, setAmending] = useState(false)
+  const locked = visit.status === 'finalized'
+  const amendments = visit.amendments ?? []
 
-  const patch = (part: Partial<Visit>) => dispatch({ type: 'visitPatch', visitId: visit.id, patch: part })
+  const patch = (part: Partial<Visit>) => {
+    if (!locked) dispatch({ type: 'visitPatch', visitId: visit.id, patch: part })
+  }
+  const requestFinalize = () => {
+    setFinalizeError(null)
+    setFinalizing(true)
+  }
+  const confirmFinalize = () => {
+    if (finalizeBusy) return
+    setFinalizeBusy(true)
+    setFinalizeError(null)
+    void lifecycle.finalize(visit.id).then((result) => {
+      setFinalizeBusy(false)
+      if (result.ok) setFinalizing(false)
+      else setFinalizeError(result.message ?? t`The visit could not be finalized.`)
+    })
+  }
 
   const chooseLayout = (next: EncounterLayout) => {
     setLayout(next)
@@ -86,6 +109,7 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
           value={visit.cc}
           placeholder={t`Main reason for this visit`}
           onChange={(cc) => patch({ cc })}
+          readOnly={locked}
           testId="cc-input"
         />
       ),
@@ -103,6 +127,7 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
           value={visit.hx}
           placeholder={t`Present illness, onset, relevant background`}
           onChange={(hx) => patch({ hx })}
+          readOnly={locked}
           testId="hx-input"
         />
       ),
@@ -114,13 +139,14 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
       done: [visit.pe.weightKg, visit.pe.tempC, visit.pe.heartRate, visit.pe.respRate, visit.pe.notes].some((value) => value.trim() !== ''),
       body: (
         <>
-          <Vitals pe={visit.pe} onChange={(pe) => patch({ pe })} />
+          <Vitals pe={visit.pe} onChange={(pe) => patch({ pe })} readOnly={locked} />
           <SectionText
             id="pe-notes"
             label={t`Findings`}
             rows={3}
             value={visit.pe.notes}
             onChange={(notes) => patch({ pe: { ...visit.pe, notes } })}
+            readOnly={locked}
             field
           />
         </>
@@ -133,13 +159,14 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
       done: visit.assessment.diagnoses.length > 0 || visit.assessment.notes.trim() !== '',
       body: (
         <>
-          <DiagnosisEditor visit={visit} onPatch={patch} />
+          <DiagnosisEditor visit={visit} onPatch={patch} readOnly={locked} />
           <SectionText
             id="assessment-notes"
             label={t`Clinical notes`}
             rows={3}
             value={visit.assessment.notes}
             onChange={(notes) => patch({ assessment: { ...visit.assessment, notes } })}
+            readOnly={locked}
             field
           />
         </>
@@ -150,14 +177,14 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
       code: 'TX',
       title: t`TX — Treatment performed`,
       done: visit.tx.items.length > 0,
-      body: <TxEditor visit={visit} onPatch={patch} />,
+      body: <TxEditor visit={visit} onPatch={patch} readOnly={locked} />,
     },
     {
       id: 'rx',
       code: 'RX',
       title: t`RX — Prescription`,
       done: visit.rx.items.length > 0,
-      body: <RxEditor visit={visit} onPatch={patch} />,
+      body: <RxEditor visit={visit} onPatch={patch} readOnly={locked} />,
     },
     {
       id: 'plan',
@@ -172,10 +199,11 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
             rows={3}
             value={visit.plan.text}
             onChange={(text) => patch({ plan: { ...visit.plan, text } })}
+            readOnly={locked}
             testId="plan-input"
             field
           />
-          <FollowUpDate visit={visit} onPatch={patch} />
+          <FollowUpDate visit={visit} onPatch={patch} readOnly={locked} />
         </>
       ),
     },
@@ -191,7 +219,7 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
   const linkedAppointment = visit.appointmentId ? data.appointments.find((appointment) => appointment.id === visit.appointmentId) : undefined
 
   return (
-    <div className="encounter" data-testid="encounter">
+    <div className="encounter" data-testid="encounter" data-status={visit.status}>
       <div className="encounter-header" data-testid="encounter-header">
         <div className="encounter-identity">
           <button type="button" className="icon-button encounter-back" aria-label={t`Back to patient profile`} onClick={onBackToProfile}>
@@ -232,14 +260,70 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
               <Trans>One box</Trans>
             </button>
           </div>
-          <Button variant="ghost" type="button" onClick={() => setDiscarding(true)}>
-            <TrashBin2Icon size={15} aria-hidden /> <Trans>Discard</Trans>
-          </Button>
+          {!locked && (
+            <Button variant="ghost" type="button" onClick={() => setDiscarding(true)}>
+              <TrashBin2Icon size={15} aria-hidden /> <Trans>Discard</Trans>
+            </Button>
+          )}
           <Button type="button" data-testid="open-review" onClick={() => setReviewing(true)}>
             <ClipboardListIcon size={15} aria-hidden /> <Trans>Review</Trans>
           </Button>
+          {locked ? (
+            <Button type="button" data-testid="add-amendment" onClick={() => setAmending(true)}>
+              <Trans>Add amendment</Trans>
+            </Button>
+          ) : (
+            <Button type="button" data-testid="finalize-visit" onClick={requestFinalize}>
+              <CheckCircleIcon size={15} aria-hidden /> <Trans>Finalize</Trans>
+            </Button>
+          )}
         </div>
       </div>
+
+      {locked && (
+        <div className="panel" role="status" data-testid="finalized-banner">
+          <div className="flex flex-wrap items-center gap-2">
+            <Pill tone="ok">
+              <Trans>Finalized</Trans>
+            </Pill>
+            {visit.finalizedAt && (
+              <span className="form-hint">
+                <Trans>Finalized {formatClinicTime(visit.finalizedAt)} · {formatDate(visit.finalizedAt)}</Trans>
+              </span>
+            )}
+            <span className="form-hint">
+              <Trans>This visit is locked and read-only. Corrections are recorded as append-only amendments.</Trans>
+            </span>
+          </div>
+        </div>
+      )}
+
+      {(locked || amendments.length > 0) && (
+        <section className="panel" data-testid="amendments-section">
+          <header className="encounter-section-head">
+            <h2>
+              <Trans>Amendments</Trans>
+            </h2>
+          </header>
+          {amendments.length === 0 ? (
+            <p className="form-hint">
+              <Trans>No amendments recorded.</Trans>
+            </p>
+          ) : (
+            <ul className="item-list" data-testid="amendment-list">
+              {amendments.map((amendment) => (
+                <li key={amendment.id}>
+                  <div className="cell-stack">
+                    <strong>{amendment.reason}</strong>
+                    <span>{amendment.content}</span>
+                    <span className="form-hint">{formatClinicTime(amendment.createdAt)}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {layout === 'split' && (
         <nav className="section-nav" aria-label={t`Visit sections`}>
@@ -267,7 +351,7 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
       ) : (
         <div className="panel encounter-document" data-testid="encounter-document">
           <DocSection id="note" title={t`Visit note`}>
-            <SingleText key={visit.id} visit={visit} onPatch={patch} />
+            <SingleText key={visit.id} visit={visit} onPatch={patch} readOnly={locked} />
           </DocSection>
           <DocSection id="photos" title={t`Documents & photos`}>
             <FilesPanel patient={patient} visits={[visit]} defaultVisitId={visit.id} inline />
@@ -320,7 +404,103 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
           </div>
         </Modal>
       )}
+      {finalizing && (
+        <Modal
+          label={t`Finalize visit`}
+          title={<Trans>Finalize visit</Trans>}
+          subtitle={`${patient.name} · ${formatDate(visit.openedAt)}`}
+          onClose={finalizeBusy ? () => {} : () => setFinalizing(false)}
+        >
+          <p className="form-hint">
+            <Trans>
+              Finalizing locks this visit. The record becomes read-only, and any later correction must be recorded as an append-only amendment.
+            </Trans>
+          </p>
+          {finalizeError && (
+            <p className="form-hint is-bad" role="alert" data-testid="finalize-error">
+              {finalizeError}
+            </p>
+          )}
+          <div className="panel-footer">
+            <Button variant="outline" type="button" onClick={() => setFinalizing(false)} disabled={finalizeBusy}>
+              <Trans>Keep editing</Trans>
+            </Button>
+            <Button type="button" onClick={confirmFinalize} disabled={finalizeBusy} data-testid="confirm-finalize-visit">
+              <Trans>Finalize visit</Trans>
+            </Button>
+          </div>
+        </Modal>
+      )}
+      {amending && <AmendmentDialog visitId={visit.id} onClose={() => setAmending(false)} />}
     </div>
+  )
+}
+
+/** Append-only correction recorded against a finalized visit. */
+const AmendmentDialog = ({ visitId, onClose }: { visitId: string; onClose: () => void }) => {
+  const { t } = useLingui()
+  const lifecycle = useVisitLifecycle()
+  const [reason, setReason] = useState('')
+  const [content, setContent] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = () => {
+    if (busy) return
+    if (!reason.trim() || !content.trim()) {
+      setError(t`An amendment needs both a reason and the correction.`)
+      return
+    }
+    setBusy(true)
+    setError(null)
+    void lifecycle.amend(visitId, { reason, content }).then((result) => {
+      setBusy(false)
+      if (result.ok) onClose()
+      else setError(result.message ?? t`The amendment could not be recorded.`)
+    })
+  }
+
+  return (
+    <Modal label={t`Add amendment`} title={<Trans>Add amendment</Trans>} onClose={busy ? () => {} : onClose}>
+      <p className="form-hint">
+        <Trans>The finalized visit is never edited. The amendment is appended to its record with the reason and the correction.</Trans>
+      </p>
+      <Field label={t`Reason for amendment`} htmlFor="amendment-reason">
+        <textarea
+          id="amendment-reason"
+          name="amendment-reason"
+          className="input"
+          rows={2}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          data-testid="amendment-reason"
+        />
+      </Field>
+      <Field label={t`Correction`} htmlFor="amendment-content">
+        <textarea
+          id="amendment-content"
+          name="amendment-content"
+          className="input"
+          rows={4}
+          value={content}
+          onChange={(event) => setContent(event.target.value)}
+          data-testid="amendment-content"
+        />
+      </Field>
+      {error && (
+        <p className="form-hint is-bad" role="alert" data-testid="amendment-error">
+          {error}
+        </p>
+      )}
+      <div className="panel-footer">
+        <Button variant="outline" type="button" onClick={onClose} disabled={busy}>
+          <Trans>Cancel</Trans>
+        </Button>
+        <Button type="button" onClick={submit} disabled={busy} data-testid="save-amendment">
+          <Trans>Save amendment</Trans>
+        </Button>
+      </div>
+    </Modal>
   )
 }
 
@@ -370,7 +550,7 @@ const DocSection = ({ id, title, done = false, children }: { id: string; title: 
  * so parsing can never fight the cursor; it re-initialises from the visit when
  * the editor is mounted again (the caller keys it by visit).
  */
-const SingleText = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
+const SingleText = ({ visit, onPatch, readOnly = false }: { visit: Visit; onPatch: (part: Partial<Visit>) => void; readOnly?: boolean }) => {
   const { t } = useLingui()
   const [draft, setDraft] = useState(() => serializeEncounterText(visit))
   return (
@@ -384,8 +564,10 @@ const SingleText = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partial<
         autoComplete="off"
         aria-label={t`Whole encounter`}
         value={draft}
+        readOnly={readOnly}
         data-testid="single-input"
         onChange={(event) => {
+          if (readOnly) return
           setDraft(event.target.value)
           onPatch(applyEncounterText(visit, event.target.value))
         }}
@@ -409,9 +591,10 @@ interface SectionTextProps {
   testId?: string
   /** Show the visible field label above the control. */
   field?: boolean
+  readOnly?: boolean
 }
 
-const SectionText = ({ id, label, rows, value, placeholder, onChange, testId, field = false }: SectionTextProps) => {
+const SectionText = ({ id, label, rows, value, placeholder, onChange, testId, field = false, readOnly = false }: SectionTextProps) => {
   const control = (
     <textarea
       id={id}
@@ -422,6 +605,7 @@ const SectionText = ({ id, label, rows, value, placeholder, onChange, testId, fi
       aria-label={label}
       placeholder={placeholder}
       autoComplete="off"
+      readOnly={readOnly}
       data-testid={testId}
       onChange={(event) => onChange(event.target.value)}
     />
@@ -435,7 +619,7 @@ const SectionText = ({ id, label, rows, value, placeholder, onChange, testId, fi
 }
 
 /** The four PE measurements as a labelled grid. */
-const Vitals = ({ pe, onChange }: { pe: Visit['pe']; onChange: (pe: Visit['pe']) => void }) => {
+const Vitals = ({ pe, onChange, readOnly = false }: { pe: Visit['pe']; onChange: (pe: Visit['pe']) => void; readOnly?: boolean }) => {
   const { t } = useLingui()
   const fields = [
     { key: 'weightKg', label: t`Weight (kg)`, id: 'pe-weight' },
@@ -448,19 +632,26 @@ const Vitals = ({ pe, onChange }: { pe: Visit['pe']; onChange: (pe: Visit['pe'])
     <div className="vitals-grid">
       {fields.map(({ key, label, id }) => (
         <Field label={label} htmlFor={id} key={key}>
-          <Input id={id} inputMode="decimal" value={pe[key]} onChange={(event) => set(key, event.target.value)} />
+          <Input id={id} inputMode="decimal" value={pe[key]} disabled={readOnly} onChange={(event) => set(key, event.target.value)} />
         </Field>
       ))}
     </div>
   )
 }
 
-const FollowUpDate = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
+const FollowUpDate = ({ visit, onPatch, readOnly = false }: { visit: Visit; onPatch: (part: Partial<Visit>) => void; readOnly?: boolean }) => {
   const { t } = useLingui()
   const setDate = (followUpDate: string) => onPatch({ plan: { ...visit.plan, followUpDate: followUpDate || undefined } })
   return (
     <Field label={t`Follow-up date (optional)`} htmlFor="plan-followup">
-      <DatePicker id="plan-followup" label={t`Follow-up date (optional)`} value={visit.plan.followUpDate ?? ''} onChange={setDate} onClear={() => setDate('')} />
+      <DatePicker
+        id="plan-followup"
+        label={t`Follow-up date (optional)`}
+        value={visit.plan.followUpDate ?? ''}
+        onChange={setDate}
+        disabled={readOnly}
+        onClear={readOnly ? undefined : () => setDate('')}
+      />
     </Field>
   )
 }
@@ -499,7 +690,7 @@ const AddRow = ({
   </div>
 )
 
-const DiagnosisEditor = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
+const DiagnosisEditor = ({ visit, onPatch, readOnly = false }: { visit: Visit; onPatch: (part: Partial<Visit>) => void; readOnly?: boolean }) => {
   const { t } = useLingui()
   const [description, setDescription] = useState('')
   const diagnoses = visit.assessment.diagnoses
@@ -517,6 +708,7 @@ const DiagnosisEditor = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Par
               <Select
                 className="diagnosis-status"
                 aria-label={t`Diagnosis status`}
+                disabled={readOnly}
                 value={diagnosis.status}
                 onValueChange={(status) =>
                   onPatch({
@@ -534,31 +726,35 @@ const DiagnosisEditor = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Par
                 }
               />
               <span>{diagnosis.description}</span>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={t`Remove diagnosis`}
-                onClick={() => onPatch({ assessment: { ...visit.assessment, diagnoses: diagnoses.filter((d) => d.id !== diagnosis.id) } })}
-              >
-                ×
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={t`Remove diagnosis`}
+                  onClick={() => onPatch({ assessment: { ...visit.assessment, diagnoses: diagnoses.filter((d) => d.id !== diagnosis.id) } })}
+                >
+                  ×
+                </button>
+              )}
             </li>
           ))}
         </ul>
       )}
-      <AddRow
-        value={description}
-        onChange={setDescription}
-        onAdd={add}
-        ariaLabel={t`New diagnosis`}
-        placeholder={t`e.g. Parasitic otitis externa`}
-        label={<Trans>Add diagnosis</Trans>}
-      />
+      {!readOnly && (
+        <AddRow
+          value={description}
+          onChange={setDescription}
+          onAdd={add}
+          ariaLabel={t`New diagnosis`}
+          placeholder={t`e.g. Parasitic otitis externa`}
+          label={<Trans>Add diagnosis</Trans>}
+        />
+      )}
     </>
   )
 }
 
-const TxEditor = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
+const TxEditor = ({ visit, onPatch, readOnly = false }: { visit: Visit; onPatch: (part: Partial<Visit>) => void; readOnly?: boolean }) => {
   const { t } = useLingui()
   const [value, setValue] = useState('')
   const items = visit.tx.items
@@ -574,21 +770,25 @@ const TxEditor = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partial<Vi
           {items.map((item) => (
             <li key={item.id}>
               <span>{item.description}</span>
-              <button type="button" className="icon-button" aria-label={t`Remove`} onClick={() => onPatch({ tx: { items: items.filter((i) => i.id !== item.id) } })}>
-                <TrashBin2Icon size={14} aria-hidden />
-              </button>
+              {!readOnly && (
+                <button type="button" className="icon-button" aria-label={t`Remove`} onClick={() => onPatch({ tx: { items: items.filter((i) => i.id !== item.id) } })}>
+                  <TrashBin2Icon size={14} aria-hidden />
+                </button>
+              )}
             </li>
           ))}
         </ul>
       )}
-      <AddRow
-        value={value}
-        onChange={setValue}
-        onAdd={add}
-        ariaLabel={t`Treatment given at the clinic`}
-        placeholder={t`e.g. IV fluids 100 ml, wound dressing`}
-        label={<Trans>Add</Trans>}
-      />
+      {!readOnly && (
+        <AddRow
+          value={value}
+          onChange={setValue}
+          onAdd={add}
+          ariaLabel={t`Treatment given at the clinic`}
+          placeholder={t`e.g. IV fluids 100 ml, wound dressing`}
+          label={<Trans>Add</Trans>}
+        />
+      )}
     </>
   )
 }
@@ -596,7 +796,7 @@ const TxEditor = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partial<Vi
 type RxRow = Visit['rx']['items'][number]
 type RxKey = keyof RxRow
 
-const RxEditor = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partial<Visit>) => void }) => {
+const RxEditor = ({ visit, onPatch, readOnly = false }: { visit: Visit; onPatch: (part: Partial<Visit>) => void; readOnly?: boolean }) => {
   const { t } = useLingui()
   const rows = visit.rx.items
   const columns = [
@@ -638,20 +838,25 @@ const RxEditor = ({ visit, onPatch }: { visit: Visit; onPatch: (part: Partial<Vi
                   name={column.key}
                   aria-label={column.label}
                   autoComplete="off"
+                  disabled={readOnly}
                   value={row[column.key] ?? ''}
                   onChange={(event) => patchRow(row.id, column.key, event.target.value)}
                 />
               ))}
-              <button type="button" className="icon-button" aria-label={t`Remove medication`} onClick={() => remove(row.id)}>
-                <TrashBin2Icon size={14} aria-hidden />
-              </button>
+              {!readOnly && (
+                <button type="button" className="icon-button" aria-label={t`Remove medication`} onClick={() => remove(row.id)}>
+                  <TrashBin2Icon size={14} aria-hidden />
+                </button>
+              )}
             </div>
           ))}
         </div>
       )}
-      <button type="button" className="button secondary" data-testid="add-rx" onClick={add}>
-        <Trans>Add medication</Trans>
-      </button>
+      {!readOnly && (
+        <button type="button" className="button secondary" data-testid="add-rx" onClick={add}>
+          <Trans>Add medication</Trans>
+        </button>
+      )}
     </>
   )
 }

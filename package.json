@@ -1,16 +1,19 @@
 {
   "name": "vetcare",
   "private": true,
-  "packageManager": "pnpm@12.6.0",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
+    "knip": "pnpm --filter @vetcare/web lint:unused",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
+    "audit": "pnpm audit --prod --audit-level high",
     "api": "cargo run -p vetcare-api",
     "api:test": "cargo test -p vetcare-api",
-    "api:lint": "cargo clippy -p vetcare-api --all-targets -- -D warnings"
+    "api:lint": "cargo clippy -p vetcare-api --all-targets -- -D warnings",
+    "api:audit": "cargo audit"
   },
   "devDependencies": {
     "turbo": "^2.11.17",

@@ -58,15 +58,21 @@ pnpm dev           # web + mobile dev servers through turbo
 pnpm build         # web production build
 pnpm test          # vitest across the workspace
 pnpm typecheck     # tsc --noEmit everywhere
-pnpm lint          # workspace lint
+pnpm lint          # workspace lint (oxlint)
+pnpm knip          # unused files/exports/dependencies
+pnpm audit         # production dependency advisories
 
 cargo run -p vetcare-api    # API on :8787 (migrations run on startup)
 cargo test -p vetcare-api   # Rust tests + ts-rs binding generation
+cargo audit                 # RustSec advisories
+semgrep scan --config semgrep.yml --error --metrics=off .  # custom SAST rules
 ```
 
 `apps/api/README.md` documents the API environment variables and endpoints.
 `docs/DEPLOYMENT.md` covers the production Compose stacks, Cloudflare Tunnel
-and R2 setup, backups and the restore runbook.
+and R2 setup, backups and the restore runbook. `docs/TOOLING.md` explains the
+frontend/Rust toolchain and scanners, and `docs/SECURITY.md` records the
+security controls and review.
 
 ## Docs
 
@@ -74,6 +80,9 @@ and R2 setup, backups and the restore runbook.
 |---|---|
 | [`docs/PLAN.md`](docs/PLAN.md) | The active roadmap and what is in this build |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Production deployment, backups and restore runbook |
+| [`docs/GO-LIVE.md`](docs/GO-LIVE.md) | Phase 5 staging pilot, restore drill and promotion checklist |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model, controls and security review findings |
+| [`docs/TOOLING.md`](docs/TOOLING.md) | Frontend, Rust and security tooling (including Knip and Semgrep) |
 | [`docs/HISTORY.md`](docs/HISTORY.md) | Frozen history of earlier platform work |
 | [`CONTEXT.md`](CONTEXT.md) | Domain language |
 | [`AGENT.md`](AGENT.md) | Rules for agents and contributors |

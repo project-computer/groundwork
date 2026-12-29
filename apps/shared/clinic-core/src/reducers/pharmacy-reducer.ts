@@ -3,14 +3,12 @@ import { nextSaleNumber, saleRefundedMinor } from '../domain/billing'
 import { PAYMENT_METHODS, type Batch, type Dispensing, type DispensingLine, type Payment, type PaymentMethod, type PharmacyIdentity, type PharmacyPrescription, type PharmacyState, type PrescriptionLine, type Product, type Purchase, type PurchaseLine, type Refund, type Sale, type SaleKind, type SaleLine, type StockMovement, type StockMovementType, type Supplier } from '../domain/pharmacy-document'
 import type { AuditEvent } from '../domain/types'
 import { todayKey } from '../lib/format'
-import type { SyncConfig } from '../sync/transport'
-import type { SyncOutcome, SyncResolution, SyncStatus } from '../sync/engine'
 
 /**
  * The pharmacy reducer, split from the provider (multiplatform plan T1.1):
- * pure transitions only — including the sync-authority gate and FEFO sale
- * preparation. The provider in pharmacy-store.tsx owns hydration,
- * debounced saves and polling.
+ * pure transitions only — including FEFO sale preparation. Pharmacy and
+ * billing stay local-only at go-live (ADR-0049); the provider in
+ * pharmacy-store.tsx owns hydration and debounced saves.
  */
 
 interface PharmacyRejection {
@@ -26,27 +24,6 @@ export interface PharmacySession {
   savedAt?: string
   saveError?: string
   lastRejection?: PharmacyRejection
-  /** Server connection; undefined while sync is off. */
-  syncConfig?: SyncConfig
-  /** This installation's id, as it appears in the server's device list. */
-  syncDeviceId?: string
-  syncStatus: SyncStatus
-  syncedAt?: string
-  /** The server version this device last matched. */
-  serverVersion?: number
-  syncError?: string
-  syncConflict?: PharmacySyncConflict
-  /** The user's pending answer to a conflict; consumed by the next sync cycle. */
-  syncResolution?: SyncResolution
-  /** A local change has not been acknowledged by the sync server yet. */
-  syncDirty: boolean
-}
-
-/** Another device's copy that conflicted with this device's unsynced edits. */
-interface PharmacySyncConflict {
-  version: number
-  /** Null when the conflicting copy itself could not be fetched. */
-  document: PharmacyState | null
 }
 
 export interface PharmacyStore {
@@ -54,7 +31,7 @@ export interface PharmacyStore {
   session: PharmacySession
 }
 
-export const initialPharmacySession: PharmacySession = { saveStatus: 'idle', syncStatus: 'disabled', syncDirty: false }
+export const initialPharmacySession: PharmacySession = { saveStatus: 'idle' }
 
 const uid = () => crypto.randomUUID()
 const now = () => new Date().toISOString()
@@ -81,7 +58,7 @@ interface PaymentInput {
 
 export type PharmacyAction =
   | { type: 'session'; patch: Partial<PharmacySession> }
-  | { type: 'hydrate'; data: PharmacyState; syncConfig?: SyncConfig | null; unsynced?: boolean; deviceId?: string }
+  | { type: 'hydrate'; data: PharmacyState }
   | { type: 'pharmacyUpdate'; patch: Partial<Omit<PharmacyIdentity, 'id'>> }
   | { type: 'productCreate'; product: Omit<Product, 'id' | 'version'> & { id?: string } }
   | { type: 'productUpdate'; id: string; patch: Partial<Omit<Product, 'id' | 'version'>> }
@@ -97,11 +74,6 @@ export type PharmacyAction =
   | { type: 'dispensePrescription'; prescriptionId: string; lines: { productId: string; quantity: number; prescriptionLineId?: string }[]; bill: boolean }
   | { type: 'dispensingBill'; dispensingId: string }
   | { type: 'prescriptionCreate'; prescription: Omit<PharmacyPrescription, 'id' | 'version' | 'createdAt' | 'lines'> & { lines: Omit<PrescriptionLine, 'id'>[] } }
-  | { type: 'syncConfigure'; url: string; deviceName: string; token?: string; clinicId?: string }
-  | { type: 'syncDisable' }
-  | { type: 'syncRequest' }
-  | { type: 'syncResolve'; choice: SyncResolution['choice'] }
-  | { type: 'syncSettled'; outcome: SyncOutcome<PharmacyState>; sent: PharmacyState }
   | { type: 'auditRecord'; action: string; entityType: string; entityId: string; summary: string }
 
 const reject = (store: PharmacyStore, code: string, message: string): PharmacyStore => ({
@@ -114,24 +86,9 @@ const commit = (store: PharmacyStore, data: PharmacyState, entry: { action: stri
   const event: AuditEvent = { id: uid(), occurredAt: now(), ...entry }
   return {
     ...store,
-    session: { ...store.session, lastRejection: undefined, syncDirty: true },
+    session: { ...store.session, lastRejection: undefined },
     data: { ...data, audit: [event, ...data.audit] },
   }
-}
-
-/**
- * Once the pharmacy shares its document, a stock-consuming or
- * money-finalizing action needs the central authority. Drafts (a held bill)
- * stay available offline; this refuses only the final step.
- */
-const requireSyncAuthority = (store: PharmacyStore): PharmacyStore | null => {
-  const { syncConfig, syncStatus } = store.session
-  if (!syncConfig || syncStatus === 'synced') return null
-  if (syncStatus === 'pending' || syncStatus === 'syncing') return reject(store, 'sync.in_progress', 'Wait for the current sync to finish before changing shared stock.')
-  if (syncStatus === 'offline') return reject(store, 'sync.offline', 'This device is offline. Save the bill as a draft and settle it when the sync server is reachable.')
-  if (syncStatus === 'conflict') return reject(store, 'sync.conflict', 'Resolve the sync conflict before changing shared stock.')
-  if (syncStatus === 'revoked') return reject(store, 'sync.revoked', 'This device was revoked and can no longer change shared stock.')
-  return reject(store, 'sync.required', 'Sync with the pharmacy server before changing shared stock.')
 }
 
 type Prepared<T> = { ok: true; value: T } | { ok: false; code: string; message: string }
@@ -254,14 +211,7 @@ export const pharmacyReducer = (store: PharmacyStore, action: PharmacyAction): P
   if (action.type === 'hydrate') {
     return {
       data: action.data,
-      session: {
-        ...session,
-        saveStatus: 'idle',
-        // Boot restores the connection and any change that never reached the server before the app closed.
-        syncConfig: action.syncConfig === undefined ? session.syncConfig : action.syncConfig ?? undefined,
-        syncDeviceId: action.deviceId ?? session.syncDeviceId,
-        syncDirty: action.unsynced ?? session.syncDirty,
-      },
+      session: { ...session, saveStatus: 'idle' },
     }
   }
   if (action.type === 'pharmacyUpdate') {
@@ -351,8 +301,6 @@ export const pharmacyReducer = (store: PharmacyStore, action: PharmacyAction): P
     })
   }
   if (action.type === 'purchaseReceive') {
-    const gate = requireSyncAuthority(store)
-    if (gate) return gate
     const supplier = data.suppliers.find((row) => row.id === action.supplierId)
     if (!supplier) return reject(store, 'supplier.not_found', 'Choose a supplier before receiving stock.')
     const invoiceNumber = action.invoiceNumber.trim()
@@ -433,8 +381,6 @@ export const pharmacyReducer = (store: PharmacyStore, action: PharmacyAction): P
     })
   }
   if (action.type === 'stockAdjust') {
-    const gate = requireSyncAuthority(store)
-    if (gate) return gate
     if (!action.reason.trim()) return reject(store, 'stock.reason_required', 'Give a reason for the stock adjustment.')
     if (!Number.isFinite(action.quantityDelta) || action.quantityDelta === 0) return reject(store, 'stock.invalid_quantity', 'The adjustment must change the quantity.')
     const batch = data.batches.find((row) => row.id === action.batchId)
@@ -466,8 +412,6 @@ export const pharmacyReducer = (store: PharmacyStore, action: PharmacyAction): P
     })
   }
   if (action.type === 'saleComplete') {
-    const gate = requireSyncAuthority(store)
-    if (gate) return gate
     if (action.lines.length === 0) return reject(store, 'sale.empty', 'Add at least one item to the sale.')
     const at = now()
     const saleId = uid()
@@ -541,8 +485,6 @@ export const pharmacyReducer = (store: PharmacyStore, action: PharmacyAction): P
     })
   }
   if (action.type === 'saleSettle') {
-    const gate = requireSyncAuthority(store)
-    if (gate) return gate
     const sale = data.sales.find((row) => row.id === action.saleId)
     if (!sale) return reject(store, 'sale.not_found', 'That bill no longer exists.')
     if (sale.status !== 'open') return reject(store, 'sale.not_open', 'Only an open bill can be settled; a paid sale is corrected with a refund.')
@@ -574,8 +516,6 @@ export const pharmacyReducer = (store: PharmacyStore, action: PharmacyAction): P
     })
   }
   if (action.type === 'saleRefund') {
-    const gate = requireSyncAuthority(store)
-    if (gate) return gate
     const sale = data.sales.find((row) => row.id === action.saleId)
     if (!sale) return reject(store, 'sale.not_found', 'That sale no longer exists.')
     if (sale.status !== 'paid') return reject(store, 'refund.sale_not_paid', 'Only a paid sale can be refunded.')
@@ -609,8 +549,6 @@ export const pharmacyReducer = (store: PharmacyStore, action: PharmacyAction): P
     })
   }
   if (action.type === 'dispensePrescription') {
-    const gate = requireSyncAuthority(store)
-    if (gate) return gate
     const prescription = data.prescriptions.find((row) => row.id === action.prescriptionId)
     if (!prescription) return reject(store, 'prescription.not_found', 'That prescription no longer exists.')
     if (action.lines.length === 0) return reject(store, 'dispensing.empty', 'Choose at least one item to dispense.')
@@ -697,92 +635,6 @@ export const pharmacyReducer = (store: PharmacyStore, action: PharmacyAction): P
       entityId: prescription.id,
       summary: `Recorded a prescription for ${patientName} (${lines.length} lines).`,
     })
-  }
-  if (action.type === 'syncConfigure') {
-    const url = action.url.trim()
-    if (!/^https?:\/\/\S+$/i.test(url)) {
-      return reject(store, 'sync.invalid_url', 'Enter the sync server address starting with http:// or https://.')
-    }
-    // Connecting always uploads the local document; editing an existing
-    // connection (a renamed device, a new token) changes no record. Pointing
-    // at a different server/clinic forgets the old server's acknowledgement
-    // (BUG-12, pharmacy parity with the clinic store).
-    const clinicId = action.clinicId?.trim() || undefined
-    const connectionChanged = !session.syncConfig || session.syncConfig.url !== url || session.syncConfig.clinicId !== clinicId
-    return {
-      ...store,
-      session: {
-        ...session,
-        syncConfig: { url, token: action.token?.trim() || undefined, deviceName: action.deviceName.trim() || 'This device', clinicId },
-        syncStatus: 'pending',
-        syncDirty: connectionChanged ? true : session.syncDirty,
-        serverVersion: connectionChanged ? undefined : session.serverVersion,
-        syncedAt: connectionChanged ? undefined : session.syncedAt,
-        syncConflict: undefined,
-        syncError: undefined,
-        lastRejection: undefined,
-      },
-    }
-  }
-  if (action.type === 'syncDisable') {
-    // Turning sync off removes only the connection; every record stays on this device.
-    return { ...store, session: { ...session, syncConfig: undefined, syncStatus: 'disabled', syncConflict: undefined, syncError: undefined } }
-  }
-  if (action.type === 'syncRequest') {
-    if (!session.syncConfig || session.syncStatus === 'revoked') return store
-    return { ...store, session: { ...session, syncStatus: 'pending' } }
-  }
-  if (action.type === 'syncResolve') {
-    if (!session.syncConflict) return reject(store, 'sync.no_conflict', 'There is no sync conflict to resolve.')
-    return {
-      ...store,
-      session: {
-        ...session,
-        syncConflict: undefined,
-        syncStatus: 'pending',
-        syncResolution: { choice: action.choice, version: session.syncConflict.version },
-        // Keeping the local copy is a deliberate overwrite, so it must have something to push.
-        syncDirty: action.choice === 'local',
-      },
-    }
-  }
-  if (action.type === 'syncSettled') {
-    const { outcome } = action
-    // An edit made while the cycle was running is never acknowledged by it.
-    const stale = data !== action.sent
-    const settled: PharmacySession = { ...session, syncResolution: undefined, syncError: undefined, syncConflict: undefined }
-    if (outcome.type === 'pulled') {
-      // The server's copy is adopted only over a document that stayed still;
-      // otherwise the pending edit is pushed against the old version and the
-      // server answers with a conflict the user can see.
-      if (stale) return { ...store, session: { ...settled, syncStatus: 'pending' } }
-      return {
-        data: outcome.document,
-        session: { ...settled, saveStatus: 'idle', syncStatus: 'synced', serverVersion: outcome.version, syncedAt: now(), syncDirty: false },
-      }
-    }
-    if (outcome.type === 'pushed') {
-      return {
-        ...store,
-        session: {
-          ...settled,
-          syncStatus: stale ? 'pending' : 'synced',
-          serverVersion: outcome.version,
-          syncedAt: now(),
-          // Whatever was edited after the push started is still unacknowledged.
-          syncDirty: stale,
-        },
-      }
-    }
-    if (outcome.type === 'up-to-date') {
-      return { ...store, session: { ...settled, syncStatus: 'synced', serverVersion: outcome.version, syncedAt: now() } }
-    }
-    if (outcome.type === 'conflict') {
-      return { ...store, session: { ...session, syncStatus: 'conflict', syncConflict: { version: outcome.version, document: outcome.document } } }
-    }
-    if (outcome.type === 'revoked') return { ...store, session: { ...settled, syncStatus: 'revoked' } }
-    if (outcome.type === 'network') return { ...store, session: { ...settled, syncStatus: outcome.online ? 'failed' : 'offline' } }
-    return { ...store, session: { ...settled, syncStatus: 'failed', syncError: outcome.message } }
   }
   if (action.type === 'auditRecord') {
     return commit(store, data, action)

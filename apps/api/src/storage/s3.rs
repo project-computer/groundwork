@@ -67,6 +67,22 @@ impl S3Storage {
         Ok(request.uri().to_string())
     }
 
+    /// Presigned GET URL so device token holders can view uploaded bytes
+    /// without exposing the bucket.
+    pub async fn presign_get(&self, key: &str) -> Result<String, AppError> {
+        let presigning = PresigningConfig::expires_in(self.presign_ttl)
+            .map_err(|error| AppError::Storage(error.to_string()))?;
+        let request = self
+            .client
+            .get_object()
+            .bucket(&self.bucket)
+            .key(key)
+            .presigned(presigning)
+            .await
+            .map_err(|error| AppError::Storage(error.to_string()))?;
+        Ok(request.uri().to_string())
+    }
+
     /// Returns the stored object's size, or `None` when no object exists for
     /// the key. Used by `media/confirm` to verify an upload before the
     /// attachment becomes visible.
