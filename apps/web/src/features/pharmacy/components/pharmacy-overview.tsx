@@ -10,6 +10,7 @@ import { salePaidMinor } from '@/shared/domain/billing'
 import { formatDate, formatExpiry, formatMoney, formatQuantity, stockMovementLabel, todayKey } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { EmptyState, Panel, Pill, StatChip, StatChips } from '@/shared/ui/patterns/fields'
+import { licenseProfileStatus } from '../license-profile'
 
 interface PharmacyOverviewProps {
   onAddProduct: () => void
@@ -43,6 +44,7 @@ export const PharmacyOverview = ({ onAddProduct, onReceive, onOpenTab }: Pharmac
   const openBills = data.sales.filter((sale) => sale.status === 'open')
   const pendingMinor = openBills.reduce((total, sale) => total + (sale.totalMinor - salePaidMinor(sale)), 0)
   const expiredCount = attention.filter((row) => row.expired).length
+  const licenseStatus = licenseProfileStatus(data.pharmacy.license, today)
 
   const attentionRows = [
     ...outOfStock.map((product) => ({ key: `out-${product.id}`, title: product.name, detail: t`No available stock`, tone: 'bad' as const })),
@@ -235,9 +237,19 @@ export const PharmacyOverview = ({ onAddProduct, onReceive, onOpenTab }: Pharmac
                     <Trans>Premises, documents and responsible practitioner.</Trans>
                   </span>
                 </span>
-                <Pill tone="muted">
-                  <Trans>Not configured</Trans>
-                </Pill>
+                {licenseStatus === 'missing' ? (
+                  <Pill tone="muted">
+                    <Trans>Not configured</Trans>
+                  </Pill>
+                ) : licenseStatus === 'incomplete' ? (
+                  <Pill tone="warn" dot>
+                    <Trans>Incomplete</Trans>
+                  </Pill>
+                ) : (
+                  <Pill tone="ok">
+                    <Trans>Recorded</Trans>
+                  </Pill>
+                )}
               </li>
               <li>
                 <span className="cell-stack">

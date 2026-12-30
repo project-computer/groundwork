@@ -1,6 +1,6 @@
 import { useClinic } from '@/app/store/store'
-import { deletePhoto, downscaleImage, PhotoError, putPhoto } from '@/shared/api/photos'
-import type { Attachment } from '@/shared/domain/types'
+import { addAttachment, createAttachment } from '@/shared/api/attachments'
+import { deletePhoto, PhotoError } from '@/shared/api/photos'
 import { noteImageToken } from '@/shared/lib/note-images'
 
 export interface PasteImagesResult {
@@ -44,27 +44,10 @@ export const usePastedImages = (patientId: string, visitId: string) => {
     for (const file of files) {
       try {
         // oxlint-disable-next-line no-await-in-loop -- sequential so the reducer sees each attachment before the next
-        const blob = await downscaleImage(file)
-        const id = crypto.randomUUID()
-        // oxlint-disable-next-line no-await-in-loop
-        const stored = await putPhoto(id, blob)
+        const candidate = await createAttachment({ file, kind: 'photo', caption, patientId, visitId, downscale: true })
         const existing = data.attachments.find(
-          (attachment) => attachment.patientId === patientId && attachment.contentHash && attachment.contentHash === stored.contentHash,
+          (attachment) => attachment.patientId === patientId && attachment.contentHash && attachment.contentHash === candidate.contentHash,
         )
-        const candidate: Attachment = {
-          id,
-          patientId,
-          visitId,
-          kind: 'photo',
-          caption,
-          mime: stored.mime,
-          bytes: stored.bytes,
-          storage: stored.storage,
-          storageKey: stored.storageKey,
-          contentHash: stored.contentHash,
-          uploadStatus: 'pending',
-          createdAt: new Date().toISOString(),
-        }
         if (existing) {
           // oxlint-disable-next-line no-await-in-loop -- remove the duplicate bytes we just wrote
           await deletePhoto(candidate)
@@ -73,11 +56,11 @@ export const usePastedImages = (patientId: string, visitId: string) => {
         }
         // Same single-pass verdict as the attachment dialog (BUG-16): a
         // refused attachment never leaves orphan bytes behind.
-        const verdict = dispatch({ type: 'attachmentAdd', attachment: candidate })
-        if (!verdict.accepted) {
+        const outcome = addAttachment(dispatch, candidate)
+        if (!outcome.accepted) {
           // oxlint-disable-next-line no-await-in-loop
-          await deletePhoto(candidate)
-          return { tokens, error: verdict.rejection.message }
+          await outcome.cleanup
+          return { tokens, error: outcome.message }
         }
         tokens.push(noteImageToken(candidate.id, caption))
       } catch (error) {

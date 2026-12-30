@@ -6,7 +6,7 @@ use axum::{
     routing::{get, post},
 };
 use chrono::Utc;
-use serde::de::DeserializeOwned;
+use serde::Deserialize;
 use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
@@ -34,8 +34,16 @@ use super::extract::{ApiJson, ApiQuery, CurrentDevice};
 const PULL_CHANGE_LIMIT: i64 = 1_000;
 
 /// Upper bound on one push batch. The request body limit already bounds
-/// bytes; this also bounds the number of sequential transactions per request.
+/// bytes; this also bounds the number of savepoints in the batch transaction.
 const MAX_PUSH_MUTATIONS: usize = 200;
+
+/// Static savepoint name reused for each mutation in a push batch: a
+/// per-mutation domain rejection rolls back only its own dedup/effect rows
+/// while the rest of the batch still commits together. Savepoints are
+/// per-transaction and the name is reusable once rolled back and released.
+const SAVEPOINT_SQL: &str = "SAVEPOINT push_mutation";
+const RELEASE_SAVEPOINT_SQL: &str = "RELEASE SAVEPOINT push_mutation";
+const ROLLBACK_TO_SAVEPOINT_SQL: &str = "ROLLBACK TO SAVEPOINT push_mutation";
 
 const OWNER_SQL: &str = "SELECT id, full_name AS name, phone, email, address, updated_at
      FROM clients WHERE clinic_id = $1 AND id = ANY($2)
@@ -73,9 +81,11 @@ pub(crate) fn routes() -> Router<AppState> {
         .route("/v1/sync/pull", get(pull))
 }
 
-/// Accepts a batch of idempotent mutations. Each mutation is applied in its
-/// own transaction; a locked Visit is reported per-mutation so the client can
-/// offer the amendment dialog without losing the rest of the batch.
+/// Accepts a batch of idempotent mutations. The whole batch runs in one
+/// transaction with one per-clinic advisory lock; each mutation is guarded by
+/// a savepoint so a locked Visit or missing target is reported per-mutation
+/// (rolling back only that mutation's dedup/effect rows) while the rest of
+/// the batch still applies and commits together.
 pub(crate) async fn push(
     State(state): State<AppState>,
     CurrentDevice(device): CurrentDevice,
@@ -90,13 +100,45 @@ pub(crate) async fn push(
         validation::non_nil(mutation.mutation_id, "mutation_id")?;
         validation::non_nil(mutation.entity_id, "entity_id")?;
     }
-    let mut results = Vec::with_capacity(request.mutations.len());
+    // Parse and validate every payload before touching the database so a bad
+    // mutation fails the whole batch with the existing 422 contract and no
+    // partial writes. Duplicate mutations still validate first, as before.
+    let mut parsed = Vec::with_capacity(request.mutations.len());
     for mutation in &request.mutations {
-        results.push(push_outcome(
-            mutation,
-            apply_mutation(&state.db, device, mutation).await,
-        )?);
+        parsed.push(ParsedMutation::from_mutation(mutation)?);
     }
+
+    let mut results = Vec::with_capacity(request.mutations.len());
+    if !request.mutations.is_empty() {
+        let mut tx = state.db.begin().await?;
+        change_log::lock_clinic(tx.as_mut(), device.clinic_id).await?;
+
+        for (mutation, parsed) in request.mutations.iter().zip(parsed) {
+            sqlx::query(SAVEPOINT_SQL).execute(tx.as_mut()).await?;
+            let result = match apply_mutation(&mut tx, device, mutation, parsed).await {
+                Ok(result) => {
+                    sqlx::query(RELEASE_SAVEPOINT_SQL)
+                        .execute(tx.as_mut())
+                        .await?;
+                    Ok(result)
+                }
+                Err(error @ (AppError::VisitLocked | AppError::NotFound)) => {
+                    sqlx::query(ROLLBACK_TO_SAVEPOINT_SQL)
+                        .execute(tx.as_mut())
+                        .await?;
+                    sqlx::query(RELEASE_SAVEPOINT_SQL)
+                        .execute(tx.as_mut())
+                        .await?;
+                    push_outcome(mutation, Err(error))
+                }
+                Err(error) => Err(error),
+            };
+            results.push(result?);
+        }
+
+        tx.commit().await?;
+    }
+
     Ok(Json(PushResponse {
         results,
         server_time: Utc::now(),
@@ -254,8 +296,11 @@ impl ParsedMutation {
     }
 }
 
-fn parse_payload<T: DeserializeOwned>(mutation: &Mutation, label: &str) -> Result<T, AppError> {
-    serde_json::from_value(mutation.payload.clone())
+fn parse_payload<'de, T: Deserialize<'de>>(
+    mutation: &'de Mutation,
+    label: &str,
+) -> Result<T, AppError> {
+    T::deserialize(&mutation.payload)
         .map_err(|error| AppError::validation(format!("invalid {label} payload: {error}")))
 }
 
@@ -409,16 +454,13 @@ fn push_outcome(
 }
 
 async fn apply_mutation(
-    pool: &PgPool,
+    tx: &mut Transaction<'_, Postgres>,
     device: AuthDevice,
     mutation: &Mutation,
+    parsed: ParsedMutation,
 ) -> Result<PushResult, AppError> {
-    let parsed = ParsedMutation::from_mutation(mutation)?;
     let clinic_id = device.clinic_id;
     let device_id = Some(device.device_id);
-
-    let mut tx = pool.begin().await?;
-    change_log::lock_clinic(tx.as_mut(), clinic_id).await?;
 
     // The deduplication log is written in the same transaction as the effect:
     // a retry of an applied mutation is a no-op, and a rolled-back mutation can
@@ -434,25 +476,23 @@ async fn apply_mutation(
     .await?;
 
     if fresh.is_none() {
-        tx.commit().await?;
         return Ok(PushResult::duplicate(mutation.mutation_id));
     }
 
     match parsed {
         ParsedMutation::Owner(payload) => {
-            apply_owner(&mut tx, clinic_id, mutation.entity_id, &payload, device_id).await?;
+            apply_owner(tx, clinic_id, mutation.entity_id, &payload, device_id).await?;
         }
         ParsedMutation::Patient(payload) => {
-            apply_patient(&mut tx, clinic_id, mutation.entity_id, &payload, device_id).await?;
+            apply_patient(tx, clinic_id, mutation.entity_id, &payload, device_id).await?;
         }
         ParsedMutation::Visit(payload) => {
-            apply_visit_mutation(&mut tx, clinic_id, mutation.entity_id, &payload, device_id)
-                .await?;
+            apply_visit_mutation(tx, clinic_id, mutation.entity_id, &payload, device_id).await?;
         }
         ParsedMutation::Section(payload) => {
-            let visit = locked_visit(&mut tx, clinic_id, mutation.entity_id).await?;
+            let visit = locked_visit(tx, clinic_id, mutation.entity_id).await?;
             apply_section(
-                &mut tx,
+                tx,
                 clinic_id,
                 visit,
                 &payload,
@@ -462,9 +502,9 @@ async fn apply_mutation(
             .await?;
         }
         ParsedMutation::Treatment(payload) => {
-            let visit = locked_visit(&mut tx, clinic_id, payload.visit_id).await?;
-            apply_treatment(&mut tx, clinic_id, visit.id, mutation.entity_id, &payload).await?;
-            touch_visit(&mut tx, clinic_id, visit.id, device_id).await?;
+            let visit = locked_visit(tx, clinic_id, payload.visit_id).await?;
+            apply_treatment(tx, clinic_id, visit.id, mutation.entity_id, &payload).await?;
+            touch_visit(tx, clinic_id, visit.id, device_id).await?;
             change_log::record(
                 tx.as_mut(),
                 clinic_id,
@@ -475,9 +515,9 @@ async fn apply_mutation(
             .await?;
         }
         ParsedMutation::Prescription(payload) => {
-            let visit = locked_visit(&mut tx, clinic_id, payload.visit_id).await?;
-            apply_prescription(&mut tx, clinic_id, visit.id, mutation.entity_id, &payload).await?;
-            touch_visit(&mut tx, clinic_id, visit.id, device_id).await?;
+            let visit = locked_visit(tx, clinic_id, payload.visit_id).await?;
+            apply_prescription(tx, clinic_id, visit.id, mutation.entity_id, &payload).await?;
+            touch_visit(tx, clinic_id, visit.id, device_id).await?;
             change_log::record(
                 tx.as_mut(),
                 clinic_id,
@@ -489,7 +529,6 @@ async fn apply_mutation(
         }
     }
 
-    tx.commit().await?;
     Ok(PushResult::applied(mutation.mutation_id))
 }
 

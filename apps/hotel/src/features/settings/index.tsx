@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { DownloadIcon } from '@solar-icons/react/linear/download'
 import { useApi, type HotelSettings } from '@/app/api/api-provider'
 import { errorMessage, useQuery } from '@/app/api/use-query'
+import { downloadBlob } from '@/shared/lib/download'
 import { CURRENCIES, todayKey } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -171,14 +172,7 @@ const ExportPanel = () => {
       const data = await api.exportData()
       const fileName = `hotel-export-${todayKey()}.json`
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = fileName
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
+      downloadBlob(fileName, blob)
       setDownloaded(fileName)
     } catch (caught) {
       setError(errorMessage(caught))

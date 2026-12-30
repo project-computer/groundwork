@@ -9,7 +9,8 @@ import { Modal } from '@/shared/ui/patterns/modal'
 import { EmptyState, Field, Pill } from '@/shared/ui/patterns/fields'
 import { useClinic } from '@/app/store/store'
 import { formatBytes, formatDate } from '@/shared/lib/format'
-import { deletePhoto, downscaleImage, PhotoError, putPhoto } from '@/shared/api/photos'
+import { addAttachment, createAttachment } from '@/shared/api/attachments'
+import { deletePhoto, PhotoError } from '@/shared/api/photos'
 import type { Attachment, Patient, Visit } from '@/shared/domain/types'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -221,31 +222,22 @@ const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: Att
         // Photos are downscaled before storage so they stay fast to browse;
         // documents keep their original bytes. Either way the file stays
         // selected, so a failed store retries without re-choosing it.
-        const blob = isPhoto ? await downscaleImage(pending.file) : pending.file
-        const id = crypto.randomUUID()
-        const stored = await putPhoto(id, blob)
-        const attachment: Attachment = {
-          id,
-          patientId: patient.id,
-          visitId: visitId || undefined,
+        const attachment = await createAttachment({
+          file: pending.file,
           kind: pending.kind,
           caption: caption.trim(),
-          mime: stored.mime,
-          bytes: stored.bytes,
-          storage: stored.storage,
-          storageKey: stored.storageKey,
-          contentHash: stored.contentHash,
-          uploadStatus: 'pending',
-          createdAt: new Date().toISOString(),
-        }
+          patientId: patient.id,
+          visitId,
+          downscale: isPhoto,
+        })
         // The dispatch returns its verdict from the single reducer pass:
         // accepted closes the dialog; refused (duplicate content, gone
         // patient) deletes the just-stored bytes again and explains why here,
         // so no orphan blob is left behind (BUG-16).
-        const verdict = dispatch({ type: 'attachmentAdd', attachment })
-        if (!verdict.accepted) {
-          void deletePhoto(attachment)
-          setError(verdict.rejection.message)
+        const outcome = addAttachment(dispatch, attachment)
+        if (!outcome.accepted) {
+          void outcome.cleanup
+          setError(outcome.message)
           setBusy(false)
         } else {
           onClose()

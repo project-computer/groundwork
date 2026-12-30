@@ -1,5 +1,8 @@
 # Go-live validation (Phase 5)
 
+See also [`SCALE-AND-RESILIENCE.md`](SCALE-AND-RESILIENCE.md) for the risk
+register, backup/DR tiers and the incremental rollout gates.
+
 Run every check on **staging** against the commit-tagged images before
 promoting the identical tag to production. The deployment steps and operator
 commands are in [`DEPLOYMENT.md`](DEPLOYMENT.md). Record timestamps, image tag,

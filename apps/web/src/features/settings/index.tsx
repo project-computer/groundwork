@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { useClinic } from '@/app/store/store'
+import { downloadBlob } from '@/shared/lib/download'
 import { formatTime, todayKey } from '@/shared/lib/format'
 import { getTheme, setTheme, subscribeTheme, THEME_CHOICES, type ThemeChoice } from '@/shared/lib/theme'
 import { LOCALES, localeLabel, useLocale } from '@/shared/lib/i18n'
@@ -51,14 +52,7 @@ export const SettingsView = () => {
     const blob = new Blob([JSON.stringify({ format: 'vetcare-export', version: 1, exportedAt: new Date().toISOString(), state: data }, null, 2)], {
       type: 'application/json',
     })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `vetcare-export-${todayKey()}.json`
-    document.body.append(anchor)
-    anchor.click()
-    anchor.remove()
-    window.setTimeout(() => URL.revokeObjectURL(url), 0)
+    downloadBlob(`vetcare-export-${todayKey()}.json`, blob)
     dispatch({
       type: 'auditRecord',
       action: 'data.export',

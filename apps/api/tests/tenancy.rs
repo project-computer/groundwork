@@ -1485,6 +1485,192 @@ async fn sync_push_pull_dedupe_cursor_locking_and_amendments() {
 }
 
 #[tokio::test]
+async fn sync_push_batch_isolates_per_mutation_rejections_in_one_transaction() {
+    let Some(ctx) = TestContext::setup().await else {
+        return;
+    };
+    let device = clinic_with_device(&ctx).await;
+    let (_, draft_visit) = create_patient_and_visit(&ctx, &device.token).await;
+    let (_, locked_visit) = create_patient_and_visit(&ctx, &device.token).await;
+
+    let (status, body) = send(
+        &ctx.app,
+        Method::POST,
+        &format!("/v1/visits/{locked_visit}/finalize"),
+        Some(&device.token),
+        Some(json!({ "finalized_by": Uuid::new_v4() })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "finalize: {body}");
+    assert_eq!(body["status"], "finalized");
+
+    let (status, body) = pull(&ctx, &device.token, None).await;
+    assert_eq!(status, StatusCode::OK);
+    let cursor_before = body["cursor"].as_i64().expect("numeric cursor");
+
+    let applied_section = Uuid::new_v4();
+    let rejected_section = Uuid::new_v4();
+    let applied_treatment = Uuid::new_v4();
+    let treatment_id = Uuid::new_v4();
+    let batch = vec![
+        mutation(
+            applied_section,
+            "visit_section",
+            draft_visit,
+            json!({ "section": "cc", "cc": "vomiting" }),
+            100,
+        ),
+        mutation(
+            rejected_section,
+            "visit_section",
+            locked_visit,
+            json!({ "section": "cc", "cc": "late edit" }),
+            101,
+        ),
+        mutation(
+            applied_treatment,
+            "visit_treatment",
+            treatment_id,
+            json!({ "visit_id": draft_visit, "name": "IV fluids", "notes": "500 ml" }),
+            102,
+        ),
+    ];
+
+    let (status, body) = push(&ctx, &device.token, batch.clone()).await;
+    assert_eq!(status, StatusCode::OK, "push: {body}");
+    let results = body["results"].as_array().expect("results array");
+    assert_eq!(results.len(), 3);
+    assert_eq!(results[0]["mutation_id"], applied_section.to_string());
+    assert_eq!(results[0]["status"], "applied");
+    assert_eq!(results[1]["mutation_id"], rejected_section.to_string());
+    assert_eq!(results[1]["status"], "rejected");
+    assert_eq!(results[1]["code"], "VISIT_LOCKED");
+    assert_eq!(results[2]["mutation_id"], applied_treatment.to_string());
+    assert_eq!(results[2]["status"], "applied");
+
+    // Both valid mutations around the rejection persisted; the rejected edit
+    // was rolled back to its savepoint and left neither data nor dedup rows.
+    let draft_cc: String = sqlx::query_scalar("SELECT cc FROM visits WHERE id = $1")
+        .bind(draft_visit)
+        .fetch_one(&ctx.pool)
+        .await
+        .expect("draft visit row");
+    assert_eq!(draft_cc, "vomiting");
+    let locked_cc: String = sqlx::query_scalar("SELECT cc FROM visits WHERE id = $1")
+        .bind(locked_visit)
+        .fetch_one(&ctx.pool)
+        .await
+        .expect("locked visit row");
+    assert_eq!(locked_cc, "");
+    let treatment_count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM visit_treatments WHERE id = $1 AND clinic_id = $2",
+    )
+    .bind(treatment_id)
+    .bind(device.clinic_id)
+    .fetch_one(&ctx.pool)
+    .await
+    .expect("treatment count");
+    assert_eq!(treatment_count, 1);
+
+    let mut processed: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT mutation_id FROM processed_mutations
+         WHERE clinic_id = $1 AND mutation_id = ANY($2)",
+    )
+    .bind(device.clinic_id)
+    .bind(vec![applied_section, rejected_section, applied_treatment])
+    .fetch_all(&ctx.pool)
+    .await
+    .expect("processed mutations");
+    processed.sort();
+    let mut expected_processed = vec![applied_section, applied_treatment];
+    expected_processed.sort();
+    assert_eq!(
+        processed, expected_processed,
+        "only applied mutations stay in processed_mutations"
+    );
+
+    let (status, body) = pull(&ctx, &device.token, Some(cursor_before)).await;
+    assert_eq!(status, StatusCode::OK);
+    let cursor_after = body["cursor"].as_i64().expect("numeric cursor");
+    assert!(cursor_after > cursor_before);
+    assert_eq!(
+        identifiers(&body["visits"]),
+        HashSet::from([draft_visit.to_string()]),
+        "the locked visit must not receive a change-log row"
+    );
+    assert_eq!(
+        identifiers(&body["treatments"]),
+        HashSet::from([treatment_id.to_string()])
+    );
+
+    // Retrying the same batch: applied mutations are duplicates, the rejected
+    // one is rejected again (it was never recorded as processed), and no new
+    // side effects or change-log rows appear.
+    let (status, body) = push(&ctx, &device.token, batch).await;
+    assert_eq!(status, StatusCode::OK, "retry push: {body}");
+    let results = body["results"].as_array().expect("results array");
+    assert_eq!(results.len(), 3);
+    assert_eq!(results[0]["status"], "duplicate");
+    assert_eq!(results[1]["status"], "rejected");
+    assert_eq!(results[1]["code"], "VISIT_LOCKED");
+    assert_eq!(results[2]["status"], "duplicate");
+
+    let (status, body) = pull(&ctx, &device.token, Some(cursor_after)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["cursor"], cursor_after);
+    assert!(body["visits"].as_array().expect("visits").is_empty());
+    assert!(
+        body["treatments"]
+            .as_array()
+            .expect("treatments")
+            .is_empty()
+    );
+
+    // A validation error anywhere in the batch still returns 422 and now
+    // rolls back the whole batch, including earlier valid mutations.
+    let unapplied_owner = Uuid::new_v4();
+    let unapplied_owner_mutation = Uuid::new_v4();
+    let (status, body) = push(
+        &ctx,
+        &device.token,
+        vec![
+            mutation(
+                unapplied_owner_mutation,
+                "owner",
+                unapplied_owner,
+                json!({ "name": "Somchai", "phone": "0800000000" }),
+                200,
+            ),
+            mutation(
+                Uuid::new_v4(),
+                "visit_prescription",
+                Uuid::new_v4(),
+                json!({ "visit_id": draft_visit }),
+                201,
+            ),
+        ],
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(body["code"], "VALIDATION");
+    let owner_rows: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM clients WHERE id = $1")
+        .bind(unapplied_owner)
+        .fetch_one(&ctx.pool)
+        .await
+        .expect("owner count");
+    assert_eq!(owner_rows, 0);
+    let owner_processed: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM processed_mutations WHERE clinic_id = $1 AND mutation_id = $2",
+    )
+    .bind(device.clinic_id)
+    .bind(unapplied_owner_mutation)
+    .fetch_one(&ctx.pool)
+    .await
+    .expect("owner processed count");
+    assert_eq!(owner_processed, 0);
+}
+
+#[tokio::test]
 async fn change_log_cursor_paginates_in_batches_of_one_thousand() {
     let Some(ctx) = TestContext::setup().await else {
         return;

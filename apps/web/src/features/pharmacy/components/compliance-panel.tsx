@@ -5,6 +5,7 @@ import { DownloadIcon } from '@solar-icons/react/linear/download'
 import { ShieldCheckIcon } from '@solar-icons/react/linear/shield-check'
 import { usePharmacy } from '@/app/store/pharmacy-store'
 import { attentionBatches, batchRemaining, expiresWithin, isExpired } from '@/shared/domain/pharmacy'
+import { downloadBlob } from '@/shared/lib/download'
 import { formatDate, formatMoney, formatQuantity, stockMovementLabel, todayKey } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -82,14 +83,7 @@ export const CompliancePanel = () => {
       audit: data.audit,
     }
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `vetcare-compliance-${today}.json`
-    document.body.append(anchor)
-    anchor.click()
-    anchor.remove()
-    window.setTimeout(() => URL.revokeObjectURL(url), 0)
+    downloadBlob(`vetcare-compliance-${today}.json`, blob)
     // The export itself is an event worth keeping in the trail.
     dispatch({
       type: 'auditRecord',

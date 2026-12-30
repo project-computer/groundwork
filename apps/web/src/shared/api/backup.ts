@@ -1,4 +1,5 @@
 import { unzipSync, zipSync } from 'fflate'
+import { downloadBlob } from '@/shared/lib/download'
 import { sha256Hex } from '@/shared/lib/hash'
 import { isTauriRuntime } from '@/shared/lib/platform'
 import { parseClinicState } from './persistence'
@@ -153,15 +154,7 @@ const createBackupWeb = async (state: ClinicState): Promise<string> => {
     { mtime: new Date() },
   )
   const blob = new Blob([archive as BlobPart], { type: 'application/zip' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = `vetcare-backup-${today()}.zip`
-  document.body.append(anchor)
-  anchor.click()
-  anchor.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 0)
-  return anchor.download
+  return downloadBlob(`vetcare-backup-${today()}.zip`, blob)
 }
 
 const pickWebFile = (): Promise<File | null> =>

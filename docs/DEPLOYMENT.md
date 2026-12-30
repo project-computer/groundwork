@@ -227,6 +227,10 @@ database. Repeat the whole procedure for `prod` when promoting.
 
 ## Backups
 
+Capacity, retention and point-in-time recovery planning live in
+[`SCALE-AND-RESILIENCE.md`](SCALE-AND-RESILIENCE.md). The current backup
+mechanism and restore runbook are below.
+
 `deploy/backup/backup.sh` runs `pg_dump --format=custom`, encrypts the stream
 with the age recipient before it touches disk, uploads it to the
 environment's R2 backup bucket under `backups/`, and removes objects older

@@ -174,11 +174,11 @@ pub(crate) async fn create(
         return Err(AppError::NotFound);
     }
 
-    let allergies = serde_json::to_value(body.allergies.clone().unwrap_or_default())
+    let allergies = serde_json::to_value(body.allergies.as_deref().unwrap_or(&[]))
         .map_err(|error| AppError::validation(format!("invalid allergies: {error}")))?;
-    let medical_alerts = serde_json::to_value(body.medical_alerts.clone().unwrap_or_default())
+    let medical_alerts = serde_json::to_value(body.medical_alerts.as_deref().unwrap_or(&[]))
         .map_err(|error| AppError::validation(format!("invalid medical_alerts: {error}")))?;
-    let diagnoses = serde_json::to_value(body.diagnoses.clone().unwrap_or_default())
+    let diagnoses = serde_json::to_value(body.diagnoses.as_deref().unwrap_or(&[]))
         .map_err(|error| AppError::validation(format!("invalid diagnoses: {error}")))?;
     let weight = body
         .weight_kg
@@ -254,7 +254,6 @@ fn validate_new_patient(body: &NewPatientRequest) -> Result<(), AppError> {
     validation::optional_text(body.owner.email.as_deref(), "owner email", 254)?;
     validation::optional_text(body.owner.address.as_deref(), "owner address", 500)?;
     validation::optional_text(body.alerts_text.as_deref(), "alerts_text", MAX_MEDIUM_TEXT)?;
-    let diagnoses = body.diagnoses.clone().unwrap_or_default();
     validate_patient_fields(&PatientFields {
         name: &body.name,
         species: &body.species,
@@ -265,7 +264,7 @@ fn validate_new_patient(body: &NewPatientRequest) -> Result<(), AppError> {
         microchip: body.microchip.as_deref(),
         allergies: body.allergies.as_deref().unwrap_or(&[]),
         medical_alerts: body.medical_alerts.as_deref().unwrap_or(&[]),
-        diagnoses: &diagnoses,
+        diagnoses: body.diagnoses.as_deref().unwrap_or(&[]),
     })
 }
 

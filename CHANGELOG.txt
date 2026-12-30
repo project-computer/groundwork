@@ -4,6 +4,51 @@ VetCare changelog
 Plain-text log of delivered changes. Newest entry first. One block per version;
 never rewrite an older block.
 
+0.5.5 - 2026-12-31
+------------------
+- Database/runtime performance:
+  - Sync push now runs a whole batch in ONE transaction with one per-clinic
+    advisory lock and a savepoint per mutation: a finalized-visit rejection or
+    missing target rolls back only that mutation (same rejected codes and
+    per-mutation order), while the rest commit together. An N-mutation batch
+    drops from N transactions/locks/commits to 1. Payloads are parsed once up
+    front without cloning each JSON value; a validation error rolls back the
+    whole batch instead of leaving partial writes. New integration test covers
+    applied + VISIT_LOCKED + applied, retry duplicates and rollback-on-422.
+  - New forward-only migration 0004_performance.sql adds four targeted
+    indexes: clinics enrolment-token partial index, processed_mutations
+    (clinic_id, processed_at), pending-media partial index for sweeps, and
+    visits (clinic_id, status, updated_at DESC) for status-filtered lists.
+    Trigram indexes for patient search were measured and deliberately skipped
+    (the joined OR + ORDER BY LIMIT query does not use them; documented in the
+    migration and scaling doc).
+  - Both APIs set pool acquire (5s), idle (5m) and max-lifetime (30m) timeouts;
+    patient creation no longer clones optional lists before validation/JSON.
+- Web/hotel readability and logic:
+  - Pharmacy overview license pill now reflects the saved license profile
+    (Not configured / Incomplete / Recorded) instead of a hard-coded
+    "Not configured" placeholder; helper + unit tests added.
+  - Sync badges use one shared status ladder and pill component (panel vs
+    topbar wording preserved); Enrol/Reconnect forms share submit/error wiring.
+  - Attachment creation and dispatch-with-cleanup are shared by FilesPanel and
+    pasted note images, preserving their dedupe/caption/delete behavior.
+  - One downloadBlob helper (deferred object-URL revoke) is used across web
+    backup/exports and hotel settings, fixing hotel's immediate revoke.
+  - Added unit tests for license profile, sync status, downloads and the new
+    shared helpers.
+- Documentation: new docs/SCALE-AND-RESILIENCE.md covering the bottleneck and
+  capacity model (with measured query/index findings), connection-pool math,
+  retention/archival plan, backup/DR tiers (RPO/RTO), production risk register
+  and phased trigger-based rollout; linked from docs/README, DEPLOYMENT and
+  GO-LIVE. Refreshed docs/screenshots/web/pharmacy-overview.png to show the
+  saved license as Recorded.
+- Verification: pnpm typecheck/test/lint/build across all JS packages, web
+  unit and browser component subset, knip, pnpm audit, cargo fmt/clippy/test
+  for vetcare-api, groundwork-hotel-api and groundwork-api-common (including
+  PostgreSQL 18 integration tests and the new batch-rejection test), cargo
+  audit (0 vulnerabilities, documented chrono unmaintained warning). No
+  production environment or deployment was touched.
+
 0.5.4 - 2026-12-31
 ------------------
 - Security hardening:

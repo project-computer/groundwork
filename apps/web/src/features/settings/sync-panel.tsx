@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useClinic, useSyncDevices, useSyncEnrolment } from '@/app/store/store'
 import { formatDate, formatTime } from '@/shared/lib/format'
@@ -6,6 +6,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { DataTable } from '@/shared/ui/patterns/data-table'
 import { Field, Panel, Pill } from '@/shared/ui/patterns/fields'
+import { SyncStatusPill } from '@/shared/ui/patterns/sync-status-pill'
 
 /**
  * Settings → Synchronization. Clinical records (owners, patients, visits and
@@ -64,24 +65,40 @@ const EnrolFields = ({ idPrefix, url, deviceName, enrolmentToken, onUrl, onDevic
   )
 }
 
+/** Shared submit/error wiring for the enrol and reconnect forms. */
+const useEnrolForm = (
+  input: { url: string; deviceName: string; enrolmentToken: string },
+  onEnrolled?: () => void,
+) => {
+  const { busy, enrol } = useSyncEnrolment()
+  const [error, setError] = useState<string | null>(null)
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setError(null)
+    void enrol(input).then((result) => {
+      if (result.ok) onEnrolled?.()
+      else setError(result.message ?? 'Enrolment failed.')
+    })
+  }
+  return { busy, error, submit }
+}
+
+const EnrolError = ({ error }: { error: string | null }) =>
+  error ? (
+    <p className="form-hint is-bad" role="alert">
+      {error}
+    </p>
+  ) : null
+
 /** First-time connection: exchange the clinic enrolment token for this device's own token. */
 const EnrolForm = () => {
-  const { busy, enrol } = useSyncEnrolment()
   const [url, setUrl] = useState('')
   const [deviceName, setDeviceName] = useState('')
   const [enrolmentToken, setEnrolmentToken] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const { busy, error, submit } = useEnrolForm({ url, deviceName, enrolmentToken })
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        setError(null)
-        void enrol({ url, deviceName, enrolmentToken }).then((result) => {
-          if (!result.ok) setError(result.message ?? 'Enrolment failed.')
-        })
-      }}
-    >
+    <form onSubmit={submit}>
       <EnrolFields
         idPrefix="sync"
         url={url}
@@ -91,11 +108,7 @@ const EnrolForm = () => {
         onDeviceName={setDeviceName}
         onEnrolmentToken={setEnrolmentToken}
       />
-      {error && (
-        <p className="form-hint is-bad" role="alert">
-          {error}
-        </p>
-      )}
+      <EnrolError error={error} />
       <p className="form-hint">
         <Trans>
           Enrolment gives this browser its own revocable device token. Records saved on this device are queued and sent as individual changes once enrolled.
@@ -114,23 +127,16 @@ const EnrolForm = () => {
 const ReconnectForm = () => {
   const { session } = useClinic()
   const { t } = useLingui()
-  const { busy, enrol } = useSyncEnrolment()
   const [enrolmentToken, setEnrolmentToken] = useState('')
-  const [error, setError] = useState<string | null>(null)
   const config = session.syncConfig
+  const { busy, error, submit } = useEnrolForm(
+    { url: config?.url ?? '', deviceName: config?.deviceName ?? '', enrolmentToken },
+    () => setEnrolmentToken(''),
+  )
   if (!config) return null
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        setError(null)
-        void enrol({ url: config.url, deviceName: config.deviceName, enrolmentToken }).then((result) => {
-          if (result.ok) setEnrolmentToken('')
-          else setError(result.message ?? 'Enrolment failed.')
-        })
-      }}
-    >
+    <form onSubmit={submit}>
       <h3 className="form-section-title">
         <Trans>Reconnect this device</Trans>
       </h3>
@@ -147,11 +153,7 @@ const ReconnectForm = () => {
           onChange={(event) => setEnrolmentToken(event.target.value)}
         />
       </Field>
-      {error && (
-        <p className="form-hint is-bad" role="alert">
-          {error}
-        </p>
-      )}
+      <EnrolError error={error} />
       <div className="data-actions">
         <Button type="submit" disabled={busy} data-testid="sync-reconnect">
           <Trans>Reconnect this device</Trans>
@@ -270,37 +272,10 @@ const ConnectedPanel = () => {
   const busy = session.syncStatus === 'syncing'
   const rejected = session.syncRejected?.length ?? 0
 
-  const pill =
-    session.syncStatus === 'conflict' ? (
-      <Pill tone="bad" dot>
-        <Trans>Needs review</Trans>
-      </Pill>
-    ) : session.syncStatus === 'revoked' ? (
-      <Pill tone="bad" dot>
-        <Trans>Reconnect required</Trans>
-      </Pill>
-    ) : session.syncStatus === 'failed' || session.syncStatus === 'offline' ? (
-      <Pill tone="bad" dot>
-        <Trans>Sync failed</Trans>
-      </Pill>
-    ) : session.syncStatus === 'syncing' ? (
-      <Pill tone="muted" dot>
-        <Trans>Syncing…</Trans>
-      </Pill>
-    ) : session.syncStatus === 'pending' ? (
-      <Pill tone="info" dot>
-        <Trans>Sync pending</Trans>
-      </Pill>
-    ) : (
-      <Pill tone="ok" dot>
-        <Trans>Up to date</Trans>
-      </Pill>
-    )
-
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {pill}
+        <SyncStatusPill status={session.syncStatus} surface="panel" />
         {session.serverVersion !== undefined && session.serverVersion > 0 && (
           <span className="form-hint">
             <Trans>Change cursor {session.serverVersion}</Trans>
