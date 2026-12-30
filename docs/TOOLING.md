@@ -14,12 +14,16 @@ the same checks (`.github/workflows/ci.yml`).
 | **Knip** | Finds unused files, exports, types and dependencies | `pnpm knip` |
 | **Vitest (unit)** | Reducers, domain logic, sync/outbox helpers in jsdom | `pnpm --filter @vetcare/web test:unit` |
 | **Vitest browser mode + Playwright** | Component and screenshot tests in Chromium | `pnpm --filter @vetcare/web test:component`, `test:screenshot` |
-| **Playwright** | Browser page tests and PWA checks | `pnpm --filter @vetcare/web test:pages`, `test:pwa` |
+| **Playwright** | Browser page tests, PWA checks, and the scene suites that drive every product page and write the screenshots embedded in `docs/USER-GUIDE.md` | `pnpm --filter @vetcare/web test:pages` (web scenes: `playwright test e2e/pages/scenes.spec.ts`), `test:pwa`, `pnpm --filter @groundwork/hotel test:pages` |
 | **Lingui** | Extracts and compiles `en`/`th` catalogs from `<Trans>`/`t` | `pnpm --filter @vetcare/web i18n:extract`, `i18n:compile` |
 | **Vite** | Web build | `pnpm --filter @vetcare/web build` |
 
 Playwright browsers must be installed once on a developer machine:
-`pnpm --filter @vetcare/web exec playwright install chromium`.
+`pnpm --filter @vetcare/web exec playwright install chromium` (the hotel
+Playwright package reuses the same browser cache). Web scene tests seed local
+clinic/pharmacy documents in `localStorage`; hotel scene tests answer every
+`/v1` call from an in-memory fixture in `apps/hotel/e2e/support/hotel-mock.ts`,
+so neither suite needs PostgreSQL or a running API.
 
 Knip's configuration is `knip.json` at the repo root; new public exports or
 entry points should be added there rather than suppressed one by one.

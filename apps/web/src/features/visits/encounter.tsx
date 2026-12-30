@@ -1,24 +1,32 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ClipboardEvent, type ReactNode } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ArrowLeftIcon } from '@solar-icons/react/linear/arrow-left'
 import { CalendarIcon } from '@solar-icons/react/linear/calendar'
 import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
 import { ClipboardListIcon } from '@solar-icons/react/linear/clipboard-list'
+import { LoaderIcon } from '@solar-icons/react/linear/loader'
 import { TrashBin2Icon } from '@solar-icons/react/linear/trash-bin-2'
 import { DatePicker } from '@/shared/ui/patterns/date-picker'
 import { Field, Pill } from '@/shared/ui/patterns/fields'
 import { Modal } from '@/shared/ui/patterns/modal'
 import { reducer, useClinic, useVisitLifecycle } from '@/app/store/store'
-import { formatDate, formatClinicTime, initials, speciesLabel } from '@/shared/lib/format'
-import { applyEncounterText, serializeEncounterText } from '@/shared/lib/encounter-text'
+import { formatDate, formatClinicTime, formatTime, initials, speciesLabel } from '@/shared/lib/format'
+import { applyEncounterText, insertEncounterImage, serializeEncounterText } from '@/shared/lib/encounter-text'
+import { hasNoteImages, insertTextAt, noteImageIds } from '@/shared/lib/note-images'
 import { readEncounterLayout, saveEncounterLayout, type EncounterLayout } from '@/shared/lib/encounter-layout'
 import { deletePhoto } from '@/shared/api/photos'
-import type { Diagnosis, Patient, Visit } from '@/shared/domain/types'
+import type { Attachment, Diagnosis, Patient, Visit } from '@/shared/domain/types'
 import { FilesPanel } from '@/shared/ui/patterns/files-panel'
+import { InlineNoteContent } from '@/shared/ui/patterns/note-content'
 import { ReviewDialog } from './review-dialog'
+import { clipboardImageFiles, usePastedImages, type PasteImagesResult } from './use-pasted-images'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select, type SelectOption } from '@/shared/ui/select'
+
+type PasteImages = (files: File[], caption: string) => Promise<PasteImagesResult>
+
+const NO_ATTACHMENTS: Attachment[] = []
 
 /**
  * The clinical encounter (design-plan §6.3): one page, seven clearly
@@ -71,6 +79,8 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
   const [amending, setAmending] = useState(false)
   const locked = visit.status === 'finalized'
   const amendments = visit.amendments ?? []
+  const pasteImages = usePastedImages(patient.id, visit.id)
+  const attachments = data.attachments
 
   const patch = (part: Partial<Visit>) => {
     if (!locked) dispatch({ type: 'visitPatch', visitId: visit.id, patch: part })
@@ -111,6 +121,8 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
           onChange={(cc) => patch({ cc })}
           readOnly={locked}
           testId="cc-input"
+          pasteImages={pasteImages}
+          attachments={attachments}
         />
       ),
     },
@@ -129,6 +141,8 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
           onChange={(hx) => patch({ hx })}
           readOnly={locked}
           testId="hx-input"
+          pasteImages={pasteImages}
+          attachments={attachments}
         />
       ),
     },
@@ -148,6 +162,8 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
             onChange={(notes) => patch({ pe: { ...visit.pe, notes } })}
             readOnly={locked}
             field
+            pasteImages={pasteImages}
+            attachments={attachments}
           />
         </>
       ),
@@ -168,6 +184,8 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
             onChange={(notes) => patch({ assessment: { ...visit.assessment, notes } })}
             readOnly={locked}
             field
+            pasteImages={pasteImages}
+            attachments={attachments}
           />
         </>
       ),
@@ -202,6 +220,8 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
             readOnly={locked}
             testId="plan-input"
             field
+            pasteImages={pasteImages}
+            attachments={attachments}
           />
           <FollowUpDate visit={visit} onPatch={patch} readOnly={locked} />
         </>
@@ -288,7 +308,7 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
             </Pill>
             {visit.finalizedAt && (
               <span className="form-hint">
-                <Trans>Finalized {formatClinicTime(visit.finalizedAt)} · {formatDate(visit.finalizedAt)}</Trans>
+                <Trans>Finalized {formatTime(visit.finalizedAt)} · {formatDate(visit.finalizedAt)}</Trans>
               </span>
             )}
             <span className="form-hint">
@@ -316,7 +336,7 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
                   <div className="cell-stack">
                     <strong>{amendment.reason}</strong>
                     <span>{amendment.content}</span>
-                    <span className="form-hint">{formatClinicTime(amendment.createdAt)}</span>
+                    <span className="form-hint">{formatTime(amendment.createdAt)}</span>
                   </div>
                 </li>
               ))}
@@ -351,7 +371,7 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
       ) : (
         <div className="panel encounter-document" data-testid="encounter-document">
           <DocSection id="note" title={t`Visit note`}>
-            <SingleText key={visit.id} visit={visit} onPatch={patch} readOnly={locked} />
+            <SingleText key={visit.id} visit={visit} onPatch={patch} readOnly={locked} pasteImages={pasteImages} attachments={attachments} />
           </DocSection>
           <DocSection id="photos" title={t`Documents & photos`}>
             <FilesPanel patient={patient} visits={[visit]} defaultVisitId={visit.id} inline />
@@ -387,14 +407,14 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
                 // bytes — what the dialog promises ("removed from this
                 // computer", BUG-16). The verdict comes from running the
                 // same reducer the dispatch runs.
-                const attachments = data.attachments.filter((attachment) => attachment.visitId === visit.id)
+                const linkedAttachments = data.attachments.filter((attachment) => attachment.visitId === visit.id)
                 const simulated = reducer({ data, session }, { type: 'visitDiscard', visitId: visit.id })
                 dispatch({ type: 'visitDiscard', visitId: visit.id })
                 const rejection = simulated.session.lastRejection
                 if (rejection && rejection !== session.lastRejection) {
                   setDiscarding(false)
                 } else {
-                  void Promise.all(attachments.map((attachment) => deletePhoto(attachment)))
+                  void Promise.all(linkedAttachments.map((attachment) => deletePhoto(attachment)))
                   onCloseVisit()
                 }
               }}
@@ -548,30 +568,138 @@ const DocSection = ({ id, title, done = false, children }: { id: string; title: 
 /**
  * One box: the whole encounter as a document. The draft is local while typing
  * so parsing can never fight the cursor; it re-initialises from the visit when
- * the editor is mounted again (the caller keys it by visit).
+ * the editor is mounted again (the caller keys it by visit). Write shows the
+ * plain-text source; Preview renders the same text with pasted photos inline
+ * (the md reader pattern). Finalized visits always open in Preview.
  */
-const SingleText = ({ visit, onPatch, readOnly = false }: { visit: Visit; onPatch: (part: Partial<Visit>) => void; readOnly?: boolean }) => {
+const SingleText = ({
+  visit,
+  onPatch,
+  readOnly = false,
+  pasteImages,
+  attachments,
+}: {
+  visit: Visit
+  onPatch: (part: Partial<Visit>) => void
+  readOnly?: boolean
+  pasteImages?: PasteImages
+  attachments: Attachment[]
+}) => {
   const { t } = useLingui()
   const [draft, setDraft] = useState(() => serializeEncounterText(visit))
+  const [mode, setMode] = useState<'write' | 'preview'>('write')
+  const [pasting, setPasting] = useState(false)
+  const [pasteError, setPasteError] = useState<string | null>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const draftRef = useRef(draft)
+  const preview = readOnly || mode === 'preview'
+
+  const updateDraft = (next: string) => {
+    draftRef.current = next
+    setDraft(next)
+  }
+
+  const handlePaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    if (readOnly || !pasteImages) return
+    const files = clipboardImageFiles(event.clipboardData)
+    if (files.length === 0) return
+    event.preventDefault()
+    const textarea = event.currentTarget
+    const start = textarea.selectionStart ?? textarea.value.length
+    const end = textarea.selectionEnd ?? start
+    setPasting(true)
+    setPasteError(null)
+    void pasteImages(files, t`Pasted image`).then((result) => {
+      setPasting(false)
+      if (result.error || result.tokens.length === 0) {
+        setPasteError(result.error ?? t`Could not attach the pasted image - try again.`)
+        return
+      }
+      const inserted = insertEncounterImage(draftRef.current, start, end, result.tokens.join('\n'))
+      updateDraft(inserted.text)
+      onPatch(applyEncounterText(visit, inserted.text))
+      requestAnimationFrame(() => {
+        const element = textareaRef.current
+        if (!element) return
+        element.focus()
+        element.setSelectionRange(inserted.caret, inserted.caret)
+      })
+    })
+  }
+
   return (
     <div className="single-editor" data-testid="single-editor">
-      <textarea
-        id="single-input"
-        name="single-input"
-        className="single-textarea"
-        rows={18}
-        spellCheck={false}
-        autoComplete="off"
-        aria-label={t`Whole encounter`}
-        value={draft}
-        readOnly={readOnly}
-        data-testid="single-input"
-        onChange={(event) => {
-          if (readOnly) return
-          setDraft(event.target.value)
-          onPatch(applyEncounterText(visit, event.target.value))
-        }}
-      />
+      {!readOnly && (
+        <div className="single-editor-bar">
+          <div className="seg" role="group" aria-label={t`Note view`}>
+            <button
+              type="button"
+              aria-pressed={mode === 'write'}
+              className={mode === 'write' ? 'active' : undefined}
+              data-testid="note-write"
+              onClick={() => setMode('write')}
+            >
+              <Trans>Write</Trans>
+            </button>
+            <button
+              type="button"
+              aria-pressed={mode === 'preview'}
+              className={mode === 'preview' ? 'active' : undefined}
+              data-testid="note-preview"
+              onClick={() => setMode('preview')}
+            >
+              <Trans>Preview</Trans>
+            </button>
+          </div>
+          {pasteImages && (
+            <span className="form-hint">
+              <Trans>Paste an image to embed it inline in the note.</Trans>
+            </span>
+          )}
+        </div>
+      )}
+      {preview ? (
+        <div className="single-preview" data-testid="note-preview-view">
+          <InlineNoteContent text={draft} attachments={attachments} />
+        </div>
+      ) : (
+        <>
+          <textarea
+            ref={textareaRef}
+            id="single-input"
+            name="single-input"
+            className="single-textarea"
+            rows={18}
+            spellCheck={false}
+            autoComplete="off"
+            aria-label={t`Whole encounter`}
+            value={draft}
+            readOnly={readOnly}
+            data-testid="single-input"
+            onPaste={handlePaste}
+            onChange={(event) => {
+              if (readOnly) return
+              updateDraft(event.target.value)
+              onPatch(applyEncounterText(visit, event.target.value))
+            }}
+          />
+          {pasting && (
+            <span className="note-paste-status" role="status">
+              <LoaderIcon size={12} className="animate-spin" aria-hidden /> <Trans>Attaching image.</Trans>
+            </span>
+          )}
+          {pasteError && (
+            <span className="note-paste-status is-bad" role="alert">
+              {pasteError}
+            </span>
+          )}
+          {hasNoteImages(draft) && (
+            <div className="note-inline-block">
+              <InlineNoteContent text={draft} attachments={attachments} variant="inline" imagesOnly />
+            </div>
+          )}
+        </>
+      )}
       <p className="form-hint">
         <Trans>
           One line per entry. Section headers (CC:, Hx:, PE vitals:, TX:, RX: …) keep the structured record in step with the text.
@@ -592,24 +720,97 @@ interface SectionTextProps {
   /** Show the visible field label above the control. */
   field?: boolean
   readOnly?: boolean
+  /** Paste pipeline for inline images; omitted on fields that are not notes. */
+  pasteImages?: PasteImages
+  attachments?: Attachment[]
 }
 
-const SectionText = ({ id, label, rows, value, placeholder, onChange, testId, field = false, readOnly = false }: SectionTextProps) => {
-  const control = (
-    <textarea
-      id={id}
-      name={id}
-      className="input"
-      rows={rows}
-      value={value}
-      aria-label={label}
-      placeholder={placeholder}
-      autoComplete="off"
-      readOnly={readOnly}
-      data-testid={testId}
-      onChange={(event) => onChange(event.target.value)}
-    />
-  )
+const SectionText = ({
+  id,
+  label,
+  rows,
+  value,
+  placeholder,
+  onChange,
+  testId,
+  field = false,
+  readOnly = false,
+  pasteImages,
+  attachments = NO_ATTACHMENTS,
+}: SectionTextProps) => {
+  const { t } = useLingui()
+  const [pasting, setPasting] = useState(false)
+  const [pasteError, setPasteError] = useState<string | null>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const images = hasNoteImages(value) ? noteImageIds(value) : []
+
+  const handlePaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    if (readOnly || !pasteImages) return
+    const files = clipboardImageFiles(event.clipboardData)
+    if (files.length === 0) return
+    event.preventDefault()
+    const textarea = event.currentTarget
+    const start = textarea.selectionStart ?? textarea.value.length
+    const end = textarea.selectionEnd ?? start
+    setPasting(true)
+    setPasteError(null)
+    void pasteImages(files, t`Pasted image`).then((result) => {
+      setPasting(false)
+      if (result.error || result.tokens.length === 0) {
+        setPasteError(result.error ?? t`Could not attach the pasted image - try again.`)
+        return
+      }
+      const latest = textareaRef.current?.value ?? value
+      const inserted = insertTextAt(latest, start, end, result.tokens.join('\n'))
+      onChange(inserted.value)
+      requestAnimationFrame(() => {
+        const element = textareaRef.current
+        if (!element) return
+        element.focus()
+        element.setSelectionRange(inserted.caret, inserted.caret)
+      })
+    })
+  }
+
+  const control =
+    readOnly && images.length > 0 ? (
+      <div className="input note-readonly-content" id={id} data-testid={testId}>
+        <InlineNoteContent text={value} attachments={attachments} variant="inline" />
+      </div>
+    ) : (
+      <>
+        <textarea
+          ref={textareaRef}
+          id={id}
+          name={id}
+          className="input"
+          rows={rows}
+          value={value}
+          aria-label={label}
+          placeholder={placeholder}
+          autoComplete="off"
+          readOnly={readOnly}
+          data-testid={testId}
+          onPaste={handlePaste}
+          onChange={(event) => onChange(event.target.value)}
+        />
+        {pasting && (
+          <span className="note-paste-status" role="status">
+            <LoaderIcon size={12} className="animate-spin" aria-hidden /> <Trans>Attaching image.</Trans>
+          </span>
+        )}
+        {pasteError && (
+          <span className="note-paste-status is-bad" role="alert">
+            {pasteError}
+          </span>
+        )}
+        {images.length > 0 && (
+          <div className="note-inline-block">
+            <InlineNoteContent text={value} attachments={attachments} variant="inline" imagesOnly />
+          </div>
+        )}
+      </>
+    )
   if (!field) return control
   return (
     <Field label={label} htmlFor={id}>

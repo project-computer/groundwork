@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { initialPharmacyDocument, loadPharmacyState, parsePharmacyState, savePharmacyState } from '@/shared/api/pharmacy-persistence'
 import type { PharmacyState } from '@/shared/domain/pharmacy-document'
 import { initialPharmacySession, pharmacyReducer, type PharmacyAction, type PharmacyStore } from './pharmacy-reducer'
@@ -34,19 +34,22 @@ const SAVE_DEBOUNCE_MS = 400
 const PHARMACY_DRAFT_STAGING_KEY = 'vetcare-pharmacy-draft-staging'
 
 export const PharmacyProvider = ({ children }: { children: ReactNode }) => {
-  const [store, dispatch] = useReducer(pharmacyReducer, { data: initialPharmacyDocument(), session: initialPharmacySession })
+  // Commit a single reducer call (see ClinicProvider): the pharmacy reducer
+  // generates ids/timestamps, so React must not invoke it a second time.
+  const [store, setStore] = useState<PharmacyStore>({ data: initialPharmacyDocument(), session: initialPharmacySession })
   const [hydrated, setHydrated] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // The latest store for callbacks (kept out of effect deps; synced after render).
+  // The latest store for callbacks (kept out of effect deps; updated
+  // synchronously whenever a reducer result is committed).
   const latest = useRef<PharmacyStore>(store)
-  useEffect(() => {
-    latest.current = store
-  })
   // Eagerly tracked dispatch (BUG-18, clinic parity): `latest` is current
   // the instant an action lands, without writing refs during render.
   const trackedDispatch = useCallback((action: PharmacyAction) => {
-    latest.current = pharmacyReducer(latest.current, action)
-    dispatch(action)
+    const before = latest.current
+    const after = pharmacyReducer(before, action)
+    if (after === before) return
+    latest.current = after
+    setStore(after)
   }, [])
   const lastSaved = useRef<PharmacyState | null>(null)
 
@@ -66,7 +69,7 @@ export const PharmacyProvider = ({ children }: { children: ReactNode }) => {
         staged = null
       }
       lastSaved.current = state
-      dispatch({ type: 'hydrate', data: staged ?? state ?? initialPharmacyDocument() })
+      trackedDispatch({ type: 'hydrate', data: staged ?? state ?? initialPharmacyDocument() })
       setHydrated(true)
     })
     return () => {
@@ -77,17 +80,17 @@ export const PharmacyProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!hydrated) return
     if (timer.current) clearTimeout(timer.current)
-    dispatch({ type: 'session', patch: { saveStatus: 'saving' } })
+    trackedDispatch({ type: 'session', patch: { saveStatus: 'saving' } })
     timer.current = setTimeout(() => {
       timer.current = null
       // The effect re-runs on every data change, so this is always the latest document.
       savePharmacyState(store.data, (error) => {
         if (error) {
-          dispatch({ type: 'session', patch: { saveStatus: 'failed', saveError: error } })
+          trackedDispatch({ type: 'session', patch: { saveStatus: 'failed', saveError: error } })
           return
         }
         lastSaved.current = store.data
-        dispatch({ type: 'session', patch: { saveStatus: 'saved', savedAt: now(), saveError: undefined } })
+        trackedDispatch({ type: 'session', patch: { saveStatus: 'saved', savedAt: now(), saveError: undefined } })
       })
     }, SAVE_DEBOUNCE_MS)
     return () => {

@@ -2,9 +2,13 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { Modal } from '@/shared/ui/patterns/modal'
 import { Pill } from '@/shared/ui/patterns/fields'
 import { useClinic } from '@/app/store/store'
-import { formatDate } from '@/shared/lib/format'
-import type { Patient, Visit } from '@/shared/domain/types'
+import { formatDate, formatTime } from '@/shared/lib/format'
+import { hasNoteImages } from '@/shared/lib/note-images'
+import { InlineNoteContent } from '@/shared/ui/patterns/note-content'
+import type { Attachment, Patient, Visit } from '@/shared/domain/types'
 import { Button } from '@/shared/ui/button'
+
+const NO_ATTACHMENTS: Attachment[] = []
 
 interface ReviewDialogProps {
   visit: Visit
@@ -40,15 +44,16 @@ export const ReviewDialog = ({ visit, patient, onClose, onCloseVisit }: ReviewDi
         )}
         {locked && visit.finalizedAt && (
           <span className="form-hint">
-            {formatDate(visit.finalizedAt)} · {visit.finalizedAt.slice(11, 16)}
+            {formatDate(visit.finalizedAt)} · {formatTime(visit.finalizedAt)}
           </span>
         )}
       </div>
       <div className="review-summary" data-testid="review-summary">
-        <SummaryRow label={t`CC — Chief complaint`} value={visit.cc} />
-        <SummaryRow label={t`Hx — History`} value={visit.hx} />
+        <SummaryRow label={t`CC — Chief complaint`} value={visit.cc} attachments={data.attachments} />
+        <SummaryRow label={t`Hx — History`} value={visit.hx} attachments={data.attachments} />
         <SummaryRow
-          label={t`PE — Physical examination`}
+          label={t`PE - Physical examination`}
+          attachments={data.attachments}
           value={[
             visit.pe.weightKg && `${t`weight`} ${visit.pe.weightKg} kg`,
             visit.pe.tempC && `${visit.pe.tempC} °C`,
@@ -61,16 +66,19 @@ export const ReviewDialog = ({ visit, patient, onClose, onCloseVisit }: ReviewDi
         />
         <SummaryRow
           label={t`Assessment`}
-          value={[visit.assessment.diagnoses.map((d) => d.description).join(', '), visit.assessment.notes].filter(Boolean).join(' — ')}
+          attachments={data.attachments}
+          value={[visit.assessment.diagnoses.map((d) => d.description).join(', '), visit.assessment.notes].filter(Boolean).join(' - ')}
         />
-        <SummaryRow label={t`TX — Treatment`} value={visit.tx.items.map((item) => item.description).join('; ')} />
+        <SummaryRow label={t`TX — Treatment`} value={visit.tx.items.map((item) => item.description).join('; ')} attachments={data.attachments} />
         <SummaryRow
           label={t`RX — Prescription`}
+          attachments={data.attachments}
           value={visit.rx.items.map((row) => [row.medication, row.dose, row.route, row.frequency, row.duration].filter(Boolean).join(' ')).join('; ')}
         />
         <SummaryRow
           label={t`Plan`}
-          value={[visit.plan.text, visit.plan.followUpDate ? `${t`follow-up`} ${formatDate(visit.plan.followUpDate)}` : ''].filter(Boolean).join(' — ')}
+          attachments={data.attachments}
+          value={[visit.plan.text, visit.plan.followUpDate ? `${t`follow-up`} ${formatDate(visit.plan.followUpDate)}` : ''].filter(Boolean).join(' - ')}
         />
         <SummaryRow label={t`Photos & documents`} value={`${photos}`} plainCount />
         {amendments.length > 0 && (
@@ -100,9 +108,25 @@ export const ReviewDialog = ({ visit, patient, onClose, onCloseVisit }: ReviewDi
   )
 }
 
-const SummaryRow = ({ label, value, plainCount }: { label: string; value: string; plainCount?: boolean }) => (
+const SummaryRow = ({
+  label,
+  value,
+  attachments = NO_ATTACHMENTS,
+  plainCount,
+}: {
+  label: string
+  value: string
+  attachments?: Attachment[]
+  plainCount?: boolean
+}) => (
   <div className="review-row">
     <strong>{label}</strong>
-    <span className={plainCount ? 'mono' : undefined}>{value || '—'}</span>
+    <div className={plainCount ? 'review-value mono' : 'review-value'}>
+      {value && !plainCount && hasNoteImages(value) ? (
+        <InlineNoteContent text={value} attachments={attachments} variant="inline" />
+      ) : (
+        value || '-'
+      )}
+    </div>
   </div>
 )

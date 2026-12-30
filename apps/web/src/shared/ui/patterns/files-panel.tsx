@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
 import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
+import { GalleryOffIcon } from '@solar-icons/react/linear/gallery-off'
 import { LoaderIcon } from '@solar-icons/react/linear/loader'
 import { TrashBinTrashIcon } from '@solar-icons/react/linear/trash-bin-trash'
 import { Modal } from '@/shared/ui/patterns/modal'
@@ -9,18 +10,19 @@ import { EmptyState, Field, Pill } from '@/shared/ui/patterns/fields'
 import { reducer, useClinic } from '@/app/store/store'
 import { formatBytes, formatDate } from '@/shared/lib/format'
 import { deletePhoto, downscaleImage, PhotoError, putPhoto } from '@/shared/api/photos'
-import { loadAttachmentUrl } from '@/shared/api/media'
 import type { Attachment, Patient, Visit } from '@/shared/domain/types'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
+import { useAttachmentUrl } from './use-attachment-url'
 
 
 /**
  * Documents & photos (design-plan §6.4): choose a file, preview it, add a
  * caption, confirm the destination patient/visit, then the bytes are stored
  * locally and the row is committed with the document. A failed store can be
- * retried without re-selecting the file.
+ * retried without re-selecting the file. Photos render inline in the record
+ * flow (width-capped, aspect preserved, rounded) like images inside a note.
  */
 export const FilesPanel = ({ patient, visits, defaultVisitId, inline = false }: { patient: Patient; visits: Visit[]; defaultVisitId?: string; inline?: boolean }) => {
   const { data, dispatch } = useClinic()
@@ -61,16 +63,12 @@ export const FilesPanel = ({ patient, visits, defaultVisitId, inline = false }: 
           title={<Trans>No photos or documents yet</Trans>}
           hint={<Trans>Add a photo or document to keep it with this patient.</Trans>}
         />
-      ) : inline ? (
+      ) : (
+        // Photos and documents read inline in the record, the way images
+        // render inside a note in the md reader (full-width, aspect preserved).
         <div className="attachment-document" data-testid="attachment-grid">
           {attachments.map((attachment) => (
             <AttachmentFigure key={attachment.id} attachment={attachment} visits={visits} onDelete={() => setDeleting(attachment)} />
-          ))}
-        </div>
-      ) : (
-        <div className="attachment-grid" data-testid="attachment-grid">
-          {attachments.map((attachment) => (
-            <AttachmentTile key={attachment.id} attachment={attachment} visits={visits} onDelete={() => setDeleting(attachment)} />
           ))}
         </div>
       )}
@@ -104,83 +102,47 @@ export const FilesPanel = ({ patient, visits, defaultVisitId, inline = false }: 
   )
 }
 
-/** Loads the stored bytes into an <img> source, revoking it on unmount. */
-const useAttachmentUrl = (attachment: Attachment): string | null => {
-  const [url, setUrl] = useState<string | null>(null)
-  useEffect(() => {
-    let objectUrl: string | null = null
-    let alive = true
-    void loadAttachmentUrl(attachment).then((loaded) => {
-      if (!alive) {
-        if (loaded?.startsWith('blob:')) URL.revokeObjectURL(loaded)
-        return
-      }
-      objectUrl = loaded
-      setUrl(loaded)
-    })
-    return () => {
-      alive = false
-      if (objectUrl?.startsWith('blob:')) URL.revokeObjectURL(objectUrl)
-    }
-  }, [attachment])
-  return url
-}
-
-const AttachmentTile = ({ attachment, visits, onDelete }: { attachment: Attachment; visits: Visit[]; onDelete: () => void }) => {
-  const { t } = useLingui()
-  const [previewing, setPreviewing] = useState(false)
-  const url = useAttachmentUrl(attachment)
-  const visit = visits.find((v) => v.id === attachment.visitId)
-  return (
-    <>
-      <figure className="attachment-tile">
-        <button type="button" className="attachment-thumb" onClick={() => setPreviewing(true)} aria-label={t`Preview ${attachment.caption || 'attachment'}`}>
-          {url && attachment.kind === 'photo' ? <img src={url} alt={attachment.caption || ''} loading="lazy" decoding="async" /> : <DocumentTextIcon size={26} aria-hidden />}
-        </button>
-        <figcaption>
-          <strong>{attachment.caption || t`untitled`}</strong>
-          <span>
-            <time dateTime={attachment.createdAt}>{formatDate(attachment.createdAt)}</time> · {formatBytes(attachment.bytes)}
-            {visit ? ` · ${t`visit`} ${formatDate(visit.openedAt)}` : ''}
-            <UploadState attachment={attachment} />
-          </span>
-        </figcaption>
-        <button type="button" className="icon-button attachment-delete" onClick={onDelete} aria-label={t`Remove ${attachment.caption || 'attachment'}`}>
-          <TrashBinTrashIcon size={14} aria-hidden />
-        </button>
-      </figure>
-      {previewing && url && <PreviewModal attachment={attachment} url={url} onClose={() => setPreviewing(false)} />}
-    </>
-  )
-}
-
-/** Document-style attachment: the image (or file row) reads as part of the note. */
+/** Inline attachment: the image (or file row) reads as part of the record. */
 const AttachmentFigure = ({ attachment, visits, onDelete }: { attachment: Attachment; visits: Visit[]; onDelete: () => void }) => {
   const { t } = useLingui()
   const [previewing, setPreviewing] = useState(false)
+  const [failed, setFailed] = useState(false)
   const url = useAttachmentUrl(attachment)
   const visit = visits.find((v) => v.id === attachment.visitId)
+  const isPhoto = attachment.kind === 'photo'
+  const failedPhoto = isPhoto && failed
+  const canPreview = Boolean(url) && !failedPhoto
+  const label = attachment.caption || t`untitled`
   return (
     <>
-      <figure className="doc-figure">
-        <button
-          type="button"
-          className="doc-figure-media"
-          onClick={() => setPreviewing(true)}
-          aria-label={t`Preview ${attachment.caption || 'attachment'}`}
-          disabled={!url}
-        >
-          {url && attachment.kind === 'photo' ? (
-            <img src={url} alt={attachment.caption || ''} loading="lazy" decoding="async" />
-          ) : (
-            <>
-              <DocumentTextIcon size={18} aria-hidden />
-              <span>{attachment.caption || t`untitled`}</span>
-            </>
-          )}
-        </button>
+      <figure className="doc-figure" data-kind={attachment.kind}>
+        {failedPhoto ? (
+          <div className="doc-figure-missing" role="img" aria-label={t`Image not found: ${label}`}>
+            <GalleryOffIcon size={18} aria-hidden />
+            <span>
+              <Trans>Image not found</Trans> · {label}
+            </span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="doc-figure-media"
+            onClick={() => setPreviewing(true)}
+            aria-label={t`Preview ${attachment.caption || 'attachment'}`}
+            disabled={!canPreview}
+          >
+            {url && isPhoto ? (
+              <img src={url} alt={attachment.caption || ''} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+            ) : (
+              <>
+                <DocumentTextIcon size={18} aria-hidden />
+                <span>{label}</span>
+              </>
+            )}
+          </button>
+        )}
         <figcaption>
-          <span className="doc-figure-caption">{attachment.caption || t`untitled`}</span>
+          <span className="doc-figure-caption">{label}</span>
           <span className="doc-figure-meta">
             <time dateTime={attachment.createdAt}>{formatDate(attachment.createdAt)}</time> · {formatBytes(attachment.bytes)}
             {visit ? ` · ${t`visit`} ${formatDate(visit.openedAt)}` : ''}

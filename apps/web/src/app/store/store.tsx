@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { initialDocument, loadState, parseClinicState, saveState } from '@/shared/api/persistence'
 import {
   createBackup,
@@ -97,20 +97,31 @@ const DRAFT_STAGING_KEY = 'vetcare-clinic-draft-staging'
 const SYNC_POLL_MS = 60_000
 
 export const ClinicProvider = ({ children }: { children: ReactNode }) => {
-  const [store, dispatch] = useReducer(reducer, { data: initialDocument(), session: initialSession })
+  // State is committed from a single reducer call rather than useReducer:
+  // the reducer generates ids/timestamps, so React must not run it a second
+  // time (StrictMode / eager dispatch) or the persisted entity and the staged
+  // outbox mutation (or the server copy) would get different ids.
+  const [store, setStore] = useState<Store>({ data: initialDocument(), session: initialSession })
   const { session } = store
   const [hydrated, setHydrated] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   // The latest store for callbacks and the page-hide flush (kept out of effect
-  // deps; synced after every render rather than during it).
+  // deps; updated synchronously whenever a reducer result is committed).
   const latest = useRef<Store>(store)
-  useEffect(() => {
-    latest.current = store
-  })
+  // Internal/store-driven transitions (hydrate, sync pull/apply, session
+  // status, attachment state) commit without staging outbox mutations.
+  const rawDispatch = useCallback((action: Action) => {
+    const before = latest.current
+    const after = reducer(before, action)
+    if (after === before) return
+    latest.current = after
+    setStore(after)
+  }, [])
   // Eagerly tracked dispatch: the next state is computed synchronously so
-  // `latest` is current the instant an action lands — a burst typed and
+  // `latest` is current the instant an action lands - a burst typed and
   // immediately closed is already visible to the page-hide flush (BUG-18),
-  // and the outbox receives mutations in the same transition as the reducer.
+  // and the outbox receives mutations from the same reducer result that is
+  // committed to React state.
   const trackedDispatch = useCallback((action: Action) => {
     const before = latest.current
     const after = reducer(before, action)
@@ -143,8 +154,8 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
         if (!skipStaging) enqueueClinicMutations(clinicMutations(before.data, after.data, { now: Date.now() }))
       }
       latest.current = after
+      setStore(after)
     }
-    dispatch(action)
   }, [])
   // The last document known to be durably saved; the flush journals only
   // when the live document differs from it.
@@ -180,7 +191,7 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
       lastSaved.current = state
       const hasOutbox = pendingMutationCount() > 0 || conflictMutations().length > 0 || loadOutbox().length > 0
       const config = loadSyncConfig()
-      dispatch({
+      rawDispatch({
         type: 'hydrate',
         data: staged ?? state ?? initialDocument(),
         syncConfig: config,
@@ -225,20 +236,20 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
       syncMeta.current = { ...syncMeta.current, dirty: true }
       saveSyncMeta(syncMeta.current)
     }
-    dispatch({ type: 'session', patch: { saveStatus: 'saving' } })
+    rawDispatch({ type: 'session', patch: { saveStatus: 'saving' } })
     timer.current = setTimeout(() => {
       timer.current = null
       // The effect re-runs on every data change, so this is always the latest document.
       saveState(store.data, (error) => {
         if (error) {
-          dispatch({ type: 'session', patch: { saveStatus: 'failed', saveError: error } })
+          rawDispatch({ type: 'session', patch: { saveStatus: 'failed', saveError: error } })
           return
         }
         lastSaved.current = store.data
-        dispatch({ type: 'session', patch: { saveStatus: 'saved', savedAt: now(), saveError: undefined } })
+        rawDispatch({ type: 'session', patch: { saveStatus: 'saved', savedAt: now(), saveError: undefined } })
         // Local first: only once the record is safely on disk is the outbox
         // offered to the server. Conflicts need a user decision, not a loop.
-        if (latest.current.session.syncConfig && pendingMutationCount() > 0) dispatch({ type: 'syncRequest' })
+        if (latest.current.session.syncConfig && pendingMutationCount() > 0) rawDispatch({ type: 'syncRequest' })
       })
     }, SAVE_DEBOUNCE_MS)
     return () => {
@@ -255,7 +266,7 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     const meta = syncMeta.current
     if (!meta) return
     syncRunning.current = true
-    dispatch({ type: 'session', patch: { syncStatus: 'syncing' } })
+    rawDispatch({ type: 'session', patch: { syncStatus: 'syncing' } })
     const client = createClinicApi(config)
     const sentData = latest.current.data
     void (async () => {
@@ -268,14 +279,14 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
             : drain.kind === 'revoked'
               ? { type: 'revoked' }
               : { type: 'invalid', message: drain.message }
-        dispatch({ type: 'syncSettled', outcome })
+        rawDispatch({ type: 'syncSettled', outcome })
         return
       }
       try {
         const response = await runWithTimeout(() => client.pull(meta.serverVersion))
         if (latest.current.data !== sentData) {
           syncRunning.current = false
-          dispatch({ type: 'session', patch: { syncStatus: 'pending' } })
+          rawDispatch({ type: 'session', patch: { syncStatus: 'pending' } })
           return
         }
         const merged = applyPullResponse(latest.current.data, response)
@@ -284,11 +295,11 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
         syncMeta.current = { ...meta, serverVersion: response.cursor, dirty: pending > 0 || conflicts.length > 0 }
         saveSyncMeta(syncMeta.current)
         syncRunning.current = false
-        dispatch({ type: 'syncApplied', data: merged, cursor: response.cursor, rejected: conflicts })
-        if (pending > 0) queueMicrotask(() => dispatch({ type: 'syncRequest' }))
+        rawDispatch({ type: 'syncApplied', data: merged, cursor: response.cursor, rejected: conflicts })
+        if (pending > 0) queueMicrotask(() => rawDispatch({ type: 'syncRequest' }))
       } catch (error) {
         syncRunning.current = false
-        dispatch({ type: 'syncSettled', outcome: syncErrorOutcome(error, navigator.onLine) })
+        rawDispatch({ type: 'syncSettled', outcome: syncErrorOutcome(error, navigator.onLine) })
       }
     })()
   }, [hydrated, session.syncConfig, session.syncStatus])
@@ -296,7 +307,7 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
   // Other devices change the clinic while this one sits open: catch up when
   // the network returns, when the page becomes visible, and periodically.
   useEffect(() => {
-    const refresh = () => dispatch({ type: 'syncRequest' })
+    const refresh = () => rawDispatch({ type: 'syncRequest' })
     const onVisibility = () => {
       if (document.visibilityState === 'visible') refresh()
     }
@@ -319,7 +330,7 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     // queue them for upload once.
     const unmarked = store.data.attachments.filter((attachment) => attachment.storage !== 'cloud' && attachment.uploadStatus === undefined)
     if (unmarked.length > 0) {
-      for (const attachment of unmarked) dispatch({ type: 'attachmentUploadState', id: attachment.id, uploadStatus: 'pending' })
+      for (const attachment of unmarked) rawDispatch({ type: 'attachmentUploadState', id: attachment.id, uploadStatus: 'pending' })
       return
     }
     const pending = store.data.attachments.filter((attachment) => attachment.uploadStatus === 'pending')
@@ -328,7 +339,7 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
       uploading.current.add(attachment.id)
       void uploadAttachment(attachment).then((result) => {
         uploading.current.delete(attachment.id)
-        dispatch({
+        rawDispatch({
           type: 'attachmentUploadState',
           id: attachment.id,
           uploadStatus: result.ok ? 'uploaded' : 'failed',
@@ -342,7 +353,7 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!hydrated || !session.syncedAt) return
     for (const attachment of latest.current.data.attachments) {
-      if (attachment.uploadStatus === 'failed') dispatch({ type: 'attachmentUploadState', id: attachment.id, uploadStatus: 'pending' })
+      if (attachment.uploadStatus === 'failed') rawDispatch({ type: 'attachmentUploadState', id: attachment.id, uploadStatus: 'pending' })
     }
   }, [session.syncedAt, hydrated])
 
@@ -404,8 +415,17 @@ export const useSyncDevices = () => {
   const revoke = async (deviceId: string) => {
     if (!config) return
     const revoked = await revokeDevice(config, deviceId)
+    // Refresh the list before announcing success so the row never shows
+    // "Allowed" + a revoke button beside the "Device revoked" notice. The
+    // revoke already happened, so a failed refresh must not hide the notice.
+    if (revoked) {
+      try {
+        setDevices(await listDevices(config))
+      } catch {
+        // Keep the current list; the next panel open refreshes it.
+      }
+    }
     setNotice(revoked ? 'revoked' : 'failed')
-    if (revoked) setDevices(await listDevices(config))
   }
 
   return { devices, notice, revoke }

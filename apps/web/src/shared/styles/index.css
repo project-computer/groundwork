@@ -2104,8 +2104,7 @@ textarea.input {
     }
 }
 
-.table-row .cell-stack,
-.patients-table .cell-stack {
+.cell-stack {
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -2666,57 +2665,6 @@ textarea.input {
     cursor: pointer;
 }
 
-.attachment-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 12px;
-}
-
-.attachment-tile {
-    position: relative;
-    margin: 0;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    overflow: hidden;
-}
-
-.attachment-thumb {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    border: 0;
-    background: var(--muted);
-    color: var(--muted-foreground);
-    padding: 0;
-}
-
-.attachment-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.attachment-tile figcaption {
-    padding: 8px 10px;
-    font-size: 11px;
-    display: grid;
-    gap: 2px;
-}
-
-.attachment-tile figcaption span {
-    color: var(--muted-foreground);
-}
-
-.attachment-delete {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    background: color-mix(in srgb, var(--card) 88%, transparent);
-}
-
 .attachment-full {
     max-width: 100%;
     max-height: 65vh;
@@ -3007,6 +2955,110 @@ textarea.input {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
 }
 
+/* Inline note images (pasted photos in the note text, md-reader style). */
+.single-editor-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.single-preview {
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--background);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.note-content {
+    display: block;
+    min-width: 0;
+}
+
+.note-content-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.note-content-lines,
+.note-content-line {
+    display: block;
+}
+
+.note-content-line {
+    min-height: 1.2em;
+}
+
+.note-content-line strong {
+    font-weight: 650;
+    color: var(--foreground);
+}
+
+.note-image {
+    margin: 10px 0;
+}
+
+.note-image img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--muted);
+}
+
+.note-image-compact {
+    margin: 6px 0;
+}
+
+.note-image-compact img {
+    width: auto;
+    max-height: 220px;
+}
+
+.note-image-missing,
+.note-image-loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: 12px;
+}
+
+.note-content-images {
+    display: grid;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.note-inline-block {
+    margin-top: 6px;
+}
+
+.note-paste-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--muted-foreground);
+}
+
+.note-paste-status.is-bad {
+    color: var(--destructive);
+}
+
+.note-readonly-content {
+    min-height: 0;
+    line-height: 1.7;
+}
+
 /* Inline attachment figures read as part of the note, not a file manager. */
 .files-actions-inline {
     align-items: center;
@@ -3045,12 +3097,31 @@ textarea.input {
 
 .doc-figure-media img {
     display: block;
-    width: 100%;
-    max-height: 340px;
+    max-width: 100%;
+    height: auto;
     border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--background);
-    object-fit: contain;
+    border-radius: 8px;
+    background: var(--muted);
+}
+
+.doc-figure-media:not(:disabled) {
+    cursor: zoom-in;
+}
+
+.doc-figure-missing {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: 12px;
+}
+
+.doc-figure-missing svg {
+    flex: none;
 }
 
 .doc-figure-media svg {
@@ -3184,9 +3255,14 @@ textarea.input {
     font-weight: 600;
 }
 
-.review-row span {
+.review-row span,
+.review-row .review-value {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+}
+
+.review-row .review-value {
+    min-width: 0;
 }
 
 /* ---------- settings ---------- */

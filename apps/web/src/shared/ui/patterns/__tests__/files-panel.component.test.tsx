@@ -4,23 +4,28 @@ import { cleanup, render } from 'vitest-browser-react'
 import { page } from 'vitest/browser'
 import { ClinicProvider, useClinic } from '@/app/store/store'
 import { LocaleProvider } from '@/shared/lib/i18n'
-import { deletePhoto, putPhoto } from '@/shared/api/photos'
+import { deletePhoto, loadPhotoUrl, putPhoto } from '@/shared/api/photos'
 import type { Patient } from '@/shared/domain/types'
 import { seedDocument as persistDocument } from '@/test/document'
 import { FilesPanel } from '../files-panel'
 
+// 240x120 SVG: wide enough to assert the rendered aspect ratio (2:1).
+const PHOTO_URL =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120'%3E%3Crect width='240' height='120' fill='%23b44'/%3E%3C/svg%3E"
+
 /**
- * Attaching the exact same file twice is refused by the reducer — and the
+ * Attaching the exact same file twice is refused by the reducer - and the
  * bytes stored for the refused attempt are deleted again instead of being
- * orphaned in IndexedDB forever (BUG-16). Only the photo transport is
- * mocked; the store and reducer are real.
+ * orphaned in IndexedDB forever (BUG-16). Photos render inline in the record
+ * rather than as cropped tiles (md reader behaviour). Only the photo
+ * transport is mocked; the store and reducer are real.
  */
 vi.mock('@/shared/api/photos', () => ({
   PhotoError: class PhotoError extends Error {},
   putPhoto: vi.fn(async () => ({ storage: 'local-idb', mime: 'application/pdf', bytes: 10, contentHash: 'hash-1' })),
   deletePhoto: vi.fn(async () => {}),
   downscaleImage: vi.fn(async (file: File) => file),
-  loadPhotoUrl: vi.fn(async () => null),
+  loadPhotoUrl: vi.fn(async () => PHOTO_URL),
 }))
 
 const seed = () =>
@@ -33,6 +38,17 @@ const seed = () =>
     appointments: [],
     visits: [],
     attachments: [
+      {
+        id: 'att-photo',
+        patientId: 'p-1',
+        kind: 'photo',
+        caption: 'patient-photo',
+        mime: 'image/svg+xml',
+        bytes: 120,
+        storage: 'local-idb',
+        contentHash: 'hash-photo',
+        createdAt: '2026-12-02T10:00:00.000Z',
+      },
       {
         id: 'att-1',
         patientId: 'p-1',
@@ -55,14 +71,7 @@ const Harness = () => {
   return <FilesPanel patient={patient} visits={[]} />
 }
 
-afterEach(() => {
-  cleanup()
-  localStorage.clear()
-  vi.mocked(deletePhoto).mockClear()
-  vi.mocked(putPhoto).mockClear()
-})
-
-it('deletes the just-stored bytes when the duplicate attach is refused', async () => {
+const renderPanel = async () => {
   await page.viewport(1280, 900)
   await seed()
   await render(
@@ -73,7 +82,46 @@ it('deletes the just-stored bytes when the duplicate attach is refused', async (
     </LocaleProvider>,
   )
   await expect.poll(() => document.querySelector('[data-testid="document-input"]')).not.toBeNull()
+}
 
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+  vi.mocked(deletePhoto).mockClear()
+  vi.mocked(putPhoto).mockClear()
+  vi.mocked(loadPhotoUrl).mockClear()
+})
+
+it('renders photos inline in the record flow, preserving aspect ratio', async () => {
+  await renderPanel()
+  // The default (profile) list uses the same inline layout as the encounter.
+  await expect.poll(() => document.querySelector('.doc-figure img')).not.toBeNull()
+  const img = document.querySelector('.doc-figure img') as HTMLImageElement
+  await expect.poll(() => img.complete && img.naturalWidth).toBeGreaterThan(0)
+  expect(document.querySelector('.attachment-tile')).toBeNull()
+  expect(document.querySelector('.attachment-grid')).toBeNull()
+  const figure = document.querySelector('.doc-figure') as HTMLElement
+  const image = img.getBoundingClientRect()
+  const box = figure.getBoundingClientRect()
+  expect(image.width).toBeLessThanOrEqual(box.width + 0.5)
+  // 240x120 source renders at 2:1, not cropped into a fixed tile.
+  expect(Math.abs(image.width / image.height - 2)).toBeLessThan(0.05)
+  expect(document.querySelector('.doc-figure figcaption')?.textContent ?? '').toContain('patient-photo')
+})
+
+it('shows an inline missing-image placeholder when the photo bytes fail to load', async () => {
+  vi.mocked(loadPhotoUrl).mockResolvedValueOnce('data:image/png;base64,AAAA')
+  await renderPanel()
+  await expect.poll(() => document.body.textContent ?? '').toContain('Image not found')
+  const missing = document.querySelector('.doc-figure-missing')
+  expect(missing).not.toBeNull()
+  expect(missing?.textContent ?? '').toContain('patient-photo')
+  // The document row still renders inline below it.
+  expect(document.querySelectorAll('.doc-figure')).toHaveLength(2)
+})
+
+it('deletes the just-stored bytes when the duplicate attach is refused', async () => {
+  await renderPanel()
   const input = document.querySelector('[data-testid="document-input"]') as HTMLInputElement
   const file = new File(['lab-bytes'], 'lab.pdf', { type: 'application/pdf' })
   Object.defineProperty(input, 'files', { value: [file], configurable: true })

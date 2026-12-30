@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyEncounterText, serializeEncounterText } from '@/shared/lib/encounter-text'
+import { applyEncounterText, insertEncounterImage, serializeEncounterText } from '@/shared/lib/encounter-text'
 import type { Visit } from '@/shared/domain/types'
 
 const seededVisit = (): Visit => ({
@@ -137,5 +137,37 @@ describe('encounter text', () => {
     const patch = applyEncounterText(visit, serializeEncounterText(visit))
     expect(patch.hx).toBe(visit.hx)
     expect(patch.plan?.text).toBe('Recheck in 3 days\nCall if vomiting returns')
+  })
+
+  it('inserts a pasted image token at the caret inside a free-text section', () => {
+    const visit = seededVisit()
+    const text = serializeEncounterText(visit)
+    const token = '![Pasted image](attachment:att-1)'
+    const caret = text.indexOf('Off food') + 8
+    const inserted = insertEncounterImage(text, caret, caret, token)
+    expect(inserted.text).toContain(`Hx: Off food${token} since yesterday`)
+    expect(inserted.caret).toBe(caret + token.length)
+    const patch = applyEncounterText(visit, inserted.text)
+    expect(patch.hx).toContain(token)
+    expect(patch.plan?.followUpDate).toBe('2026-12-10')
+  })
+
+  it('routes a paste outside the free-text fields into Plan so it is saved', () => {
+    const visit = seededVisit()
+    const text = serializeEncounterText(visit)
+    const token = '![Pasted image](attachment:att-2)'
+    // At the very end the caret sits in Follow-up, which only accepts a date.
+    const atEnd = insertEncounterImage(text, text.length, text.length, token)
+    const endPatch = applyEncounterText(visit, atEnd.text)
+    expect(endPatch.plan?.text).toContain(token)
+    expect(endPatch.plan?.text).toContain('Recheck in 3 days')
+    expect(endPatch.plan?.followUpDate).toBe('2026-12-10')
+
+    // Inside RX the token would become a drug row; Plan keeps the record clean.
+    const rxCaret = text.indexOf('Maropitant') + 3
+    const inRx = insertEncounterImage(text, rxCaret, rxCaret, token)
+    const rxPatch = applyEncounterText(visit, inRx.text)
+    expect(rxPatch.rx?.items[0]?.medication).toBe('Maropitant citrate')
+    expect(rxPatch.plan?.text).toContain(token)
   })
 })

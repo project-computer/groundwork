@@ -1,4 +1,5 @@
 import type { Visit } from '@/shared/domain/types'
+import { insertTextAt } from './note-images'
 
 /**
  * The "one box" note: the whole visit as plain text, so a clinician can type
@@ -255,4 +256,62 @@ export const applyEncounterText = (visit: Visit, text: string): Partial<Visit> =
   }
 
   return patch
+}
+
+/** Sections whose value is free text and can carry an inline image token. */
+const IMAGE_HEADERS = new Set<Header>(['CC', 'Hx', 'PE findings', 'Assessment', 'Plan'])
+
+/**
+ * Inserts a pasted-image token at the caret when the caret sits in a free-text
+ * section. Anywhere else (vitals, diagnoses, TX/RX rows, Follow-up) the token
+ * would be turned into structured data or dropped, so it is appended to the
+ * Plan section instead and stays part of the saved record.
+ */
+export const insertEncounterImage = (
+  text: string,
+  start: number,
+  end: number,
+  token: string,
+): { text: string; caret: number } => {
+  const lines = text.split('\n')
+  let offset = 0
+  let current: Header | null = null
+  for (const line of lines) {
+    if (start <= offset + line.length) {
+      if (!(current && line.startsWith(' '))) {
+        const match = HEADER_RE.exec(line)
+        if (match) current = match[1] as Header
+      }
+      break
+    }
+    if (!(current && line.startsWith(' '))) {
+      const match = HEADER_RE.exec(line)
+      if (match) current = match[1] as Header
+    }
+    offset += line.length + 1
+  }
+  if (current && IMAGE_HEADERS.has(current)) {
+    const inserted = insertTextAt(text, start, end, token)
+    return { text: inserted.value, caret: inserted.caret }
+  }
+
+  const planIndex = lines.findIndex((line) => line.startsWith('Plan:'))
+  if (planIndex < 0) {
+    const followIndex = lines.findIndex((line) => !line.startsWith(' ') && line.startsWith('Follow-up:'))
+    if (followIndex >= 0) {
+      const position = lines.slice(0, followIndex).reduce((total, line) => total + line.length + 1, 0)
+      const snippet = `Plan: ${token}\n`
+      return { text: `${text.slice(0, position)}${snippet}${text.slice(position)}`, caret: position + snippet.length - 1 }
+    }
+    const prefix = text.endsWith('\n') || text.length === 0 ? '' : '\n'
+    return { text: `${text}${prefix}Plan: ${token}`, caret: text.length + prefix.length + token.length + 6 }
+  }
+  const nextHeader = lines.findIndex((line, index) => index > planIndex && !line.startsWith(' ') && HEADER_RE.test(line))
+  if (nextHeader < 0) {
+    const prefix = text.endsWith('\n') || text.length === 0 ? '' : '\n'
+    return { text: `${text}${prefix}${token}`, caret: text.length + prefix.length + token.length }
+  }
+  const position = lines.slice(0, nextHeader).reduce((total, line) => total + line.length + 1, 0)
+  const snippet = `${token}\n`
+  return { text: `${text.slice(0, position)}${snippet}${text.slice(position)}`, caret: position + token.length }
 }

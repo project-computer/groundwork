@@ -431,6 +431,14 @@ msgstr "Attach document"
 msgid "Attach photo"
 msgstr "Attach photo"
 
+#: src/features/visits/encounter.tsx
+msgid "Attaching image."
+msgstr "Attaching image."
+
+#: src/shared/ui/patterns/note-content.tsx
+msgid "attachment"
+msgstr "attachment"
+
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Audit history"
 msgstr "Audit history"
@@ -929,6 +937,10 @@ msgstr "Correction"
 msgid "Cost"
 msgstr "Cost"
 
+#: src/features/visits/encounter.tsx
+msgid "Could not attach the pasted image - try again."
+msgstr "Could not attach the pasted image - try again."
+
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Could not store the file — try again."
 msgstr "Could not store the file — try again."
@@ -1379,7 +1391,7 @@ msgstr "Finalize visit"
 msgid "Finalized"
 msgstr "Finalized"
 
-#. placeholder {0}: formatClinicTime(visit.finalizedAt)
+#. placeholder {0}: formatTime(visit.finalizedAt)
 #. placeholder {1}: formatDate(visit.finalizedAt)
 #: src/features/visits/encounter.tsx
 msgid "Finalized {0} · {1}"
@@ -1486,6 +1498,16 @@ msgstr "Hold bill"
 #: src/features/visits/review-dialog.tsx
 msgid "Hx — History"
 msgstr "Hx — History"
+
+#: src/shared/ui/patterns/files-panel.tsx
+#: src/shared/ui/patterns/note-content.tsx
+msgid "Image not found"
+msgstr "Image not found"
+
+#: src/shared/ui/patterns/files-panel.tsx
+#: src/shared/ui/patterns/note-content.tsx
+msgid "Image not found: {label}"
+msgstr "Image not found: {label}"
 
 #: src/features/settings/import-panel.tsx
 msgid "Import"
@@ -2101,6 +2123,10 @@ msgstr "Not returned"
 msgid "Not visit-specific"
 msgstr "Not visit-specific"
 
+#: src/features/visits/encounter.tsx
+msgid "Note view"
+msgstr "Note view"
+
 #: src/features/appointments/components/upcoming-list.tsx
 msgid "Nothing booked ahead."
 msgstr "Nothing booked ahead."
@@ -2272,6 +2298,14 @@ msgstr "paid today"
 msgid "Partially paid"
 msgstr "Partially paid"
 
+#: src/features/visits/encounter.tsx
+msgid "Paste an image to embed it inline in the note."
+msgstr "Paste an image to embed it inline in the note."
+
+#: src/features/visits/encounter.tsx
+msgid "Pasted image"
+msgstr "Pasted image"
+
 #: src/features/appointments/components/booking-dialog.tsx
 #: src/features/appointments/components/quick-create.tsx
 #: src/features/patients/index.tsx
@@ -2313,8 +2347,11 @@ msgstr "Payment methods"
 msgid "Payments"
 msgstr "Payments"
 
-#: src/features/visits/encounter.tsx
 #: src/features/visits/review-dialog.tsx
+msgid "PE - Physical examination"
+msgstr "PE - Physical examination"
+
+#: src/features/visits/encounter.tsx
 msgid "PE — Physical examination"
 msgstr "PE — Physical examination"
 
@@ -2431,6 +2468,10 @@ msgstr "prescriptions to supply"
 #: src/features/visits/encounter.tsx
 msgid "Present illness, onset, relevant background"
 msgstr "Present illness, onset, relevant background"
+
+#: src/features/visits/encounter.tsx
+msgid "Preview"
+msgstr "Preview"
 
 #. placeholder {0}: attachment.caption || 'attachment'
 #: src/shared/ui/patterns/files-panel.tsx
@@ -2785,10 +2826,8 @@ msgstr "Remaining"
 msgid "Remove"
 msgstr "Remove"
 
-#. placeholder {0}: attachment.caption || 'attachment'
 #. placeholder {0}: line.description
 #: src/features/pharmacy/components/pos-panel.tsx
-#: src/shared/ui/patterns/files-panel.tsx
 msgid "Remove {0}"
 msgstr "Remove {0}"
 
@@ -3849,6 +3888,10 @@ msgstr "with medical alerts"
 #: src/features/onboarding/index.tsx
 msgid "Works offline"
 msgstr "Works offline"
+
+#: src/features/visits/encounter.tsx
+msgid "Write"
+msgstr "Write"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Yes"

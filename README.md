@@ -101,6 +101,7 @@ security controls and review.
 
 | Document | Read it for |
 |---|---|
+| [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) | Illustrated user guide with every product page and use case |
 | [`docs/PLAN.md`](docs/PLAN.md) | The active roadmap and what is in this build |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Production deployment, backups and restore runbook |
 | [`docs/GO-LIVE.md`](docs/GO-LIVE.md) | Phase 5 staging pilot, restore drill and promotion checklist |

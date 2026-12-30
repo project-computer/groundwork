@@ -97,7 +97,7 @@ msgstr "{0} นาที"
 #. placeholder {2}: data.attachments.length
 #: src/features/settings/index.tsx
 msgid "{0} patients · {1} visits · {2} attachments stored locally."
-msgstr ""
+msgstr "ผู้ป่วย {0} ราย · การเข้ารักษา {1} ครั้ง · ไฟล์แนบ {2} ไฟล์ที่เก็บในเครื่อง"
 
 #. placeholder {0}: report.patientsSkipped
 #: src/features/settings/import-panel.tsx
@@ -142,7 +142,7 @@ msgstr "ค้างอยู่ {openToday} รายการวันนี�
 
 #: src/features/settings/sync-panel.tsx
 msgid "{rejected} refused changes need review before they are cleared. See the banner at the top of the page."
-msgstr ""
+msgstr "มีการเปลี่ยนแปลงที่ถูกปฏิเสธ {rejected} รายการต้องตรวจสอบก่อนล้าง ดูแถบแจ้งเตือนด้านบนสุดของหน้า"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "{unclassified} products have no regulatory classification."
@@ -185,7 +185,7 @@ msgstr ""
 
 #: src/features/settings/sync-panel.tsx
 msgid "Access"
-msgstr ""
+msgstr "สิทธิ์การเข้าถึง"
 
 #: src/shared/lib/format.ts
 msgid "Accessory"
@@ -407,7 +407,7 @@ msgstr "นัดหมายรายวัน — เลือกวันเ�
 
 #: src/features/settings/sync-panel.tsx
 msgid "Ask the clinic administrator for the clinic's current enrolment token, then connect this device again."
-msgstr ""
+msgstr "ขอโทเคนลงทะเบียนปัจจุบันของคลินิกจากผู้ดูแลระบบ แล้วเชื่อมต่ออุปกรณ์นี้ใหม่อีกครั้ง"
 
 #: src/features/patients/profile.tsx
 #: src/features/visits/encounter.tsx
@@ -430,6 +430,14 @@ msgstr "แนบเอกสาร"
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Attach photo"
 msgstr "แนบรูปภาพ"
+
+#: src/features/visits/encounter.tsx
+msgid "Attaching image."
+msgstr "กำลังแนบรูปภาพ"
+
+#: src/shared/ui/patterns/note-content.tsx
+msgid "attachment"
+msgstr "ไฟล์แนบ"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Audit history"
@@ -652,7 +660,7 @@ msgstr ""
 #. placeholder {0}: session.serverVersion
 #: src/features/settings/sync-panel.tsx
 msgid "Change cursor {0}"
-msgstr ""
+msgstr "ตำแหน่งการเปลี่ยนแปลง {0}"
 
 #. placeholder {0}: i18n._(themeName[choice])
 #. placeholder {1}: i18n._(themeName[next])
@@ -667,7 +675,7 @@ msgstr "การเปลี่ยนแปลงยังไม่ถูกบ
 
 #: src/features/settings/sync-panel.tsx
 msgid "Changes on this device are waiting to sync."
-msgstr ""
+msgstr "มีการเปลี่ยนแปลงในอุปกรณ์นี้ที่รอซิงก์"
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "Charge"
@@ -776,7 +784,7 @@ msgstr "ล้างคำค้นหาและตัวกรอง"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Clinic"
-msgstr ""
+msgstr "คลินิก"
 
 #: src/features/onboarding/index.tsx
 #: src/features/settings/index.tsx
@@ -902,7 +910,7 @@ msgstr "ยืนยันการชำระเงิน"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Confirm revoke"
-msgstr ""
+msgstr "ยืนยันการเพิกถอน"
 
 #: src/features/visits/encounter.tsx
 #: src/shared/lib/format.ts
@@ -911,11 +919,11 @@ msgstr "ยืนยันแล้ว"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Connect this device"
-msgstr ""
+msgstr "เชื่อมต่ออุปกรณ์นี้"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Connected to"
-msgstr ""
+msgstr "เชื่อมต่อกับ"
 
 #: src/shared/lib/format.ts
 msgid "Controlled"
@@ -928,6 +936,10 @@ msgstr ""
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Cost"
 msgstr "ต้นทุน"
+
+#: src/features/visits/encounter.tsx
+msgid "Could not attach the pasted image - try again."
+msgstr "ไม่สามารถแนบรูปภาพที่วางได้ โปรดลองอีกครั้ง"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Could not store the file — try again."
@@ -1017,7 +1029,7 @@ msgstr "ชื่ออุปกรณ์"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Device revoked. Its records stay on that computer, but it can no longer sync."
-msgstr ""
+msgstr "เพิกถอนอุปกรณ์แล้ว ข้อมูลยังคงอยู่บนคอมพิวเตอร์เครื่องนั้น แต่จะไม่สามารถซิงก์ได้อีก"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Devices"
@@ -1166,7 +1178,7 @@ msgstr "เช่น หมอพิม"
 
 #: src/features/settings/sync-panel.tsx
 msgid "e.g. Front desk"
-msgstr ""
+msgstr "เช่น เคาน์เตอร์หน้า"
 
 #: src/features/visits/encounter.tsx
 msgid "e.g. IV fluids 100 ml, wound dressing"
@@ -1230,11 +1242,11 @@ msgstr "อังกฤษและไทย"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Enrolment gives this browser its own revocable device token. Records saved on this device are queued and sent as individual changes once enrolled."
-msgstr ""
+msgstr "การลงทะเบียนจะให้โทเคนอุปกรณ์เฉพาะสำหรับเบราว์เซอร์นี้ซึ่งเพิกถอนได้ ข้อมูลที่บันทึกในอุปกรณ์นี้จะถูกจัดคิวและส่งเป็นรายการเปลี่ยนแปลงเมื่อลงทะเบียนแล้ว"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Enrolment token"
-msgstr ""
+msgstr "โทเคนลงทะเบียน"
 
 #. placeholder {0}: product.name
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
@@ -1379,7 +1391,7 @@ msgstr ""
 msgid "Finalized"
 msgstr ""
 
-#. placeholder {0}: formatClinicTime(visit.finalizedAt)
+#. placeholder {0}: formatTime(visit.finalizedAt)
 #. placeholder {1}: formatDate(visit.finalizedAt)
 #: src/features/visits/encounter.tsx
 msgid "Finalized {0} · {1}"
@@ -1487,6 +1499,16 @@ msgstr "พักบิล"
 msgid "Hx — History"
 msgstr "Hx — ประวัติ"
 
+#: src/shared/ui/patterns/files-panel.tsx
+#: src/shared/ui/patterns/note-content.tsx
+msgid "Image not found"
+msgstr "ไม่พบรูปภาพ"
+
+#: src/shared/ui/patterns/files-panel.tsx
+#: src/shared/ui/patterns/note-content.tsx
+msgid "Image not found: {label}"
+msgstr "ไม่พบรูปภาพ: {label}"
+
 #: src/features/settings/import-panel.tsx
 msgid "Import"
 msgstr "นำเข้า"
@@ -1553,7 +1575,7 @@ msgstr "รายการ"
 
 #: src/features/settings/index.tsx
 msgid "JSON file with patients, visits, attachments metadata, pharmacy stock and the audit trail."
-msgstr ""
+msgstr "ไฟล์ JSON ที่มีข้อมูลผู้ป่วย การเข้ารักษา ข้อมูลเมตาของไฟล์แนบ สต็อกเภสัชกรรม และบันทึกการตรวจสอบ"
 
 #: src/features/appointments/components/mini-calendar.tsx
 msgid "Jump to a day"
@@ -1618,12 +1640,12 @@ msgstr "บันทึกล่าสุด {0}"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Last seen"
-msgstr ""
+msgstr "เห็นล่าสุด"
 
 #. placeholder {0}: formatTime(session.syncedAt)
 #: src/features/settings/sync-panel.tsx
 msgid "Last synced {0}"
-msgstr ""
+msgstr "ซิงก์ล่าสุด {0}"
 
 #: src/features/visits/components/patient-picker.tsx
 msgid "Last visit"
@@ -1844,7 +1866,7 @@ msgstr ""
 #: src/app/layouts/sync-status.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Needs review"
-msgstr ""
+msgstr "ต้องตรวจสอบ"
 
 #: src/features/appointments/components/quick-create.tsx
 msgid "New appointment"
@@ -1933,7 +1955,7 @@ msgstr "(ยังไม่ได้บันทึกอาการหลั�
 
 #: src/features/settings/sync-panel.tsx
 msgid "No device has enrolled yet."
-msgstr ""
+msgstr "ยังไม่มีอุปกรณ์ที่ลงทะเบียน"
 
 #: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "No directions recorded"
@@ -2101,6 +2123,10 @@ msgstr "ไม่คืน"
 msgid "Not visit-specific"
 msgstr "ไม่ผูกกับการรักษา"
 
+#: src/features/visits/encounter.tsx
+msgid "Note view"
+msgstr "มุมมองบันทึก"
+
 #: src/features/appointments/components/upcoming-list.tsx
 msgid "Nothing booked ahead."
 msgstr "ยังไม่มีนัดหมายล่วงหน้า"
@@ -2123,7 +2149,7 @@ msgstr ""
 
 #: src/app/layouts/sync-status.tsx
 msgid "Offline"
-msgstr ""
+msgstr "ออฟไลน์"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "On hand"
@@ -2272,6 +2298,14 @@ msgstr ""
 msgid "Partially paid"
 msgstr "ชำระบางส่วน"
 
+#: src/features/visits/encounter.tsx
+msgid "Paste an image to embed it inline in the note."
+msgstr "วางรูปภาพเพื่อฝังไว้ในบันทึก"
+
+#: src/features/visits/encounter.tsx
+msgid "Pasted image"
+msgstr "รูปภาพที่วาง"
+
 #: src/features/appointments/components/booking-dialog.tsx
 #: src/features/appointments/components/quick-create.tsx
 #: src/features/patients/index.tsx
@@ -2313,8 +2347,11 @@ msgstr "วิธีชำระเงิน"
 msgid "Payments"
 msgstr "การชำระเงิน"
 
-#: src/features/visits/encounter.tsx
 #: src/features/visits/review-dialog.tsx
+msgid "PE - Physical examination"
+msgstr "PE - การตรวจร่างกาย"
+
+#: src/features/visits/encounter.tsx
 msgid "PE — Physical examination"
 msgstr "PE — การตรวจร่างกาย"
 
@@ -2334,7 +2371,7 @@ msgstr "ร้านขายยา"
 
 #: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 msgid "Pharmacy and billing records stay on this computer."
-msgstr ""
+msgstr "ข้อมูลเภสัชกรรมและการเรียกเก็บเงินอยู่ในคอมพิวเตอร์เครื่องนี้"
 
 #: src/features/pharmacy/components/pharmacy-identity-panel.tsx
 msgid "Pharmacy details"
@@ -2354,7 +2391,7 @@ msgstr ""
 
 #: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 msgid "Pharmacy, stock, dispensing and billing are local-only in this release. They are saved on this computer and are not sent to the clinic sync server. Clinical records (owners, patients, visits and attachments) sync from the clinic workspace."
-msgstr ""
+msgstr "เภสัชกรรม สต็อก การจ่ายยา และการเรียกเก็บเงินเป็นข้อมูลในเครื่องเท่านั้นในเวอร์ชันนี้ ข้อมูลจะถูกบันทึกในคอมพิวเตอร์เครื่องนี้และไม่ถูกส่งไปยังเซิร์ฟเวอร์ซิงก์คลินิก ส่วนเวชระเบียน (เจ้าของ ผู้ป่วย การเข้ารักษา และไฟล์แนบ) จะซิงก์จากพื้นที่ทำงานคลินิก"
 
 #: src/features/onboarding/index.tsx
 #: src/features/pharmacy/components/pharmacy-identity-panel.tsx
@@ -2431,6 +2468,10 @@ msgstr ""
 #: src/features/visits/encounter.tsx
 msgid "Present illness, onset, relevant background"
 msgstr "อาการปัจจุบัน จุดเริ่ม ประวัติที่เกี่ยวข้อง"
+
+#: src/features/visits/encounter.tsx
+msgid "Preview"
+msgstr "ดูตัวอย่าง"
 
 #. placeholder {0}: attachment.caption || 'attachment'
 #: src/shared/ui/patterns/files-panel.tsx
@@ -2648,11 +2689,11 @@ msgstr "การรักษาล่าสุด"
 #: src/app/layouts/sync-status.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Reconnect required"
-msgstr ""
+msgstr "ต้องเชื่อมต่อใหม่"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Reconnect this device"
-msgstr ""
+msgstr "เชื่อมต่ออุปกรณ์นี้ใหม่"
 
 #: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "Record a prescription and it appears here until its quantities are supplied."
@@ -2785,10 +2826,8 @@ msgstr "คงเหลือ"
 msgid "Remove"
 msgstr "เอาออก"
 
-#. placeholder {0}: attachment.caption || 'attachment'
 #. placeholder {0}: line.description
 #: src/features/pharmacy/components/pos-panel.tsx
-#: src/shared/ui/patterns/files-panel.tsx
 msgid "Remove {0}"
 msgstr "ลบ {0}"
 
@@ -2893,7 +2932,7 @@ msgstr "ตรวจทานการรักษา"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Revoke…"
-msgstr ""
+msgstr "เพิกถอน…"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Revoked"
@@ -2901,7 +2940,7 @@ msgstr "เพิกถอนแล้ว"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Revoking blocks a device from the server. It does not delete the records stored on it, and it cannot be undone."
-msgstr ""
+msgstr "การเพิกถอนจะบล็อกอุปกรณ์จากเซิร์ฟเวอร์ แต่จะไม่ลบข้อมูลที่เก็บไว้ในอุปกรณ์นั้น และไม่สามารถย้อนกลับได้"
 
 #: src/features/pharmacy/components/prescription-dialog.tsx
 #: src/features/visits/encounter.tsx
@@ -2983,7 +3022,7 @@ msgstr "บันทึกข้อมูลใบอนุญาต"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Save name"
-msgstr ""
+msgstr "บันทึกชื่อ"
 
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "Save new time"
@@ -3004,7 +3043,7 @@ msgstr "บันทึกแล้ว {0}"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Saved on this computer first. When clinic sync is on, files upload to the clinic store."
-msgstr ""
+msgstr "บันทึกในเครื่องนี้ก่อน เมื่อเปิดซิงก์คลินิก ไฟล์จะอัปโหลดไปยังคลังของคลินิก"
 
 #: src/app/layouts/save-status.tsx
 msgid "Saving…"
@@ -3098,7 +3137,7 @@ msgstr "เพศ"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Share clinical records between the computers in the clinic."
-msgstr ""
+msgstr "แชร์เวชระเบียนระหว่างคอมพิวเตอร์ในคลินิก"
 
 #: src/features/settings/index.tsx
 msgid "Shown across the workspace and in exports."
@@ -3311,7 +3350,7 @@ msgstr "ที่อยู่เซิร์ฟเวอร์ซิงก์"
 #. placeholder {0}: formatTime(session.syncedAt)
 #: src/app/layouts/sync-status.tsx
 msgid "Synced {0}"
-msgstr ""
+msgstr "ซิงก์แล้ว {0}"
 
 #: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
@@ -3369,11 +3408,11 @@ msgstr ""
 
 #: src/features/settings/sync-panel.tsx
 msgid "The device could not be revoked. Try again."
-msgstr ""
+msgstr "ไม่สามารถเพิกถอนอุปกรณ์ได้ โปรดลองอีกครั้ง"
 
 #: src/features/settings/sync-panel.tsx
 msgid "The device list could not be loaded. Check the connection and sync again."
-msgstr ""
+msgstr "ไม่สามารถโหลดรายชื่ออุปกรณ์ได้ ตรวจสอบการเชื่อมต่อแล้วซิงก์อีกครั้ง"
 
 #: src/features/pharmacy/components/pos-panel.tsx
 msgid "The discount must be between zero and the subtotal."
@@ -3418,7 +3457,7 @@ msgstr ""
 
 #: src/features/settings/sync-panel.tsx
 msgid "The server could not be reached. Changes are kept on this device and retried."
-msgstr ""
+msgstr "ไม่สามารถติดต่อเซิร์ฟเวอร์ได้ การเปลี่ยนแปลงจะถูกเก็บไว้ในอุปกรณ์นี้และลองใหม่อีกครั้ง"
 
 #: src/features/pharmacy/index.tsx
 msgid "The shared catalog and stock ledger behind the clinic counter and the pharmacy store."
@@ -3464,11 +3503,11 @@ msgstr "อุปกรณ์นี้"
 
 #: src/features/settings/sync-panel.tsx
 msgid "This device is offline. Changes are kept here and sent when the connection returns."
-msgstr ""
+msgstr "อุปกรณ์นี้ออฟไลน์ การเปลี่ยนแปลงจะถูกเก็บไว้ที่นี่และส่งเมื่อการเชื่อมต่อกลับมา"
 
 #: src/features/settings/sync-panel.tsx
 msgid "This device was revoked or its token is no longer accepted. Its records stay on this computer. Reconnect with a fresh enrolment token to sync again."
-msgstr ""
+msgstr "อุปกรณ์นี้ถูกเพิกถอนหรือโทเคนไม่ได้รับการยอมรับอีกต่อไป ข้อมูลยังคงอยู่บนคอมพิวเตอร์เครื่องนี้ เชื่อมต่อใหม่ด้วยโทเคนลงทะเบียนใหม่เพื่อซิงก์อีกครั้ง"
 
 #. placeholder {0}: formatBytes(documentSize)
 #: src/features/settings/backup-panel.tsx
@@ -3601,7 +3640,7 @@ msgstr "ปิดการซิงก์"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Turning sync off keeps every record on this computer. Clinical changes sync per record after they are saved; pharmacy and billing stay local-only."
-msgstr ""
+msgstr "การปิดซิงก์จะเก็บข้อมูลทั้งหมดไว้ในคอมพิวเตอร์เครื่องนี้ การเปลี่ยนแปลงทางคลินิกจะซิงก์เป็นรายการหลังบันทึก ส่วนเภสัชกรรมและการเรียกเก็บเงินจะอยู่ในเครื่องเท่านั้น"
 
 #: src/features/visits/review-dialog.tsx
 msgid "TX — Treatment"
@@ -3673,11 +3712,11 @@ msgstr ""
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Upload failed"
-msgstr ""
+msgstr "อัปโหลดไม่สำเร็จ"
 
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Upload pending"
-msgstr ""
+msgstr "รออัปโหลด"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Valid from"
@@ -3849,6 +3888,10 @@ msgstr "มีข้อควรระวังทางการแพทย์
 #: src/features/onboarding/index.tsx
 msgid "Works offline"
 msgstr "ใช้งานได้แบบออฟไลน์"
+
+#: src/features/visits/encounter.tsx
+msgid "Write"
+msgstr "เขียน"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Yes"
