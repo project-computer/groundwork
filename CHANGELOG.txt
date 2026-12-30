@@ -4,6 +4,31 @@ VetCare changelog
 Plain-text log of delivered changes. Newest entry first. One block per version;
 never rewrite an older block.
 
+0.5.3 - 2026-12-30
+------------------
+- New VetCare mascot "Dr. Paws", a friendly cartoon golden puppy vet (green
+  scrub cap with the paw emblem, teal stethoscope, gold chest piece) replacing
+  the old paw-print/placeholder icons. Hand-built flat SVG master plus a true
+  monochrome silhouette (transparent cut-outs), with adaptive circle/squircle,
+  maskable and Android adaptive layers. `docs/branding/` holds the sources, a
+  layers review sheet (`vetcare-layers-check.png`) and
+  `render-brand-assets.mjs`, which renders every web icon (favicon.svg/.ico,
+  favicon-32/64, apple-touch, PWA 192/512, maskable 512) and mobile asset
+  (icon, Android background/foreground/monochrome, favicon, splash);
+  `apps/mobile/app.json` now wires the icon, adaptive icon and web favicon.
+- First-run/onboarding screen redesigned on the ERPKAE two-column layout in a
+  plain, clinical tone: soft medical-green brand panel with the mascot,
+  single-statement heading, three plain highlight rows and footer beside the
+  form panel with an appearance switch (system/light/dark), clinic details
+  and local-first reminders. Dark theme uses a muted deep-green panel.
+  Sidebar, boot and read-only screens share the new mascot through
+  `BrandMark`; new strings translated into Thai.
+- Docs: `docs/branding/README.md`, updated `docs/USER-GUIDE.md` onboarding
+  section and refreshed `docs/screenshots/web/onboarding.png` (scene test now
+  also checks the appearance switch works before the workspace exists).
+- Verification: pnpm typecheck/lint/knip, full unit suite, web component
+  suite, web page/scene tests, web build and pnpm audit.
+
 0.5.2 - 2026-12-30
 ------------------
 - Clinical notes support inline photos like the md project/Obsidian: paste an

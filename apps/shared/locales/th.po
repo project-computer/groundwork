@@ -183,6 +183,10 @@ msgstr ""
 msgid "A sale at the counter or a billed dispensing appears here."
 msgstr ""
 
+#: src/features/onboarding/index.tsx
+msgid "A simple workspace for veterinary teams. Records stay on this computer and keep working offline."
+msgstr "พื้นที่ทำงานเรียบง่ายสำหรับทีมสัตวแพทย์ ข้อมูลอยู่บนเครื่องนี้และใช้งานต่อได้แม้ออฟไลน์"
+
 #: src/features/settings/sync-panel.tsx
 msgid "Access"
 msgstr "สิทธิ์การเข้าถึง"
@@ -377,6 +381,10 @@ msgstr "ฐานข้อมูลที่อ่านไม่ได้ถู
 msgid "Another patient"
 msgstr "ผู้ป่วยรายอื่น"
 
+#: src/features/onboarding/index.tsx
+msgid "Appearance"
+msgstr "รูปลักษณ์"
+
 #: src/features/settings/index.tsx
 msgid "Applied immediately on this computer."
 msgstr "ใช้งานทันทีบนคอมพิวเตอร์นี้"
@@ -392,6 +400,10 @@ msgstr "รายละเอียดนัดหมาย"
 #: src/app/layouts/index.tsx
 msgid "Appointments"
 msgstr "นัดหมาย"
+
+#: src/features/onboarding/index.tsx
+msgid "Appointments & pharmacy"
+msgstr "นัดหมายและร้านยา"
 
 #: src/features/appointments/index.tsx
 msgid "Appointments & queue"
@@ -553,6 +565,10 @@ msgstr "จองนัด เช็คอิน และดูแลงาน�
 msgid "booked"
 msgstr "นัดไว้"
 
+#: src/features/onboarding/index.tsx
+msgid "Bookings, queue and stock"
+msgstr "การจอง คิว และสต็อก"
+
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "box, bottle, tablet"
 msgstr ""
@@ -569,6 +585,10 @@ msgstr "สายพันธุ์"
 #: src/features/settings/import-panel.tsx
 msgid "Bring owners, patients and visits in from a spreadsheet or another VetCare install."
 msgstr "นำเข้าข้อมูลเจ้าของ สัตว์ป่วย และการรักษา จากสเปรดชีตหรือจาก VetCare เครื่องอื่น"
+
+#: src/features/onboarding/index.tsx
+msgid "Built for veterinary teams"
+msgstr "สร้างมาเพื่อทีมสัตวแพทย์"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "By quantity sold in the selected period."
@@ -808,6 +828,7 @@ msgid "Clinic records export"
 msgstr "ส่งออกข้อมูลคลินิก"
 
 #: src/app/layouts/index.tsx
+#: src/features/onboarding/index.tsx
 msgid "Clinic workspace"
 msgstr "พื้นที่ทำงานคลินิก"
 
@@ -825,6 +846,7 @@ msgstr "บิลทางคลินิก"
 msgid "Clinical dispensing"
 msgstr "การจ่ายยาทางคลินิก"
 
+#: src/features/onboarding/index.tsx
 #: src/features/visits/encounter.tsx
 msgid "Clinical notes"
 msgstr "บันทึกทางคลินิก"
@@ -992,6 +1014,7 @@ msgid "Damaged"
 msgstr "ชำรุด"
 
 #: src/app/layouts/theme-toggle.tsx
+#: src/features/onboarding/index.tsx
 msgid "dark"
 msgstr "มืด"
 
@@ -1291,6 +1314,10 @@ msgstr ""
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "Enter the supplier invoice number."
 msgstr ""
+
+#: src/features/onboarding/index.tsx
+msgid "Enter your clinic details to open VetCare. You can change them later in Settings."
+msgstr "กรอกข้อมูลคลินิกเพื่อเปิด VetCare คุณเปลี่ยนข้อมูลภายหลังได้ในการตั้งค่า"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Every change comes from a purchase, sale, dispensing or adjustment."
@@ -1672,6 +1699,7 @@ msgid "License type"
 msgstr "ประเภทใบอนุญาต"
 
 #: src/app/layouts/theme-toggle.tsx
+#: src/features/onboarding/index.tsx
 msgid "light"
 msgstr "สว่าง"
 
@@ -1850,10 +1878,6 @@ msgstr "รหัส MRN"
 #: src/features/patients/index.tsx
 msgid "Name"
 msgstr "ชื่อ"
-
-#: src/features/onboarding/index.tsx
-msgid "Name your clinic to open the workspace. You can change this later in Settings."
-msgstr "ตั้งชื่อคลินิกเพื่อเปิดพื้นที่ทำงาน สามารถเปลี่ยนได้ภายหลังในการตั้งค่า"
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "need stock attention"
@@ -2323,11 +2347,19 @@ msgstr "ข้อมูลผู้ป่วย"
 msgid "Patient name"
 msgstr "ชื่อผู้ป่วย"
 
+#: src/features/onboarding/index.tsx
+msgid "Patient records, clinical notes and pharmacy in one place."
+msgstr "บันทึกผู้ป่วย บันทึกการรักษา และร้านยา ในที่เดียว"
+
 #: src/app/layouts/index.tsx
 #: src/features/patients/index.tsx
 #: src/features/visits/components/patient-picker.tsx
 msgid "Patients"
 msgstr "ผู้ป่วย"
+
+#: src/features/onboarding/index.tsx
+msgid "Patients & visits"
+msgstr "ผู้ป่วยและการเข้ารักษา"
 
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/features/pharmacy/components/pos-panel.tsx
@@ -2738,6 +2770,10 @@ msgstr "กู้คืนข้อมูลจากข้อมูลสำร
 msgid "Records restored from the backup of {0}. The previous data was kept at {1}."
 msgstr "กู้คืนข้อมูลจากข้อมูลสำรองวันที่ {0} แล้ว ข้อมูลเดิมถูกเก็บไว้ที่ {1}"
 
+#: src/features/onboarding/index.tsx
+msgid "Records, alerts and visit history"
+msgstr "บันทึก แจ้งเตือน และประวัติการรักษา"
+
 #: src/features/pharmacy/components/pos-panel.tsx
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Reference (optional)"
@@ -3124,6 +3160,10 @@ msgstr ""
 msgid "Selling price"
 msgstr "ราคาขาย"
 
+#: src/features/onboarding/index.tsx
+msgid "Set up your clinic"
+msgstr "ตั้งค่าคลินิกของคุณ"
+
 #: src/app/layouts/index.tsx
 #: src/features/pharmacy/index.tsx
 #: src/features/settings/index.tsx
@@ -3363,6 +3403,7 @@ msgid "Syncing…"
 msgstr "กำลังซิงก์…"
 
 #: src/app/layouts/theme-toggle.tsx
+#: src/features/onboarding/index.tsx
 msgid "system"
 msgstr "ตามระบบ"
 
@@ -3483,6 +3524,7 @@ msgstr "อ่านวันที่รักษาไม่ได้ จึ�
 msgid "The workspace could not be displayed"
 msgstr "ไม่สามารถแสดงพื้นที่ทำงานได้"
 
+#: src/features/onboarding/index.tsx
 #: src/features/settings/index.tsx
 msgid "Theme"
 msgstr "ธีม"
@@ -3840,10 +3882,6 @@ msgstr "น้ำหนัก"
 msgid "Weight (kg)"
 msgstr "น้ำหนัก (กก.)"
 
-#: src/features/onboarding/index.tsx
-msgid "Welcome to VetCare"
-msgstr "ยินดีต้อนรับสู่ VetCare"
-
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "What is configured, and what still needs the license holder."
 msgstr ""
@@ -3892,6 +3930,10 @@ msgstr "ใช้งานได้แบบออฟไลน์"
 #: src/features/visits/encounter.tsx
 msgid "Write"
 msgstr "เขียน"
+
+#: src/features/onboarding/index.tsx
+msgid "Write notes and attach photos"
+msgstr "เขียนบันทึกและแนบรูปภาพ"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Yes"

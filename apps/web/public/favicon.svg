@@ -1,10 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#55785A"/>
-  <g transform="translate(10.4000 10.4000) scale(1.8)" fill="#fff">
-    <path d="M12.001 11.2839C14.4009 11.284 17.2011 14.0836 17.2012 16.8835C17.2012 19.0835 15.5008 20.2837 13.8008 20.0837C13.0009 19.9837 12.6009 19.4842 12.001 19.4841C11.4011 19.4841 11.0009 19.9836 10.2012 20.0837C8.5012 20.2837 6.80081 19.0835 6.80081 16.8835C6.80091 14.0835 9.60105 11.2839 12.001 11.2839Z"/>
-    <path d="M3.86428 8.16571C4.78597 7.79332 5.95254 8.52911 6.46975 9.80927C6.98704 11.0894 6.65897 12.429 5.73733 12.8015C4.81563 13.1739 3.64906 12.4381 3.13186 11.1579C2.61461 9.87775 2.94264 8.53814 3.86428 8.16571Z"/>
-    <path d="M17.5303 9.80927C18.0475 8.5291 19.2141 7.79332 20.1358 8.16571C21.0574 8.53812 21.3855 9.87773 20.8682 11.1579C20.351 12.4381 19.1844 13.1739 18.2627 12.8015C17.3411 12.429 17.013 11.0894 17.5303 9.80927Z"/>
-    <path d="M8.83791 3.90888C9.87703 3.76307 10.8813 4.79753 11.0811 6.21942C11.2809 7.64122 10.6006 8.91225 9.56155 9.05829C8.52235 9.20429 7.51818 8.16974 7.31838 6.74774C7.1186 5.32595 7.79888 4.05487 8.83791 3.90888Z"/>
-    <path d="M15.1612 3.90888C16.2002 4.05491 16.8804 5.32599 16.6807 6.74774C16.4809 8.16964 15.4766 9.20411 14.4375 9.05829C13.3985 8.9123 12.7182 7.64127 12.918 6.21942C13.1178 4.79742 14.122 3.76288 15.1612 3.90888Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="64" height="64">
+  <defs><clipPath id="vc-r"><rect width="1024" height="1024" rx="240"/></clipPath></defs>
+  <g clip-path="url(#vc-r)">
+<rect width="1024" height="1024" fill="#12241B"/>
+  <circle cx="512" cy="520" r="430" fill="#1A3124"/>
+<!-- stethoscope draped behind the head, visible below the chin -->
+  <path d="M 300 640 C 280 884 396 944 512 944 C 628 944 744 884 724 640" fill="none" stroke="#3E9E93" stroke-width="30" stroke-linecap="round"/>
+  <circle cx="392" cy="892" r="54" fill="#E9C36B"/>
+  <circle cx="392" cy="892" r="36" fill="#F7E8BF"/>
+  <circle cx="392" cy="892" r="12" fill="#2F7F76"/>
+
+  <!-- floppy ears -->
+  <rect x="146" y="438" width="150" height="304" rx="75" fill="#C07C42" transform="rotate(-12 221 590)"/>
+  <rect x="184" y="486" width="74" height="204" rx="37" fill="#9C5D30" transform="rotate(-12 221 590)"/>
+  <rect x="728" y="438" width="150" height="304" rx="75" fill="#C07C42" transform="rotate(12 803 590)"/>
+  <rect x="766" y="486" width="74" height="204" rx="37" fill="#9C5D30" transform="rotate(12 803 590)"/>
+
+  <!-- head -->
+  <rect x="236" y="384" width="552" height="380" rx="178" fill="#E4A35A"/>
+
+  <!-- cheeks -->
+  <ellipse cx="334" cy="654" rx="36" ry="21" fill="#E27C63" opacity="0.42"/>
+  <ellipse cx="690" cy="654" rx="36" ry="21" fill="#E27C63" opacity="0.42"/>
+
+  <!-- muzzle -->
+  <ellipse cx="512" cy="678" rx="188" ry="100" fill="#F6E3C4"/>
+
+  <!-- tongue -->
+  <path d="M 494 698 Q 512 690 530 698 Q 534 738 512 746 Q 490 738 494 698 Z" fill="#E87A6E"/>
+  <path d="M 512 704 V 738" fill="none" stroke="#C65D53" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- eyes -->
+  <ellipse cx="408" cy="590" rx="27" ry="31" fill="#261E17"/>
+  <circle cx="398" cy="578" r="9.5" fill="#FFF8EA"/>
+  <ellipse cx="616" cy="590" rx="27" ry="31" fill="#261E17"/>
+  <circle cx="606" cy="578" r="9.5" fill="#FFF8EA"/>
+
+  <!-- nose and smile -->
+  <path d="M 472 630 Q 512 612 552 630 Q 560 644 512 668 Q 464 644 472 630 Z" fill="#2A211A"/>
+  <path d="M 512 668 V 688" fill="none" stroke="#2A211A" stroke-width="13" stroke-linecap="round"/>
+  <path d="M 446 684 Q 478 710 512 688 Q 546 710 578 684" fill="none" stroke="#2A211A" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- vet scrub cap -->
+  <path d="M 258 444 C 258 280 358 206 512 206 C 666 206 766 280 766 444 Z" fill="#5D8765"/>
+  <path d="M 478 220 Q 512 202 546 220 L 554 444 L 470 444 Z" fill="#6F9A77"/>
+  <path d="M 324 390 C 336 320 380 268 438 246" fill="none" stroke="#86AF8C" stroke-width="24" stroke-linecap="round"/>
+  <rect x="180" y="426" width="664" height="74" rx="37" fill="#4A7254"/>
+  <path d="M 228 464 H 348" fill="none" stroke="#6E9875" stroke-width="16" stroke-linecap="round"/>
+
+  <!-- paw emblem on the cap -->
+  <g fill="#F8F1E1">
+    <ellipse cx="512" cy="372" rx="38" ry="32"/>
+    <ellipse cx="466" cy="332" rx="14" ry="19" transform="rotate(-20 466 332)"/>
+    <ellipse cx="496" cy="314" rx="14" ry="20" transform="rotate(-7 496 314)"/>
+    <ellipse cx="528" cy="314" rx="14" ry="20" transform="rotate(7 528 314)"/>
+    <ellipse cx="558" cy="332" rx="14" ry="19" transform="rotate(20 558 332)"/>
+  </g>
   </g>
 </svg>

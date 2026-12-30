@@ -183,6 +183,10 @@ msgstr "A refund keeps the original sale and records why the money went back."
 msgid "A sale at the counter or a billed dispensing appears here."
 msgstr "A sale at the counter or a billed dispensing appears here."
 
+#: src/features/onboarding/index.tsx
+msgid "A simple workspace for veterinary teams. Records stay on this computer and keep working offline."
+msgstr "A simple workspace for veterinary teams. Records stay on this computer and keep working offline."
+
 #: src/features/settings/sync-panel.tsx
 msgid "Access"
 msgstr "Access"
@@ -377,6 +381,10 @@ msgstr "An unreadable database was kept as {0}. Restore a backup to bring the re
 msgid "Another patient"
 msgstr "Another patient"
 
+#: src/features/onboarding/index.tsx
+msgid "Appearance"
+msgstr "Appearance"
+
 #: src/features/settings/index.tsx
 msgid "Applied immediately on this computer."
 msgstr "Applied immediately on this computer."
@@ -392,6 +400,10 @@ msgstr "Appointment details"
 #: src/app/layouts/index.tsx
 msgid "Appointments"
 msgstr "Appointments"
+
+#: src/features/onboarding/index.tsx
+msgid "Appointments & pharmacy"
+msgstr "Appointments & pharmacy"
 
 #: src/features/appointments/index.tsx
 msgid "Appointments & queue"
@@ -553,6 +565,10 @@ msgstr "Book, check in and run the day. Walk-ins land in the waiting queue."
 msgid "booked"
 msgstr "booked"
 
+#: src/features/onboarding/index.tsx
+msgid "Bookings, queue and stock"
+msgstr "Bookings, queue and stock"
+
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "box, bottle, tablet"
 msgstr "box, bottle, tablet"
@@ -569,6 +585,10 @@ msgstr "Breed"
 #: src/features/settings/import-panel.tsx
 msgid "Bring owners, patients and visits in from a spreadsheet or another VetCare install."
 msgstr "Bring owners, patients and visits in from a spreadsheet or another VetCare install."
+
+#: src/features/onboarding/index.tsx
+msgid "Built for veterinary teams"
+msgstr "Built for veterinary teams"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "By quantity sold in the selected period."
@@ -808,6 +828,7 @@ msgid "Clinic records export"
 msgstr "Clinic records export"
 
 #: src/app/layouts/index.tsx
+#: src/features/onboarding/index.tsx
 msgid "Clinic workspace"
 msgstr "Clinic workspace"
 
@@ -825,6 +846,7 @@ msgstr "Clinical bill"
 msgid "Clinical dispensing"
 msgstr "Clinical dispensing"
 
+#: src/features/onboarding/index.tsx
 #: src/features/visits/encounter.tsx
 msgid "Clinical notes"
 msgstr "Clinical notes"
@@ -992,6 +1014,7 @@ msgid "Damaged"
 msgstr "Damaged"
 
 #: src/app/layouts/theme-toggle.tsx
+#: src/features/onboarding/index.tsx
 msgid "dark"
 msgstr "dark"
 
@@ -1291,6 +1314,10 @@ msgstr "Enter the patient name on the prescription."
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "Enter the supplier invoice number."
 msgstr "Enter the supplier invoice number."
+
+#: src/features/onboarding/index.tsx
+msgid "Enter your clinic details to open VetCare. You can change them later in Settings."
+msgstr "Enter your clinic details to open VetCare. You can change them later in Settings."
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Every change comes from a purchase, sale, dispensing or adjustment."
@@ -1672,6 +1699,7 @@ msgid "License type"
 msgstr "License type"
 
 #: src/app/layouts/theme-toggle.tsx
+#: src/features/onboarding/index.tsx
 msgid "light"
 msgstr "light"
 
@@ -1850,10 +1878,6 @@ msgstr "MRN"
 #: src/features/patients/index.tsx
 msgid "Name"
 msgstr "Name"
-
-#: src/features/onboarding/index.tsx
-msgid "Name your clinic to open the workspace. You can change this later in Settings."
-msgstr "Name your clinic to open the workspace. You can change this later in Settings."
 
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "need stock attention"
@@ -2323,11 +2347,19 @@ msgstr "Patient details"
 msgid "Patient name"
 msgstr "Patient name"
 
+#: src/features/onboarding/index.tsx
+msgid "Patient records, clinical notes and pharmacy in one place."
+msgstr "Patient records, clinical notes and pharmacy in one place."
+
 #: src/app/layouts/index.tsx
 #: src/features/patients/index.tsx
 #: src/features/visits/components/patient-picker.tsx
 msgid "Patients"
 msgstr "Patients"
+
+#: src/features/onboarding/index.tsx
+msgid "Patients & visits"
+msgstr "Patients & visits"
 
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/features/pharmacy/components/pos-panel.tsx
@@ -2738,6 +2770,10 @@ msgstr "Records restored from the backup of {0}."
 msgid "Records restored from the backup of {0}. The previous data was kept at {1}."
 msgstr "Records restored from the backup of {0}. The previous data was kept at {1}."
 
+#: src/features/onboarding/index.tsx
+msgid "Records, alerts and visit history"
+msgstr "Records, alerts and visit history"
+
 #: src/features/pharmacy/components/pos-panel.tsx
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Reference (optional)"
@@ -3124,6 +3160,10 @@ msgstr "selling"
 msgid "Selling price"
 msgstr "Selling price"
 
+#: src/features/onboarding/index.tsx
+msgid "Set up your clinic"
+msgstr "Set up your clinic"
+
 #: src/app/layouts/index.tsx
 #: src/features/pharmacy/index.tsx
 #: src/features/settings/index.tsx
@@ -3363,6 +3403,7 @@ msgid "Syncing…"
 msgstr "Syncing…"
 
 #: src/app/layouts/theme-toggle.tsx
+#: src/features/onboarding/index.tsx
 msgid "system"
 msgstr "system"
 
@@ -3483,6 +3524,7 @@ msgstr "The visit date could not be read, so the note was not imported"
 msgid "The workspace could not be displayed"
 msgstr "The workspace could not be displayed"
 
+#: src/features/onboarding/index.tsx
 #: src/features/settings/index.tsx
 msgid "Theme"
 msgstr "Theme"
@@ -3840,10 +3882,6 @@ msgstr "weight"
 msgid "Weight (kg)"
 msgstr "Weight (kg)"
 
-#: src/features/onboarding/index.tsx
-msgid "Welcome to VetCare"
-msgstr "Welcome to VetCare"
-
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "What is configured, and what still needs the license holder."
 msgstr "What is configured, and what still needs the license holder."
@@ -3892,6 +3930,10 @@ msgstr "Works offline"
 #: src/features/visits/encounter.tsx
 msgid "Write"
 msgstr "Write"
+
+#: src/features/onboarding/index.tsx
+msgid "Write notes and attach photos"
+msgstr "Write notes and attach photos"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Yes"

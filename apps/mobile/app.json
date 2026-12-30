@@ -5,6 +5,7 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "scheme": "vetcare",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "plugins": [
       "expo-router",
@@ -33,10 +34,19 @@
       "expo-asset"
     ],
     "android": {
-      "package": "com.vetcare.mobile"
+      "package": "com.vetcare.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#12241B",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
     },
     "ios": {
       "bundleIdentifier": "com.vetcare.mobile"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
     }
   }
 }

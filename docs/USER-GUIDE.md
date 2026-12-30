@@ -52,10 +52,15 @@ a sync server so several computers share the same records.
 
 ### 1. First run and onboarding
 
-On a new device the app asks only for the clinic name before opening the
-workspace. Phone and address can be filled now or later in Settings. The
-badges beneath the button restate the local-first promise: works offline, data
-stays on this computer, English and Thai.
+On a new device the app opens on the VetCare welcome screen with Dr. Paws, the
+clinic puppy mascot. The calm green brand panel on the left introduces the
+workspace with its three pillars — patients & visits, clinical notes, and
+appointments & pharmacy — while the form on the right sets up the clinic:
+choose the appearance (system, light or dark), then name the clinic and
+optionally add a phone number and address. Only the clinic name is required;
+everything can be changed later in Settings. A short reminder under the button
+restates the local-first promises: works offline, data stays on this computer,
+English and Thai.
 
 ![VetCare first-run onboarding](screenshots/web/onboarding.png)
 

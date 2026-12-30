@@ -35,7 +35,16 @@ const go = async (page: Page, name: string) => {
 test('first-run onboarding scene', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByTestId('onboarding-start')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Patient records, clinical notes and pharmacy in one place.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Set up your clinic' })).toBeVisible()
   await captureScene(page, 'web', 'onboarding', { fullPage: false })
+
+  // Appearance is selectable before the workspace exists; it persists for the app.
+  await page.getByRole('button', { name: 'dark', exact: true }).click()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  await expect(page.getByRole('button', { name: 'dark', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'light', exact: true }).click()
+  await expect(page.locator('html')).toHaveClass(/light/)
 })
 
 test('clinic records: patients, profile tabs, inline photo, visits and encounters', async ({ page }) => {

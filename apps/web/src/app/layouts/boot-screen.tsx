@@ -1,5 +1,5 @@
-import { PawPrintIcon } from '@solar-icons/react/linear/paw-print'
 import { Trans } from '@lingui/react/macro'
+import { BrandMark } from '@/shared/ui/brand-mark'
 
 /**
  * First-paint gate: shown until the persisted clinic document replaces the
@@ -10,9 +10,7 @@ import { Trans } from '@lingui/react/macro'
 export const BootScreen = () => {
   return (
     <div className="boot-screen" role="status" aria-live="polite">
-      <div className="brand-mark" aria-hidden>
-        <PawPrintIcon size={20} />
-      </div>
+      <BrandMark />
       <span><Trans>Opening clinic…</Trans></span>
     </div>
   )

@@ -19,6 +19,7 @@ import { SyncStatus } from './sync-status'
 import { SyncConflictBanner } from './sync-conflict-banner'
 import { RejectionBanner } from './rejection-banner'
 import { SaveErrorBanner } from '@/shared/ui/patterns/save-error-banner'
+import { BrandMark } from '@/shared/ui/brand-mark'
 import { BootScreen } from './boot-screen'
 import { Onboarding } from '@/features/onboarding'
 import { PatientsView } from '@/features/patients'
@@ -135,9 +136,7 @@ export const ClinicApp = () => {
       </a>
       <aside id="clinic-sidebar" className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
         <div className="brand">
-          <div className="brand-mark" aria-hidden>
-            <PawPrintIcon size={19} />
-          </div>
+          <BrandMark />
           <div>
             <strong>VetCare</strong>
             <span>

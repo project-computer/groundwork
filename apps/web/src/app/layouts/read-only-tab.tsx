@@ -1,6 +1,6 @@
 import { Trans } from '@lingui/react/macro'
-import { PawPrintIcon } from '@solar-icons/react/linear/paw-print'
 import { Button } from '@/shared/ui/button'
+import { BrandMark } from '@/shared/ui/brand-mark'
 
 /**
  * A second tab of the web build. Only one tab may write the document (see
@@ -9,9 +9,7 @@ import { Button } from '@/shared/ui/button'
  */
 export const ReadOnlyTab = () => (
   <div className="boot-screen">
-    <div className="brand-mark" aria-hidden>
-      <PawPrintIcon size={20} />
-    </div>
+    <BrandMark />
     <div className="flex max-w-sm flex-col items-center gap-2 px-6 text-center">
       <h1 className="text-sm font-semibold text-foreground">
         <Trans>VetCare is open in another tab</Trans>

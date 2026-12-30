@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- VetCare mascot, monochrome layer: white silhouette with transparent cut-outs
+       (eyes, nose, mouth, inner ears, cap brim gap, paw emblem, chest piece).
+       Android tints the opaque pixels, so every feature is a real hole. -->
+  <defs>
+    <mask id="vc-mono-mask">
+      <g fill="#fff">
+        <path d="M 300 640 C 280 884 396 944 512 944 C 628 944 744 884 724 640" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"/>
+        <circle cx="392" cy="892" r="54"/>
+        <rect x="146" y="438" width="150" height="304" rx="75" transform="rotate(-12 221 590)"/>
+        <rect x="728" y="438" width="150" height="304" rx="75" transform="rotate(12 803 590)"/>
+        <rect x="236" y="384" width="552" height="380" rx="178"/>
+        <path d="M 258 444 C 258 280 358 206 512 206 C 666 206 766 280 766 444 Z"/>
+        <rect x="180" y="426" width="664" height="74" rx="37"/>
+      </g>
+      <g fill="#000">
+        <ellipse cx="408" cy="590" rx="27" ry="31"/>
+        <ellipse cx="616" cy="590" rx="27" ry="31"/>
+        <path d="M 472 630 Q 512 612 552 630 Q 560 644 512 668 Q 464 644 472 630 Z"/>
+        <path d="M 512 668 V 688" fill="none" stroke="#000" stroke-width="13" stroke-linecap="round"/>
+        <path d="M 446 684 Q 478 710 512 688 Q 546 710 578 684" fill="none" stroke="#000" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="184" y="486" width="74" height="204" rx="37" transform="rotate(-12 221 590)"/>
+        <rect x="766" y="486" width="74" height="204" rx="37" transform="rotate(12 803 590)"/>
+        <rect x="186" y="428" width="652" height="12"/>
+        <ellipse cx="512" cy="372" rx="38" ry="32"/>
+        <ellipse cx="466" cy="332" rx="14" ry="19" transform="rotate(-20 466 332)"/>
+        <ellipse cx="496" cy="314" rx="14" ry="20" transform="rotate(-7 496 314)"/>
+        <ellipse cx="528" cy="314" rx="14" ry="20" transform="rotate(7 528 314)"/>
+        <ellipse cx="558" cy="332" rx="14" ry="19" transform="rotate(20 558 332)"/>
+        <circle cx="392" cy="892" r="36" fill="none" stroke="#000" stroke-width="8"/>
+        <circle cx="392" cy="892" r="11"/>
+      </g>
+    </mask>
+  </defs>
+  <rect width="1024" height="1024" fill="#fff" mask="url(#vc-mono-mask)"/>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- VetCare mascot: Dr. Paws, the clinic puppy (flat cartoon mark).
+       Layers between mark:start/end are reused by docs/branding/render-brand-assets.mjs
+       to generate the app icons, adaptive foreground, maskable icon and mono layers. -->
+  <!-- bg:start -->
+  <rect width="1024" height="1024" fill="#12241B"/>
+  <circle cx="512" cy="520" r="430" fill="#1A3124"/>
+  <!-- bg:end -->
+
+  <!-- mark:start -->
+  <!-- stethoscope draped behind the head, visible below the chin -->
+  <path d="M 300 640 C 280 884 396 944 512 944 C 628 944 744 884 724 640" fill="none" stroke="#3E9E93" stroke-width="30" stroke-linecap="round"/>
+  <circle cx="392" cy="892" r="54" fill="#E9C36B"/>
+  <circle cx="392" cy="892" r="36" fill="#F7E8BF"/>
+  <circle cx="392" cy="892" r="12" fill="#2F7F76"/>
+
+  <!-- floppy ears -->
+  <rect x="146" y="438" width="150" height="304" rx="75" fill="#C07C42" transform="rotate(-12 221 590)"/>
+  <rect x="184" y="486" width="74" height="204" rx="37" fill="#9C5D30" transform="rotate(-12 221 590)"/>
+  <rect x="728" y="438" width="150" height="304" rx="75" fill="#C07C42" transform="rotate(12 803 590)"/>
+  <rect x="766" y="486" width="74" height="204" rx="37" fill="#9C5D30" transform="rotate(12 803 590)"/>
+
+  <!-- head -->
+  <rect x="236" y="384" width="552" height="380" rx="178" fill="#E4A35A"/>
+
+  <!-- cheeks -->
+  <ellipse cx="334" cy="654" rx="36" ry="21" fill="#E27C63" opacity="0.42"/>
+  <ellipse cx="690" cy="654" rx="36" ry="21" fill="#E27C63" opacity="0.42"/>
+
+  <!-- muzzle -->
+  <ellipse cx="512" cy="678" rx="188" ry="100" fill="#F6E3C4"/>
+
+  <!-- tongue -->
+  <path d="M 494 698 Q 512 690 530 698 Q 534 738 512 746 Q 490 738 494 698 Z" fill="#E87A6E"/>
+  <path d="M 512 704 V 738" fill="none" stroke="#C65D53" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- eyes -->
+  <ellipse cx="408" cy="590" rx="27" ry="31" fill="#261E17"/>
+  <circle cx="398" cy="578" r="9.5" fill="#FFF8EA"/>
+  <ellipse cx="616" cy="590" rx="27" ry="31" fill="#261E17"/>
+  <circle cx="606" cy="578" r="9.5" fill="#FFF8EA"/>
+
+  <!-- nose and smile -->
+  <path d="M 472 630 Q 512 612 552 630 Q 560 644 512 668 Q 464 644 472 630 Z" fill="#2A211A"/>
+  <path d="M 512 668 V 688" fill="none" stroke="#2A211A" stroke-width="13" stroke-linecap="round"/>
+  <path d="M 446 684 Q 478 710 512 688 Q 546 710 578 684" fill="none" stroke="#2A211A" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- vet scrub cap -->
+  <path d="M 258 444 C 258 280 358 206 512 206 C 666 206 766 280 766 444 Z" fill="#5D8765"/>
+  <path d="M 478 220 Q 512 202 546 220 L 554 444 L 470 444 Z" fill="#6F9A77"/>
+  <path d="M 324 390 C 336 320 380 268 438 246" fill="none" stroke="#86AF8C" stroke-width="24" stroke-linecap="round"/>
+  <rect x="180" y="426" width="664" height="74" rx="37" fill="#4A7254"/>
+  <path d="M 228 464 H 348" fill="none" stroke="#6E9875" stroke-width="16" stroke-linecap="round"/>
+
+  <!-- paw emblem on the cap -->
+  <g fill="#F8F1E1">
+    <ellipse cx="512" cy="372" rx="38" ry="32"/>
+    <ellipse cx="466" cy="332" rx="14" ry="19" transform="rotate(-20 466 332)"/>
+    <ellipse cx="496" cy="314" rx="14" ry="20" transform="rotate(-7 496 314)"/>
+    <ellipse cx="528" cy="314" rx="14" ry="20" transform="rotate(7 528 314)"/>
+    <ellipse cx="558" cy="332" rx="14" ry="19" transform="rotate(20 558 332)"/>
+  </g>
+  <!-- mark:end -->
+</svg>

@@ -3,6 +3,7 @@
 | Document | Read it for |
 |---|---|
 | [`USER-GUIDE.md`](USER-GUIDE.md) | Illustrated user guide: every clinic and hotel page/use case with screenshots |
+| [`branding/`](branding/README.md) | VetCare mascot ("Dr. Paws"), icon layers and the asset render script |
 | [`PLAN.md`](PLAN.md) | The active roadmap, what is in this build, deliberate deviations |
 | [`HISTORY.md`](HISTORY.md) | Frozen history of earlier platform work (never updated) |
 | [`decisions/`](decisions/) | Append-only ADRs that bind the code; index in `decisions/README.md` |
