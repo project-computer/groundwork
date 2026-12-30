@@ -4,6 +4,21 @@ VetCare changelog
 Plain-text log of delivered changes. Newest entry first. One block per version;
 never rewrite an older block.
 
+0.5.1 - 2026-12-30
+------------------
+- Mobile upgraded to Expo SDK 59 (expo 59.0.7, currently the npm `next` tag
+  until SDK 59 stable ships): all Expo packages aligned with SDK 59 via
+  `expo install --fix`; SDK-expected react 19.3.0, reanimated 4.8.1 and
+  worklets 0.14.1 pinned; mobile TypeScript pinned to ~6.0.3.
+- Added direct peers `expo-asset`, `expo-constants` and `react-dom` 19.3.0 so
+  `pnpm peers check` and `expo-doctor` pass; removed the obsolete
+  `newArchEnabled` flag from `app.json`; registered `expo-status-bar` and
+  `expo-asset` config plugins.
+- Verification: `expo-doctor` 20/20, `expo install --check`, Android
+  `expo export` bundle, `pnpm install --frozen-lockfile`, typecheck/lint/knip,
+  full tests and `pnpm audit` pass. Remaining `pnpm outdated -r` entries are
+  the versions Expo SDK 59 intentionally pins.
+
 0.5.0 - 2026-12-30
 ------------------
 - Merged feature/cloud-prod: multi-clinic tenancy and per-device bearer auth,

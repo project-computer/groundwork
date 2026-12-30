@@ -9,7 +9,7 @@ the same checks (`.github/workflows/ci.yml`).
 |---|---|---|
 | **pnpm 12.31.0** | Workspace package manager, lockfile, supply-chain policy checks | `pnpm install --frozen-lockfile` |
 | **Turborepo** | Task graph across `apps/*` and `packages/*` | `pnpm typecheck`, `pnpm lint`, `pnpm test` |
-| **TypeScript 7.1** | Strict type checking (`tsc --noEmit`) | `pnpm typecheck` |
+| **TypeScript 7.1** (workspace) / **6.0.3** (Expo SDK 59 mobile) | Strict type checking (`tsc --noEmit`); `expo install --check` pins the mobile app to Expo's expected TypeScript | `pnpm typecheck` |
 | **oxlint** | Fast linting with the project's arrow-function, React and import rules | `pnpm --filter @vetcare/web lint` |
 | **Knip** | Finds unused files, exports, types and dependencies | `pnpm knip` |
 | **Vitest (unit)** | Reducers, domain logic, sync/outbox helpers in jsdom | `pnpm --filter @vetcare/web test:unit` |

@@ -1,9 +1,17 @@
 # VetCare mobile companion
 
-Expo (React Native + Expo Router) app purpose-built for capture: active floor
-visits, QR handoff from the desktop, camera photos compressed to WebP, voice
-notes, and a resilient media upload queue backed by expo-sqlite and
+Expo SDK 59 (React Native + Expo Router) app purpose-built for capture: active
+floor visits, QR handoff from the desktop, camera photos compressed to WebP,
+voice notes, and a resilient media upload queue backed by expo-sqlite and
 expo-file-system.
+
+Dependencies are pinned to the SDK 59 bundle. After changing them, verify with:
+
+```bash
+cd apps/mobile
+pnpm exec expo install --check
+pnpm dlx expo-doctor
+```
 
 ```bash
 pnpm --filter @vetcare/mobile dev

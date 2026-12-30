@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "scheme": "vetcare",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "plugins": [
       "expo-router",
       "expo-sqlite",
@@ -29,9 +28,15 @@
         {
           "microphonePermission": "Record clinical voice notes for a visit."
         }
-      ]
+      ],
+      "expo-status-bar",
+      "expo-asset"
     ],
-    "android": { "package": "com.vetcare.mobile" },
-    "ios": { "bundleIdentifier": "com.vetcare.mobile" }
+    "android": {
+      "package": "com.vetcare.mobile"
+    },
+    "ios": {
+      "bundleIdentifier": "com.vetcare.mobile"
+    }
   }
 }
