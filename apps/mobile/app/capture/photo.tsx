@@ -1,16 +1,10 @@
-import * as Crypto from 'expo-crypto'
 import * as ImageManipulator from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Image, Pressable, Text, View } from 'react-native'
-import { findVisit } from '../../src/api'
-import { enqueueMedia } from '../../src/storage/database'
-import {
-  extensionForMime,
-  fileSize,
-  persistMediaFile,
-} from '../../src/storage/media'
+import { useCaptureSave } from '../../src/capture/use-capture-save'
+import { PrimaryButton } from '../../src/components/PrimaryButton'
 import { useTheme } from '../../src/theme'
 
 const PhotoCapture = () => {
@@ -21,8 +15,13 @@ const PhotoCapture = () => {
     patientId?: string
   }>()
   const [preview, setPreview] = useState<string | null>(null)
-  const [saved, setSaved] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { saved, setSaved, error, setError, save } = useCaptureSave({
+    preview,
+    visitId,
+    patientId,
+    mimeType: 'image/webp',
+    caption: 'Clinical photo',
+  })
 
   const capture = async () => {
     try {
@@ -44,38 +43,6 @@ const PhotoCapture = () => {
       )
       setPreview(compressed.uri)
       setSaved(false)
-      setError(null)
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught))
-    }
-  }
-
-  const save = async () => {
-    if (preview === null || visitId === undefined) return
-    try {
-      const resolvedPatientId =
-        patientId ?? (await findVisit(visitId))?.patient_id
-      if (resolvedPatientId === undefined) {
-        throw new Error('Could not resolve the patient for this visit.')
-      }
-      const attachmentId = Crypto.randomUUID()
-      const mimeType = 'image/webp'
-      const fileUri = await persistMediaFile(
-        preview,
-        attachmentId,
-        extensionForMime(mimeType),
-      )
-      const byteSize = await fileSize(fileUri)
-      await enqueueMedia({
-        attachment_id: attachmentId,
-        visit_id: visitId,
-        patient_id: resolvedPatientId,
-        file_uri: fileUri,
-        mime_type: mimeType,
-        byte_size: byteSize,
-        caption: 'Clinical photo',
-      })
-      setSaved(true)
       setError(null)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught))
@@ -125,19 +92,10 @@ const PhotoCapture = () => {
         </Text>
       ) : null}
 
-      <Pressable
+      <PrimaryButton
+        label={preview === null ? 'Take photo' : 'Retake'}
         onPress={() => void capture()}
-        style={{
-          backgroundColor: theme.colors.primary,
-          borderRadius: 12,
-          padding: theme.spacing.md,
-          alignItems: 'center',
-        }}
-      >
-        <Text style={{ color: '#ffffff', fontWeight: '600' }}>
-          {preview === null ? 'Take photo' : 'Retake'}
-        </Text>
-      </Pressable>
+      />
 
       {preview === null ? null : (
         <Pressable

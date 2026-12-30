@@ -1,7 +1,9 @@
-import { useFocusEffect, useRouter } from 'expo-router'
+import { useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { FlatList, Pressable, Text, View } from 'react-native'
 import { loadSession } from '../../src/auth'
+import { ConnectPrompt } from '../../src/components/ConnectPrompt'
+import { PrimaryButton } from '../../src/components/PrimaryButton'
 import { uploadMedia, uploadPending } from '../../src/services/media-uploader'
 import {
   listMedia,
@@ -18,7 +20,6 @@ const STATUS_COLOR: Record<MediaQueueRow['status'], string> = {
 
 const UploadQueue = () => {
   const theme = useTheme()
-  const router = useRouter()
   const [rows, setRows] = useState<MediaQueueRow[]>([])
   const [connected, setConnected] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
@@ -50,35 +51,10 @@ const UploadQueue = () => {
 
   if (connected === false) {
     return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: theme.colors.background,
-          padding: theme.spacing.lg,
-          gap: theme.spacing.md,
-        }}
-      >
-        <Text style={{ color: theme.colors.text, fontWeight: '600' }}>
-          Connect this device to upload
-        </Text>
-        <Text style={{ color: theme.colors.muted }}>
-          Captures stay queued on this device until it is enrolled and
-          connected to the clinic server.
-        </Text>
-        <Pressable
-          onPress={() => router.push('/enrol')}
-          style={{
-            backgroundColor: theme.colors.primary,
-            borderRadius: 12,
-            padding: theme.spacing.md,
-            alignItems: 'center',
-          }}
-        >
-          <Text style={{ color: '#ffffff', fontWeight: '600' }}>
-            Connect this device
-          </Text>
-        </Pressable>
-      </View>
+      <ConnectPrompt
+        title="Connect this device to upload"
+        message="Captures stay queued on this device until it is enrolled and connected to the clinic server."
+      />
     )
   }
 
@@ -90,22 +66,12 @@ const UploadQueue = () => {
         padding: theme.spacing.lg,
       }}
     >
-      <Pressable
+      <PrimaryButton
         disabled={busy}
+        label={busy ? 'Uploading…' : 'Upload everything pending'}
         onPress={() => void run(uploadPending)}
-        style={{
-          backgroundColor: theme.colors.primary,
-          borderRadius: 12,
-          padding: theme.spacing.md,
-          alignItems: 'center',
-          marginBottom: theme.spacing.lg,
-          opacity: busy ? 0.6 : 1,
-        }}
-      >
-        <Text style={{ color: '#ffffff', fontWeight: '600' }}>
-          {busy ? 'Uploading…' : 'Upload everything pending'}
-        </Text>
-      </Pressable>
+        style={{ marginBottom: theme.spacing.lg }}
+      />
 
       {error === null ? null : (
         <Text style={{ color: theme.colors.danger, marginBottom: 12 }}>

@@ -49,11 +49,13 @@ import { decodeText } from '@/shared/lib/import/decode'
 import { parseSpreadsheet } from '@/shared/lib/import/spreadsheet'
 import type { ImportRow, ImportSkipped } from '@/shared/domain/import'
 import { initialSession, reducer, type Action, type Store } from './clinic-reducer'
+import { usePersistentStore, type DispatchVerdict, type SaveStatusPatch } from './use-persistent-store'
 
 export { initialSession, reducer, type Action, type Store, type View } from './clinic-reducer'
 
-const now = () => new Date().toISOString()
 const authorId = (deviceId: string | undefined): string => (deviceId && isUuid(deviceId) ? deviceId : crypto.randomUUID())
+const createInitialStore = (): Store => ({ data: initialDocument(), session: initialSession })
+const sessionAction = (patch: SaveStatusPatch): Action => ({ type: 'session', patch })
 
 /**
  * Domain + orchestration: every mutation flows through the reducer, and the
@@ -72,14 +74,13 @@ const authorId = (deviceId: string | undefined): string => (deviceId && isUuid(d
 /** The store context: document, session, dispatch, hydration gate. */
 interface ClinicContextValue extends Store {
   hydrated: boolean
-  dispatch: (action: Action) => void
+  dispatch: (action: Action) => DispatchVerdict
 }
 
 const ClinicContext = createContext<ClinicContextValue>({
-  data: initialDocument(),
-  session: initialSession,
+  ...createInitialStore(),
   hydrated: false,
-  dispatch: () => {},
+  dispatch: () => ({ accepted: true }),
 })
 
 /** Debounce window for persisting after the last change (ms). */
@@ -97,69 +98,6 @@ const DRAFT_STAGING_KEY = 'vetcare-clinic-draft-staging'
 const SYNC_POLL_MS = 60_000
 
 export const ClinicProvider = ({ children }: { children: ReactNode }) => {
-  // State is committed from a single reducer call rather than useReducer:
-  // the reducer generates ids/timestamps, so React must not run it a second
-  // time (StrictMode / eager dispatch) or the persisted entity and the staged
-  // outbox mutation (or the server copy) would get different ids.
-  const [store, setStore] = useState<Store>({ data: initialDocument(), session: initialSession })
-  const { session } = store
-  const [hydrated, setHydrated] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // The latest store for callbacks and the page-hide flush (kept out of effect
-  // deps; updated synchronously whenever a reducer result is committed).
-  const latest = useRef<Store>(store)
-  // Internal/store-driven transitions (hydrate, sync pull/apply, session
-  // status, attachment state) commit without staging outbox mutations.
-  const rawDispatch = useCallback((action: Action) => {
-    const before = latest.current
-    const after = reducer(before, action)
-    if (after === before) return
-    latest.current = after
-    setStore(after)
-  }, [])
-  // Eagerly tracked dispatch: the next state is computed synchronously so
-  // `latest` is current the instant an action lands - a burst typed and
-  // immediately closed is already visible to the page-hide flush (BUG-18),
-  // and the outbox receives mutations from the same reducer result that is
-  // committed to React state.
-  const trackedDispatch = useCallback((action: Action) => {
-    const before = latest.current
-    const after = reducer(before, action)
-    if (after !== before) {
-      const rejectedNow = after.session.lastRejection !== undefined && after.session.lastRejection !== before.session.lastRejection
-      if (action.type === 'visitDiscard' && after.data !== before.data && !rejectedNow) {
-        purgeOutboxForVisit(action.visitId)
-      } else if (action.type === 'syncDiscardRejected') {
-        discardRejectedMutations()
-      } else if (action.type === 'restore') {
-        clearOutbox()
-        enqueueClinicMutations(snapshotMutations(after.data, { now: Date.now() }))
-      } else if (action.type === 'syncConfigure') {
-        const previousConfig = before.session.syncConfig
-        const nextConfig = after.session.syncConfig
-        const connectionChanged =
-          nextConfig !== undefined &&
-          (previousConfig === undefined || previousConfig.url !== nextConfig.url || previousConfig.clinicId !== nextConfig.clinicId)
-        if (connectionChanged) enqueueClinicMutations(snapshotMutations(after.data, { now: Date.now() }))
-      } else if (after.data !== before.data) {
-        // Pull applications and online lifecycle calls already reflect the
-        // server; only local edits are staged.
-        const skipStaging =
-          action.type === 'syncApplied' ||
-          action.type === 'hydrate' ||
-          action.type === 'session' ||
-          action.type === 'visitFinalized' ||
-          action.type === 'visitAmend' ||
-          action.type === 'attachmentUploadState'
-        if (!skipStaging) enqueueClinicMutations(clinicMutations(before.data, after.data, { now: Date.now() }))
-      }
-      latest.current = after
-      setStore(after)
-    }
-  }, [])
-  // The last document known to be durably saved; the flush journals only
-  // when the live document differs from it.
-  const lastSaved = useRef<ClinicState | null>(null)
   // Last sync connection identity seen this session, for cursor resets (BUG-12).
   const syncIdentity = useRef<string | null>(null)
   // Device-local sync bookkeeping: this computer's id, the change-log cursor
@@ -169,41 +107,82 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
   const syncRunning = useRef(false)
   const uploading = useRef(new Set<string>())
 
-  // Restore the persisted document before the first paint of clinic data —
-  // the boot screen holds until this resolves (ADR 0012).
-  useEffect(() => {
-    let alive = true
-    void loadState().then((state) => {
-      if (!alive) return
-      const meta = loadSyncMeta()
-      syncMeta.current = meta
-      // Replay a page-hide journal whose debounced save never landed (BUG-18).
-      let staged: ClinicState | null = null
-      try {
-        const raw = window.localStorage.getItem(DRAFT_STAGING_KEY)
-        if (raw) {
-          window.localStorage.removeItem(DRAFT_STAGING_KEY)
-          staged = parseClinicState(JSON.parse(raw) as unknown)
-        }
-      } catch {
-        staged = null
-      }
-      lastSaved.current = state
-      const hasOutbox = pendingMutationCount() > 0 || conflictMutations().length > 0 || loadOutbox().length > 0
-      const config = loadSyncConfig()
-      rawDispatch({
-        type: 'hydrate',
-        data: staged ?? state ?? initialDocument(),
-        syncConfig: config,
-        unsynced: hasOutbox || meta.dirty || staged !== null,
-        deviceId: config?.deviceId ?? meta.deviceId,
-      })
-      setHydrated(true)
-    })
-    return () => {
-      alive = false
+  const beforeHydrate = useCallback(() => {
+    syncMeta.current = loadSyncMeta()
+  }, [])
+  const hydrateAction = useCallback((state: ClinicState | null, staged: ClinicState | null): Action => {
+    const meta = syncMeta.current
+    const hasOutbox = pendingMutationCount() > 0 || conflictMutations().length > 0 || loadOutbox().length > 0
+    const config = loadSyncConfig()
+    return {
+      type: 'hydrate',
+      data: staged ?? state ?? initialDocument(),
+      syncConfig: config,
+      unsynced: hasOutbox || Boolean(meta?.dirty) || staged !== null,
+      deviceId: config?.deviceId ?? meta?.deviceId,
     }
   }, [])
+  // Tracked actions also stage their outbox mutations from the same reducer
+  // result that is committed to React state.
+  const onTrackedAction = useCallback((before: Store, after: Store, action: Action, verdict: DispatchVerdict) => {
+    const rejectedNow = !verdict.accepted
+    if (action.type === 'visitDiscard' && after.data !== before.data && !rejectedNow) {
+      purgeOutboxForVisit(action.visitId)
+    } else if (action.type === 'syncDiscardRejected') {
+      discardRejectedMutations()
+    } else if (action.type === 'restore') {
+      clearOutbox()
+      enqueueClinicMutations(snapshotMutations(after.data, { now: Date.now() }))
+    } else if (action.type === 'syncConfigure') {
+      const previousConfig = before.session.syncConfig
+      const nextConfig = after.session.syncConfig
+      const connectionChanged =
+        nextConfig !== undefined &&
+        (previousConfig === undefined || previousConfig.url !== nextConfig.url || previousConfig.clinicId !== nextConfig.clinicId)
+      if (connectionChanged) enqueueClinicMutations(snapshotMutations(after.data, { now: Date.now() }))
+    } else if (after.data !== before.data) {
+      // Pull applications and online lifecycle calls already reflect the
+      // server; only local edits are staged.
+      const skipStaging =
+        action.type === 'syncApplied' ||
+        action.type === 'hydrate' ||
+        action.type === 'session' ||
+        action.type === 'visitFinalized' ||
+        action.type === 'visitAmend' ||
+        action.type === 'attachmentUploadState'
+      if (!skipStaging) enqueueClinicMutations(clinicMutations(before.data, after.data, { now: Date.now() }))
+    }
+  }, [])
+  const onBeforeSave = useCallback((current: Store) => {
+    // An edit counts as unsynced from the moment it happens, not from when a
+    // push succeeds: a crash before the next sync still finds it on restart.
+    if (current.session.syncDirty && syncMeta.current && !syncMeta.current.dirty) {
+      syncMeta.current = { ...syncMeta.current, dirty: true }
+      saveSyncMeta(syncMeta.current)
+    }
+  }, [])
+  const onAfterSave = useCallback((current: Store, dispatch: (action: Action) => void) => {
+    // Local first: only once the record is safely on disk is the outbox
+    // offered to the server. Conflicts need a user decision, not a loop.
+    if (current.session.syncConfig && pendingMutationCount() > 0) dispatch({ type: 'syncRequest' })
+  }, [])
+
+  const { store, hydrated, dispatch: trackedDispatch, rawDispatch, latest } = usePersistentStore({
+    reducer,
+    createInitialStore,
+    load: loadState,
+    save: saveState,
+    parseStaged: parseClinicState,
+    stagingKey: DRAFT_STAGING_KEY,
+    debounceMs: SAVE_DEBOUNCE_MS,
+    sessionAction,
+    hydrateAction,
+    onBeforeHydrate: beforeHydrate,
+    onTrackedAction,
+    onBeforeSave,
+    onAfterSave,
+  })
+  const { session } = store
 
   // The sync connection outlives the app session; it is saved whenever it changes.
   useEffect(() => {
@@ -224,38 +203,6 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
     }
     syncIdentity.current = identity
   }, [store.session.syncConfig, hydrated])
-
-  // Persist every committed document change (debounced). The session is
-  // intentionally not a dependency: save-state updates never re-trigger.
-  useEffect(() => {
-    if (!hydrated) return
-    if (timer.current) clearTimeout(timer.current)
-    // An edit counts as unsynced from the moment it happens, not from when a
-    // push succeeds: a crash before the next sync still finds it on restart.
-    if (latest.current.session.syncDirty && syncMeta.current && !syncMeta.current.dirty) {
-      syncMeta.current = { ...syncMeta.current, dirty: true }
-      saveSyncMeta(syncMeta.current)
-    }
-    rawDispatch({ type: 'session', patch: { saveStatus: 'saving' } })
-    timer.current = setTimeout(() => {
-      timer.current = null
-      // The effect re-runs on every data change, so this is always the latest document.
-      saveState(store.data, (error) => {
-        if (error) {
-          rawDispatch({ type: 'session', patch: { saveStatus: 'failed', saveError: error } })
-          return
-        }
-        lastSaved.current = store.data
-        rawDispatch({ type: 'session', patch: { saveStatus: 'saved', savedAt: now(), saveError: undefined } })
-        // Local first: only once the record is safely on disk is the outbox
-        // offered to the server. Conflicts need a user decision, not a loop.
-        if (latest.current.session.syncConfig && pendingMutationCount() > 0) rawDispatch({ type: 'syncRequest' })
-      })
-    }, SAVE_DEBOUNCE_MS)
-    return () => {
-      if (timer.current) clearTimeout(timer.current)
-    }
-  }, [store.data, hydrated])
 
   // One sync cycle per trigger: drain the outbox (push), then pull the change
   // log from the saved cursor. A newer edit made during the cycle defers the
@@ -356,33 +303,6 @@ export const ClinicProvider = ({ children }: { children: ReactNode }) => {
       if (attachment.uploadStatus === 'failed') rawDispatch({ type: 'attachmentUploadState', id: attachment.id, uploadStatus: 'pending' })
     }
   }, [session.syncedAt, hydrated])
-
-  // Drafts must be recoverable when the app closes (design-plan §4): a page
-  // hide (tab close, window close, navigation) flushes the pending write
-  // instead of waiting out the debounce window.
-  useEffect(() => {
-    const flush = () => {
-      const data = latest.current.data
-      if (data === lastSaved.current) return
-      // Journal synchronously first: an async IndexedDB put started during
-      // unload may never run, and saveStatus itself lags a render (BUG-18).
-      try {
-        window.localStorage.setItem(DRAFT_STAGING_KEY, JSON.stringify(data))
-      } catch {
-        // Quota/full: fall through to the best-effort async save below.
-      }
-      saveState(data, () => {})
-    }
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') flush()
-    }
-    window.addEventListener('pagehide', flush)
-    document.addEventListener('visibilitychange', onVisibility)
-    return () => {
-      window.removeEventListener('pagehide', flush)
-      document.removeEventListener('visibilitychange', onVisibility)
-    }
-  }, [])
 
   const value = useMemo(() => ({ ...store, hydrated, dispatch: trackedDispatch }), [store, hydrated, trackedDispatch])
   return <ClinicContext.Provider value={value}>{children}</ClinicContext.Provider>

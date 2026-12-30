@@ -235,18 +235,18 @@ export const discardRejectedMutations = (): void => {
   saveOutbox(loadOutbox().filter((row) => row.status !== 'conflict'))
 }
 
-const markSent = (rows: StoredOutboxRow[]): void => {
-  const ids = new Set(rows.map((row) => row.mutation_id))
-  const stored = loadOutbox()
-  for (const row of stored) {
-    if (ids.has(row.mutation_id)) row.sent = true
-  }
-  saveOutbox(stored)
-}
+type OutboxUpdate = (row: StoredOutboxRow) => StoredOutboxRow
 
-const mutateRows = (ids: string[], update: (row: StoredOutboxRow) => StoredOutboxRow): void => {
-  const targets = new Set(ids)
-  saveOutbox(loadOutbox().map((row) => (targets.has(row.mutation_id) ? update(row) : row)))
+/** Applies one batch's row updates (or deletions, for null) with a single outbox write. */
+const applyOutboxUpdates = (updates: Map<string, OutboxUpdate | null>): void => {
+  if (updates.size === 0) return
+  saveOutbox(
+    loadOutbox().flatMap((row) => {
+      const update = updates.get(row.mutation_id)
+      if (update === undefined) return [row]
+      return update === null ? [] : [update(row)]
+    }),
+  )
 }
 
 export type DrainOutcome =
@@ -270,25 +270,28 @@ export const drainClinicOutbox = async (client: ApiClient): Promise<DrainOutcome
   let rejected = 0
   for (let batch = 0; batch < 50; batch += 1) {
     const now = Date.now()
-    const rows = loadOutbox()
+    const stored = loadOutbox()
+    const rows = stored
       .filter((row) => row.status !== 'conflict' && row.next_attempt_at <= now)
       .toSorted((left, right) => left.client_timestamp - right.client_timestamp)
       .slice(0, 100)
     if (rows.length === 0) break
-    markSent(rows)
+    // Persist the sent flag before the request so edits made while it is in
+    // flight enqueue a new row instead of coalescing into the row being pushed.
+    for (const row of rows) row.sent = true
+    saveOutbox(stored)
+    const mutations: Mutation[] = rows.map(({ mutation_id, entity_type, entity_id, payload, client_timestamp }) => ({
+      mutation_id,
+      entity_type,
+      entity_id,
+      payload,
+      client_timestamp,
+    }))
     let response
     try {
       // Batches are pushed in order so the server sees the same causal order.
       // oxlint-disable-next-line eslint/no-await-in-loop
-      response = await client.push(
-        rows.map(({ mutation_id, entity_type, entity_id, payload, client_timestamp }) => ({
-          mutation_id,
-          entity_type,
-          entity_id,
-          payload,
-          client_timestamp,
-        })) as Parameters<ApiClient['push']>[0],
-      )
+      response = await client.push(mutations)
     } catch (error) {
       if (isApiError(error)) {
         if (error.status === 401 || error.status === 403) return { kind: 'revoked' }
@@ -296,26 +299,30 @@ export const drainClinicOutbox = async (client: ApiClient): Promise<DrainOutcome
           return { kind: 'invalid', message: apiErrorMessage(error) }
         }
       }
-      const ids = rows.map((row) => row.mutation_id)
-      mutateRows(ids, (row) => ({ ...row, status: 'failed', attempts: row.attempts + 1, next_attempt_at: Date.now(), last_code: 'NETWORK', last_message: error instanceof Error ? error.message : 'network request failed' }))
+      const message = error instanceof Error ? error.message : 'network request failed'
+      const updates = new Map<string, OutboxUpdate | null>()
+      for (const row of rows) {
+        updates.set(row.mutation_id, (current) => ({ ...current, status: 'failed', attempts: current.attempts + 1, next_attempt_at: Date.now(), last_code: 'NETWORK', last_message: message }))
+      }
+      applyOutboxUpdates(updates)
       return { kind: 'network' }
     }
     const results = new Map(response.results.map((result) => [result.mutation_id, result]))
-    const settled: string[] = []
+    const updates = new Map<string, OutboxUpdate | null>()
     for (const row of rows) {
       const result = results.get(row.mutation_id)
       if (result === undefined) {
-        mutateRows([row.mutation_id], (current) => ({ ...current, status: 'failed', attempts: current.attempts + 1, next_attempt_at: Date.now() + 1000, last_code: 'NO_RESULT', last_message: 'server returned no result for this mutation' }))
+        updates.set(row.mutation_id, (current) => ({ ...current, status: 'failed', attempts: current.attempts + 1, next_attempt_at: Date.now() + 1000, last_code: 'NO_RESULT', last_message: 'server returned no result for this mutation' }))
         continue
       }
       if (result.status === 'applied') {
-        settled.push(row.mutation_id)
+        updates.set(row.mutation_id, null)
         applied += 1
       } else if (result.status === 'duplicate') {
-        settled.push(row.mutation_id)
+        updates.set(row.mutation_id, null)
         duplicates += 1
       } else {
-        mutateRows([row.mutation_id], (current) => ({
+        updates.set(row.mutation_id, (current) => ({
           ...current,
           status: 'conflict',
           sent: true,
@@ -325,13 +332,7 @@ export const drainClinicOutbox = async (client: ApiClient): Promise<DrainOutcome
         rejected += 1
       }
     }
-    if (settled.length > 0) {
-      const done = new Set(settled)
-      saveOutbox(loadOutbox().filter((row) => !done.has(row.mutation_id)))
-    }
-    if (rows.some((row) => !settled.some((id) => id === row.mutation_id) && results.has(row.mutation_id) && results.get(row.mutation_id)?.status !== 'rejected')) {
-      break
-    }
+    applyOutboxUpdates(updates)
   }
   return { kind: 'done', applied, duplicates, rejected }
 }

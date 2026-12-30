@@ -1,9 +1,4 @@
 import type {
-  EntityRecord,
-  PullBatch,
-  SyncTransport,
-} from '@vetcare/sync-engine'
-import type {
   AmendmentRequest,
   ConfirmRequest,
   FinalizeRequest,
@@ -169,50 +164,3 @@ export const uploadToPresignedUrl = async (
     )
   }
 }
-
-const record = (
-  entityType: string,
-  entityId: string,
-  data: object,
-  updatedAt: string,
-): EntityRecord => ({
-  entity_type: entityType,
-  entity_id: entityId,
-  data: data as Record<string, unknown>,
-  updated_at: updatedAt,
-})
-
-/** Turns the typed HTTP client into the sync engine's transport boundary. */
-export const createSyncTransport = (client: ApiClient): SyncTransport => ({
-  push: (mutations) => client.push(mutations as Mutation[]),
-  pull: async (since): Promise<PullBatch> => {
-    const response = await client.pull(since)
-    return {
-      server_time: response.server_time,
-      cursor: response.cursor,
-      entities: [
-        ...response.owners.map((owner) =>
-          record('owner', owner.id, owner, owner.updated_at),
-        ),
-        ...response.patients.map((patient) =>
-          record('patient', patient.id, patient, patient.updated_at),
-        ),
-        ...response.visits.map((visit) =>
-          record('visit', visit.id, visit, visit.updated_at),
-        ),
-        ...response.treatments.map((row) =>
-          record('visit_treatment', row.id, row, row.updated_at),
-        ),
-        ...response.prescriptions.map((row) =>
-          record('visit_prescription', row.id, row, row.updated_at),
-        ),
-        ...response.attachments.map((row) =>
-          record('attachment', row.id, row, row.updated_at),
-        ),
-        ...response.amendments.map((row) =>
-          record('visit_amendment', row.id, row, row.created_at),
-        ),
-      ],
-    }
-  },
-})

@@ -9,7 +9,7 @@ import { TrashBin2Icon } from '@solar-icons/react/linear/trash-bin-2'
 import { DatePicker } from '@/shared/ui/patterns/date-picker'
 import { Field, Pill } from '@/shared/ui/patterns/fields'
 import { Modal } from '@/shared/ui/patterns/modal'
-import { reducer, useClinic, useVisitLifecycle } from '@/app/store/store'
+import { useClinic, useVisitLifecycle } from '@/app/store/store'
 import { formatDate, formatClinicTime, formatTime, initials, speciesLabel } from '@/shared/lib/format'
 import { applyEncounterText, insertEncounterImage, serializeEncounterText } from '@/shared/lib/encounter-text'
 import { hasNoteImages, insertTextAt, noteImageIds } from '@/shared/lib/note-images'
@@ -67,7 +67,7 @@ interface SectionDef {
 }
 
 export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: EncounterProps) => {
-  const { data, dispatch, session } = useClinic()
+  const { data, dispatch } = useClinic()
   const { t } = useLingui()
   const lifecycle = useVisitLifecycle()
   const [reviewing, setReviewing] = useState(false)
@@ -405,13 +405,11 @@ export const Encounter = ({ visit, patient, onBackToProfile, onCloseVisit }: Enc
               onClick={() => {
                 // Only a successful discard may delete the attachments'
                 // bytes — what the dialog promises ("removed from this
-                // computer", BUG-16). The verdict comes from running the
-                // same reducer the dispatch runs.
+                // computer", BUG-16). The verdict comes from the dispatch's
+                // single reducer pass.
                 const linkedAttachments = data.attachments.filter((attachment) => attachment.visitId === visit.id)
-                const simulated = reducer({ data, session }, { type: 'visitDiscard', visitId: visit.id })
-                dispatch({ type: 'visitDiscard', visitId: visit.id })
-                const rejection = simulated.session.lastRejection
-                if (rejection && rejection !== session.lastRejection) {
+                const verdict = dispatch({ type: 'visitDiscard', visitId: visit.id })
+                if (!verdict.accepted) {
                   setDiscarding(false)
                 } else {
                   void Promise.all(linkedAttachments.map((attachment) => deletePhoto(attachment)))

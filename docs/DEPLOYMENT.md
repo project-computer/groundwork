@@ -137,7 +137,10 @@ chmod 600 deploy/env/<env>/*.env
 - `compose.env`: `DEPLOY_ENV` and the commit-tagged `API_IMAGE` /
   `BACKUP_IMAGE`.
 - `api.env`: `APP_ENV` (`staging` or `production`), `DATABASE_URL`,
-  `CORS_ALLOWED_ORIGINS`, R2 media bucket and credentials.
+  `CORS_ALLOWED_ORIGINS`, R2 media bucket and credentials. The templates set
+  `TRUST_PROXY_HEADERS=true` because cloudflared is the only ingress and its
+  `CF-Connecting-IP` / `X-Forwarded-For` headers are accepted only from an
+  internal peer.
 - `postgres.env`: database user, password and name. The password in
   `DATABASE_URL` must match `POSTGRES_PASSWORD` (use URL-safe characters).
   Changing `POSTGRES_PASSWORD` after first initialisation does not change the

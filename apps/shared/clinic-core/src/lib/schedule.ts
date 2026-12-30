@@ -1,4 +1,4 @@
-import { pad, shiftDays } from './format'
+import { monthGrid, pad, shiftDays } from './format'
 import type { Appointment, AppointmentStatus } from '../domain/types'
 
 /**
@@ -85,6 +85,12 @@ export const weekDays = (iso: string): string[] => {
   const weekday = d.getUTCDay() // 0 = Sunday
   const monday = shiftDays(iso, weekday === 0 ? -6 : 1 - weekday)
   return Array.from({ length: 7 }, (_, i) => shiftDays(monday, i))
+}
+
+/** The six Monday-start weeks of seven YYYY-MM-DD keys covering the month of `iso`. */
+export const monthWeeks = (iso: string): string[][] => {
+  const days = monthGrid(iso)
+  return Array.from({ length: 6 }, (_, index) => days.slice(index * 7, index * 7 + 7))
 }
 
 export const dayLabel = (iso: string) =>

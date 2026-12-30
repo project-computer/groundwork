@@ -96,6 +96,12 @@ describe('browser backup adapter', () => {
     await expect(restoreBackup({ platform: 'web', file })).rejects.toThrow(/not a readable backup|not a VetCare backup/)
   })
 
+  it('refuses an oversized backup before reading it', async () => {
+    const file = new File([new Uint8Array([1])], 'huge.zip', { type: 'application/zip' })
+    Object.defineProperty(file, 'size', { value: 512 * 1024 * 1024 + 1 })
+    await expect(restoreBackup({ platform: 'web', file })).rejects.toThrow(/too large/)
+  })
+
   it('refuses a tampered photo', async () => {
     const file = await packBackup(document())
     // Flip one byte inside the stored photo payload, then repack so the ZIP

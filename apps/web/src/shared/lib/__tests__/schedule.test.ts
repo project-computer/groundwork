@@ -7,6 +7,7 @@ import {
   layoutDay,
   minutesIntoDay,
   minutesLabel,
+  monthWeeks,
   rangeLabel,
   snapMinutes,
   weekDays,
@@ -40,6 +41,16 @@ describe('weekDays', () => {
 
   it('handles a Sunday by starting the week six days back', () => {
     expect(weekDays('2026-11-01')[0]).toBe('2026-10-26')
+  })
+})
+
+describe('monthWeeks', () => {
+  it('splits the month grid into six Monday-start weeks of seven days', () => {
+    const weeks = monthWeeks('2026-12-15')
+    expect(weeks).toHaveLength(6)
+    expect(weeks.every((week) => week.length === 7)).toBe(true)
+    expect(weeks[0][0]).toBe('2026-11-30')
+    expect(weeks[5][6]).toBe('2027-01-10')
   })
 })
 

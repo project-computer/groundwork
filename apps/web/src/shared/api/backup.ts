@@ -23,6 +23,13 @@ const APP_VERSION = '0.6.0'
 const BACKUP_FORMAT = 'vetcare-backup'
 const BACKUP_FORMAT_VERSION = 1
 
+/** Upper bounds for opening a backup in the browser, so a crafted archive
+ * (zip bomb) or an accidentally huge file fails cleanly instead of exhausting
+ * the tab's memory. */
+const MAX_BACKUP_FILE_BYTES = 512 * 1024 * 1024
+const MAX_BACKUP_UNPACKED_BYTES = 1024 * 1024 * 1024
+const MAX_BACKUP_ENTRIES = 10_000
+
 interface BackupEntry {
   /** `photos/<storageKey>` inside the container. */
   name: string
@@ -173,12 +180,29 @@ const pickWebFile = (): Promise<File | null> =>
   })
 
 const readWebArchive = async (file: File): Promise<{ manifest: BackupManifest; entries: Record<string, Uint8Array> }> => {
+  if (file.size > MAX_BACKUP_FILE_BYTES) {
+    throw new BackupError('This backup file is too large to open on this device.')
+  }
   let entries: Record<string, Uint8Array>
+  let tooLarge = false
   try {
-    entries = unzipSync(new Uint8Array(await file.arrayBuffer()))
+    let unpacked = 0
+    let count = 0
+    entries = unzipSync(new Uint8Array(await file.arrayBuffer()), {
+      filter: (entry) => {
+        count += 1
+        unpacked += entry.originalSize
+        if (count > MAX_BACKUP_ENTRIES || unpacked > MAX_BACKUP_UNPACKED_BYTES) {
+          tooLarge = true
+          return false
+        }
+        return true
+      },
+    })
   } catch {
     throw new BackupError('This file is not a readable backup.')
   }
+  if (tooLarge) throw new BackupError('This backup is too large to open on this device.')
   const manifestBytes = entries['manifest.json']
   if (!manifestBytes) throw new BackupError('This file is not a VetCare backup.')
   let manifest: BackupManifest

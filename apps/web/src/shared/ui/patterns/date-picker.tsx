@@ -5,17 +5,14 @@ import { useLingui } from '@lingui/react/macro'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { CalendarIcon } from '@solar-icons/react/linear/calendar'
-import { formatDate, monthGrid, shiftMonth, todayKey } from '@/shared/lib/format'
+import { formatDate, shiftMonth, todayKey } from '@/shared/lib/format'
+import { monthLabel, monthWeeks, WEEKDAY_HEADERS } from '@/shared/lib/schedule'
 
-const WEEKDAY_HEADERS = [msg`Mon`, msg`Tue`, msg`Wed`, msg`Thu`, msg`Fri`, msg`Sat`, msg`Sun`]
 const CHOOSE_DATE = msg`Choose a date`
 const PREVIOUS_MONTH = msg`Previous month`
 const NEXT_MONTH = msg`Next month`
 const TODAY = msg`Today`
 const CLEAR = msg`Clear`
-
-const monthLabel = (iso: string) =>
-  new Date(`${iso.slice(0, 7)}-01T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
 
 const clinicDate = (iso: string) => formatDate(`${iso}T12:00:00+07:00`)
 
@@ -38,7 +35,7 @@ export interface DatePickerProps {
 
 /**
  * Clinic-styled date picker: trigger button plus a Monday-start month grid.
- * Grid math comes from the shared `monthGrid` helper, the same one the
+ * Grid math comes from the shared `monthWeeks` helper, the same one the
  * appointments month view uses, so the two surfaces cannot drift apart.
  */
 export const DatePicker = ({ id, value, onChange, disabled, label, className, onClear }: DatePickerProps) => {
@@ -92,8 +89,8 @@ export const DatePicker = ({ id, value, onChange, disabled, label, className, on
     }
   }, [open])
 
-  const days = useMemo(() => monthGrid(viewIso), [viewIso])
-  const weeks = useMemo(() => Array.from({ length: 6 }, (_, index) => days.slice(index * 7, index * 7 + 7)), [days])
+  const weeks = useMemo(() => monthWeeks(viewIso), [viewIso])
+  const days = useMemo(() => weeks.flat(), [weeks])
   const focusIso = days.includes(value) ? value : (days.find((iso) => iso.slice(0, 7) === viewIso.slice(0, 7)) ?? days[0])
   const today = todayKey()
 

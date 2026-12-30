@@ -7,7 +7,7 @@ import { LoaderIcon } from '@solar-icons/react/linear/loader'
 import { TrashBinTrashIcon } from '@solar-icons/react/linear/trash-bin-trash'
 import { Modal } from '@/shared/ui/patterns/modal'
 import { EmptyState, Field, Pill } from '@/shared/ui/patterns/fields'
-import { reducer, useClinic } from '@/app/store/store'
+import { useClinic } from '@/app/store/store'
 import { formatBytes, formatDate } from '@/shared/lib/format'
 import { deletePhoto, downscaleImage, PhotoError, putPhoto } from '@/shared/api/photos'
 import type { Attachment, Patient, Visit } from '@/shared/domain/types'
@@ -197,7 +197,7 @@ interface AttachDialogProps {
 
 /** Preview → caption → destination → store bytes → commit the row. */
 const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: AttachDialogProps) => {
-  const { data, dispatch, session } = useClinic()
+  const { dispatch } = useClinic()
   const { t } = useLingui()
   const [caption, setCaption] = useState(pending.file.name.replace(/\.[^.]+$/, ''))
   const [visitId, setVisitId] = useState(defaultVisitId ?? '')
@@ -238,16 +238,14 @@ const AttachDialog = ({ patient, visits, pending, defaultVisitId, onClose }: Att
           uploadStatus: 'pending',
           createdAt: new Date().toISOString(),
         }
-        // Learn the verdict from the same reducer, synchronously: accepted
-        // closes the dialog; refused (duplicate content, gone patient)
-        // deletes the just-stored bytes again and explains why here, so no
-        // orphan blob is left behind (BUG-16).
-        const simulated = reducer({ data, session }, { type: 'attachmentAdd', attachment })
-        dispatch({ type: 'attachmentAdd', attachment })
-        const rejection = simulated.session.lastRejection
-        if (rejection && rejection !== session.lastRejection) {
+        // The dispatch returns its verdict from the single reducer pass:
+        // accepted closes the dialog; refused (duplicate content, gone
+        // patient) deletes the just-stored bytes again and explains why here,
+        // so no orphan blob is left behind (BUG-16).
+        const verdict = dispatch({ type: 'attachmentAdd', attachment })
+        if (!verdict.accepted) {
           void deletePhoto(attachment)
-          setError(rejection.message)
+          setError(verdict.rejection.message)
           setBusy(false)
         } else {
           onClose()

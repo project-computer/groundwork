@@ -24,10 +24,12 @@ What the status pill may truthfully say: `Saving…` → `Saved on device` (with
 An append-only correction recorded after a Visit is finalized. A finalized
 Visit is never edited in place.
 
-**StorageAdapter**:
-The platform persistence boundary. The web implements it over IndexedDB, the
-mobile companion over expo-sqlite. (The PostgreSQL table `clients` is the
-historic persistence name for Owners; the product language is Owner.)
+**Outbox row**:
+A client-generated mutation queued locally until the API acknowledges it.
+Browser persistence uses IndexedDB for documents and localStorage for the sync
+outbox; the mobile companion uses expo-sqlite for its media upload queue. (The
+PostgreSQL table `clients` is the historic persistence name for Owners; the
+product language is Owner.)
 
 ## Language
 

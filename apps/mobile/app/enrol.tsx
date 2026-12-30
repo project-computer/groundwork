@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import {
-  Pressable,
   ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native'
 import { defaultApiBaseUrl, enrolDevice } from '../src/auth'
+import { PrimaryButton } from '../src/components/PrimaryButton'
 import { useTheme } from '../src/theme'
 
 const Enrol = () => {
@@ -105,21 +105,11 @@ const Enrol = () => {
         </Text>
       )}
 
-      <Pressable
+      <PrimaryButton
+        label={busy ? 'Connecting…' : 'Connect device'}
         onPress={() => void connect()}
         disabled={busy}
-        style={{
-          backgroundColor: theme.colors.primary,
-          borderRadius: 12,
-          padding: theme.spacing.md,
-          alignItems: 'center',
-          opacity: busy ? 0.6 : 1,
-        }}
-      >
-        <Text style={{ color: '#ffffff', fontWeight: '600' }}>
-          {busy ? 'Connecting…' : 'Connect device'}
-        </Text>
-      </Pressable>
+      />
     </ScrollView>
   )
 }

@@ -20,6 +20,10 @@ pub struct Config {
     /// Browser origins allowed to call the API. Empty means same-origin only.
     pub cors_allowed_origins: Vec<HeaderValue>,
     pub max_body_bytes: usize,
+    /// Honour edge proxy headers (CF-Connecting-IP / X-Forwarded-For) for
+    /// client-address rate limiting. Only safe when a trusted proxy is the
+    /// sole ingress and the socket peer is on a loopback/private network.
+    pub trust_proxy_headers: bool,
     pub s3_bucket: String,
     pub s3_region: String,
     pub s3_endpoint: Option<String>,
@@ -92,6 +96,13 @@ impl Config {
             None => DEFAULT_MAX_BODY_BYTES,
         };
 
+        // Edge headers (CF-Connecting-IP / X-Forwarded-For) are only honoured
+        // when the operator confirms an edge proxy reaches the API and the
+        // transport peer itself is on loopback or a private network.
+        let trust_proxy_headers = get("TRUST_PROXY_HEADERS").is_some_and(|value| {
+            matches!(value.to_ascii_lowercase().as_str(), "1" | "true" | "yes")
+        });
+
         let s3_bucket = match get("S3_BUCKET") {
             Some(value) => value,
             None if is_production => {
@@ -124,6 +135,7 @@ impl Config {
             db_max_connections,
             cors_allowed_origins,
             max_body_bytes,
+            trust_proxy_headers,
             s3_bucket,
             s3_region,
             s3_endpoint,
@@ -176,6 +188,21 @@ mod tests {
                 .contains(&HeaderValue::from_static("http://127.0.0.1:1420"))
         );
         assert_eq!(config.max_body_bytes, 2 * 1024 * 1024);
+        assert!(!config.trust_proxy_headers);
+    }
+
+    #[test]
+    fn proxy_headers_are_only_trusted_when_explicitly_enabled() {
+        assert!(
+            config(&[("TRUST_PROXY_HEADERS", "true")])
+                .expect("flag parses")
+                .trust_proxy_headers
+        );
+        assert!(
+            !config(&[("TRUST_PROXY_HEADERS", "0")])
+                .expect("flag parses")
+                .trust_proxy_headers
+        );
     }
 
     #[test]

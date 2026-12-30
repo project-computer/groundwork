@@ -79,6 +79,7 @@ impl TestContext {
                 "http://localhost:1420",
             )],
             max_body_bytes,
+            trust_proxy_headers: false,
             s3_bucket: BUCKET.to_owned(),
             s3_region: "us-east-1".to_owned(),
             s3_endpoint: Some(endpoint),

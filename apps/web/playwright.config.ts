@@ -11,13 +11,13 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
-    baseURL: 'http://localhost:1420',
+    baseURL: 'http://127.0.0.1:1420',
     trace: 'retain-on-failure',
     ...devices['Desktop Chrome'],
   },
   webServer: {
     command: 'pnpm dev',
-    url: 'http://localhost:1420',
+    url: 'http://127.0.0.1:1420',
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },

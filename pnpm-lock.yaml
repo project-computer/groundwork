@@ -395,6 +395,9 @@ importers:
       '@vetcare/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@vetcare/design-tokens':
+        specifier: workspace:*
+        version: link:../../packages/design-tokens
       '@vetcare/sync-engine':
         specifier: workspace:*
         version: link:../../packages/sync-engine
@@ -491,10 +494,6 @@ importers:
         version: 2.3.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
 
   packages/api-client:
-    dependencies:
-      '@vetcare/sync-engine':
-        specifier: workspace:*
-        version: link:../sync-engine
     devDependencies:
       typescript:
         specifier: ~7.1.2

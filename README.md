@@ -53,7 +53,7 @@ crates/
   api-common/ shared Rust HTTP plumbing for both APIs: error envelope,
               extractors, CORS allowlist, security headers, timeout
 packages/
-  sync-engine/ outbox worker, StorageAdapter, save-status resolver
+  sync-engine/ shared sync wire types (Mutation, OutboxRow)
   api-client/ typed HTTP client + ts-rs generated wire types
   hotel-api-client/ typed hotel HTTP client + ts-rs generated wire types
 ```

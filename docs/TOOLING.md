@@ -8,7 +8,7 @@ the same checks (`.github/workflows/ci.yml`).
 | Tool | Role | Command |
 |---|---|---|
 | **pnpm 12.31.0** | Workspace package manager, lockfile, supply-chain policy checks | `pnpm install --frozen-lockfile` |
-| **Turborepo** | Task graph across `apps/*` and `packages/*` | `pnpm typecheck`, `pnpm lint`, `pnpm test` |
+| **Turborepo** | Task graph across `apps/*` and `packages/*`; CI runs typecheck, test, build and lint in one `--affected` pass, with `apps/shared/**` and root config as global dependencies | `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build` |
 | **TypeScript 7.1** (workspace) / **6.0.3** (Expo SDK 59 mobile) | Strict type checking (`tsc --noEmit`); `expo install --check` pins the mobile app to Expo's expected TypeScript | `pnpm typecheck` |
 | **oxlint** | Fast linting with the project's arrow-function, React and import rules | `pnpm --filter @vetcare/web lint` |
 | **Knip** | Finds unused files, exports, types and dependencies | `pnpm knip` |
@@ -68,15 +68,17 @@ cargo test -p vetcare-api
 
 | Check | What it covers | Command |
 |---|---|---|
-| **Semgrep** (`semgrep.yml` + registry packs) | Custom rules for dynamic SQL in Rust, `unsafe`, XSS sinks (`dangerouslySetInnerHTML`, `innerHTML`, `eval`/`Function`), hardcoded credentials, plus `p/default`, `p/security-audit`, `p/secrets`, `p/typescript`, `p/rust`, `p/react`, `p/github-actions` | CI job runs `semgrep/semgrep:1.189.0` with `--error --metrics=off`; see `.github/workflows/ci.yml` |
+| **Semgrep** (`semgrep.yml` + registry packs) | Custom rules for dynamic SQL in Rust, `unsafe`, XSS sinks (`dangerouslySetInnerHTML`, `innerHTML`, `eval`/`Function`), hardcoded credentials, plus `p/default`, `p/security-audit`, `p/secrets`, `p/typescript`, `p/rust`, `p/react`, `p/github-actions` | CI job runs the digest-pinned `semgrep/semgrep:1.189.0` image with `--error --metrics=off`; see `.github/workflows/ci.yml` |
 | **pnpm audit** | Production dependency advisories | `pnpm audit --prod --audit-level high` |
 | **cargo-audit** | RustSec advisories | `cargo audit` |
 
-The Semgrep job runs in the pinned `semgrep/semgrep:1.189.0` container because
-the CLI's target enumeration can descend into ignored `node_modules/` and
-`target/` directories in this repo and stall. Run it locally with the `docker
-run` command from CI against a clean export/copy of the repo (or rely on CI).
+The Semgrep job runs in the digest-pinned `semgrep/semgrep:1.189.0` container
+because the CLI's target enumeration can descend into ignored `node_modules/`
+and `target/` directories in this repo and stall. Run it locally with the
+`docker run` command from CI against a clean export/copy of the repo (or rely
+on CI).
 
-CI runs all three scans plus typecheck, lint, Knip, unit tests, Rust tests,
-and image builds. Findings from `docs/SECURITY.md` are fixed; treat new
-findings as build failures rather than suppressing them.
+CI runs all three scans plus affected typecheck, lint, unit tests and
+production builds, Knip, Rust fmt/clippy/tests for both APIs and
+`groundwork-api-common`, and image builds. Findings from `docs/SECURITY.md` are
+fixed; treat new findings as build failures rather than suppressing them.

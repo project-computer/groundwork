@@ -14,6 +14,8 @@ import {
   isAuthError,
   loadSession,
 } from '../../src/auth'
+import { ConnectPrompt } from '../../src/components/ConnectPrompt'
+import { PrimaryButton } from '../../src/components/PrimaryButton'
 import { useTheme } from '../../src/theme'
 
 const ActiveVisits = () => {
@@ -59,38 +61,11 @@ const ActiveVisits = () => {
 
   if (connected === false) {
     return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: theme.colors.background,
-          padding: theme.spacing.lg,
-          gap: theme.spacing.md,
-        }}
-      >
-        <Text style={{ color: theme.colors.text, fontWeight: '600' }}>
-          Connect this device
-        </Text>
-        <Text style={{ color: theme.colors.muted }}>
-          This tablet is not enrolled with a clinic yet. Enter the clinic server
-          address and enrolment token to see active visits.
-        </Text>
-        {error === null ? null : (
-          <Text style={{ color: theme.colors.danger }}>{error}</Text>
-        )}
-        <Pressable
-          onPress={() => router.push('/enrol')}
-          style={{
-            backgroundColor: theme.colors.primary,
-            borderRadius: 12,
-            padding: theme.spacing.md,
-            alignItems: 'center',
-          }}
-        >
-          <Text style={{ color: '#ffffff', fontWeight: '600' }}>
-            Connect this device
-          </Text>
-        </Pressable>
-      </View>
+      <ConnectPrompt
+        title="Connect this device"
+        message="This tablet is not enrolled with a clinic yet. Enter the clinic server address and enrolment token to see active visits."
+        error={error}
+      />
     )
   }
 
@@ -102,20 +77,11 @@ const ActiveVisits = () => {
         padding: theme.spacing.lg,
       }}
     >
-      <Pressable
+      <PrimaryButton
+        label="Scan desktop QR"
         onPress={() => router.push('/scan')}
-        style={{
-          backgroundColor: theme.colors.primary,
-          borderRadius: 12,
-          padding: theme.spacing.md,
-          alignItems: 'center',
-          marginBottom: theme.spacing.lg,
-        }}
-      >
-        <Text style={{ color: '#ffffff', fontWeight: '600' }}>
-          Scan desktop QR
-        </Text>
-      </Pressable>
+        style={{ marginBottom: theme.spacing.lg }}
+      />
 
       {error === null ? null : (
         <Text style={{ color: theme.colors.danger, marginBottom: 12 }}>

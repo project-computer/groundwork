@@ -9,12 +9,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"
-  },
-  "dependencies": {
-    "@vetcare/sync-engine": "workspace:*"
   },
   "devDependencies": {
     "typescript": "~7.1.2",

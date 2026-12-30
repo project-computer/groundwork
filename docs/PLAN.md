@@ -15,8 +15,8 @@ TypeScript sync core, and one Rust API (Axum + SQLx + PostgreSQL + S3).
   - Rust API with SQLx migrations, typed errors, tracing and health check.
   - ts-rs generation from the Rust wire types into `packages/api-client`.
 - **Phase 2 — Local-first sync core**
-  - `packages/sync-engine`: `StorageAdapter` boundary, idempotent outbox
-    worker with exponential backoff, save-status resolver.
+  - `packages/sync-engine`: shared wire types for the idempotent entity
+    outbox; the live outbox lives in `apps/web/src/shared/api/sync.ts`.
   - API `POST /v1/sync/push` (dedup log + field-level LWW + `VISIT_LOCKED`)
     and `GET /v1/sync/pull` (cursor-based).
   - Web IndexedDB adapter and Expo SQLite media queue.
@@ -99,10 +99,9 @@ environments), ADR-0051 (web sync, Visit lifecycle and go-live scope).
   IndexedDB/localStorage store. The new API, mobile companion and sync packages
   remain in place; the restored UI is now wired to the entity outbox and Visit
   lifecycle (Phase 3/4). See `apps/web/README.md`.
-- Browser local storage for the new sync surfaces is IndexedDB behind the
-  `StorageAdapter` interface rather than an OPFS SQLite VFS; the boundary is
-  identical, so the VFS can be swapped in without touching the UI or sync
-  engine.
+- Browser persistence uses IndexedDB for clinic documents and localStorage
+  for the sync outbox rather than an OPFS SQLite VFS; the store and sync
+  layers stay isolated from those adapters so storage can change later.
 - The push endpoint returns per-mutation results (including
   `code: "VISIT_LOCKED"`) with HTTP 200 so one locked visit cannot discard the
   rest of a batch; the client maps that code to the amendment flow.
@@ -114,8 +113,8 @@ environments), ADR-0051 (web sync, Visit lifecycle and go-live scope).
 1. Execute the Phase 5 runbook on the staging VPS (`docs/GO-LIVE.md`): pilot,
    restore drill, network-cut tests, backup verification, then promote the same
    image tag to production.
-2. OPFS SQLite adapter for the web behind the existing `StorageAdapter`
-   interface.
+2. OPFS SQLite adapter for the web if localStorage/IndexedDB quota becomes
+   limiting.
 3. Background upload task and push notifications on mobile.
 4. Later ADRs for syncing appointments/pharmacy/billing and for RBAC/user
    accounts; consider an httpOnly BFF session for the web device token.

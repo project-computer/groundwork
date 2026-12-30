@@ -4,6 +4,71 @@ VetCare changelog
 Plain-text log of delivered changes. Newest entry first. One block per version;
 never rewrite an older block.
 
+0.5.4 - 2026-12-31
+------------------
+- Security hardening:
+  - hotel-api now refuses a non-loopback BIND_ADDR at startup unless
+    ALLOW_PUBLIC_BIND=1 is set explicitly (it still has no auth; only run it
+    behind an authenticated proxy).
+  - VetCare rate limits key on the transport peer (ConnectInfo) instead of
+    trusting arbitrary client headers; CF-Connecting-IP / X-Forwarded-For are
+    honoured only when TRUST_PROXY_HEADERS=true AND the peer is loopback or
+    private (the cloudflared container). Limiter key eviction now drops only
+    the oldest window instead of clearing every client.
+  - alerts_text on POST /v1/patients is length-bounded like other fields.
+  - Web backup reader rejects files over 512 MiB, more than 10,000 entries or
+    more than 1 GiB expanded before unzipping; CSP frame-src is 'none' and
+    object-src is restricted to 'self' blob:.
+  - Semgrep image pinned by digest; cargo audit added to the hotel-api CI job;
+    Node pinned to 26.15.1; deploy env examples set TRUST_PROXY_HEADERS=true.
+- Code reduction and cleanups (no feature removed):
+  - Deleted the dead parallel sync-engine runtime (outbox worker, memory
+    storage, save-status resolver; ~450 lines including tests),
+    createSyncTransport in api-client, and trimmed sync-engine to the wire
+    types actually used. The live outbox in web/shared/api/sync.ts now applies
+    each batch's results in one localStorage write and drops the unreachable
+    break guard and cast.
+  - Clinic and pharmacy persistence/stores now share createDocumentPersistence
+    and usePersistentStore; tracked dispatch returns its {accepted, rejection}
+    verdict from the single reducer pass, so six pharmacy flows plus encounter
+    discard, files-panel and pasted images no longer re-run reducers to detect
+    rejection.
+  - Design tokens now have one source (@vetcare/design-tokens): deleted the
+    duplicate web tokens.generated.css and apps/shared/design/tokens.json.
+    Added a shared AlertBanner (three banners rewired) and shared calendar
+    helpers (monthWeeks/WEEKDAY_HEADERS) used by date-picker, mini-calendar
+    and month-calendar.
+  - Mobile capture/connect duplication collapsed into useCaptureSave,
+    ConnectPrompt and PrimaryButton; dashboard/upload/enrol/scan screens reuse
+    them.
+  - Rust sync pull uses one generic fetch_by_ids helper for all seven
+    collections and dropped the no-op parse_and_validate wrapper.
+  - Stale docs (README, AGENT, CONTEXT, PLAN) updated to describe the real
+    sync/ persistence layout; store-consistency test no longer hard-codes a
+    calendar date.
+- Pipeline:
+  - turbo.json declares apps/shared/**, tsconfig.base.json, .npmrc and
+    knip.json as globalDependencies so affected CI jobs cannot skip shared or
+    root-config changes.
+  - CI runs typecheck, test, build and lint in one --affected Turbo graph;
+    duplicate tsc-based lint scripts in mobile/packages removed; web/hotel
+    build scripts rely on Turbo's typecheck dependency instead of running tsc
+    twice; Playwright baseURL fixed to 127.0.0.1; skills-lock.json dropped
+    from the workspace filter; apps/hotel-api/Cargo.toml added to images
+    filter; groundwork-api-common tests/clippy run in both Rust jobs.
+- Dependencies: `pnpm outdated -r` shows only the five packages intentionally
+  pinned by Expo SDK 59 (react/react-dom 19.3.0, react-native-reanimated
+  4.8.1, react-native-worklets 0.14.1, mobile TypeScript 6.0.3); pnpm audit and
+  cargo audit report no vulnerabilities (one documented chrono unmaintained
+  warning). Enable minimumReleaseAge once the 0.4.2 lockfile entries age past
+  the 7-day cooldown.
+- Verification: pnpm install --frozen-lockfile, Turbo typecheck/test/lint/build,
+  web unit (214 passed, 1 skipped), web browser component subset (22 files,
+  75 tests), web + hotel Playwright page/scene suites (14 + 5), knip, pnpm
+  audit, cargo fmt/clippy/test for both APIs + groundwork-api-common (incl.
+  hotel integration against disposable PostgreSQL), cargo audit. No production
+  environment or deployment was touched.
+
 0.5.3 - 2026-12-30
 ------------------
 - New VetCare mascot "Dr. Paws", a friendly cartoon golden puppy vet (green

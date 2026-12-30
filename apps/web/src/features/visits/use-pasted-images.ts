@@ -1,4 +1,4 @@
-import { reducer, useClinic } from '@/app/store/store'
+import { useClinic } from '@/app/store/store'
 import { deletePhoto, downscaleImage, PhotoError, putPhoto } from '@/shared/api/photos'
 import type { Attachment } from '@/shared/domain/types'
 import { noteImageToken } from '@/shared/lib/note-images'
@@ -37,7 +37,7 @@ export const clipboardImageFiles = (clipboard: DataTransfer | null): File[] => {
  * instead of storing duplicate bytes.
  */
 export const usePastedImages = (patientId: string, visitId: string) => {
-  const { data, dispatch, session } = useClinic()
+  const { data, dispatch } = useClinic()
 
   return async (files: File[], caption: string): Promise<PasteImagesResult> => {
     const tokens: string[] = []
@@ -71,15 +71,13 @@ export const usePastedImages = (patientId: string, visitId: string) => {
           tokens.push(noteImageToken(existing.id, caption))
           continue
         }
-        // Same synchronous verdict trick as the attachment dialog (BUG-16):
-        // a refused attachment never leaves orphan bytes behind.
-        const simulated = reducer({ data, session }, { type: 'attachmentAdd', attachment: candidate })
-        dispatch({ type: 'attachmentAdd', attachment: candidate })
-        const rejection = simulated.session.lastRejection
-        if (rejection && rejection !== session.lastRejection) {
+        // Same single-pass verdict as the attachment dialog (BUG-16): a
+        // refused attachment never leaves orphan bytes behind.
+        const verdict = dispatch({ type: 'attachmentAdd', attachment: candidate })
+        if (!verdict.accepted) {
           // oxlint-disable-next-line no-await-in-loop
           await deletePhoto(candidate)
-          return { tokens, error: rejection.message }
+          return { tokens, error: verdict.rejection.message }
         }
         tokens.push(noteImageToken(candidate.id, caption))
       } catch (error) {

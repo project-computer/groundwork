@@ -18,7 +18,7 @@ the source wins.
 | `apps/hotel` | Hotel back-office UI — React + Vite + Tailwind + Lingui (EN/TH), shares design tokens |
 | `apps/hotel-api` | Hotel API — Axum + SQLx (PostgreSQL): rooms, room types, guests, bookings, settings |
 | `crates/api-common` | Shared Rust HTTP plumbing (`groundwork-api-common`): error envelope, extractors, CORS allowlist, security headers, timeout |
-| `packages/sync-engine` | Platform-agnostic outbox worker, storage boundary, save-status resolver |
+| `packages/sync-engine` | Shared sync wire types (`EntityType`, `Mutation`, `OutboxRow`) |
 | `packages/api-client` | Typed HTTP client; wire types generated from Rust with ts-rs |
 | `packages/hotel-api-client` | Typed hotel HTTP client; wire types generated from the hotel API with ts-rs |
 
@@ -43,9 +43,10 @@ below is the repo-wide default.
 4. **Idempotency everywhere.** Every mutation and attachment carries a
    client-generated UUID. Retries after a dropped connection must never create
    duplicate prescriptions, treatments or photos.
-5. **One write path.** Clinic UI: UI → store reducer → persistence →
-   adapter. Sync surfaces: UI → sync provider/outbox → `StorageAdapter`.
-   Views never talk to IndexedDB, SQLite or the API transport directly.
+5. **One write path.** Clinic UI: UI → store reducer → persistence.
+   Sync surfaces: UI → sync provider/outbox (`apps/web/src/shared/api/sync.ts`)
+   → API transport. Views never talk to IndexedDB, SQLite or the API
+   transport directly.
 6. **The server owns lifecycle locks.** A finalized Visit rejects edits with
    `VISIT_LOCKED`; corrections go through append-only amendments. The client
    surfaces that conflict, it never silently drops text.
@@ -87,9 +88,9 @@ pnpm --filter @groundwork/hotel dev  # Hotel UI on http://127.0.0.1:1421 (needs 
 ```
 
 The API needs PostgreSQL (`DATABASE_URL`) and an S3-compatible bucket for
-presigned media uploads; see `apps/api/README.md`. Browser storage is
-IndexedDB behind the same `StorageAdapter` interface that expo-sqlite uses on
-mobile.
+presigned media uploads; see `apps/api/README.md`. Browser persistence uses
+IndexedDB plus localStorage for the sync outbox; the mobile companion keeps
+its media upload queue in expo-sqlite.
 
 ## Tooling
 

@@ -28,7 +28,12 @@ auth) and ADR-0050 (cloud topology).
 - Every query is scoped by `clinic_id` from the authenticated device; another
   clinic's ids behave as not found (no existence oracle).
 - Enrolment is rate-limited per client address and failed authentication is
-  rate-limited separately. Limiter memory is bounded even under key floods.
+  rate-limited separately. The key is the transport peer; edge headers
+  (`CF-Connecting-IP`, then the first `X-Forwarded-For` address) are honoured
+  only when `TRUST_PROXY_HEADERS=true` **and** the peer is loopback or private
+  (the cloudflared container), so a caller cannot pick its own bucket. Limiter
+  memory is bounded and new keys evict only the oldest window, never the whole
+  map.
 - Revoked devices get `401`, indistinguishable from an invalid token; the
   clients clear the session and return to the enrolment/reconnect flow.
 - Sync deduplication (`processed_mutations`), change-log cursors, and every
@@ -115,6 +120,21 @@ Review (2026-12-29) findings fixed:
   metadata/MIME allowlist, push batch limit, search escaping, tools container
   hardening, backup object name validation, and client HTTPS-only enrolment.
 
+Follow-up hardening (2026-12-30):
+
+- `hotel-api` refuses a non-loopback `BIND_ADDR` unless `ALLOW_PUBLIC_BIND=1`
+  is set explicitly (it still has no authentication; only run it behind an
+  authenticated proxy).
+- VetCare rate limits key on the transport peer instead of trusting arbitrary
+  client headers, and limiter eviction no longer clears other clients.
+- `alerts_text` on `POST /v1/patients` is length-bounded like other fields.
+- The web backup reader rejects oversized archives/expanded sizes before
+  unzipping; CSP `frame-src` is `'none'` and `object-src` is limited to
+  `'self' blob:`.
+- CI: Semgrep image pinned by digest, Node pinned to 26.15.1, `cargo audit`
+  added to the hotel API job, API-common tests/clippy run, and shared config
+  inputs trigger affected JS jobs.
+
 ## Residual risks and follow-ups
 
 - **Browser token storage:** moving the web device token to an httpOnly,
@@ -129,6 +149,14 @@ Review (2026-12-29) findings fixed:
   distributed only to trusted staff devices.
 - **Server audit/change logs grow indefinitely** in this release; add a
   retention/pruning job before long-term production use.
+- **`hotel-api` has no authentication or RBAC yet.** It defaults to loopback
+  and refuses a non-loopback bind unless `ALLOW_PUBLIC_BIND=1` is set
+  explicitly; only expose it behind an authenticated proxy (for example
+  Cloudflare Access) until device auth lands.
+- **Presigned uploads are bound to key and content type, not length or
+  checksum.** `confirm` rejects objects outside 1-100 MiB, but an enrolled
+  device could still upload an oversized object within the URL TTL (storage
+  cost abuse). Track declared sizes/checksums in a follow-up.
 - **Operator checklist:** restrict R2 CORS to the exact web origin, keep
   `deploy/env` at `chmod 600`, rotate the age identity offline, and verify
   backups with the restore drill in `docs/GO-LIVE.md`.

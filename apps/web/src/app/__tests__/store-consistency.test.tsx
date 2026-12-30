@@ -29,6 +29,13 @@ const click = (element: Element) => {
   })
 }
 
+/** Today at the given local hour, so the appointment is always on "today". */
+const todayAt = (hour: number): string => {
+  const now = new Date()
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(hour)}:00:00`
+}
+
 const seededState = (): ClinicState => {
   const state = createEmptyClinicState()
   state.clinic = { ...state.clinic, id: 'c-1', name: 'Consistency Clinic', setupComplete: true }
@@ -52,7 +59,7 @@ const seededState = (): ClinicState => {
     {
       id: 'a-1',
       patientId: 'p-1',
-      startsAt: '2026-12-30T10:00:00+07:00',
+      startsAt: todayAt(10),
       durationMin: 30,
       reason: 'Second opinion',
       vetName: 'Dr. Pim Chaiyasit',

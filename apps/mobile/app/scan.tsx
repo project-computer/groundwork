@@ -1,8 +1,9 @@
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { findVisit } from '../src/api'
+import { PrimaryButton } from '../src/components/PrimaryButton'
 import { useTheme } from '../src/theme'
 
 const VISIT_LINK = /^vetcare:\/\/visit\/([^?]+)/
@@ -61,19 +62,10 @@ const Scan = () => {
         <Text style={{ color: theme.colors.text }}>
           Camera access is needed to scan the desktop QR code.
         </Text>
-        <Pressable
+        <PrimaryButton
+          label="Allow camera"
           onPress={() => void requestPermission()}
-          style={{
-            backgroundColor: theme.colors.primary,
-            borderRadius: 12,
-            padding: theme.spacing.md,
-            alignItems: 'center',
-          }}
-        >
-          <Text style={{ color: '#ffffff', fontWeight: '600' }}>
-            Allow camera
-          </Text>
-        </Pressable>
+        />
       </View>
     )
   }

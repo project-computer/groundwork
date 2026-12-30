@@ -1,14 +1,13 @@
 import { useState } from 'react'
-import { msg, plural } from '@lingui/core/macro'
+import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { Panel } from '@/shared/ui/patterns/fields'
-import { formatClinicTime, monthGrid, todayKey } from '@/shared/lib/format'
-import { dayLabel, monthLabel } from '@/shared/lib/schedule'
+import { formatClinicTime, todayKey } from '@/shared/lib/format'
+import { dayLabel, monthLabel, monthWeeks, WEEKDAY_HEADERS } from '@/shared/lib/schedule'
 import type { Appointment, Patient } from '@/shared/domain/types'
 import { anchorOf, Popover, type AnchorPoint } from './popover'
 
-const WEEKDAY_HEADERS = [msg`Mon`, msg`Tue`, msg`Wed`, msg`Thu`, msg`Fri`, msg`Sat`, msg`Sun`]
 /** Event chips shown per day before collapsing into "+N more". */
 const CHIPS_PER_DAY = 2
 
@@ -33,8 +32,7 @@ export const MonthCalendar = ({
   const { t, i18n } = useLingui()
   const [more, setMore] = useState<{ iso: string; anchor: AnchorPoint } | null>(null)
   const today = todayKey()
-  const days = monthGrid(dayIso)
-  const weeks = Array.from({ length: 6 }, (_, index) => days.slice(index * 7, index * 7 + 7))
+  const weeks = monthWeeks(dayIso)
   const patientName = (a: Appointment) => patients.find((p) => p.id === a.patientId)?.name
 
   const chip = (a: Appointment) => (

@@ -8,7 +8,7 @@ use crate::{
     AppState, change_log,
     domain::clinical::Diagnosis,
     error::AppError,
-    validation::{self, MAX_SHORT_TEXT},
+    validation::{self, MAX_MEDIUM_TEXT, MAX_SHORT_TEXT},
 };
 
 use super::{
@@ -253,6 +253,7 @@ fn validate_new_patient(body: &NewPatientRequest) -> Result<(), AppError> {
     validation::bounded_text(body.owner.phone.trim(), "owner phone", 60)?;
     validation::optional_text(body.owner.email.as_deref(), "owner email", 254)?;
     validation::optional_text(body.owner.address.as_deref(), "owner address", 500)?;
+    validation::optional_text(body.alerts_text.as_deref(), "alerts_text", MAX_MEDIUM_TEXT)?;
     let diagnoses = body.diagnoses.clone().unwrap_or_default();
     validate_patient_fields(&PatientFields {
         name: &body.name,

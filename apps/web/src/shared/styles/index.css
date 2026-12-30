@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import './tokens.generated.css';
+@import '@vetcare/design-tokens/tokens.css';
 
 /* VetCare design system — the single stylesheet.
    Tailwind v4 is the only CSS entry; there are no partial files. Everything

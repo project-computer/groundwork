@@ -4,17 +4,11 @@ import {
   setAudioModeAsync,
   useAudioRecorder,
 } from 'expo-audio'
-import * as Crypto from 'expo-crypto'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { findVisit } from '../../src/api'
-import { enqueueMedia } from '../../src/storage/database'
-import {
-  extensionForMime,
-  fileSize,
-  persistMediaFile,
-} from '../../src/storage/media'
+import { useCaptureSave } from '../../src/capture/use-capture-save'
+import { PrimaryButton } from '../../src/components/PrimaryButton'
 import { useTheme } from '../../src/theme'
 
 const AudioCapture = () => {
@@ -27,8 +21,13 @@ const AudioCapture = () => {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
   const [recording, setRecording] = useState(false)
   const [preview, setPreview] = useState<string | null>(null)
-  const [saved, setSaved] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { saved, error, setError, save } = useCaptureSave({
+    preview,
+    visitId,
+    patientId,
+    mimeType: 'audio/m4a',
+    caption: 'Voice note',
+  })
 
   const start = async () => {
     try {
@@ -55,38 +54,6 @@ const AudioCapture = () => {
       await recorder.stop()
       setRecording(false)
       setPreview(recorder.uri ?? null)
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught))
-    }
-  }
-
-  const save = async () => {
-    if (preview === null || visitId === undefined) return
-    try {
-      const resolvedPatientId =
-        patientId ?? (await findVisit(visitId))?.patient_id
-      if (resolvedPatientId === undefined) {
-        throw new Error('Could not resolve the patient for this visit.')
-      }
-      const attachmentId = Crypto.randomUUID()
-      const mimeType = 'audio/m4a'
-      const fileUri = await persistMediaFile(
-        preview,
-        attachmentId,
-        extensionForMime(mimeType),
-      )
-      const byteSize = await fileSize(fileUri)
-      await enqueueMedia({
-        attachment_id: attachmentId,
-        visit_id: visitId,
-        patient_id: resolvedPatientId,
-        file_uri: fileUri,
-        mime_type: mimeType,
-        byte_size: byteSize,
-        caption: 'Voice note',
-      })
-      setSaved(true)
-      setError(null)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught))
     }
@@ -130,19 +97,15 @@ const AudioCapture = () => {
         </Text>
       ) : null}
 
-      <Pressable
+      <PrimaryButton
+        label={recording ? 'Stop recording' : 'Start recording'}
         onPress={() => void (recording ? stop() : start())}
         style={{
-          backgroundColor: recording ? theme.colors.danger : theme.colors.primary,
-          borderRadius: 12,
-          padding: theme.spacing.md,
-          alignItems: 'center',
+          backgroundColor: recording
+            ? theme.colors.danger
+            : theme.colors.primary,
         }}
-      >
-        <Text style={{ color: '#ffffff', fontWeight: '600' }}>
-          {recording ? 'Stop recording' : 'Start recording'}
-        </Text>
-      </Pressable>
+      />
 
       {preview === null ? null : (
         <Pressable

@@ -1,13 +1,10 @@
 import { useState } from 'react'
-import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { Panel } from '@/shared/ui/patterns/fields'
 import { monthGrid, shiftMonth, todayKey } from '@/shared/lib/format'
-import { dayLabel, monthLabel } from '@/shared/lib/schedule'
-
-const WEEKDAY_HEADERS = [msg`Mon`, msg`Tue`, msg`Wed`, msg`Thu`, msg`Fri`, msg`Sat`, msg`Sun`]
+import { dayLabel, monthLabel, WEEKDAY_HEADERS } from '@/shared/lib/schedule'
 
 /**
  * Compact month calendar in the day view's side stack (the Google Calendar

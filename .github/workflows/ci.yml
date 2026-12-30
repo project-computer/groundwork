@@ -22,6 +22,7 @@ jobs:
   # this workflow runs everything. Third-party actions are pinned to commits.
   changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       workspace: ${{ steps.filter.outputs.workspace }}
       vetcare: ${{ steps.filter.outputs.vetcare }}
@@ -46,7 +47,6 @@ jobs:
               - 'turbo.json'
               - 'tsconfig.base.json'
               - 'knip.json'
-              - 'skills-lock.json'
               - '.github/workflows/ci.yml'
             vetcare:
               - 'apps/api/**'
@@ -67,6 +67,7 @@ jobs:
               - '.dockerignore'
               - 'deploy/**'
               - 'apps/api/**'
+              - 'apps/hotel-api/Cargo.toml'
               - 'crates/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
@@ -77,7 +78,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.workspace == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       # Turbo's --affected diffs the base commit against this commit; full
       # history below guarantees both endpoints exist locally.
@@ -90,7 +91,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (reads packageManager: pnpm@12.31.0)
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: 26.15.1
           cache: pnpm
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -99,10 +100,10 @@ jobs:
           restore-keys: turbo-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       - run: pnpm audit --prod --audit-level high
-      # One Turbo graph: only packages affected by the diff are typechecked and
-      # tested (dependents included), so a hotel-only change skips VetCare.
-      - run: pnpm exec turbo run typecheck test --affected --output-logs=errors-only
-      - run: pnpm lint
+      # One Turbo graph: only packages affected by the diff are typechecked,
+      # tested, built and linted (dependents included), so a hotel-only change
+      # skips VetCare. Shared config inputs are globalDependencies in turbo.json.
+      - run: pnpm exec turbo run typecheck test build lint --affected --output-logs=errors-only
       # Dead-code / unused-dependency gate across every JS workspace.
       - run: pnpm knip --no-progress
 
@@ -116,7 +117,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Semgrep scan
         run: |
-          docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep:1.189.0 \
+          docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40 \
             semgrep scan \
               --config semgrep.yml \
               --config p/default \
@@ -162,9 +163,9 @@ jobs:
         with:
           tool: cargo-audit
       - run: cargo fmt --all --check
-      - run: cargo clippy -p vetcare-api --all-targets -- -D warnings
+      - run: cargo clippy -p vetcare-api -p groundwork-api-common --all-targets -- -D warnings
       - run: cargo audit
-      - run: cargo test -p vetcare-api
+      - run: cargo test -p vetcare-api -p groundwork-api-common
 
   hotel-api:
     needs: changes
@@ -196,9 +197,13 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: hotel-api
+      - uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        with:
+          tool: cargo-audit
       - run: cargo fmt --all --check
-      - run: cargo clippy -p groundwork-hotel-api --all-targets -- -D warnings
-      - run: cargo test -p groundwork-hotel-api
+      - run: cargo clippy -p groundwork-hotel-api -p groundwork-api-common --all-targets -- -D warnings
+      - run: cargo audit
+      - run: cargo test -p groundwork-hotel-api -p groundwork-api-common
 
   # Builds the deployable API and backup images without pushing them.
   images:

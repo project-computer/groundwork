@@ -1,6 +1,8 @@
+use std::net::SocketAddr;
+
 use axum::{
     Json, Router,
-    extract::{Request, State},
+    extract::{ConnectInfo, Extension, Request, State},
     http::{HeaderMap, header},
     middleware::Next,
     response::Response,
@@ -60,9 +62,11 @@ pub(crate) fn routes() -> Router<AppState> {
 pub(crate) async fn enrol(
     State(state): State<AppState>,
     headers: HeaderMap,
+    peer: Option<Extension<ConnectInfo<SocketAddr>>>,
     ApiJson(body): ApiJson<EnrolRequest>,
 ) -> Result<Json<EnrolResponse>, AppError> {
-    let ip = client_ip(&headers);
+    let peer_ip = peer.map(|Extension(ConnectInfo(addr))| addr.ip());
+    let ip = client_ip(&headers, peer_ip, state.config.trust_proxy_headers);
     if !state.rate_limits.enrolment.allow(&ip) {
         return Err(AppError::RateLimited);
     }
@@ -173,7 +177,11 @@ pub(crate) async fn require_device(
     mut request: Request,
     next: Next,
 ) -> Result<Response, AppError> {
-    let ip = client_ip(request.headers());
+    let peer_ip = request
+        .extensions()
+        .get::<ConnectInfo<SocketAddr>>()
+        .map(|ConnectInfo(addr)| addr.ip());
+    let ip = client_ip(request.headers(), peer_ip, state.config.trust_proxy_headers);
     if state.rate_limits.auth_failure.exceeded(&ip) {
         return Err(AppError::RateLimited);
     }

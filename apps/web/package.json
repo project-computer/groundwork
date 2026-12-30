@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "lint": "oxlint",
@@ -30,6 +30,7 @@
     "@solar-icons/react": "^2.8.0",
     "@tailwindcss/vite": "^4.3.5",
     "@vetcare/api-client": "workspace:*",
+    "@vetcare/design-tokens": "workspace:*",
     "@vetcare/sync-engine": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

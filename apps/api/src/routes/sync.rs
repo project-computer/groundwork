@@ -47,6 +47,26 @@ const PATIENT_SQL: &str = "SELECT id, client_id AS owner_id, mrn, name, species,
      FROM patients WHERE clinic_id = $1 AND id = ANY($2)
      ORDER BY updated_at, id";
 
+const VISITS_SQL: &str = "SELECT * FROM visits
+     WHERE clinic_id = $1 AND id = ANY($2)
+     ORDER BY updated_at, id";
+
+const TREATMENTS_SQL: &str = "SELECT * FROM visit_treatments
+     WHERE clinic_id = $1 AND id = ANY($2)
+     ORDER BY performed_at, id";
+
+const PRESCRIPTIONS_SQL: &str = "SELECT * FROM visit_prescriptions
+     WHERE clinic_id = $1 AND id = ANY($2)
+     ORDER BY id";
+
+const ATTACHMENTS_SQL: &str = "SELECT * FROM visit_attachments
+     WHERE clinic_id = $1 AND id = ANY($2) AND upload_status = 'uploaded'
+     ORDER BY created_at, id";
+
+const AMENDMENTS_SQL: &str = "SELECT * FROM visit_amendments
+     WHERE clinic_id = $1 AND id = ANY($2)
+     ORDER BY created_at, id";
+
 pub(crate) fn routes() -> Router<AppState> {
     Router::new()
         .route("/v1/sync/push", post(push))
@@ -136,83 +156,23 @@ pub(crate) async fn pull(
         target.insert(change.entity_id);
     }
 
-    let owners = fetch_owners(&state.db, clinic_id, owner_ids).await?;
-    let patients = fetch_patients(&state.db, clinic_id, patient_ids).await?;
-
-    let visits = if visit_ids.is_empty() {
-        Vec::new()
-    } else {
-        let ids: Vec<Uuid> = visit_ids.into_iter().collect();
-        sqlx::query_as::<_, Visit>(
-            "SELECT * FROM visits
-             WHERE clinic_id = $1 AND id = ANY($2)
-             ORDER BY updated_at, id",
-        )
-        .bind(clinic_id)
-        .bind(&ids)
-        .fetch_all(&state.db)
-        .await?
-    };
-
-    let treatments = if treatment_ids.is_empty() {
-        Vec::new()
-    } else {
-        let ids: Vec<Uuid> = treatment_ids.into_iter().collect();
-        sqlx::query_as::<_, VisitTreatment>(
-            "SELECT * FROM visit_treatments
-             WHERE clinic_id = $1 AND id = ANY($2)
-             ORDER BY performed_at, id",
-        )
-        .bind(clinic_id)
-        .bind(&ids)
-        .fetch_all(&state.db)
-        .await?
-    };
-
-    let prescriptions = if prescription_ids.is_empty() {
-        Vec::new()
-    } else {
-        let ids: Vec<Uuid> = prescription_ids.into_iter().collect();
-        sqlx::query_as::<_, VisitPrescription>(
-            "SELECT * FROM visit_prescriptions
-             WHERE clinic_id = $1 AND id = ANY($2)
-             ORDER BY id",
-        )
-        .bind(clinic_id)
-        .bind(&ids)
-        .fetch_all(&state.db)
-        .await?
-    };
-
-    let attachments = if attachment_ids.is_empty() {
-        Vec::new()
-    } else {
-        let ids: Vec<Uuid> = attachment_ids.into_iter().collect();
-        sqlx::query_as::<_, VisitAttachment>(
-            "SELECT * FROM visit_attachments
-             WHERE clinic_id = $1 AND id = ANY($2) AND upload_status = 'uploaded'
-             ORDER BY created_at, id",
-        )
-        .bind(clinic_id)
-        .bind(&ids)
-        .fetch_all(&state.db)
-        .await?
-    };
-
-    let amendments = if amendment_ids.is_empty() {
-        Vec::new()
-    } else {
-        let ids: Vec<Uuid> = amendment_ids.into_iter().collect();
-        sqlx::query_as::<_, VisitAmendment>(
-            "SELECT * FROM visit_amendments
-             WHERE clinic_id = $1 AND id = ANY($2)
-             ORDER BY created_at, id",
-        )
-        .bind(clinic_id)
-        .bind(&ids)
-        .fetch_all(&state.db)
-        .await?
-    };
+    let owners = fetch_by_ids::<Owner>(&state.db, clinic_id, owner_ids, OWNER_SQL).await?;
+    let patients = fetch_by_ids::<Patient>(&state.db, clinic_id, patient_ids, PATIENT_SQL).await?;
+    let visits = fetch_by_ids::<Visit>(&state.db, clinic_id, visit_ids, VISITS_SQL).await?;
+    let treatments =
+        fetch_by_ids::<VisitTreatment>(&state.db, clinic_id, treatment_ids, TREATMENTS_SQL).await?;
+    let prescriptions = fetch_by_ids::<VisitPrescription>(
+        &state.db,
+        clinic_id,
+        prescription_ids,
+        PRESCRIPTIONS_SQL,
+    )
+    .await?;
+    let attachments =
+        fetch_by_ids::<VisitAttachment>(&state.db, clinic_id, attachment_ids, ATTACHMENTS_SQL)
+            .await?;
+    let amendments =
+        fetch_by_ids::<VisitAmendment>(&state.db, clinic_id, amendment_ids, AMENDMENTS_SQL).await?;
 
     Ok(Json(PullResponse {
         server_time: Utc::now(),
@@ -227,32 +187,20 @@ pub(crate) async fn pull(
     }))
 }
 
-async fn fetch_owners(
+async fn fetch_by_ids<T>(
     pool: &PgPool,
     clinic_id: Uuid,
     ids: HashSet<Uuid>,
-) -> Result<Vec<Owner>, AppError> {
+    sql: &'static str,
+) -> Result<Vec<T>, AppError>
+where
+    T: for<'r> sqlx::FromRow<'r, sqlx::postgres::PgRow> + Send + Unpin,
+{
     if ids.is_empty() {
         return Ok(Vec::new());
     }
     let ids: Vec<Uuid> = ids.into_iter().collect();
-    Ok(sqlx::query_as::<_, Owner>(OWNER_SQL)
-        .bind(clinic_id)
-        .bind(&ids)
-        .fetch_all(pool)
-        .await?)
-}
-
-async fn fetch_patients(
-    pool: &PgPool,
-    clinic_id: Uuid,
-    ids: HashSet<Uuid>,
-) -> Result<Vec<Patient>, AppError> {
-    if ids.is_empty() {
-        return Ok(Vec::new());
-    }
-    let ids: Vec<Uuid> = ids.into_iter().collect();
-    Ok(sqlx::query_as::<_, Patient>(PATIENT_SQL)
+    Ok(sqlx::query_as::<_, T>(sql)
         .bind(clinic_id)
         .bind(&ids)
         .fetch_all(pool)
@@ -273,17 +221,17 @@ impl ParsedMutation {
     fn from_mutation(mutation: &Mutation) -> Result<Self, AppError> {
         match mutation.entity_type {
             EntityType::Owner => {
-                let payload: OwnerPayload = parse_and_validate(mutation, "owner")?;
+                let payload: OwnerPayload = parse_payload(mutation, "owner")?;
                 validate_owner(&payload)?;
                 Ok(Self::Owner(payload))
             }
             EntityType::Patient => {
-                let payload: PatientPayload = parse_and_validate(mutation, "patient")?;
+                let payload: PatientPayload = parse_payload(mutation, "patient")?;
                 validate_patient(&payload)?;
                 Ok(Self::Patient(payload))
             }
             EntityType::Visit => {
-                let payload: VisitPayload = parse_and_validate(mutation, "visit")?;
+                let payload: VisitPayload = parse_payload(mutation, "visit")?;
                 validation::non_nil(payload.patient_id, "patient_id")?;
                 Ok(Self::Visit(payload))
             }
@@ -309,13 +257,6 @@ impl ParsedMutation {
 fn parse_payload<T: DeserializeOwned>(mutation: &Mutation, label: &str) -> Result<T, AppError> {
     serde_json::from_value(mutation.payload.clone())
         .map_err(|error| AppError::validation(format!("invalid {label} payload: {error}")))
-}
-
-fn parse_and_validate<T: DeserializeOwned>(
-    mutation: &Mutation,
-    label: &str,
-) -> Result<T, AppError> {
-    parse_payload(mutation, label)
 }
 
 fn validate_owner(payload: &OwnerPayload) -> Result<(), AppError> {

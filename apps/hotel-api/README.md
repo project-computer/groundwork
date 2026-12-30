@@ -15,7 +15,8 @@ cargo run -p groundwork-hotel-api                    # API on :8788, runs migrat
 | Variable | Default | Purpose |
 |---|---|---|
 | `DATABASE_URL` | `postgres://hotel:hotel@localhost:5432/hotel` | PostgreSQL connection |
-| `BIND_ADDR` | `127.0.0.1:8788` | HTTP listen address (loopback by default — no auth yet) |
+| `BIND_ADDR` | `127.0.0.1:8788` | HTTP listen address; a non-loopback value is refused unless `ALLOW_PUBLIC_BIND=1` (no auth yet) |
+| `ALLOW_PUBLIC_BIND` | unset | Explicit opt-in (`1`/`true`) for a non-loopback `BIND_ADDR`; only behind an authenticated proxy |
 | `DB_MAX_CONNECTIONS` | `10` | SQLx pool size |
 | `CORS_ALLOWED_ORIGINS` | `http://127.0.0.1:1421`, `http://localhost:1421` | Comma-separated browser origins allowed to call the API; blank allows no cross-origin caller |
 
@@ -92,8 +93,10 @@ cargo +1.101.0-x86_64-pc-windows-gnu test -p groundwork-hotel-api
 ## Security
 
 - **No authentication yet.** The API listens on `127.0.0.1` by default and
-  only answers browser calls from `CORS_ALLOWED_ORIGINS`; do not bind it to a
-  public interface until authentication and authorization are added.
+  only answers browser calls from `CORS_ALLOWED_ORIGINS`; a non-loopback
+  `BIND_ADDR` is refused at startup unless `ALLOW_PUBLIC_BIND=1` is set
+  explicitly. Do not set it until authentication and authorization are added
+  and an authenticated proxy (for example Cloudflare Access) sits in front.
 - Every response carries `X-Content-Type-Options: nosniff`,
   `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and
   `Cache-Control: no-store` (via `groundwork-api-common`).
