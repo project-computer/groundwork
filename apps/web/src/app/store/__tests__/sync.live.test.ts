@@ -1,169 +1,69 @@
-import { describe, expect, it } from 'vitest'
-import { listDevices, pullDocument, pushDocument, revokeDevice, type SyncConfig, type SyncMeta } from '@/shared/api/sync'
+import { afterEach, describe, expect, it } from 'vitest'
+import { applyPullResponse } from '@clinic-core/sync/apply-pull'
+import { snapshotMutations } from '@clinic-core/sync/mutations'
+import type { SyncConfig } from '@clinic-core/sync/types'
 import { createEmptyClinicState, type ClinicState } from '@/shared/domain/types'
-import { clinicSyncAdapter, initialSession, reducer, type Action } from '../store'
-import { runSync, type SyncResult } from '../sync'
+import { clearOutbox, createClinicApi, drainClinicOutbox, enqueueClinicMutations, enrolDevice, loadOutbox } from '@/shared/api/sync'
 
 const url = process.env.SYNC_LIVE_URL
-const token = process.env.SYNC_LIVE_TOKEN
+const enrolmentToken = process.env.SYNC_LIVE_ENROLMENT_TOKEN
 
 /**
- * End to end: the real sync cycle, transport and reducer against a real sync
- * server (`make test-sync-e2e` builds and starts one). Nothing is mocked —
- * this is the proof that the client and `apps/sync-server` agree on the wire
- * and that two computers end up sharing one clinic document.
- *
- * Skipped unless `SYNC_LIVE_URL` is set, so the ordinary unit run never
- * depends on a server. Each test uses its own clinic and device ids, so the
- * suite is independent of whatever the server already holds.
+ * End to end against a running API (staging or local Compose): two devices
+ * enrol with the clinic enrolment token, one pushes a row-level snapshot, and
+ * the other pulls it back through the change-log cursor. Skipped unless both
+ * `SYNC_LIVE_URL` and `SYNC_LIVE_ENROLMENT_TOKEN` are set.
  */
 
-/** The document a cycle ended with, when it ended by adopting one. */
-const adopted = (result: SyncResult): ClinicState => (result.outcome.type === 'pulled' ? result.outcome.document : createEmptyClinicState())
-
-/** Applies one reducer action to a document, exactly as the app would. */
-const apply = (data: ClinicState, action: Action): ClinicState => reducer({ data, session: initialSession }, action).data
-
-const addOwner = (data: ClinicState, name: string): ClinicState =>
-  apply(data, { type: 'ownerCreate', owner: { id: `owner-${name.toLowerCase().replace(/\W+/g, '-')}`, name, phone: '0810000000', version: 0 } })
-
-/** A clinic that has already registered a patient. */
-const workingClinic = (): ClinicState => {
-  let data: ClinicState = { ...createEmptyClinicState(), clinic: { ...createEmptyClinicState().clinic, name: 'Live Test Clinic', setupComplete: true } }
-  data = apply(data, { type: 'ownerCreate', owner: { id: 'o-1', name: 'Nan', phone: '0810000000', version: 0 } })
-  data = apply(data, { type: 'patientCreate', ownerId: 'o-1', patient: { id: 'p-1', name: 'Moo Daeng', species: 'Dog', breed: '', sex: 'Male', birthDate: '2021-03-12' } })
-  return data
+const enrol = async (name: string): Promise<SyncConfig> => {
+  const result = await enrolDevice(url!, name, enrolmentToken!)
+  if (!result.ok) throw new Error(result.message)
+  return { url: url!, token: result.token, deviceName: name, clinicId: result.clinicId, deviceId: result.deviceId }
 }
 
-const config = (deviceName: string): SyncConfig => ({ url: url!, token, deviceName })
-const freshMeta = (deviceId: string): SyncMeta => ({ deviceId, serverVersion: 0, dirty: false })
-const ownerNames = (data: unknown) => (data as ClinicState).owners.map((owner) => owner.name).toSorted()
-
-/** Two computers holding the same version of one clinic. */
-const twoComputers = async () => {
-  const base = workingClinic()
-  // The server hosts several clinics across this suite, so each computer names
-  // the clinic it belongs to instead of relying on discovery.
-  const frontDesk = { config: { ...config('Front desk'), clinicId: base.clinic.id }, meta: freshMeta('dev-front') }
-  const backOffice = { config: { ...config('Back office'), clinicId: base.clinic.id }, meta: freshMeta('dev-back') }
-
-  const uploaded = await runSync({ ...frontDesk, document: base, dirty: true, online: true, adapter: clinicSyncAdapter })
-  expect(uploaded.outcome).toMatchObject({ type: 'pushed', version: 1 })
-  const joined = await runSync({ ...backOffice, document: createEmptyClinicState(), dirty: true, online: true, adapter: clinicSyncAdapter })
-  expect(joined.outcome).toMatchObject({ type: 'pulled', version: 1 })
-
-  return { frontDesk, backOffice, base, uploaded, joined, backOfficeDocument: adopted(joined) }
+const workingClinic = (clinicId: string): ClinicState => {
+  const base = createEmptyClinicState()
+  return {
+    ...base,
+    clinic: { ...base.clinic, id: clinicId, name: 'Live Test Clinic', setupComplete: true },
+    owners: [{ id: '11111111-1111-4111-8111-111111111111', name: 'Nan', phone: '0810000000', version: 1 }],
+    patients: [
+      {
+        id: '22222222-2222-4222-8222-222222222222',
+        ownerId: '11111111-1111-4111-8111-111111111111',
+        mrn: 'PT-2026-0001',
+        name: 'Moo Daeng',
+        species: 'Dog',
+        breed: 'Mixed',
+        sex: 'Male',
+        birthDate: '2021-03-12',
+        allergies: [],
+        medicalAlerts: [],
+        version: 1,
+      },
+    ],
+  }
 }
 
-/** The back office pushes its own edit after the front desk already moved the document on. */
-const backOfficeConflicts = async () => {
-  const pair = await twoComputers()
-  const frontDeskEdits = addOwner(pair.base, 'Added at the front desk')
-  const frontDeskPushed = await runSync({ ...pair.frontDesk, meta: pair.uploaded.meta, document: frontDeskEdits, dirty: true, online: true, adapter: clinicSyncAdapter })
-  expect(frontDeskPushed.outcome).toMatchObject({ type: 'pushed', version: 2 })
+afterEach(() => {
+  clearOutbox()
+  window.localStorage.clear()
+})
 
-  const backOfficeEdits = addOwner(pair.backOfficeDocument, 'Added in the back office')
-  const refused = await runSync({ ...pair.backOffice, meta: pair.joined.meta, document: backOfficeEdits, dirty: true, online: true, adapter: clinicSyncAdapter })
-  expect(refused.outcome).toMatchObject({ type: 'conflict', version: 2 })
+describe.skipIf(!url || !enrolmentToken)('live clinic API', () => {
+  it('pushes a snapshot from one device and pulls it on another', async () => {
+    const frontDesk = await enrol('Front desk')
+    const backOffice = await enrol('Back office')
+    const clinic = workingClinic(frontDesk.clinicId!)
+    enqueueClinicMutations(snapshotMutations(clinic, { now: Date.now() }))
+    expect(loadOutbox().length).toBeGreaterThan(0)
 
-  return { ...pair, frontDeskEdits, frontDeskPushed, backOfficeEdits, refused }
-}
+    const pushed = await drainClinicOutbox(createClinicApi(frontDesk))
+    expect(pushed).toMatchObject({ kind: 'done', rejected: 0 })
 
-describe.skipIf(!url)('live sync server', () => {
-  it('uploads a clinic with its patients', async () => {
-    const frontDesk = workingClinic()
-
-    const result = await runSync({ config: { ...config('Front desk'), clinicId: frontDesk.clinic.id }, meta: freshMeta('dev-upload'), document: frontDesk, dirty: true, online: true, adapter: clinicSyncAdapter })
-
-    expect(result.outcome).toMatchObject({ type: 'pushed', version: 1 })
-    const pulled = await pullDocument(config('Front desk'), frontDesk.clinic.id, 0)
-    const stored = pulled.document as ClinicState
-    expect(stored.patients.map((patient) => patient.name)).toEqual(['Moo Daeng'])
-  })
-
-  it('lets a second computer join the clinic and see exactly what the first one holds', async () => {
-    const { base, joined, backOfficeDocument } = await twoComputers()
-
-    expect(backOfficeDocument.clinic.id).toBe(base.clinic.id)
-    expect(ownerNames(backOfficeDocument)).toEqual(['Nan'])
-    expect(joined.meta).toMatchObject({ serverVersion: 1, dirty: false })
-    // A device appears in the device list when it first writes (pushes). The
-    // back office has only read so far; the conflict test below lists both.
-  })
-
-  it('refuses to merge two computers that changed the same data', async () => {
-    const { base, refused } = await backOfficeConflicts()
-
-    // The back office still sits on version 1 with its edit pending, and is
-    // handed the other copy to look at.
-    expect(refused.meta).toMatchObject({ serverVersion: 1, dirty: true })
-    const otherCopy = refused.outcome.type === 'conflict' ? refused.outcome.document : null
-    expect(otherCopy && ownerNames(otherCopy)).toEqual(['Added at the front desk', 'Nan'])
-
-    // Both computers are now known to the server: the front desk wrote, and
-    // the back office's refused attempt still registered it.
-    const devices = await listDevices(config('Front desk'), base.clinic.id)
-    expect(devices?.map((device) => device.name).toSorted()).toEqual(['Back office', 'Front desk'])
-
-    // Until someone decides, the server still holds the front desk's version.
-    const untouched = await pullDocument(config('Front desk'), base.clinic.id, 0)
-    expect(ownerNames(untouched.document)).toEqual(['Added at the front desk', 'Nan'])
-  })
-
-  it('"Use the other device\'s version" drops this device\'s unsynced edits', async () => {
-    const { base, backOffice, backOfficeEdits, refused } = await backOfficeConflicts()
-
-    const chosen = await runSync({ ...backOffice, meta: refused.meta, document: backOfficeEdits, dirty: true, online: true, adapter: clinicSyncAdapter, resolution: { choice: 'server', version: 2 } })
-
-    expect(chosen.outcome).toMatchObject({ type: 'pulled', version: 2 })
-    expect(ownerNames(adopted(chosen))).toEqual(['Added at the front desk', 'Nan'])
-    expect(chosen.meta).toMatchObject({ serverVersion: 2, dirty: false })
-
-    // The front desk's work is intact and the back office's edit never reached the server.
-    const stored = await pullDocument(config('Front desk'), base.clinic.id, 0)
-    expect(ownerNames(stored.document)).toEqual(['Added at the front desk', 'Nan'])
-  })
-
-  it('"Keep this device\'s version" replaces the server copy, and the other computer sees it', async () => {
-    const { frontDesk, backOffice, frontDeskEdits, frontDeskPushed, backOfficeEdits, refused } = await backOfficeConflicts()
-
-    const kept = await runSync({ ...backOffice, meta: refused.meta, document: backOfficeEdits, dirty: true, online: true, adapter: clinicSyncAdapter, resolution: { choice: 'local', version: 2 } })
-    expect(kept.outcome).toMatchObject({ type: 'pushed', version: 3 })
-    expect(kept.meta).toMatchObject({ serverVersion: 3, dirty: false })
-
-    // The front desk is one version behind with nothing pending: a plain sync catches it up.
-    const caughtUp = await runSync({ ...frontDesk, meta: frontDeskPushed.meta, document: frontDeskEdits, dirty: false, online: true, adapter: clinicSyncAdapter })
-    expect(caughtUp.outcome).toMatchObject({ type: 'pulled', version: 3 })
-    expect(ownerNames(adopted(caughtUp))).toEqual(['Added in the back office', 'Nan'])
-  })
-
-  it('treats a retried push as the same request', async () => {
-    const document = workingClinic()
-    const meta = freshMeta('dev-retry')
-
-    const first = await pushDocument(config('Front desk'), meta, 'request-fixed', document)
-    const retry = await pushDocument(config('Front desk'), meta, 'request-fixed', document)
-
-    expect(first).toEqual({ ok: true, version: 1, duplicate: false })
-    expect(retry).toEqual({ ok: true, version: 1, duplicate: true })
-  })
-
-  it('stops a revoked device without deleting the clinic', async () => {
-    const document = workingClinic()
-    const clinicConfig = { ...config('Till'), clinicId: document.clinic.id }
-    const till = { config: clinicConfig, meta: freshMeta('dev-till') }
-    const uploaded = await runSync({ ...till, document, dirty: true, online: true, adapter: clinicSyncAdapter })
-    expect(uploaded.outcome).toMatchObject({ type: 'pushed', version: 1 })
-
-    expect(await revokeDevice(config('Front desk'), document.clinic.id, 'dev-till')).toBe(true)
-
-    const refused = await runSync({ ...till, meta: uploaded.meta, document: addOwner(document, 'After revocation'), dirty: true, online: true, adapter: clinicSyncAdapter })
-    expect(refused.outcome).toEqual({ type: 'revoked' })
-    expect(refused.meta.dirty).toBe(true)
-
-    const devices = await listDevices(config('Front desk'), document.clinic.id)
-    expect(devices?.find((device) => device.deviceId === 'dev-till')?.revoked).toBe(true)
-    const stillThere = await pullDocument(config('Front desk'), document.clinic.id, 0)
-    expect(ownerNames(stillThere.document)).toEqual(['Nan'])
+    const pulled = await createClinicApi(backOffice).pull(0)
+    const merged = applyPullResponse(createEmptyClinicState(), pulled)
+    expect(merged.owners.map((owner) => owner.name)).toEqual(['Nan'])
+    expect(merged.patients.map((patient) => patient.name)).toEqual(['Moo Daeng'])
   })
 })

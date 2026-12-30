@@ -1,0 +1,17 @@
+.git
+.github
+**/node_modules
+target
+**/target
+**/dist
+**/.turbo
+apps/web
+apps/mobile
+apps/shared
+packages
+docs
+deploy
+.agents
+*.md
+.env
+.env.*

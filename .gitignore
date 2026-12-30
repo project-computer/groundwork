@@ -20,6 +20,9 @@ apps/mobile/ios/
 .env
 .env.local
 *.local
+deploy/env/*/*.env
+!deploy/env/*/*.env.example
+deploy/env/*/secrets/
 
 # Logs
 *.log

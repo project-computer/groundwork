@@ -1,11 +1,17 @@
 pub(crate) mod extract;
 
+pub mod auth;
 pub mod media;
 pub mod patients;
 pub mod sync;
 pub mod visits;
 
-use axum::{Json, Router, extract::State, routing::get};
+use axum::{
+    Json, Router,
+    extract::{DefaultBodyLimit, State},
+    middleware,
+    routing::{get, post},
+};
 use serde::Serialize;
 
 use crate::{AppState, error::AppError};
@@ -15,23 +21,53 @@ pub struct Health {
     pub status: &'static str,
 }
 
-/// Liveness plus a real database round-trip.
+/// Liveness plus a real database round-trip (kept for existing callers).
 pub async fn health(State(state): State<AppState>) -> Result<Json<Health>, AppError> {
     sqlx::query("SELECT 1").execute(&state.db).await?;
     Ok(Json(Health { status: "ok" }))
 }
 
-/// Composes the API surface from the route modules, like Elysia plugins on
-/// one application instance.
-pub(crate) fn router() -> Router<AppState> {
-    Router::new()
-        .route("/health", get(health))
+/// Liveness: the process is up. No dependencies are touched.
+pub async fn healthz() -> Json<Health> {
+    Json(Health { status: "ok" })
+}
+
+/// Readiness: PostgreSQL must answer a real round-trip.
+pub async fn readyz(State(state): State<AppState>) -> Result<Json<Health>, AppError> {
+    sqlx::query("SELECT 1")
+        .execute(&state.db)
+        .await
+        .map_err(|error| {
+            tracing::warn!(error = %error, "readiness check failed");
+            AppError::NotReady
+        })?;
+    Ok(Json(Health { status: "ok" }))
+}
+
+/// Composes the API surface from the route modules. Only device enrolment and
+/// the health probes are reachable without a device bearer token.
+pub(crate) fn router(state: AppState) -> Router {
+    let protected = Router::new()
         .merge(patients::routes())
         .merge(visits::routes())
         .merge(sync::routes())
         .merge(media::routes())
+        .merge(auth::routes())
+        .route_layer(middleware::from_fn_with_state(
+            state.clone(),
+            auth::require_device,
+        ));
+
+    Router::new()
+        .route("/health", get(health))
+        .route("/healthz", get(healthz))
+        .route("/readyz", get(readyz))
+        .route("/v1/devices/enrol", post(auth::enrol))
+        .merge(protected)
         .fallback(not_found)
         .method_not_allowed_fallback(method_not_allowed)
+        .layer(DefaultBodyLimit::max(state.config.max_body_bytes))
+        .with_state(state)
 }
 
 async fn not_found() -> AppError {

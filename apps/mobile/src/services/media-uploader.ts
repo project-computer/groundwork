@@ -1,5 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy'
-import { api } from '../api'
+import { clearSession, getSessionApi, isAuthError } from '../auth'
 import {
   listMedia,
   updateMedia,
@@ -19,6 +19,7 @@ export const uploadMedia = async (
     lastError: null,
   })
   try {
+    const api = await getSessionApi()
     const presign = await api.presignMedia({
       attachment_id: row.attachment_id,
       visit_id: row.visit_id,
@@ -46,6 +47,7 @@ export const uploadMedia = async (
       lastError: null,
     })
   } catch (error) {
+    if (isAuthError(error)) await clearSession()
     const message = error instanceof Error ? error.message : String(error)
     return updateMedia(row.attachment_id, {
       status: 'failed',

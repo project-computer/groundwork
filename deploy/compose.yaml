@@ -1,0 +1,152 @@
+# One Compose project per environment, on the same VPS:
+#   docker compose -p vetcare-staging --env-file deploy/env/staging/compose.env \
+#     -f deploy/compose.yaml up -d
+# See docs/DEPLOYMENT.md for the full runbook.
+#
+# Only cloudflared talks to the outside world. PostgreSQL is not published on
+# any host port; the API and postgres share a private network per project.
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  api:
+    image: ${API_IMAGE:?Set API_IMAGE to the commit-tagged vetcare-api image}
+    env_file:
+      - ./env/${DEPLOY_ENV:?Set DEPLOY_ENV in the compose env file}/api.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "8787"
+    networks: [backend]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8787/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging: *default-logging
+
+  postgres:
+    image: postgres:18-alpine
+    env_file:
+      - ./env/${DEPLOY_ENV}/postgres.env
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks: [backend]
+    restart: unless-stopped
+    shm_size: 128mb
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging: *default-logging
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    command: ["tunnel", "--no-autoupdate", "run"]
+    env_file:
+      - ./env/${DEPLOY_ENV}/tunnel.env
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [backend]
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  # Explicit migration step, run before the new API container serves traffic:
+  #   docker compose ... --profile tools run --rm migrate
+  migrate:
+    profiles: ["tools"]
+    image: ${API_IMAGE}
+    command: ["vetcare-admin", "migrate"]
+    env_file:
+      - ./env/${DEPLOY_ENV}/api.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [backend]
+    restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+
+  # Operator CLI for everything else:
+  #   docker compose ... --profile tools run --rm admin create-clinic "Name"
+  admin:
+    profiles: ["tools"]
+    image: ${API_IMAGE}
+    entrypoint: ["vetcare-admin"]
+    env_file:
+      - ./env/${DEPLOY_ENV}/api.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [backend]
+    restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+
+  # One encrypted backup to R2. Triggered from host cron/systemd timer;
+  # restore uses the same image with an override command (see docs/DEPLOYMENT.md).
+  backup:
+    profiles: ["tools"]
+    image: ${BACKUP_IMAGE:?Set BACKUP_IMAGE to the commit-tagged vetcare-backup image}
+    env_file:
+      - ./env/${DEPLOY_ENV}/postgres.env
+      - ./env/${DEPLOY_ENV}/backup.env
+    environment:
+      PGHOST: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [backend]
+    restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *default-logging
+
+networks:
+  backend:
+
+volumes:
+  pgdata:

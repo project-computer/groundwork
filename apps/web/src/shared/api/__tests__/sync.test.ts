@@ -1,28 +1,42 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createEmptyClinicState, type ClinicState } from '@/shared/domain/types'
-import { defaultSyncKeys, listDevices, loadSyncConfig, loadSyncMeta, pharmacySyncKeys, pullDocument, pushDocument, registerDevice, revokeDevice, saveSyncConfig, saveSyncMeta, type SyncConfig, type SyncMeta } from '../sync'
-
-/**
- * The transport's wire contract with the sync server. The request built here
- * must match what `apps/sync-server` accepts — its tests pin the same shape
- * from the other side — so a rename on either side fails a test.
- *
- * `fetch` is the only thing stubbed: everything up to the wire is real.
- */
+import type { Mutation } from '@vetcare/sync-engine'
+import {
+  amendVisitOnServer,
+  clearOutbox,
+  conflictMutations,
+  createClinicApi,
+  discardRejectedMutations,
+  drainClinicOutbox,
+  enrolDevice,
+  enqueueClinicMutations,
+  finalizeVisitOnServer,
+  listDevices,
+  loadOutbox,
+  loadSyncConfig,
+  loadSyncMeta,
+  pendingMutationCount,
+  purgeOutboxForVisit,
+  revokeDevice,
+  saveSyncConfig,
+  saveSyncMeta,
+  syncErrorOutcome,
+  type SyncConfig,
+} from '../sync'
 
 const config: SyncConfig = { url: 'https://sync.test/', token: 'secret', deviceName: 'Front desk' }
-const meta: SyncMeta = { deviceId: 'dev-1', serverVersion: 3, dirty: true }
-const document: ClinicState = createEmptyClinicState()
 
 const fetchMock = vi.fn<typeof fetch>()
 
-const respond = (status: number, body: unknown) => fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }))
+const respond = (status: number, body: unknown) =>
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }))
 
-/** What the transport handed to fetch: a URL string plus the request options. */
-const sentUrl = () => String(fetchMock.mock.calls[0][0])
-const sentInit = () => fetchMock.mock.calls[0][1] as RequestInit
-const sentHeaders = () => Object.fromEntries(new Headers(sentInit().headers))
-const sentBody = () => JSON.parse(sentInit().body as string) as Record<string, unknown>
+const mutation = (id: string, entityId: string, payload: Record<string, unknown> = { name: 'Nan', phone: '0810' }, entityType: Mutation['entity_type'] = 'owner'): Mutation => ({
+  mutation_id: id,
+  entity_type: entityType,
+  entity_id: entityId,
+  payload,
+  client_timestamp: 1,
+})
 
 beforeEach(() => {
   fetchMock.mockReset()
@@ -34,226 +48,210 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('pushDocument', () => {
-  it('posts the whole document with the device, its base version and the request id', async () => {
-    respond(200, { version: 4, duplicate: false })
-
-    const result = await pushDocument(config, meta, 'req-1', document)
-
-    expect(result).toEqual({ ok: true, version: 4, duplicate: false })
-    expect(sentInit().method).toBe('POST')
-    // The configured trailing slash never produces a double slash.
-    expect(sentUrl()).toBe('https://sync.test/v1/sync/push')
-    // Header names are case-insensitive on the wire; Headers lowercases them.
-    expect(sentHeaders()).toMatchObject({ 'content-type': 'application/json', authorization: 'Bearer secret' })
-    expect(sentBody()).toEqual({
-      clinicId: document.clinic.id,
-      deviceId: 'dev-1',
-      deviceName: 'Front desk',
-      baseVersion: 3,
-      requestId: 'req-1',
-      document,
-    })
-  })
-
-  it('omits the Authorization header when no token is configured', async () => {
-    respond(200, { version: 4, duplicate: false })
-    await pushDocument({ ...config, token: undefined }, meta, 'req-1', document)
-    expect(sentHeaders()).not.toHaveProperty('authorization')
-  })
-
-  it('maps every server answer to a result the cycle can act on', async () => {
-    respond(200, { version: 4, duplicate: true })
-    expect(await pushDocument(config, meta, 'req-1', document)).toEqual({ ok: true, version: 4, duplicate: true })
-
-    respond(409, { error: 'version_conflict', version: 6, message: 'stale' })
-    expect(await pushDocument(config, meta, 'req-1', document)).toEqual({ ok: false, reason: 'conflict', version: 6 })
-
-    respond(403, { error: 'device_revoked', message: 'revoked' })
-    expect(await pushDocument(config, meta, 'req-1', document)).toEqual({ ok: false, reason: 'revoked' })
-
-    // A 403 that is not a revocation (e.g. device_mismatch) is correctable, not terminal (BUG-21).
-    respond(403, { error: 'device_mismatch', message: 'device does not belong to this clinic' })
-    expect(await pushDocument(config, meta, 'req-1', document)).toEqual({ ok: false, reason: 'invalid', message: 'device does not belong to this clinic' })
-
-    respond(401, { error: 'unauthorized', message: 'bad token' })
-    expect(await pushDocument(config, meta, 'req-1', document)).toMatchObject({ ok: false, reason: 'invalid' })
-
-    respond(400, { error: 'invalid_document', message: 'document.audit must be an array' })
-    expect(await pushDocument(config, meta, 'req-1', document)).toEqual({ ok: false, reason: 'invalid', message: 'document.audit must be an array' })
-
-    respond(413, {})
-    expect(await pushDocument(config, meta, 'req-1', document)).toEqual({ ok: false, reason: 'invalid', message: 'The clinic document is larger than the sync server accepts. Raise the server\u2019s SYNC_MAX_BODY_BYTES limit and sync again.' })
-  })
-
-  it('folds an unreachable server into a network result instead of throwing', async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
-    expect(await pushDocument(config, meta, 'req-1', document)).toEqual({ ok: false, reason: 'network' })
-  })
-
-  it('reads an answer with no JSON body', async () => {
-    fetchMock.mockResolvedValueOnce(new Response('Bad Gateway', { status: 502 }))
-    expect(await pushDocument(config, meta, 'req-1', document)).toEqual({ ok: false, reason: 'invalid', message: 'The server refused the document (502).' })
-  })
-})
-
-describe('pullDocument', () => {
-  it('asks for everything newer than the version it last saw', async () => {
-    respond(200, { version: 6, document, updatedAt: '2026-12-08T00:00:00Z', clinicId: document.clinic.id })
-
-    const result = await pullDocument(config, document.clinic.id, 3)
-
-    expect(result).toEqual({ version: 6, document, updatedAt: '2026-12-08T00:00:00Z', clinicId: document.clinic.id })
-    expect(sentInit().method).toBe('GET')
-    expect(sentUrl()).toBe(`https://sync.test/v1/sync/pull?clinicId=${document.clinic.id}&since=3`)
-  })
-
-  it('reports an unchanged document as null', async () => {
-    respond(200, { version: 3, document: null, updatedAt: null, clinicId: 'c-1' })
-    expect(await pullDocument(config, 'c-1', 3)).toEqual({ version: 3, document: null, updatedAt: null, clinicId: 'c-1' })
-  })
-
-  it('asks which clinic the server holds when no clinic is named', async () => {
-    respond(200, { version: 0, document: null, updatedAt: null, clinicId: null })
-
-    expect(await pullDocument(config, null, 0)).toEqual({ version: 0, document: null, updatedAt: null, clinicId: null })
-    expect(sentUrl()).toBe('https://sync.test/v1/sync/pull?since=0')
-  })
-
-  it('treats a refused device and an unreachable server alike but distinctly', async () => {
-    // 401 (bad/rotated token) is invalid, not revoked (BUG-21): only an
-    // explicit device_revoked refusal is terminal.
-    respond(401, { error: 'unauthorized' })
-    expect(await pullDocument(config, 'c-1', 0)).toMatchObject({ ok: false, reason: 'invalid' })
-    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
-    expect(await pullDocument(config, 'c-1', 0)).toEqual({ ok: false, reason: 'network' })
-  })
-
-  it('carries the server reason when it refuses to answer', async () => {
-    respond(409, { error: 'clinic_ambiguous', message: 'more than one clinic' })
-    expect(await pullDocument(config, null, 0)).toEqual({ ok: false, reason: 'invalid', message: 'more than one clinic' })
-  })
-})
-
-describe('devices', () => {
-  it('lists the registered devices', async () => {
-    const devices = [{ deviceId: 'dev-1', name: 'Front desk', registeredAt: 'a', lastSeenAt: 'b', revoked: false }]
-    respond(200, { devices })
-
-    expect(await listDevices(config, 'c-1')).toEqual(devices)
-    expect(sentUrl()).toBe('https://sync.test/v1/sync/devices?clinicId=c-1')
-  })
-
-  it('returns null when the list cannot be fetched', async () => {
-    respond(500, { error: 'internal' })
-    expect(await listDevices(config, 'c-1')).toBeNull()
-    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
-    expect(await listDevices(config, 'c-1')).toBeNull()
-  })
-
-  it('revokes a device for the clinic', async () => {
-    respond(200, { revoked: true })
-
-    expect(await revokeDevice(config, 'c-1', 'dev 2')).toBe(true)
-    expect(sentInit().method).toBe('POST')
-    expect(sentUrl()).toBe('https://sync.test/v1/sync/devices/dev%202/revoke')
-    expect(sentBody()).toEqual({ clinicId: 'c-1' })
-  })
-
-  it('reports a device the server does not know', async () => {
-    respond(404, { error: 'device_not_found' })
-    expect(await revokeDevice(config, 'c-1', 'ghost')).toBe(false)
-  })
-})
-
-describe('registerDevice', () => {
-  it('provisions this device and returns its one-time token', async () => {
-    respond(200, { deviceId: 'dev-1', name: 'Front desk', token: 'vt_abc' })
-
-    expect(await registerDevice(config, 'c-1', 'dev-1', 'Front desk')).toEqual({
-      ok: true,
-      registration: { deviceId: 'dev-1', name: 'Front desk', token: 'vt_abc' },
-    })
-    expect(sentInit().method).toBe('POST')
-    expect(sentUrl()).toBe('https://sync.test/v1/sync/devices')
-    expect(sentHeaders()).toMatchObject({ 'content-type': 'application/json', authorization: 'Bearer secret' })
-    expect(sentBody()).toEqual({ clinicId: 'c-1', deviceId: 'dev-1', name: 'Front desk' })
-  })
-
-  it('maps every refusal to a reason the panel can show', async () => {
-    respond(403, { error: 'admin_required', message: 'Only the administrator token can register devices.' })
-    expect(await registerDevice(config, 'c-1', 'dev-1', 'Front desk')).toEqual({
-      ok: false,
-      reason: 'forbidden',
-      message: 'Only the administrator token can register devices.',
-    })
-
-    respond(400, { error: 'device_required', message: 'deviceId is required.' })
-    expect(await registerDevice(config, 'c-1', '', 'Front desk')).toEqual({ ok: false, reason: 'invalid', message: 'deviceId is required.' })
-
-    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
-    expect(await registerDevice(config, 'c-1', 'dev-1', 'Front desk')).toEqual({ ok: false, reason: 'network' })
-  })
-})
-
-describe('device bookkeeping', () => {
-  it('creates a stable device id once and keeps it across restarts', () => {
-    const first = loadSyncMeta()
-    saveSyncMeta({ ...first, serverVersion: 7, dirty: true })
-
-    const restarted = loadSyncMeta()
-
-    expect(restarted.deviceId).toBe(first.deviceId)
-    expect(restarted).toMatchObject({ serverVersion: 7, dirty: true })
-  })
-
-  it('discards corrupt bookkeeping instead of failing the app', () => {
-    window.localStorage.setItem('vetcare:sync:meta:v1', '{not json')
-    expect(loadSyncMeta()).toMatchObject({ serverVersion: 0, dirty: false })
-
-    window.localStorage.setItem('vetcare:sync:meta:v1', JSON.stringify({ deviceId: '', serverVersion: -4, dirty: 'yes' }))
-    expect(loadSyncMeta()).toMatchObject({ serverVersion: 0, dirty: false })
-  })
-
-  it('saves and restores the connection, and removes it when turned off', () => {
+describe('local sync bookkeeping', () => {
+  it('round-trips the connection config and removes it when disabled', () => {
     expect(loadSyncConfig()).toBeNull()
-
-    saveSyncConfig(config)
-    expect(loadSyncConfig()).toEqual(config)
-
+    saveSyncConfig({ ...config, clinicId: 'c-1', deviceId: 'd-1' })
+    expect(loadSyncConfig()).toEqual({ ...config, clinicId: 'c-1', deviceId: 'd-1' })
     saveSyncConfig(null)
     expect(loadSyncConfig()).toBeNull()
   })
 
-  it('ignores a stored connection without an address', () => {
-    window.localStorage.setItem('vetcare:sync:config:v1', JSON.stringify({ deviceName: 'Front desk' }))
+  it('ignores malformed persisted config', () => {
+    window.localStorage.setItem('vetcare:sync:config:v1', '{bad')
+    expect(loadSyncConfig()).toBeNull()
+    window.localStorage.setItem('vetcare:sync:config:v1', JSON.stringify({ url: '  ' }))
     expect(loadSyncConfig()).toBeNull()
   })
 
-  it('keeps the clinic and pharmacy bookkeeping in separate keys', () => {
-    expect(defaultSyncKeys).not.toEqual(pharmacySyncKeys)
-
-    saveSyncConfig(config, pharmacySyncKeys)
-    saveSyncMeta({ ...loadSyncMeta(pharmacySyncKeys), serverVersion: 4 }, pharmacySyncKeys)
-
-    expect(loadSyncConfig()).toBeNull()
-    expect(loadSyncConfig(pharmacySyncKeys)).toEqual(config)
-    expect(loadSyncMeta().serverVersion).toBe(0)
-    expect(loadSyncMeta(pharmacySyncKeys).serverVersion).toBe(4)
+  it('creates and validates the per-device sync meta', () => {
+    const created = loadSyncMeta()
+    expect(created.deviceId).toBeTruthy()
+    expect(created).toMatchObject({ serverVersion: 0, dirty: false })
+    saveSyncMeta({ deviceId: 'dev-1', serverVersion: 7, dirty: true })
+    expect(loadSyncMeta()).toEqual({ deviceId: 'dev-1', serverVersion: 7, dirty: true })
+    window.localStorage.setItem('vetcare:sync:meta:v1', JSON.stringify({ deviceId: '', serverVersion: -4, dirty: 'yes' }))
+    const repaired = loadSyncMeta()
+    expect(repaired.deviceId).toBeTruthy()
+    expect(repaired).toMatchObject({ serverVersion: 0, dirty: false })
   })
 })
 
-describe('pullDocument auth failures (BUG-21)', () => {
-  it('maps 401 to invalid (bad token), never revoked', async () => {
-    respond(401, { error: 'unauthorized', message: 'bad token' })
-    const result = await pullDocument(config, document.clinic.id, 0)
-    expect(result).toMatchObject({ ok: false, reason: 'invalid' })
+describe('entity outbox', () => {
+  it('filters malformed rows when loading', () => {
+    window.localStorage.setItem('vetcare:sync:outbox:v1', JSON.stringify([{ junk: true }, mutation('m-1', 'e-1')]))
+    expect(loadOutbox().map((row) => row.mutation_id)).toEqual(['m-1'])
   })
 
-  it('maps explicit device_revoked 403 to revoked, other 403 to invalid', async () => {
-    respond(403, { error: 'device_revoked', message: 'revoked' })
-    expect(await pullDocument(config, document.clinic.id, 0)).toEqual({ ok: false, reason: 'revoked' })
-    respond(403, { error: 'device_mismatch', message: 'nope' })
-    expect(await pullDocument(config, document.clinic.id, 0)).toEqual({ ok: false, reason: 'invalid', message: 'nope' })
+  it('coalesces unsent updates for the same entity and keeps distinct entities separate', () => {
+    enqueueClinicMutations([mutation('m-1', 'e-1', { name: 'Nan', phone: '0810' })])
+    enqueueClinicMutations([mutation('m-2', 'e-1', { name: 'Nok' }), mutation('m-3', 'e-2', { name: 'Other' })])
+    const rows = loadOutbox()
+    expect(rows).toHaveLength(2)
+    const first = rows.find((row) => row.entity_id === 'e-1')!
+    expect(first.payload).toEqual({ name: 'Nok', phone: '0810' })
+    expect(first.client_timestamp).toBe(1)
+  })
+
+  it('merges visit section clears instead of letting stale fields win', () => {
+    enqueueClinicMutations([mutation('m-1', 'v-1', { section: 'plan', plan: 'x', follow_up_date: '2026-12-01' }, 'visit_section')])
+    enqueueClinicMutations([mutation('m-2', 'v-1', { section: 'plan', plan: 'y', clear_follow_up_date: true }, 'visit_section')])
+    expect(loadOutbox()[0].payload).toEqual({ section: 'plan', plan: 'y', clear_follow_up_date: true })
+  })
+
+  it('does not coalesce deletes or rows already sent', () => {
+    enqueueClinicMutations([mutation('m-1', 'e-1', { deleted: true })])
+    enqueueClinicMutations([mutation('m-2', 'e-1', { name: 'Nan' })])
+    expect(loadOutbox().map((row) => row.mutation_id)).toEqual(['m-1', 'm-2'])
+  })
+
+  it('ignores duplicate mutation ids, counts pending and purges discarded visits', () => {
+    enqueueClinicMutations([mutation('m-1', 'v-1'), mutation('m-1', 'v-1'), mutation('m-2', 't-1', { visit_id: 'v-1' }), mutation('m-3', 'p-1')])
+    expect(loadOutbox()).toHaveLength(3)
+    expect(pendingMutationCount()).toBe(3)
+    purgeOutboxForVisit('v-1')
+    expect(loadOutbox().map((row) => row.mutation_id)).toEqual(['m-3'])
+    clearOutbox()
+    expect(loadOutbox()).toEqual([])
+  })
+
+  it('keeps rejected rows for review until discarded', async () => {
+    enqueueClinicMutations([mutation('m-1', 'v-1', { cc: 'x' }, 'visit_section'), mutation('m-2', 'e-2')])
+    respond(200, {
+      results: [
+        { mutation_id: 'm-1', status: 'rejected', code: 'VISIT_LOCKED', message: 'visit is finalized' },
+        { mutation_id: 'm-2', status: 'applied', code: null, message: null },
+      ],
+      server_time: '2026-12-08T00:00:00Z',
+    })
+    const outcome = await drainClinicOutbox(createClinicApi(config))
+    expect(outcome).toEqual({ kind: 'done', applied: 1, duplicates: 0, rejected: 1 })
+    expect(pendingMutationCount()).toBe(0)
+    expect(conflictMutations()).toEqual([{ mutationId: 'm-1', entityType: 'visit_section', entityId: 'v-1', code: 'VISIT_LOCKED', message: 'visit is finalized' }])
+    discardRejectedMutations()
+    expect(loadOutbox()).toEqual([])
+  })
+
+  it('retries duplicates as accepted and removes them from the outbox', async () => {
+    enqueueClinicMutations([mutation('m-1', 'e-1')])
+    respond(200, { results: [{ mutation_id: 'm-1', status: 'duplicate', code: null, message: null }], server_time: '2026-12-08T00:00:00Z' })
+    expect(await drainClinicOutbox(createClinicApi(config))).toEqual({ kind: 'done', applied: 0, duplicates: 1, rejected: 0 })
+    expect(loadOutbox()).toEqual([])
+  })
+
+  it('reports network and auth failures without dropping queued work', async () => {
+    enqueueClinicMutations([mutation('m-1', 'e-1')])
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    expect(await drainClinicOutbox(createClinicApi(config))).toEqual({ kind: 'network' })
+    expect(loadOutbox()).toHaveLength(1)
+    expect(loadOutbox()[0].status).toBe('failed')
+
+    // A failed network row is retried immediately once back online (next_attempt_at is now).
+    fetchMock.mockReset()
+    respond(401, { code: 'UNAUTHORIZED', message: 'bad token' })
+    expect(await drainClinicOutbox(createClinicApi(config))).toEqual({ kind: 'revoked' })
+    expect(loadOutbox()).toHaveLength(1)
+  })
+
+  it('maps a batch validation error to invalid', async () => {
+    enqueueClinicMutations([mutation('m-1', 'e-1')])
+    respond(422, { code: 'VALIDATION', message: 'payload invalid' })
+    expect(await drainClinicOutbox(createClinicApi(config))).toEqual({ kind: 'invalid', message: 'payload invalid' })
+  })
+
+  it('drains more than one batch', async () => {
+    const many = Array.from({ length: 101 }, (_, index) => mutation(`m-${index}`, `e-${index}`))
+    enqueueClinicMutations(many)
+    fetchMock.mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as { mutations: Array<{ mutation_id: string }> }
+      return new Response(
+        JSON.stringify({
+          results: body.mutations.map((row) => ({ mutation_id: row.mutation_id, status: 'applied', code: null, message: null })),
+          server_time: '2026-12-08T00:00:00Z',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      )
+    })
+    const outcome = await drainClinicOutbox(createClinicApi(config))
+    expect(outcome).toEqual({ kind: 'done', applied: 101, duplicates: 0, rejected: 0 })
+    expect(loadOutbox()).toEqual([])
+  })
+
+  it('turns an auth error into the revoked outcome', () => {
+    expect(syncErrorOutcome({ status: 401, code: 'UNAUTHORIZED', message: 'nope' }, true)).toEqual({ type: 'revoked' })
+  })
+})
+
+describe('enrolment and device management', () => {
+  it('exchanges the enrolment token for a device token', async () => {
+    respond(200, { device_id: 'dev-1', clinic_id: 'c-1', device_token: 'vt_device' })
+    await expect(enrolDevice('https://sync.test/', ' Front desk ', ' enroll-token ')).resolves.toEqual({
+      ok: true,
+      deviceId: 'dev-1',
+      clinicId: 'c-1',
+      token: 'vt_device',
+    })
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(String(url)).toBe('https://sync.test/v1/devices/enrol')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(String(init?.body))).toEqual({ enrolment_token: 'enroll-token', device_name: 'Front desk' })
+  })
+
+  it('validates input before calling the network and explains refusals', async () => {
+    expect(await enrolDevice('sync.test', 'Front desk', 'token')).toMatchObject({ ok: false })
+    expect(await enrolDevice('http://sync.example.com', 'Front desk', 'token')).toMatchObject({ ok: false, message: expect.stringContaining('https://') })
+    expect(await enrolDevice('https://user:pass@sync.test', 'Front desk', 'token')).toMatchObject({ ok: false })
+    expect(await enrolDevice('https://sync.test', '', 'token')).toMatchObject({ ok: false })
+    expect(await enrolDevice('https://sync.test', 'Front desk', '')).toMatchObject({ ok: false })
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    respond(401, { code: 'UNAUTHORIZED', message: 'no' })
+    expect(await enrolDevice('https://sync.test', 'Front desk', 'bad')).toMatchObject({ ok: false, message: expect.stringContaining('refused') })
+    respond(429, { code: 'RATE_LIMITED', message: 'slow down' })
+    expect(await enrolDevice('https://sync.test', 'Front desk', 'bad')).toMatchObject({ ok: false, message: expect.stringContaining('Too many') })
+    respond(500, { code: 'INTERNAL', message: 'boom' })
+    expect(await enrolDevice('https://sync.test', 'Front desk', 'bad')).toEqual({ ok: false, message: 'boom' })
+    fetchMock.mockRejectedValueOnce(new TypeError('down'))
+    expect(await enrolDevice('https://sync.test', 'Front desk', 'bad')).toMatchObject({ ok: false, message: expect.stringContaining('could not be reached') })
+  })
+
+  it('lists and revokes devices in the clinic', async () => {
+    respond(200, [
+      { id: 'd-1', name: 'Front desk', enrolled_at: '2026-12-08T00:00:00Z', last_seen_at: '2026-12-08T01:00:00Z', revoked_at: null },
+      { id: 'd-2', name: 'Back office', enrolled_at: '2026-12-08T00:00:00Z', last_seen_at: '2026-12-08T01:00:00Z', revoked_at: '2026-12-08T02:00:00Z' },
+    ])
+    const devices = await listDevices(config)
+    expect(devices).toEqual([
+      { deviceId: 'd-1', name: 'Front desk', registeredAt: '2026-12-08T00:00:00Z', lastSeenAt: '2026-12-08T01:00:00Z', revoked: false },
+      { deviceId: 'd-2', name: 'Back office', registeredAt: '2026-12-08T00:00:00Z', lastSeenAt: '2026-12-08T01:00:00Z', revoked: true },
+    ])
+    expect(fetchMock.mock.calls[0][1]?.headers).toEqual({ Authorization: 'Bearer secret' })
+
+    respond(200, {})
+    expect(await revokeDevice(config, 'd-2')).toBe(true)
+    expect(String(fetchMock.mock.calls.at(-1)?.[0])).toBe('https://sync.test/v1/devices/d-2')
+    expect(fetchMock.mock.calls.at(-1)?.[1]?.method).toBe('DELETE')
+
+    respond(403, { code: 'FORBIDDEN' })
+    expect(await revokeDevice(config, 'd-2')).toBe(false)
+    fetchMock.mockRejectedValueOnce(new TypeError('down'))
+    expect(await listDevices(config)).toBeNull()
+  })
+})
+
+describe('online visit lifecycle calls', () => {
+  it('finalizes a visit and maps the response', async () => {
+    respond(200, { id: 'v-1', finalized_at: '2026-12-08T10:00:00Z' })
+    await expect(finalizeVisitOnServer(createClinicApi(config), 'v-1', 'author-1')).resolves.toEqual({ finalizedAt: '2026-12-08T10:00:00Z' })
+    expect(fetchMock.mock.calls[0][0]).toBe('https://sync.test/v1/visits/v-1/finalize')
+  })
+
+  it('appends an amendment and maps the response', async () => {
+    respond(200, { id: 'a-1', visit_id: 'v-1', author_id: 'author-1', reason: 'typo', content: 'fixed', created_at: '2026-12-08T10:05:00Z' })
+    await expect(
+      amendVisitOnServer(createClinicApi(config), 'v-1', { id: 'a-1', authorId: 'author-1', reason: 'typo', content: 'fixed' }),
+    ).resolves.toEqual({ id: 'a-1', visitId: 'v-1', authorId: 'author-1', reason: 'typo', content: 'fixed', createdAt: '2026-12-08T10:05:00Z' })
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body)) as Record<string, unknown>
+    expect(body).toEqual({ id: 'a-1', author_id: 'author-1', reason: 'typo', content: 'fixed' })
   })
 })

@@ -7,7 +7,7 @@
 
 /** API paths are never served from the cache: their data is not static. */
 const NETWORK_ONLY_PREFIXES = ['/api/', '/v1/'] as const
-const NETWORK_ONLY_PATHS = ['/health'] as const
+const NETWORK_ONLY_PATHS = ['/healthz', '/readyz'] as const
 
 export const isNetworkOnlyPath = (pathname: string): boolean =>
   (NETWORK_ONLY_PATHS as readonly string[]).includes(pathname) ||

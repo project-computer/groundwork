@@ -140,6 +140,11 @@ export const VisitAgenda = ({
                         <strong>{patient?.name ?? t`Unknown`}</strong>
                         {patient && <span className="mono">{patient.mrn}</span>}
                         {vet && <span className="visit-agenda-vet">{vet}</span>}
+                        {visit.status === 'finalized' && (
+                          <span className="visit-agenda-vet">
+                            <Trans>Finalized</Trans>
+                          </span>
+                        )}
                       </span>
                       <span className="visit-agenda-cc">{visit.cc || <Trans>No chief complaint recorded</Trans>}</span>
                     </span>

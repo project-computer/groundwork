@@ -26,6 +26,7 @@ jobs:
       workspace: ${{ steps.filter.outputs.workspace }}
       vetcare: ${{ steps.filter.outputs.vetcare }}
       hotel: ${{ steps.filter.outputs.hotel }}
+      images: ${{ steps.filter.outputs.images }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -41,6 +42,7 @@ jobs:
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
+              - '.npmrc'
               - 'turbo.json'
               - 'tsconfig.base.json'
               - 'knip.json'
@@ -51,12 +53,24 @@ jobs:
               - 'crates/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
+              - 'rust-toolchain.toml'
               - '.github/workflows/ci.yml'
             hotel:
               - 'apps/hotel-api/**'
               - 'crates/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
+              - 'rust-toolchain.toml'
+              - '.github/workflows/ci.yml'
+            images:
+              - 'Dockerfile'
+              - '.dockerignore'
+              - 'deploy/**'
+              - 'apps/api/**'
+              - 'crates/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'rust-toolchain.toml'
               - '.github/workflows/ci.yml'
 
   workspace:
@@ -84,14 +98,17 @@ jobs:
           key: turbo-${{ runner.os }}-${{ github.sha }}
           restore-keys: turbo-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod --audit-level high
       # One Turbo graph: only packages affected by the diff are typechecked and
       # tested (dependents included), so a hotel-only change skips VetCare.
       - run: pnpm exec turbo run typecheck test --affected --output-logs=errors-only
+      - run: pnpm lint
       # Dead-code / unused-dependency gate across every JS workspace.
       - run: pnpm knip --no-progress
 
   # Static security / supply-chain scan on a clean checkout. The container is
-  # pinned like the other actions; rules come from the official registry packs.
+  # pinned like the other actions; rules come from the official registry packs
+  # plus the repository's own semgrep.yml rules.
   semgrep:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -101,6 +118,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep:1.189.0 \
             semgrep scan \
+              --config semgrep.yml \
               --config p/default \
               --config p/security-audit \
               --config p/secrets \
@@ -115,17 +133,37 @@ jobs:
     if: needs.changes.outputs.vetcare == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: vetcare
+          POSTGRES_PASSWORD: vetcare
+          POSTGRES_DB: vetcare_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vetcare -d vetcare_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://vetcare:vetcare@localhost:5432/vetcare_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # 1.101.0
         with:
-          toolchain: stable
+          toolchain: 1.101.0
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: vetcare-api
+      - uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        with:
+          tool: cargo-audit
       - run: cargo fmt --all --check
       - run: cargo clippy -p vetcare-api --all-targets -- -D warnings
+      - run: cargo audit
       - run: cargo test -p vetcare-api
 
   hotel-api:
@@ -151,9 +189,9 @@ jobs:
       TEST_DATABASE_URL: postgres://hotel:hotel@localhost:5432/hotel_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # 1.101.0
         with:
-          toolchain: stable
+          toolchain: 1.101.0
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -161,3 +199,29 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy -p groundwork-hotel-api --all-targets -- -D warnings
       - run: cargo test -p groundwork-hotel-api
+
+  # Builds the deployable API and backup images without pushing them.
+  images:
+    needs: changes
+    if: needs.changes.outputs.images == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build API image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          tags: vetcare-api:${{ github.sha }}
+          cache-from: type=gha,scope=vetcare-api
+          cache-to: type=gha,mode=max,scope=vetcare-api
+      - name: Build backup image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: deploy/backup
+          push: false
+          tags: vetcare-backup:${{ github.sha }}
+          cache-from: type=gha,scope=vetcare-backup
+          cache-to: type=gha,mode=max,scope=vetcare-backup

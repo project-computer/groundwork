@@ -1,458 +1,492 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-// Only the transport is replaced: the network is the boundary. Everything
-// above it — the cycle's decisions and the reducer's rules — is the real code.
-vi.mock('@/shared/api/sync', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/shared/api/sync')>()
-  return { ...actual, pushDocument: vi.fn(), pullDocument: vi.fn() }
-})
-
-import { pullDocument, pushDocument, type PullFailure, type PullResult, type PushResult, type SyncConfig, type SyncMeta } from '@/shared/api/sync'
-import { createEmptyClinicState, newVisit, type ClinicState, type Owner } from '@/shared/domain/types'
-import { initialSession, clinicSyncAdapter, reducer, type Store } from '../store'
-import { documentFingerprint, runSync, type SyncInput } from '../sync'
+import { describe, expect, it } from 'vitest'
+import { applyPullResponse } from '@clinic-core/sync/apply-pull'
+import { clinicMutations, isUuid, snapshotMutations } from '@clinic-core/sync/mutations'
+import {
+  createEmptyClinicState,
+  newVisit,
+  type Attachment,
+  type ClinicState,
+  type Owner,
+  type Patient,
+  type Visit,
+} from '@/shared/domain/types'
+import { initialSession, reducer, type Action, type Store } from '../store'
 
 /**
- * Sync: the whole clinic document is the unit of sync. A device
- * pushes only against the exact version it last saw; anything else becomes an
- * explicit conflict. These tests pin the cycle's decisions and the reducer's
- * handling of its outcomes, with the server itself mocked at the transport.
+ * Entity-staged sync (ADR-0051): saves diff into row-level mutations, pulls
+ * merge by id, and the reducer owns the Visit lock and amendment invariants.
  */
 
-const config: SyncConfig = { url: 'https://sync.test', deviceName: 'Front desk' }
-
-const metaAt = (serverVersion: number, dirty = false): SyncMeta => ({ deviceId: 'dev-1', serverVersion, dirty })
-
-/** One local document for the whole file: a fresh one per call would carry a
- * new clinic id — and a new fingerprint — and prove nothing about retries. */
-const local: ClinicState = createEmptyClinicState()
-
-const document = (): ClinicState => local
-
-const owner: Owner = { id: 'o-9', name: 'Nan', phone: '0810000000', version: 1 }
-
-/** A server copy that differs from the local one by one extra owner. */
-const serverCopy = (): ClinicState => ({ ...createEmptyClinicState(), clinic: local.clinic, owners: [owner] })
-
-const mockedPush = vi.mocked(pushDocument)
-const mockedPull = vi.mocked(pullDocument)
-
-const pushOk = (version: number) => mockedPush.mockResolvedValueOnce({ ok: true, version, duplicate: false })
-
-const pullCurrent = (version: number, clinicId: string | null = local.clinic.id) =>
-  mockedPull.mockResolvedValueOnce({ version, document: null, updatedAt: null, clinicId })
-
-const pullCopy = (copy: ClinicState, version: number, clinicId: string | null = local.clinic.id) =>
-  mockedPull.mockResolvedValueOnce({ version, document: JSON.parse(JSON.stringify(copy)) as unknown, updatedAt: null, clinicId })
-
-const run = (overrides: Partial<SyncInput<ClinicState>> = {}) =>
-  runSync({ transport: { push: pushDocument, pull: pullDocument }, config, meta: metaAt(3), document: document(), dirty: false, online: true, adapter: clinicSyncAdapter, ...overrides })
-
-const pushedCall = (index: number) => mockedPush.mock.calls[index]
-
-beforeEach(() => {
-  mockedPush.mockReset()
-  mockedPull.mockReset()
+const baseStore = (): Store => ({
+  data: { ...createEmptyClinicState(), clinic: { ...createEmptyClinicState().clinic, id: 'c-1', name: 'Clinic', setupComplete: true } },
+  session: { ...initialSession },
 })
 
-describe('documentFingerprint', () => {
-  it('is the same for the same content, across a save and reload', () => {
-    const reloaded = JSON.parse(JSON.stringify(local)) as ClinicState
-    expect(documentFingerprint(reloaded)).toBe(documentFingerprint(local))
-  })
+const O1 = '11111111-1111-4111-8111-111111111111'
+const O2 = '11111111-1111-4111-8111-222222222222'
+const P1 = '22222222-2222-4222-8222-111111111111'
+const V1 = '33333333-3333-4333-8333-111111111111'
+const T1 = '44444444-4444-4444-8444-111111111111'
+const R1 = '55555555-5555-4555-8555-111111111111'
+const D1 = '66666666-6666-4666-8666-111111111111'
+const ATT1 = '77777777-7777-4777-8777-111111111111'
 
-  it('changes as soon as the document changes', () => {
-    const before = documentFingerprint(document())
-    const withOwner = serverCopy()
-    expect(documentFingerprint(withOwner)).not.toBe(before)
-
-    const renamed: ClinicState = { ...withOwner, clinic: { ...withOwner.clinic, name: 'Renamed' } }
-    expect(documentFingerprint(renamed)).not.toBe(documentFingerprint(withOwner))
-  })
+const owner = (id: string = O1, name = 'Nan'): Owner => ({ id, name, phone: '0810000000', version: 1 })
+const patient = (id: string = P1, ownerId: string = O1): Patient => ({
+  id,
+  ownerId,
+  mrn: 'PT-2026-0001',
+  name: 'Moo Daeng',
+  species: 'Dog',
+  breed: 'Mixed',
+  sex: 'Male',
+  birthDate: '2021-03-12',
+  allergies: [],
+  medicalAlerts: [],
+  version: 1,
 })
 
-describe('runSync — a device with unacknowledged changes', () => {
-  it('pushes against the version it last saw, then confirms nothing newer landed', async () => {
-    pushOk(4)
-    pullCurrent(4)
-    const result = await run({ dirty: true })
-
-    expect(result.outcome).toEqual({ type: 'pushed', version: 4 })
-    expect(result.meta).toEqual(metaAt(4))
-    expect(mockedPush).toHaveBeenCalledTimes(1)
-    expect(pushedCall(0)[1].serverVersion).toBe(3)
-    expect(mockedPull).toHaveBeenCalledWith(config, document().clinic.id, 4)
-  })
-
-  it('applies a copy another device pushed in the same moment', async () => {
-    pushOk(4)
-    pullCopy(serverCopy(), 5)
-    const result = await run({ dirty: true })
-
-    expect(result.outcome).toMatchObject({ type: 'pulled', version: 5 })
-    expect(result.meta).toEqual(metaAt(5))
-  })
-
-  it('retries the same content under the same request id', async () => {
-    mockedPush.mockResolvedValueOnce({ ok: false, reason: 'network' } satisfies PushResult)
-    await run({ dirty: true })
-    pushOk(4)
-    pullCurrent(4)
-    await run({ dirty: true })
-
-    expect(pushedCall(1)[2]).toBe(pushedCall(0)[2])
-  })
-
-  it('uses a new request id once the content changed', async () => {
-    mockedPush.mockResolvedValueOnce({ ok: false, reason: 'network' } satisfies PushResult)
-    await run({ dirty: true })
-    pushOk(4)
-    pullCurrent(4)
-    await run({ dirty: true, document: serverCopy() })
-
-    expect(pushedCall(1)[2]).not.toBe(pushedCall(0)[2])
-  })
-})
-
-describe('runSync — refusals', () => {
-  it('turns a stale push into a conflict that carries the server copy', async () => {
-    mockedPush.mockResolvedValueOnce({ ok: false, reason: 'conflict', version: 6 } satisfies PushResult)
-    pullCopy(serverCopy(), 6)
-    const result = await run({ dirty: true })
-
-    expect(result.outcome).toMatchObject({ type: 'conflict', version: 6, document: { owners: [owner] } })
-    // The local bookkeeping is untouched: the device still sits on version 3
-    // with its change pending.
-    expect(result.meta).toEqual(metaAt(3, true))
-    expect(mockedPull).toHaveBeenCalledWith(config, document().clinic.id, 0)
-  })
-
-  it('keeps the change pending when the server cannot be reached', async () => {
-    mockedPush.mockResolvedValueOnce({ ok: false, reason: 'network' } satisfies PushResult)
-    const offline = await run({ dirty: true, online: false })
-
-    expect(offline.outcome).toEqual({ type: 'network', online: false })
-    expect(offline.meta).toEqual(metaAt(3, true))
-    expect(mockedPull).not.toHaveBeenCalled()
-  })
-
-  it('reports a revoked device without touching the document', async () => {
-    mockedPush.mockResolvedValueOnce({ ok: false, reason: 'revoked' } satisfies PushResult)
-    const result = await run({ dirty: true })
-
-    expect(result.outcome).toEqual({ type: 'revoked' })
-    expect(result.meta).toEqual(metaAt(3, true))
-  })
-
-  it('surfaces a document the server will not accept', async () => {
-    mockedPush.mockResolvedValueOnce({ ok: false, reason: 'invalid', message: 'document.stockMovements is required' } satisfies PushResult)
-    const result = await run({ dirty: true })
-
-    expect(result.outcome).toEqual({ type: 'invalid', message: 'document.stockMovements is required' })
-  })
-})
-
-describe('runSync — a device with nothing pending', () => {
-  it('pulls and reports up to date when nothing changed', async () => {
-    pullCurrent(3)
-    const result = await run()
-
-    expect(result.outcome).toEqual({ type: 'up-to-date', version: 3 })
-    expect(mockedPush).not.toHaveBeenCalled()
-    expect(mockedPull).toHaveBeenCalledWith(config, document().clinic.id, 3)
-  })
-
-  it('adopts the newer copy another device pushed', async () => {
-    pullCopy(serverCopy(), 6)
-    const result = await run()
-
-    expect(result.outcome).toMatchObject({ type: 'pulled', version: 6 })
-    expect(result.meta).toEqual(metaAt(6))
-  })
-
-  it('refuses a copy this device cannot read', async () => {
-    // The server refuses such a document on the way in; a corrupt copy must
-    // still never reach the reducer on the way out.
-    mockedPull.mockResolvedValueOnce({ version: 6, document: { clinic: { id: 'c-1' }, visits: 'corrupt' }, updatedAt: null } satisfies PullResult)
-    const result = await run()
-
-    expect(result.outcome.type).toBe('invalid')
-    expect(result.meta).toEqual(metaAt(3))
-  })
-})
-
-describe('runSync — resolving a conflict', () => {
-  it('"Keep this device\'s version" pushes on top of the conflicting version', async () => {
-    pushOk(7)
-    pullCurrent(7)
-    const result = await run({ dirty: true, resolution: { choice: 'local', version: 6 } })
-
-    expect(pushedCall(0)[1].serverVersion).toBe(6)
-    expect(result.outcome).toEqual({ type: 'pushed', version: 7 })
-    expect(result.meta).toEqual(metaAt(7))
-  })
-
-  it('"Use the other device\'s version" takes the server copy whole, dropping local edits', async () => {
-    pullCopy(serverCopy(), 6)
-    const result = await run({ dirty: true, resolution: { choice: 'server', version: 6 } })
-
-    expect(result.outcome).toMatchObject({ type: 'pulled', version: 6 })
-    expect(result.meta).toEqual(metaAt(6))
-    expect(mockedPush).not.toHaveBeenCalled()
-    expect(mockedPull).toHaveBeenCalledWith(config, document().clinic.id, 0)
-  })
-})
-
-const baseStore = (): Store => ({ data: document(), session: { ...initialSession } })
-
-const connected = () => reducer(baseStore(), { type: 'syncConfigure', url: 'https://sync.test/', deviceName: ' Front desk ' })
-
-/** A device that pushed version 3 while the server had moved to version 6. */
-const conflicted = () => {
-  const store = connected()
-  return reducer(store, { type: 'syncSettled', outcome: { type: 'conflict', version: 6, document: serverCopy() }, sent: store.data })
+const working = (): ClinicState => {
+  const empty = createEmptyClinicState()
+  return {
+    ...empty,
+    clinic: { ...empty.clinic, id: 'c-1', name: 'Clinic', setupComplete: true },
+    owners: [owner()],
+    patients: [patient()],
+  }
 }
 
-/** The same store an instant after the server acknowledged everything. */
-const syncedStore = (store: Store): Store => ({ data: store.data, session: { ...store.session, syncDirty: false } })
+const apply = (data: ClinicState, action: Action): ClinicState => reducer({ data, session: initialSession }, action).data
 
-/** Another clinic that already lives on the server. */
-const foreignClinic = (): ClinicState => ({ ...createEmptyClinicState(), clinic: { ...createEmptyClinicState().clinic, id: 'clinic-other', name: 'Baan Sathorn Animal Clinic', setupComplete: true }, owners: [owner] })
+const addVisit = (data: ClinicState, id = V1): ClinicState => apply(data, { type: 'visitStart', visit: newVisit(id, P1, '2026-12-08T09:00:00.000Z') })
 
-const firstTime = (overrides: Partial<SyncInput<ClinicState>> = {}) =>
-  runSync({ transport: { push: pushDocument, pull: pullDocument }, config, meta: metaAt(0), document: local, dirty: true, online: true, adapter: clinicSyncAdapter, ...overrides })
+const connected = (): Store => reducer(baseStore(), { type: 'syncConfigure', url: 'https://sync.test/', deviceName: ' Front desk ', token: ' tok ', clinicId: 'c-1', deviceId: 'dev-1' })
 
-/** The first call a new device makes: "which clinic does this server hold?" */
-const askedWhichClinic = () => expect(mockedPull.mock.calls[0].slice(1)).toEqual([null, 0])
+describe('reducer — entity sync connection', () => {
+  it('validates the server url and trims connection fields', () => {
+    const rejected = reducer(baseStore(), { type: 'syncConfigure', url: 'sync.example.com', deviceName: '' })
+    expect(rejected.session.syncConfig).toBeUndefined()
+    expect(rejected.session.lastRejection).toMatchObject({ code: 'sync.invalid_url' })
 
-describe('runSync — a device meeting the server for the first time', () => {
-  it('creates the clinic when the server is still empty', async () => {
-    pullCurrent(0, null)
-    pushOk(1)
-    pullCurrent(1)
-    const result = await firstTime()
-
-    askedWhichClinic()
-    expect(result.outcome).toEqual({ type: 'pushed', version: 1 })
-    expect(pushedCall(0)[1].serverVersion).toBe(0)
-  })
-
-  it('joins the clinic on the server when this device has recorded nothing yet', async () => {
-    pullCopy(serverCopy(), 4)
-    const result = await firstTime({ document: createEmptyClinicState() })
-
-    askedWhichClinic()
-    expect(result.outcome).toMatchObject({ type: 'pulled', version: 4 })
-    expect(result.meta).toEqual(metaAt(4))
-    expect(mockedPush).not.toHaveBeenCalled()
-  })
-
-  it('never uploads a second clinic beside the first', async () => {
-    pullCopy(foreignClinic(), 4, 'clinic-other')
-    const result = await firstTime({ document: serverCopy() })
-
-    expect(result.outcome.type).toBe('invalid')
-    expect(result.outcome).toMatchObject({ message: expect.stringContaining('Baan Sathorn Animal Clinic') })
-    expect(result.meta).toEqual(metaAt(0))
-    expect(mockedPush).not.toHaveBeenCalled()
-  })
-
-  it('carries on when the server already holds this very clinic, leaving the version check to decide', async () => {
-    // A reinstalled device: same clinic id, local records the server may not have.
-    pullCopy(serverCopy(), 4)
-    mockedPush.mockResolvedValueOnce({ ok: false, reason: 'conflict', version: 4 } satisfies PushResult)
-    pullCopy(serverCopy(), 4)
-    const result = await firstTime({ document: serverCopy() })
-
-    expect(mockedPush).toHaveBeenCalledTimes(1)
-    expect(result.outcome).toMatchObject({ type: 'conflict', version: 4 })
-  })
-
-  it('stops when the server will not say which clinic it holds', async () => {
-    mockedPull.mockResolvedValueOnce({ ok: false, reason: 'invalid', message: 'more than one clinic' } satisfies PullFailure)
-    const refused = await firstTime()
-    expect(refused.outcome).toEqual({ type: 'invalid', message: 'more than one clinic' })
-    expect(mockedPush).not.toHaveBeenCalled()
-
-    mockedPull.mockResolvedValueOnce({ ok: false, reason: 'network' } satisfies PullFailure)
-    expect((await firstTime()).outcome).toEqual({ type: 'network', online: true })
-  })
-
-  it('skips the question once the device has matched the server', async () => {
-    pullCurrent(3)
-    await run()
-    expect(mockedPull.mock.calls[0][1]).toBe(local.clinic.id)
-  })
-
-  it('reads an explicitly named clinic before touching it', async () => {
-    const other: ClinicState = { ...serverCopy(), clinic: { ...local.clinic, id: 'clinic-other' } }
-    pullCopy(other, 5, 'clinic-other')
-    const result = await runSync({ transport: { push: pushDocument, pull: pullDocument }, config: { ...config, clinicId: 'clinic-other' }, meta: metaAt(0), document: local, dirty: true, online: true, adapter: clinicSyncAdapter })
-
-    expect(mockedPull).toHaveBeenCalledWith({ ...config, clinicId: 'clinic-other' }, 'clinic-other', 0)
-    expect(result.outcome).toMatchObject({ type: 'pulled', version: 5 })
-    expect(mockedPush).not.toHaveBeenCalled()
-  })
-})
-
-describe('reducer — connecting', () => {
-  it('refuses an address that is not a URL', () => {
-    const next = reducer(baseStore(), { type: 'syncConfigure', url: 'sync.example.com', deviceName: '' })
-
-    expect(next.session.syncConfig).toBeUndefined()
-    expect(next.session.syncStatus).toBe('disabled')
-    expect(next.session.lastRejection).toMatchObject({ code: 'sync.invalid_url' })
-  })
-
-  it('connects and marks the local document for upload', () => {
     const next = connected()
-
-    expect(next.session).toMatchObject({
-      syncStatus: 'pending',
-      syncDirty: true,
-      syncConfig: { url: 'https://sync.test/', deviceName: 'Front desk' },
-    })
-  })
-
-  it('renaming the device does not mark an unchanged document dirty', () => {
-    const synced = { ...connected().session, syncDirty: false }
-    const next = reducer({ data: connected().data, session: synced }, { type: 'syncConfigure', url: 'https://sync.test/', deviceName: 'Back office' })
-
-    expect(next.session.syncConfig?.deviceName).toBe('Back office')
-    expect(next.session.syncDirty).toBe(false)
-  })
-
-  it('turning sync off keeps every record and forgets the connection', () => {
-    const store = connected()
-    const next = reducer(store, { type: 'syncDisable' })
-
-    expect(next.session.syncConfig).toBeUndefined()
-    expect(next.session.syncStatus).toBe('disabled')
-    expect(next.data).toBe(store.data)
-  })
-
-  it('ignores sync triggers while sync is off', () => {
-    const store = baseStore()
-    expect(reducer(store, { type: 'syncRequest' })).toBe(store)
-  })
-})
-
-describe('reducer — settled cycles', () => {
-  it('a pushed cycle acknowledges the document', () => {
-    const store = connected()
-    const next = reducer(store, { type: 'syncSettled', outcome: { type: 'pushed', version: 4 }, sent: store.data })
-
-    expect(next.session).toMatchObject({ syncStatus: 'synced', syncDirty: false, serverVersion: 4 })
-    expect(next.session.syncedAt).toBeDefined()
-  })
-
-  it('never acknowledges an edit made while the cycle was running', () => {
-    const store = connected()
-    const edited = reducer(store, { type: 'ownerCreate', owner })
-    const next = reducer(edited, { type: 'syncSettled', outcome: { type: 'pushed', version: 4 }, sent: store.data })
-
-    expect(next.session).toMatchObject({ syncStatus: 'pending', syncDirty: true })
-    expect(next.data.owners).toHaveLength(1)
-  })
-
-  it('adopts a pulled copy over a document that stayed still', () => {
-    const store = connected()
-    const next = reducer(store, { type: 'syncSettled', outcome: { type: 'pulled', version: 6, document: serverCopy() }, sent: store.data })
-
-    expect(next.data.owners).toHaveLength(1)
-    expect(next.session).toMatchObject({ syncStatus: 'synced', syncDirty: false, serverVersion: 6, saveStatus: 'idle' })
-  })
-
-  it('never adopts a pulled copy over a newer local edit', () => {
-    const store = connected()
-    const edited = reducer(store, { type: 'ownerCreate', owner: { ...owner, id: 'o-local' } })
-    const next = reducer(edited, { type: 'syncSettled', outcome: { type: 'pulled', version: 6, document: serverCopy() }, sent: store.data })
-
-    expect(next.data.owners.map((row) => row.id)).toEqual(['o-local'])
+    expect(next.session.syncConfig).toEqual({ url: 'https://sync.test/', token: 'tok', deviceName: 'Front desk', clinicId: 'c-1', deviceId: 'dev-1' })
+    expect(next.session.syncDeviceId).toBe('dev-1')
     expect(next.session).toMatchObject({ syncStatus: 'pending', syncDirty: true })
   })
 
-  it('keeps the change pending through offline, failed and revoked states', () => {
-    const store = connected()
-    const offline = reducer(store, { type: 'syncSettled', outcome: { type: 'network', online: false }, sent: store.data })
-    expect(offline.session).toMatchObject({ syncStatus: 'offline', syncDirty: true })
+  it('invalidates the cursor when pointing at a different server or clinic', () => {
+    const store: Store = {
+      data: baseStore().data,
+      session: { ...initialSession, syncConfig: { url: 'http://a.test', deviceName: 'Front desk' }, syncStatus: 'synced', serverVersion: 2, syncDirty: false },
+    }
+    const changed = reducer(store, { type: 'syncConfigure', url: 'http://b.test', deviceName: 'Front desk' })
+    expect(changed.session.serverVersion).toBeUndefined()
+    expect(changed.session.syncDirty).toBe(true)
+    const sameServer = reducer(store, { type: 'syncConfigure', url: 'http://a.test', deviceName: 'Renamed' })
+    expect(sameServer.session.serverVersion).toBe(2)
+    expect(sameServer.session.syncDirty).toBe(false)
+  })
 
-    const failed = reducer(store, { type: 'syncSettled', outcome: { type: 'network', online: true }, sent: store.data })
-    expect(failed.session.syncStatus).toBe('failed')
-
-    const revoked = reducer(store, { type: 'syncSettled', outcome: { type: 'revoked' }, sent: store.data })
-    expect(revoked.session).toMatchObject({ syncStatus: 'revoked', syncDirty: true })
-    // A revoked device stops asking; the server would only refuse again.
+  it('turns sync off without dropping the document and blocks requests while revoked', () => {
+    const off = reducer(connected(), { type: 'syncDisable' })
+    expect(off.session.syncConfig).toBeUndefined()
+    expect(off.session.syncStatus).toBe('disabled')
+    const revoked = reducer(connected(), { type: 'syncSettled', outcome: { type: 'revoked' } })
+    expect(revoked.session.syncStatus).toBe('revoked')
     expect(reducer(revoked, { type: 'syncRequest' })).toBe(revoked)
+    expect(reducer(connected(), { type: 'syncRequest' }).session.syncStatus).toBe('pending')
+  })
+
+  it('restores the connection and unsynced flag on hydrate', () => {
+    const config = { url: 'https://sync.test', deviceName: 'Front desk' }
+    const next = reducer(baseStore(), { type: 'hydrate', data: working(), syncConfig: config, unsynced: true, deviceId: 'dev-1' })
+    expect(next.session).toMatchObject({ syncConfig: config, syncDirty: true, syncDeviceId: 'dev-1', syncStatus: 'pending' })
   })
 })
 
-describe('reducer — conflicts', () => {
-  it('records the conflict and leaves the local document alone', () => {
-    const next = conflicted()
-
-    expect(next.session).toMatchObject({ syncStatus: 'conflict', syncDirty: true, syncConflict: { version: 6 } })
-    expect(next.data.owners).toHaveLength(0)
-  })
-
-  it('"keep this device" queues a deliberate overwrite', () => {
-    const next = reducer(conflicted(), { type: 'syncResolve', choice: 'local' })
-
-    expect(next.session).toMatchObject({
-      syncStatus: 'pending',
+describe('reducer — sync outcomes', () => {
+  it('records the cursor, rejects and Needs review state', () => {
+    const rejected = [{ mutationId: 'm-1', entityType: 'visit_section', entityId: 'v-1', code: 'VISIT_LOCKED', message: 'locked' }]
+    const conflicted = reducer(connected(), {
+      type: 'syncSettled',
+      outcome: { type: 'synced', cursor: 6, rejected },
+    })
+    expect(conflicted.session).toMatchObject({
+      syncStatus: 'conflict',
+      serverVersion: 6,
       syncDirty: true,
-      syncConflict: undefined,
-      syncResolution: { choice: 'local', version: 6 },
+      syncRejected: rejected,
+      syncError: undefined,
     })
+    const cleared = reducer(conflicted, { type: 'syncDiscardRejected' })
+    expect(cleared.session).toMatchObject({ syncStatus: 'pending', syncRejected: undefined, syncDirty: false })
   })
 
-  it('"use the other device" queues a pull that drops local edits', () => {
-    const next = reducer(conflicted(), { type: 'syncResolve', choice: 'server' })
+  it('distinguishes offline, failed and revoked outcomes', () => {
+    const offline = reducer(connected(), { type: 'syncSettled', outcome: { type: 'network', online: false } })
+    expect(offline.session).toMatchObject({ syncStatus: 'offline' })
+    const failed = reducer(connected(), { type: 'syncSettled', outcome: { type: 'network', online: true } })
+    expect(failed.session.syncStatus).toBe('failed')
+    const invalid = reducer(connected(), { type: 'syncSettled', outcome: { type: 'invalid', message: 'bad' } })
+    expect(invalid.session).toMatchObject({ syncStatus: 'failed', syncError: 'bad' })
+    const revoked = reducer(connected(), { type: 'syncSettled', outcome: { type: 'revoked' } })
+    expect(revoked.session.syncStatus).toBe('revoked')
+  })
 
-    expect(next.session).toMatchObject({
-      syncStatus: 'pending',
-      syncDirty: false,
-      syncResolution: { choice: 'server', version: 6 },
+  it('applies a pull result atomically with its cursor and rejections', () => {
+    const merged = working()
+    const next = reducer(connected(), { type: 'syncApplied', data: merged, cursor: 9, rejected: [] })
+    expect(next.data).toBe(merged)
+    expect(next.session).toMatchObject({ syncStatus: 'synced', serverVersion: 9, syncedAt: expect.any(String), syncDirty: false })
+    const withRejection = reducer(connected(), {
+      type: 'syncApplied',
+      data: merged,
+      cursor: 9,
+      rejected: [{ mutationId: 'm-1', entityType: 'owner', entityId: 'o-1', code: 'NOT_FOUND', message: 'gone' }],
     })
+    expect(withRejection.session).toMatchObject({ syncStatus: 'conflict', syncDirty: true })
   })
 
-  it('refuses to resolve a conflict that does not exist', () => {
-    const next = reducer(connected(), { type: 'syncResolve', choice: 'local' })
-
-    expect(next.session).toMatchObject({ syncStatus: 'pending', lastRejection: { code: 'sync.no_conflict' } })
-  })
-})
-
-describe('reducer — every edit is an unacknowledged change', () => {
-  it('an audited commit marks the document dirty', () => {
-    expect(reducer(syncedStore(connected()), { type: 'ownerCreate', owner }).session.syncDirty).toBe(true)
-  })
-
-  it('a visit draft edit marks the document dirty, although it is not audited', () => {
-    let store = syncedStore(connected())
-    store = reducer(store, { type: 'ownerCreate', owner })
-    store = reducer(store, { type: 'patientCreate', ownerId: owner.id, patient: { name: 'Moo Daeng', species: 'Dog', breed: '', sex: 'Male', birthDate: '' } })
-    const visit = newVisit('v-1', store.data.patients[0].id, '2026-12-08T09:00:00.000Z')
-    store = reducer(store, { type: 'visitStart', visit })
-
-    const next = reducer(syncedStore(store), { type: 'visitPatch', visitId: 'v-1', patch: { cc: 'Vomiting' } })
-
-    expect(next.data.visits[0].cc).toBe('Vomiting')
-    expect(next.data.audit.some((event) => event.action === 'visit.patch')).toBe(false)
+  it('marks local edits dirty on commit', () => {
+    const next = reducer(connected(), { type: 'ownerCreate', owner: owner(O2) })
     expect(next.session.syncDirty).toBe(true)
   })
+})
 
-  it('a refused action leaves the document clean', () => {
-    const store = syncedStore(connected())
-    const next = reducer(store, { type: 'visitStart', visit: newVisit('v-missing', 'p-missing', '2026-12-08T09:00:00.000Z') })
+const draftStore = (): Store => ({ data: addVisit(working()), session: { ...initialSession } })
 
-    expect(next.session.lastRejection).toMatchObject({ code: 'patient.not_found' })
-    expect(next.session.syncDirty).toBe(false)
+describe('reducer — Visit lifecycle', () => {
+  it('finalizes a draft, locks edits and resists discarding', () => {
+    const store = draftStore()
+    const finalized = reducer(store, { type: 'visitFinalized', visitId: V1, finalizedAt: '2026-12-08T10:00:00Z' })
+    const visit = finalized.data.visits[0]
+    expect(visit.status).toBe('finalized')
+    expect(visit.finalizedAt).toBe('2026-12-08T10:00:00Z')
+    expect(finalized.session.syncDirty).toBe(false)
+
+    const patched = reducer(finalized, { type: 'visitPatch', visitId: V1, patch: { cc: 'changed' } })
+    expect(patched.data.visits[0].cc).toBe('')
+    expect(patched.session.lastRejection).toMatchObject({ code: 'visit.finalized_readonly' })
+
+    const discarded = reducer(finalized, { type: 'visitDiscard', visitId: V1 })
+    expect(discarded.data.visits).toHaveLength(1)
+    expect(discarded.session.lastRejection).toMatchObject({ code: 'visit.finalized_locked' })
   })
 
-  it('boot restores an unacknowledged change after a restart', () => {
-    const next = reducer(baseStore(), { type: 'hydrate', data: document(), syncConfig: config, unsynced: true, deviceId: 'dev-1' })
+  it('appends amendments only to finalized visits and validates their content', () => {
+      const draft = draftStore()
+    const tooEarly = reducer(draft, {
+      type: 'visitAmend',
+      amendment: { id: 'a-1', visitId: V1, authorId: 'u-1', reason: 'typo', content: 'fix', createdAt: '2026-12-08T10:05:00Z' },
+    })
+    expect(tooEarly.data.visits[0].amendments).toHaveLength(0)
+    expect(tooEarly.session.lastRejection).toMatchObject({ code: 'visit.not_finalized' })
 
-    expect(next.session).toMatchObject({ syncConfig: config, syncDirty: true, syncDeviceId: 'dev-1' })
+    const finalized = reducer(draft, { type: 'visitFinalized', visitId: V1, finalizedAt: '2026-12-08T10:00:00Z' })
+    const malformed = reducer(finalized, {
+      type: 'visitAmend',
+      amendment: { id: 'a-1', visitId: V1, authorId: 'u-1', reason: ' ', content: '', createdAt: '2026-12-08T10:05:00Z' },
+    })
+    expect(malformed.session.lastRejection).toMatchObject({ code: 'amendment.required' })
+
+    const amended = reducer(finalized, {
+      type: 'visitAmend',
+      amendment: { id: 'a-1', visitId: V1, authorId: 'u-1', reason: ' typo ', content: ' corrected ', createdAt: '2026-12-08T10:05:00Z' },
+    })
+    expect(amended.data.visits[0].amendments).toEqual([
+      { id: 'a-1', visitId: V1, authorId: 'u-1', reason: 'typo', content: 'corrected', createdAt: '2026-12-08T10:05:00Z' },
+    ])
+    expect(amended.session.syncDirty).toBe(false)
+    // Appending the same amendment twice is a no-op.
+    expect(reducer(amended, { type: 'visitAmend', amendment: amended.data.visits[0].amendments[0] })).toBe(amended)
+  })
+
+  it('tracks attachment upload state without staging a mutation', () => {
+    const attachment: Attachment = {
+      id: ATT1,
+      patientId: P1,
+      visitId: V1,
+      kind: 'photo',
+      caption: 'x',
+      mime: 'image/jpeg',
+      bytes: 10,
+      storage: 'local-idb',
+      uploadStatus: 'pending',
+      createdAt: '2026-12-08T09:00:00Z',
+    }
+    const store: Store = {
+      data: { ...addVisit(working()), attachments: [attachment] },
+      session: { ...initialSession, syncDirty: false },
+    }
+    const uploaded = reducer(store, { type: 'attachmentUploadState', id: ATT1, uploadStatus: 'uploaded', bytes: 12 })
+    expect(uploaded.data.attachments[0]).toMatchObject({ uploadStatus: 'uploaded', bytes: 12 })
+    expect(uploaded.session.syncDirty).toBe(false)
+    expect(reducer(uploaded, { type: 'attachmentUploadState', id: ATT1, uploadStatus: 'uploaded', bytes: 12 })).toBe(uploaded)
+    expect(reducer(uploaded, { type: 'attachmentUploadState', id: 'missing', uploadStatus: 'failed' })).toBe(uploaded)
+  })
+})
+
+describe('clinicMutations', () => {
+  const options = { now: 100, newId: () => 'm-1' }
+
+  it('stages created owners, patients and visits, skipping non-uuid legacy ids', () => {
+    const before = createEmptyClinicState()
+    const after = { ...before, owners: [owner()], patients: [patient()] }
+    const created = clinicMutations(before, after, options)
+    expect(created.map((m) => [m.entity_type, m.entity_id])).toEqual([
+      ['owner', O1],
+      ['patient', P1],
+    ])
+    expect(created[1].payload).toMatchObject({ owner_id: O1, name: 'Moo Daeng', species: 'Dog', breed: 'Mixed', sex: 'Male', birth_date: '2021-03-12' })
+    expect(clinicMutations(before, { ...before, owners: [owner('legacy-id')] }, options)).toEqual([])
+  })
+
+  it('stages nothing for unchanged entities', () => {
+    const state = working()
+    expect(clinicMutations(state, { ...state, owners: [...state.owners] }, options)).toEqual([])
+  })
+
+  it('diffs visit sections, clears follow-up dates and upserts/deletes children', () => {
+    const base = addVisit(working())
+    const original = base.visits[0]
+    const edited: Visit = {
+      ...original,
+      cc: 'Vomiting',
+      hx: 'Two days',
+      pe: { ...original.pe, weightKg: '12.5', notes: 'quiet' },
+      assessment: { notes: 'gastro', diagnoses: [{ id: D1, description: 'gastritis', status: 'confirmed' }] },
+      tx: { items: [{ id: T1, description: 'IV fluids' }] },
+      rx: { items: [{ id: R1, medication: 'Cerenia', dose: '1 ml', route: 'SC', frequency: 'SID', duration: '3d', quantity: '3', instructions: '' }] },
+      plan: { text: 'rest', followUpDate: '2026-12-12' },
+    }
+    const mutations = clinicMutations(base, { ...base, visits: [edited] }, options)
+    const sections = mutations.filter((m) => m.entity_type === 'visit_section').map((m) => m.payload.section)
+    expect(sections).toEqual(['cc', 'hx', 'pe', 'assessment', 'plan'])
+    expect(mutations.filter((m) => m.entity_type === 'visit_treatment')).toHaveLength(1)
+    expect(mutations.filter((m) => m.entity_type === 'visit_prescription')).toHaveLength(1)
+
+    const withFollowUp = { ...base, visits: [edited] }
+    const removedFollowUp = clinicMutations(withFollowUp, { ...base, visits: [{ ...edited, plan: { text: 'rest' } }] }, options)
+    expect(removedFollowUp.find((m) => m.entity_type === 'visit_section')?.payload).toEqual({ section: 'plan', clear_follow_up_date: true })
+
+    const cleared = clinicMutations(withFollowUp, { ...base, visits: [{ ...edited, tx: { items: [] }, rx: { items: [] } }] }, options)
+    expect(cleared.find((m) => m.entity_type === 'visit_treatment')?.payload.deleted).toBe(true)
+    expect(cleared.find((m) => m.entity_type === 'visit_prescription')?.payload.deleted).toBe(true)
+  })
+
+  it('never stages mutations for a finalized visit', () => {
+    const base = addVisit(working())
+    const finalized: Visit = { ...base.visits[0], status: 'finalized', cc: 'locked' }
+    expect(clinicMutations(base, { ...base, visits: [finalized] }, options)).toEqual([])
+  })
+
+  it('snapshots every syncable entity for initial connect', () => {
+    const data = addVisit(working())
+    const mutations = snapshotMutations(data, { now: 10, newId: () => 'm' })
+    expect(mutations.map((m) => m.entity_type)).toEqual(['owner', 'patient', 'visit'])
+    expect(isUuid('00000000-0000-4000-8000-000000000000')).toBe(true)
+    expect(isUuid('legacy')).toBe(false)
+  })
+})
+
+const response = (overrides: Partial<Parameters<typeof applyPullResponse>[1]> = {}) => ({
+  server_time: '2026-12-08T10:00:00Z',
+  cursor: 4,
+  owners: [],
+  patients: [],
+  visits: [],
+  treatments: [],
+  prescriptions: [],
+  attachments: [],
+  amendments: [],
+  ...overrides,
+})
+
+describe('applyPullResponse', () => {
+  it('merges owners, patients and visits without touching local-only collections', () => {
+    const local: ClinicState = {
+      ...working(),
+      appointments: [{ id: 'ap-1', patientId: 'p-1', startsAt: '2026-12-08T10:00:00Z', durationMin: 30, reason: 'check', vetName: '', status: 'booked', version: 1 }],
+      audit: [{ id: 'au-1', action: 'x', entityType: 'y', entityId: 'z', summary: '', occurredAt: '2026-12-08T09:00:00Z' }],
+    }
+    const merged = applyPullResponse(
+      local,
+      response({
+        owners: [{ id: 'o-1', name: 'Nok', phone: '0899', email: 'n@example.com', address: 'Bangkok', updated_at: '2026-12-08T10:00:00Z' }],
+        patients: [
+          {
+            id: 'p-2',
+            owner_id: 'o-1',
+            mrn: 'PT-2026-0002',
+            name: 'Mali',
+            species: 'Cat',
+            breed: 'Siamese',
+            sex: 'Female',
+            birth_date: '2023-01-02',
+            weight_kg: '3.4',
+            microchip: '123',
+            allergies: ['penicillin'],
+            medical_alerts: ['seizures'],
+            diagnoses: [{ id: 'd-1', description: 'asthma', status: 'confirmed' }],
+            updated_at: '2026-12-08T10:00:00Z',
+          },
+        ],
+        visits: [
+          {
+            id: 'v-1',
+            patient_id: 'p-1',
+            veterinarian_id: 'u-1',
+            status: 'finalized',
+            cc: 'Vomiting',
+            hx: '',
+            pe_vitals: { weightKg: '12.5', tempC: '38.5' },
+            pe_notes: 'quiet',
+            assessment: 'gastro',
+            diagnoses: [{ id: 'd-1', description: 'gastritis', status: 'confirmed' }],
+            plan: 'rest',
+            follow_up_date: '2026-12-12',
+            opened_at: '2026-12-08T09:00:00.000Z',
+            finalized_at: '2026-12-08T09:30:00Z',
+            finalized_by: 'u-1',
+            version: 2,
+            updated_at: '2026-12-08T10:00:00Z',
+          },
+        ],
+        treatments: [{ id: 't-1', visit_id: 'v-1', name: 'IV fluids', notes: '', performed_at: '2026-12-08T09:10:00Z', deleted_at: null, updated_at: '2026-12-08T10:00:00Z' }],
+        prescriptions: [
+          {
+            id: 'r-1',
+            visit_id: 'v-1',
+            medication: 'Cerenia',
+            dose: '1 ml',
+            route: 'SC',
+            frequency: 'SID',
+            duration: '3d',
+            quantity: '3',
+            instructions: '',
+            deleted_at: null,
+            updated_at: '2026-12-08T10:00:00Z',
+          },
+        ],
+        amendments: [{ id: 'a-1', visit_id: 'v-1', author_id: 'u-1', reason: 'typo', content: 'fixed', created_at: '2026-12-08T09:45:00Z' }],
+        attachments: [
+          {
+            id: 'att-1',
+            visit_id: null,
+            patient_id: 'p-1',
+            media_type: 'document',
+            mime_type: 'application/pdf',
+            storage_key: 'clinics/c/patients/p-1/att-1.pdf',
+            caption: 'bloods',
+            category: 'document',
+            upload_status: 'uploaded',
+            byte_size: 120,
+            content_hash: 'abc',
+            created_at: '2026-12-08T09:50:00Z',
+            updated_at: '2026-12-08T09:50:00Z',
+          },
+        ],
+      }),
+    )
+
+    expect(merged.owners.find((o) => o.id === 'o-1')).toMatchObject({ name: 'Nok', address: 'Bangkok' })
+    expect(merged.patients.find((p) => p.id === 'p-2')).toMatchObject({ species: 'Cat', allergies: ['penicillin'], diagnoses: [{ id: 'd-1', description: 'asthma', status: 'confirmed' }] })
+    const visit = merged.visits.find((v) => v.id === 'v-1')!
+    expect(visit).toMatchObject({ status: 'finalized', cc: 'Vomiting', pe: { weightKg: '12.5', tempC: '38.5', notes: 'quiet' }, plan: { text: 'rest', followUpDate: '2026-12-12' } })
+    expect(visit.tx.items).toEqual([{ id: 't-1', description: 'IV fluids' }])
+    expect(visit.rx.items[0]).toMatchObject({ id: 'r-1', medication: 'Cerenia' })
+    expect(visit.amendments).toEqual([{ id: 'a-1', visitId: 'v-1', authorId: 'u-1', reason: 'typo', content: 'fixed', createdAt: '2026-12-08T09:45:00Z' }])
+    expect(merged.attachments[0]).toMatchObject({ id: 'att-1', storage: 'cloud', uploadStatus: 'uploaded', mime: 'application/pdf', bytes: 120 })
+    expect(merged.appointments).toHaveLength(1)
+    expect(merged.audit).toHaveLength(1)
+
+    // Re-applying the same response is idempotent (no duplicate amendments/children).
+    const again = applyPullResponse(merged, response())
+    expect(again.owners).toEqual(merged.owners)
+    expect(again.visits.find((v) => v.id === 'v-1')?.amendments).toHaveLength(1)
+  })
+
+  it('removes deleted treatment and prescription rows and keeps local bytes for uploaded attachments', () => {
+    const local: ClinicState = {
+      ...addVisit(working()),
+      attachments: [
+        {
+          id: 'att-1',
+          patientId: 'p-1',
+          kind: 'photo',
+          caption: 'x',
+          mime: 'image/jpeg',
+          bytes: 10,
+          storage: 'local-idb',
+          uploadStatus: 'uploaded',
+          createdAt: '2026-12-08T09:00:00Z',
+        },
+      ],
+    }
+    const withChildren: ClinicState = {
+      ...local,
+      visits: [{ ...local.visits[0], tx: { items: [{ id: 't-1', description: 'x' }] }, rx: { items: [{ id: 'r-1', medication: 'y', dose: '', route: '', frequency: '', duration: '' }] } }],
+    }
+    const merged = applyPullResponse(withChildren, {
+      ...response(),
+      visits: [
+        {
+          id: 'v-1',
+          patient_id: 'p-1',
+          veterinarian_id: 'u-1',
+          status: 'draft',
+          cc: '',
+          hx: '',
+          pe_vitals: {},
+          pe_notes: '',
+          assessment: '',
+          diagnoses: [],
+          plan: '',
+          follow_up_date: null,
+          opened_at: '2026-12-08T09:00:00.000Z',
+          finalized_at: null,
+          finalized_by: null,
+          version: 1,
+          updated_at: '2026-12-08T10:00:00Z',
+        },
+      ],
+      treatments: [{ id: 't-1', visit_id: 'v-1', name: 'x', notes: '', performed_at: '2026-12-08T09:10:00Z', deleted_at: '2026-12-08T10:00:00Z', updated_at: '2026-12-08T10:00:00Z' }],
+      prescriptions: [
+        {
+          id: 'r-1',
+          visit_id: 'v-1',
+          medication: 'y',
+          dose: '',
+          route: '',
+          frequency: '',
+          duration: '',
+          quantity: '',
+          instructions: '',
+          deleted_at: '2026-12-08T10:00:00Z',
+          updated_at: '2026-12-08T10:00:00Z',
+        },
+      ],
+      attachments: [
+        {
+          id: 'att-1',
+          visit_id: null,
+          patient_id: 'p-1',
+          media_type: 'photo',
+          mime_type: 'image/jpeg',
+          storage_key: 'k',
+          caption: 'x',
+          category: 'photo',
+          upload_status: 'uploaded',
+          byte_size: 12,
+          content_hash: null,
+          created_at: '2026-12-08T09:00:00Z',
+          updated_at: '2026-12-08T10:00:00Z',
+        },
+      ],
+    })
+    const visit = merged.visits.find((v) => v.id === 'v-1')!
+    expect(visit.tx.items).toEqual([])
+    expect(visit.rx.items).toEqual([])
+    expect(merged.attachments[0]).toMatchObject({ storage: 'local-idb', uploadStatus: 'uploaded', bytes: 12 })
   })
 })

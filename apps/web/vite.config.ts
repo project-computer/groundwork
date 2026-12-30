@@ -11,6 +11,8 @@ export default defineConfig({
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
       "@clinic-core": path.resolve(import.meta.dirname, "../shared/clinic-core/src"),
+      "@vetcare/api-client": path.resolve(import.meta.dirname, "../../packages/api-client/src/index.ts"),
+      "@vetcare/sync-engine": path.resolve(import.meta.dirname, "../../packages/sync-engine/src/index.ts"),
     },
   },
   server: {

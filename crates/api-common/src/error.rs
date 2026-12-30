@@ -16,6 +16,14 @@ use serde::Serialize;
 pub enum AppError {
     #[error("record not found")]
     NotFound,
+    #[error("authentication required")]
+    Unauthorized,
+    #[error("forbidden")]
+    Forbidden,
+    #[error("too many requests")]
+    RateLimited,
+    #[error("service not ready")]
+    NotReady,
     #[error("method not allowed")]
     MethodNotAllowed,
     #[error("malformed request: {0}")]
@@ -133,6 +141,10 @@ impl AppError {
     fn status(&self) -> StatusCode {
         match self {
             Self::NotFound => StatusCode::NOT_FOUND,
+            Self::Unauthorized => StatusCode::UNAUTHORIZED,
+            Self::Forbidden => StatusCode::FORBIDDEN,
+            Self::RateLimited => StatusCode::TOO_MANY_REQUESTS,
+            Self::NotReady => StatusCode::SERVICE_UNAVAILABLE,
             Self::MethodNotAllowed => StatusCode::METHOD_NOT_ALLOWED,
             Self::Parse(_) => StatusCode::BAD_REQUEST,
             Self::UnsupportedMediaType(_) => StatusCode::UNSUPPORTED_MEDIA_TYPE,
@@ -151,6 +163,10 @@ impl AppError {
     fn code(&self) -> &'static str {
         match self {
             Self::NotFound => "NOT_FOUND",
+            Self::Unauthorized => "UNAUTHORIZED",
+            Self::Forbidden => "FORBIDDEN",
+            Self::RateLimited => "RATE_LIMITED",
+            Self::NotReady => "NOT_READY",
             Self::MethodNotAllowed => "METHOD_NOT_ALLOWED",
             Self::Parse(_) => "PARSE",
             Self::UnsupportedMediaType(_) => "UNSUPPORTED_MEDIA_TYPE",
@@ -232,6 +248,34 @@ mod tests {
             StatusCode::NOT_FOUND,
             "NOT_FOUND",
             "record not found",
+        )
+        .await;
+        assert_response(
+            AppError::Unauthorized,
+            StatusCode::UNAUTHORIZED,
+            "UNAUTHORIZED",
+            "authentication required",
+        )
+        .await;
+        assert_response(
+            AppError::Forbidden,
+            StatusCode::FORBIDDEN,
+            "FORBIDDEN",
+            "forbidden",
+        )
+        .await;
+        assert_response(
+            AppError::RateLimited,
+            StatusCode::TOO_MANY_REQUESTS,
+            "RATE_LIMITED",
+            "too many requests",
+        )
+        .await;
+        assert_response(
+            AppError::NotReady,
+            StatusCode::SERVICE_UNAVAILABLE,
+            "NOT_READY",
+            "service not ready",
         )
         .await;
         assert_response(

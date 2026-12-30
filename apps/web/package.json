@@ -29,6 +29,8 @@
     "@lingui/react": "^6.13.0",
     "@solar-icons/react": "^2.8.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@vetcare/api-client": "workspace:*",
+    "@vetcare/sync-engine": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "fflate": "^0.8.4",

@@ -31,7 +31,7 @@ test binaries):
 
 ```powershell
 $env:CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER = 'gcc'
-cargo +1.97.0-x86_64-pc-windows-gnu test -p groundwork-hotel-api
+cargo +1.101.0-x86_64-pc-windows-gnu test -p groundwork-hotel-api
 ```
 
 ## Surface

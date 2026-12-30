@@ -61,8 +61,8 @@ packages/
 ## Prerequisites
 
 - Node 26 (LTS) and pnpm 12
-- Rust stable (2024 edition)
-- PostgreSQL 15+ for the API
+- Rust 1.101 (pinned in `rust-toolchain.toml`; 2024 edition)
+- PostgreSQL 15+ for the API (local Compose files use PostgreSQL 18)
 - An S3-compatible bucket (AWS S3, Cloudflare R2 or MinIO) for media
 
 ## Commands
@@ -75,9 +75,11 @@ pnpm test          # vitest across the workspace
 pnpm typecheck     # tsc --noEmit everywhere
 pnpm lint          # workspace lint
 pnpm knip          # unused files / exports / dependencies
+pnpm audit         # production dependency advisories
 
-cargo run -p vetcare-api    # API on :8787 (migrations run on startup)
-cargo test -p vetcare-api   # Rust tests + ts-rs binding generation
+cargo run -p vetcare-api    # API on :8787 (migrations run on startup; production uses vetcare-admin migrate)
+cargo test -p vetcare-api   # Rust tests + ts-rs binding generation; tests/tenancy.rs needs TEST_DATABASE_URL
+cargo audit                 # RustSec advisories
 
 # hotel back office
 docker compose -f apps/hotel-api/compose.yml up -d   # local PostgreSQL 18
@@ -90,11 +92,20 @@ pnpm --filter @groundwork/hotel dev                  # Hotel UI on http://127.0.
 the hotel API (environment variables, endpoints, rules, tests). The hotel
 domain glossary is [`apps/hotel/CONTEXT.md`](apps/hotel/CONTEXT.md).
 
+`docs/DEPLOYMENT.md` covers the production Compose stacks, Cloudflare Tunnel
+and R2 setup, backups and the restore runbook. `docs/TOOLING.md` explains the
+frontend/Rust toolchain and scanners, and `docs/SECURITY.md` records the
+security controls and review.
+
 ## Docs
 
 | Document | Read it for |
 |---|---|
 | [`docs/PLAN.md`](docs/PLAN.md) | The active roadmap and what is in this build |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Production deployment, backups and restore runbook |
+| [`docs/GO-LIVE.md`](docs/GO-LIVE.md) | Phase 5 staging pilot, restore drill and promotion checklist |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model, controls and security review findings |
+| [`docs/TOOLING.md`](docs/TOOLING.md) | Frontend, Rust and security tooling (including Knip and Semgrep) |
 | [`docs/HISTORY.md`](docs/HISTORY.md) | Frozen history of earlier platform work |
 | [`CONTEXT.md`](CONTEXT.md) | Domain language |
 | [`AGENT.md`](AGENT.md) | Rules for agents and contributors |

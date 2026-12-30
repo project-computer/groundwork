@@ -60,7 +60,7 @@ msgid "{0} {1} left · minimum {2}"
 msgstr "{0} {1} left · minimum {2}"
 
 #. placeholder {0}: patient?.name ?? a.reason
-#. placeholder {1}: formatTime(a.startsAt)
+#. placeholder {1}: formatClinicTime(a.startsAt)
 #: src/features/appointments/components/time-grid.tsx
 msgid "{0} at {1}"
 msgstr "{0} at {1}"
@@ -123,7 +123,7 @@ msgstr "{0} rows ready to import."
 msgid "{alerts, plural, one {# alert} other {# alerts}}"
 msgstr "{alerts, plural, one {# alert} other {# alerts}}"
 
-#. placeholder {0}: formatTime(conflict.startsAt)
+#. placeholder {0}: formatClinicTime(conflict.startsAt)
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "{conflictVetName} is already booked at {0}"
 msgstr "{conflictVetName} is already booked at {0}"
@@ -139,6 +139,10 @@ msgstr "{minutes} min"
 #: src/app/layouts/index.tsx
 msgid "{openToday} open today"
 msgstr "{openToday} open today"
+
+#: src/features/settings/sync-panel.tsx
+msgid "{rejected} refused changes need review before they are cleared. See the banner at the top of the page."
+msgstr "{rejected} refused changes need review before they are cleared. See the banner at the top of the page."
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "{unclassified} products have no regulatory classification."
@@ -159,6 +163,10 @@ msgstr "A bill held at the counter waits here until it is settled or voided."
 msgid "A clinic file with {0} patients, {1} visits and {2} attachments. Records that already exist here are kept as they are."
 msgstr "A clinic file with {0} patients, {1} visits and {2} attachments. Records that already exist here are kept as they are."
 
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "A finalized visit is locked. Open it and add an amendment to record the correction."
+msgstr "A finalized visit is locked. Open it and add an amendment to record the correction."
+
 #: src/app/layouts/pwa-update-banner.tsx
 msgid "A new version of VetCare is ready."
 msgstr "A new version of VetCare is ready."
@@ -178,11 +186,6 @@ msgstr "A sale at the counter or a billed dispensing appears here."
 #: src/features/settings/sync-panel.tsx
 msgid "Access"
 msgstr "Access"
-
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
-#: src/features/settings/sync-panel.tsx
-msgid "Access token (optional)"
-msgstr "Access token (optional)"
 
 #: src/shared/lib/format.ts
 msgid "Accessory"
@@ -226,6 +229,10 @@ msgstr "Add a product to start the sale."
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "Add a supplier in the Suppliers tab first."
 msgstr "Add a supplier in the Suppliers tab first."
+
+#: src/features/visits/encounter.tsx
+msgid "Add amendment"
+msgstr "Add amendment"
 
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "Add another line"
@@ -344,9 +351,18 @@ msgstr "Allergies:"
 msgid "Allowed"
 msgstr "Allowed"
 
+#: src/features/visits/encounter.tsx
+#: src/features/visits/review-dialog.tsx
+msgid "Amendments"
+msgstr "Amendments"
+
 #: src/features/pharmacy/components/billing-panel.tsx
 msgid "Amount"
 msgstr "Amount"
+
+#: src/features/visits/encounter.tsx
+msgid "An amendment needs both a reason and the correction."
+msgstr "An amendment needs both a reason and the correction."
 
 #: src/features/patients/register-dialog.tsx
 msgid "An owner needs at least a name and a phone number."
@@ -356,14 +372,6 @@ msgstr "An owner needs at least a name and a phone number."
 #: src/features/settings/backup-panel.tsx
 msgid "An unreadable database was kept as {0}. Restore a backup to bring the records back."
 msgstr "An unreadable database was kept as {0}. Restore a backup to bring the records back."
-
-#: src/features/settings/sync-panel.tsx
-msgid "Another device changed the data. Choose which copy to keep in the banner at the top of the page."
-msgstr "Another device changed the data. Choose which copy to keep in the banner at the top of the page."
-
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
-msgid "Another device changed the pharmacy data."
-msgstr "Another device changed the pharmacy data."
 
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "Another patient"
@@ -382,7 +390,6 @@ msgid "Appointment details"
 msgstr "Appointment details"
 
 #: src/app/layouts/index.tsx
-#: src/app/layouts/sync-conflict-banner.tsx
 msgid "Appointments"
 msgstr "Appointments"
 
@@ -397,6 +404,10 @@ msgstr "Appointments are saved to the local clinic database."
 #: src/features/appointments/components/month-calendar.tsx
 msgid "Appointments per day — select a day to open it"
 msgstr "Appointments per day — select a day to open it"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Ask the clinic administrator for the clinic's current enrolment token, then connect this device again."
+msgstr "Ask the clinic administrator for the clinic's current enrolment token, then connect this device again."
 
 #: src/features/patients/profile.tsx
 #: src/features/visits/encounter.tsx
@@ -419,14 +430,6 @@ msgstr "Attach document"
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Attach photo"
 msgstr "Attach photo"
-
-#: src/app/layouts/sync-conflict-banner.tsx
-msgid "Attachments"
-msgstr "Attachments"
-
-#: src/app/layouts/sync-conflict-banner.tsx
-msgid "Audit events"
-msgstr "Audit events"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Audit history"
@@ -542,10 +545,6 @@ msgstr "Book, check in and run the day. Walk-ins land in the waiting queue."
 msgid "booked"
 msgstr "booked"
 
-#: src/app/layouts/sync-conflict-banner.tsx
-msgid "Both copies hold the same number of records but differ in their details."
-msgstr "Both copies hold the same number of records but differ in their details."
-
 #: src/features/pharmacy/components/product-dialog.tsx
 msgid "box, bottle, tablet"
 msgstr "box, bottle, tablet"
@@ -584,6 +583,7 @@ msgstr "Calendar mode"
 #: src/features/settings/backup-panel.tsx
 #: src/features/settings/import-panel.tsx
 #: src/features/settings/sync-panel.tsx
+#: src/features/visits/encounter.tsx
 #: src/shared/ui/patterns/files-panel.tsx
 msgid "Cancel"
 msgstr "Cancel"
@@ -649,6 +649,11 @@ msgstr "CC — Chief complaint"
 msgid "Change"
 msgstr "Change"
 
+#. placeholder {0}: session.serverVersion
+#: src/features/settings/sync-panel.tsx
+msgid "Change cursor {0}"
+msgstr "Change cursor {0}"
+
 #. placeholder {0}: i18n._(themeName[choice])
 #. placeholder {1}: i18n._(themeName[next])
 #: src/app/layouts/theme-toggle.tsx
@@ -660,7 +665,6 @@ msgstr "Change theme (current: {0}, switches to {1})"
 msgid "Changes are not being saved to this computer"
 msgstr "Changes are not being saved to this computer"
 
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Changes on this device are waiting to sync."
 msgstr "Changes on this device are waiting to sync."
@@ -770,10 +774,9 @@ msgstr "Clear search"
 msgid "Clear search and filters"
 msgstr "Clear search and filters"
 
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
-msgid "Clinic ID (optional)"
-msgstr "Clinic ID (optional)"
+msgid "Clinic"
+msgstr "Clinic"
 
 #: src/features/onboarding/index.tsx
 #: src/features/settings/index.tsx
@@ -906,27 +909,21 @@ msgstr "Confirm revoke"
 msgid "confirmed"
 msgstr "confirmed"
 
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
-msgid "Connect"
-msgstr "Connect"
+msgid "Connect this device"
+msgstr "Connect this device"
 
 #: src/features/settings/sync-panel.tsx
-msgid "Connecting uploads this device's records. If the server already holds another device's copy, you will be asked which one to keep — nothing is merged silently."
-msgstr "Connecting uploads this device's records. If the server already holds another device's copy, you will be asked which one to keep — nothing is merged silently."
-
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
-msgid "Connecting uploads this pharmacy's records. If the server already holds another copy, you will be asked which one to keep — nothing is merged silently."
-msgstr "Connecting uploads this pharmacy's records. If the server already holds another copy, you will be asked which one to keep — nothing is merged silently."
-
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
-#: src/features/settings/sync-panel.tsx
-msgid "Connection"
-msgstr "Connection"
+msgid "Connected to"
+msgstr "Connected to"
 
 #: src/shared/lib/format.ts
 msgid "Controlled"
 msgstr "Controlled"
+
+#: src/features/visits/encounter.tsx
+msgid "Correction"
+msgstr "Correction"
 
 #: src/features/pharmacy/components/product-detail-dialog.tsx
 msgid "Cost"
@@ -1014,16 +1011,9 @@ msgstr "Day calendar"
 msgid "Device"
 msgstr "Device"
 
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Device name"
 msgstr "Device name"
-
-#: src/app/layouts/sync-status.tsx
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
-#: src/features/settings/sync-panel.tsx
-msgid "Device revoked"
-msgstr "Device revoked"
 
 #: src/features/settings/sync-panel.tsx
 msgid "Device revoked. Its records stay on that computer, but it can no longer sync."
@@ -1049,6 +1039,10 @@ msgstr "Discard visit"
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "Discount"
 msgstr "Discount"
+
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "Dismiss refused changes"
+msgstr "Dismiss refused changes"
 
 #: src/features/pharmacy/components/pharmacy-status-banner.tsx
 #: src/shared/ui/patterns/save-error-banner.tsx
@@ -1113,6 +1107,10 @@ msgstr "Dosage form"
 #: src/features/visits/encounter.tsx
 msgid "Dose"
 msgstr "Dose"
+
+#: src/features/visits/review-dialog.tsx
+msgid "Draft"
+msgstr "Draft"
 
 #: src/features/appointments/index.tsx
 msgid "Drag empty space to book, drag an appointment to move it, or its bottom edge to resize."
@@ -1182,10 +1180,6 @@ msgstr "e.g. Nail trim…"
 msgid "e.g. Parasitic otitis externa"
 msgstr "e.g. Parasitic otitis externa"
 
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
-msgid "e.g. Pharmacy counter"
-msgstr "e.g. Pharmacy counter"
-
 #: src/features/pharmacy/components/prescription-dialog.tsx
 msgid "e.g. PO"
 msgstr "e.g. PO"
@@ -1234,6 +1228,14 @@ msgstr "Email"
 msgid "English & Thai"
 msgstr "English & Thai"
 
+#: src/features/settings/sync-panel.tsx
+msgid "Enrolment gives this browser its own revocable device token. Records saved on this device are queued and sent as individual changes once enrolled."
+msgstr "Enrolment gives this browser its own revocable device token. Records saved on this device are queued and sent as individual changes once enrolled."
+
+#: src/features/settings/sync-panel.tsx
+msgid "Enrolment token"
+msgstr "Enrolment token"
+
 #. placeholder {0}: product.name
 #: src/features/pharmacy/components/receive-stock-dialog.tsx
 msgid "Enter a quantity above zero for {0}."
@@ -1281,6 +1283,10 @@ msgstr "Enter the supplier invoice number."
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Every change comes from a purchase, sale, dispensing or adjustment."
 msgstr "Every change comes from a purchase, sale, dispensing or adjustment."
+
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "Everything else synced normally. Review the refused changes, then dismiss them to clear this notice."
+msgstr "Everything else synced normally. Review the refused changes, then dismiss them to clear this notice."
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Everything is above its minimum."
@@ -1358,6 +1364,30 @@ msgstr "Filter by category"
 #: src/features/patients/index.tsx
 msgid "Filter by species"
 msgstr "Filter by species"
+
+#: src/features/visits/encounter.tsx
+msgid "Finalize"
+msgstr "Finalize"
+
+#: src/features/visits/encounter.tsx
+msgid "Finalize visit"
+msgstr "Finalize visit"
+
+#: src/features/visits/components/visit-agenda.tsx
+#: src/features/visits/encounter.tsx
+#: src/features/visits/review-dialog.tsx
+msgid "Finalized"
+msgstr "Finalized"
+
+#. placeholder {0}: formatClinicTime(visit.finalizedAt)
+#. placeholder {1}: formatDate(visit.finalizedAt)
+#: src/features/visits/encounter.tsx
+msgid "Finalized {0} · {1}"
+msgstr "Finalized {0} · {1}"
+
+#: src/features/visits/encounter.tsx
+msgid "Finalizing locks this visit. The record becomes read-only, and any later correction must be recorded as an append-only amendment."
+msgstr "Finalizing locks this visit. The record becomes read-only, and any later correction must be recorded as an append-only amendment."
 
 #: src/features/patients/index.tsx
 msgid "Find a patient by name, MRN, owner, phone or microchip — then start a visit from the profile."
@@ -1558,11 +1588,6 @@ msgstr "Keep editing"
 msgid "Keep the bill"
 msgstr "Keep the bill"
 
-#: src/app/layouts/sync-conflict-banner.tsx
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
-msgid "Keep this device's version"
-msgstr "Keep this device's version"
-
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/features/pharmacy/components/compliance-panel.tsx
 #: src/features/pharmacy/components/pos-panel.tsx
@@ -1596,7 +1621,6 @@ msgid "Last seen"
 msgstr "Last seen"
 
 #. placeholder {0}: formatTime(session.syncedAt)
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Last synced {0}"
 msgstr "Last synced {0}"
@@ -1817,6 +1841,11 @@ msgstr "need stock attention"
 msgid "Needs attention"
 msgstr "Needs attention"
 
+#: src/app/layouts/sync-status.tsx
+#: src/features/settings/sync-panel.tsx
+msgid "Needs review"
+msgstr "Needs review"
+
 #: src/features/appointments/components/quick-create.tsx
 msgid "New appointment"
 msgstr "New appointment"
@@ -1870,6 +1899,10 @@ msgstr "Next week"
 msgid "No"
 msgstr "No"
 
+#: src/features/visits/encounter.tsx
+msgid "No amendments recorded."
+msgstr "No amendments recorded."
+
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "No audit events recorded."
 msgstr "No audit events recorded."
@@ -1899,8 +1932,8 @@ msgid "No chief complaint recorded"
 msgstr "No chief complaint recorded"
 
 #: src/features/settings/sync-panel.tsx
-msgid "No device has synced yet."
-msgstr "No device has synced yet."
+msgid "No device has enrolled yet."
+msgstr "No device has enrolled yet."
 
 #: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "No directions recorded"
@@ -2076,10 +2109,6 @@ msgstr "Nothing booked ahead."
 msgid "Nothing is deducted from stock until the sale is completed."
 msgstr "Nothing is deducted from stock until the sale is completed."
 
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
-msgid "Nothing is merged automatically. Choose which copy to keep."
-msgstr "Nothing is merged automatically. Choose which copy to keep."
-
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Nothing is missing from the recorded profile."
 msgstr "Nothing is missing from the recorded profile."
@@ -2136,11 +2165,6 @@ msgstr "Only a full refund of the sale can return stock."
 msgid "Only after they are inspected."
 msgstr "Only after they are inspected."
 
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
-#: src/features/settings/sync-panel.tsx
-msgid "Only when the server hosts several clinics"
-msgstr "Only when the server hosts several clinics"
-
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/shared/lib/format.ts
 msgid "Open"
@@ -2183,10 +2207,6 @@ msgstr "Opening clinic…"
 #: src/shared/lib/format.ts
 msgid "Other"
 msgstr "Other"
-
-#: src/app/layouts/sync-conflict-banner.tsx
-msgid "Other device"
-msgstr "Other device"
 
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "Out"
@@ -2238,10 +2258,6 @@ msgstr "Owner phone"
 msgid "owners"
 msgstr "owners"
 
-#: src/app/layouts/sync-conflict-banner.tsx
-msgid "Owners"
-msgstr "Owners"
-
 #: src/features/pharmacy/components/billing-panel.tsx
 #: src/features/pharmacy/components/sale-dialogs.tsx
 #: src/shared/lib/format.ts
@@ -2274,7 +2290,6 @@ msgid "Patient name"
 msgstr "Patient name"
 
 #: src/app/layouts/index.tsx
-#: src/app/layouts/sync-conflict-banner.tsx
 #: src/features/patients/index.tsx
 #: src/features/visits/components/patient-picker.tsx
 msgid "Patients"
@@ -2317,6 +2332,10 @@ msgstr "Pet food"
 msgid "Pharmacy"
 msgstr "Pharmacy"
 
+#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
+msgid "Pharmacy and billing records stay on this computer."
+msgstr "Pharmacy and billing records stay on this computer."
+
 #: src/features/pharmacy/components/pharmacy-identity-panel.tsx
 msgid "Pharmacy details"
 msgstr "Pharmacy details"
@@ -2332,6 +2351,10 @@ msgstr "Pharmacy sections"
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "Pharmacy setup"
 msgstr "Pharmacy setup"
+
+#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
+msgid "Pharmacy, stock, dispensing and billing are local-only in this release. They are saved on this computer and are not sent to the clinic sync server. Clinical records (owners, patients, visits and attachments) sync from the clinic workspace."
+msgstr "Pharmacy, stock, dispensing and billing are local-only in this release. They are saved on this computer and are not sent to the clinic sync server. Clinical records (owners, patients, visits and attachments) sync from the clinic workspace."
 
 #: src/features/onboarding/index.tsx
 #: src/features/pharmacy/components/pharmacy-identity-panel.tsx
@@ -2565,6 +2588,10 @@ msgstr "Rabbit"
 msgid "Reason"
 msgstr "Reason"
 
+#: src/features/visits/encounter.tsx
+msgid "Reason for amendment"
+msgstr "Reason for amendment"
+
 #: src/features/pharmacy/components/adjust-stock-dialog.tsx
 msgid "Reason type"
 msgstr "Reason type"
@@ -2617,6 +2644,15 @@ msgstr "Recent stock movements"
 #: src/features/patients/profile.tsx
 msgid "Recent visits"
 msgstr "Recent visits"
+
+#: src/app/layouts/sync-status.tsx
+#: src/features/settings/sync-panel.tsx
+msgid "Reconnect required"
+msgstr "Reconnect required"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Reconnect this device"
+msgstr "Reconnect this device"
 
 #: src/features/pharmacy/components/dispensing-panel.tsx
 msgid "Record a prescription and it appears here until its quantities are supplied."
@@ -2708,10 +2744,6 @@ msgstr "Register patient"
 #: src/features/patients/index.tsx
 msgid "Register the first patient to begin."
 msgstr "Register the first patient to begin."
-
-#: src/features/settings/sync-panel.tsx
-msgid "Register this device"
-msgstr "Register this device"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Registers"
@@ -2843,6 +2875,10 @@ msgstr "Return to edit"
 msgid "Return to supplier"
 msgstr "Return to supplier"
 
+#: src/features/visits/review-dialog.tsx
+msgid "Return to visit"
+msgstr "Return to visit"
+
 #: src/features/pharmacy/components/billing-panel.tsx
 msgid "Returned"
 msgstr "Returned"
@@ -2923,6 +2959,10 @@ msgstr "Sat"
 msgid "Save"
 msgstr "Save"
 
+#: src/features/visits/encounter.tsx
+msgid "Save amendment"
+msgstr "Save amendment"
+
 #: src/features/patients/register-dialog.tsx
 #: src/features/pharmacy/components/product-dialog.tsx
 #: src/features/pharmacy/components/supplier-dialog.tsx
@@ -2933,11 +2973,6 @@ msgstr "Save changes"
 msgid "Save clinic profile"
 msgstr "Save clinic profile"
 
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
-#: src/features/settings/sync-panel.tsx
-msgid "Save connection"
-msgstr "Save connection"
-
 #: src/app/layouts/save-status.tsx
 msgid "Save failed"
 msgstr "Save failed"
@@ -2945,6 +2980,10 @@ msgstr "Save failed"
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Save license profile"
 msgstr "Save license profile"
+
+#: src/features/settings/sync-panel.tsx
+msgid "Save name"
+msgstr "Save name"
 
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "Save new time"
@@ -2962,6 +3001,10 @@ msgstr "Save pharmacy details"
 #: src/app/layouts/save-status.tsx
 msgid "Saved {0}"
 msgstr "Saved {0}"
+
+#: src/shared/ui/patterns/files-panel.tsx
+msgid "Saved on this computer first. When clinic sync is on, files upload to the clinic store."
+msgstr "Saved on this computer first. When clinic sync is on, files upload to the clinic store."
 
 #: src/app/layouts/save-status.tsx
 msgid "Saving…"
@@ -3042,12 +3085,6 @@ msgstr "selling"
 msgid "Selling price"
 msgstr "Selling price"
 
-#. placeholder {0}: session.serverVersion
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
-#: src/features/settings/sync-panel.tsx
-msgid "Server version {0}"
-msgstr "Server version {0}"
-
 #: src/app/layouts/index.tsx
 #: src/features/pharmacy/index.tsx
 #: src/features/settings/index.tsx
@@ -3060,18 +3097,14 @@ msgid "Sex"
 msgstr "Sex"
 
 #: src/features/settings/sync-panel.tsx
-msgid "Share one clinic document between the computers in the clinic."
-msgstr "Share one clinic document between the computers in the clinic."
-
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
-msgid "Share this pharmacy document between the computers at the counter."
-msgstr "Share this pharmacy document between the computers at the counter."
+msgid "Share clinical records between the computers in the clinic."
+msgstr "Share clinical records between the computers in the clinic."
 
 #: src/features/settings/index.tsx
 msgid "Shown across the workspace and in exports."
 msgstr "Shown across the workspace and in exports."
 
-#. placeholder {0}: formatTime(a.startsAt)
+#. placeholder {0}: formatClinicTime(a.startsAt)
 #: src/features/appointments/components/waiting-queue.tsx
 msgid "Since {0}"
 msgstr "Since {0}"
@@ -3087,6 +3120,10 @@ msgstr "SKU"
 #: src/features/pharmacy/components/reports-panel.tsx
 msgid "sold"
 msgstr "sold"
+
+#: src/app/layouts/sync-conflict-banner.tsx
+msgid "Some changes were not accepted by the sync server"
+msgstr "Some changes were not accepted by the sync server"
 
 #: src/features/patients/index.tsx
 msgid "Sort by"
@@ -3183,10 +3220,6 @@ msgid "Storage requirements"
 msgstr "Storage requirements"
 
 #: src/shared/ui/patterns/files-panel.tsx
-msgid "Stored on this computer — nothing is uploaded anywhere."
-msgstr "Stored on this computer — nothing is uploaded anywhere."
-
-#: src/shared/ui/patterns/files-panel.tsx
 msgid "Storing…"
 msgstr "Storing…"
 
@@ -3258,41 +3291,22 @@ msgid "Switch language to {0}"
 msgstr "Switch language to {0}"
 
 #: src/app/layouts/sync-status.tsx
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
-#: src/features/settings/sync-panel.tsx
-msgid "Sync conflict"
-msgstr "Sync conflict"
-
-#: src/app/layouts/sync-conflict-banner.tsx
-msgid "Sync conflict: another device changed the clinic data"
-msgstr "Sync conflict: another device changed the clinic data"
-
-#: src/app/layouts/sync-status.tsx
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Sync failed"
 msgstr "Sync failed"
 
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Sync now"
 msgstr "Sync now"
 
 #: src/app/layouts/sync-status.tsx
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Sync pending"
 msgstr "Sync pending"
 
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Sync server address"
 msgstr "Sync server address"
-
-#. placeholder {0}: session.syncDeviceId ?? data.pharmacy.id
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
-msgid "Sync shares this pharmacy document with its own server tenant. The clinic's records are a separate document and are never included. This device is {0}."
-msgstr "Sync shares this pharmacy document with its own server tenant. The clinic's records are a separate document and are never included. This device is {0}."
 
 #. placeholder {0}: formatTime(session.syncedAt)
 #: src/app/layouts/sync-status.tsx
@@ -3305,7 +3319,6 @@ msgid "Synchronization"
 msgstr "Synchronization"
 
 #: src/app/layouts/sync-status.tsx
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Syncing…"
 msgstr "Syncing…"
@@ -3333,6 +3346,10 @@ msgstr "That file is not valid JSON."
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "That time is already booked. Pick another time or tick “Book anyway”."
 msgstr "That time is already booked. Pick another time or tick “Book anyway”."
+
+#: src/features/visits/encounter.tsx
+msgid "The amendment could not be recorded."
+msgstr "The amendment could not be recorded."
 
 #: src/features/pharmacy/components/sale-dialogs.tsx
 msgid "The bill stays in the records as voided. Nothing is deleted."
@@ -3362,6 +3379,10 @@ msgstr "The device list could not be loaded. Check the connection and sync again
 msgid "The discount must be between zero and the subtotal."
 msgstr "The discount must be between zero and the subtotal."
 
+#: src/features/visits/encounter.tsx
+msgid "The finalized visit is never edited. The amendment is appended to its record with the reason and the correction."
+msgstr "The finalized visit is never edited. The amendment is appended to its record with the reason and the correction."
+
 #: src/features/settings/backup-panel.tsx
 msgid "The last seven days are kept automatically on this computer."
 msgstr "The last seven days are kept automatically on this computer."
@@ -3377,10 +3398,6 @@ msgstr "The money is refunded whether or not the stock comes back. The original 
 #: src/features/pharmacy/components/pharmacy-identity-panel.tsx
 msgid "The name and contact printed on receipts, and the currency amounts are shown in."
 msgstr "The name and contact printed on receipts, and the currency amounts are shown in."
-
-#: src/app/layouts/sync-conflict-banner.tsx
-msgid "The other device's copy could not be fetched. Try again to download it before deciding."
-msgstr "The other device's copy could not be fetched. Try again to download it before deciding."
 
 #: src/features/patients/profile.tsx
 msgid "The owner record is missing."
@@ -3399,7 +3416,6 @@ msgstr "The recorded license expired on {0}."
 msgid "The recorded license expires within three months."
 msgstr "The recorded license expires within three months."
 
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "The server could not be reached. Changes are kept on this device and retried."
 msgstr "The server could not be reached. Changes are kept on this device and retried."
@@ -3415,6 +3431,10 @@ msgstr "The two tasks that keep the store accurate."
 #: src/features/visits/encounter.tsx
 msgid "The visit and its linked attachments are removed from this computer."
 msgstr "The visit and its linked attachments are removed from this computer."
+
+#: src/features/visits/encounter.tsx
+msgid "The visit could not be finalized."
+msgstr "The visit could not be finalized."
 
 #: src/features/settings/import-panel.tsx
 msgid "The visit date could not be read, so the note was not imported"
@@ -3438,30 +3458,17 @@ msgstr "Theme: {0} — switch to {1}"
 msgid "This appointment starts in the past. Saving is allowed for record-keeping."
 msgstr "This appointment starts in the past. Saving is allowed for record-keeping."
 
-#: src/app/layouts/sync-conflict-banner.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "This device"
 msgstr "This device"
-
-#: src/app/layouts/sync-conflict-banner.tsx
-msgid "This device has changes the server has not seen. Nothing is merged automatically — choose which copy to keep."
-msgstr "This device has changes the server has not seen. Nothing is merged automatically — choose which copy to keep."
 
 #: src/features/settings/sync-panel.tsx
 msgid "This device is offline. Changes are kept here and sent when the connection returns."
 msgstr "This device is offline. Changes are kept here and sent when the connection returns."
 
 #: src/features/settings/sync-panel.tsx
-msgid "This device now has its own token."
-msgstr "This device now has its own token."
-
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
-msgid "This device was revoked by an administrator. Its records stay here, but it can no longer sync."
-msgstr "This device was revoked by an administrator. Its records stay here, but it can no longer sync."
-
-#: src/features/settings/sync-panel.tsx
-msgid "This device was revoked by an administrator. Its records stay on this computer, but it can no longer sync. Turning sync off stops the retries."
-msgstr "This device was revoked by an administrator. Its records stay on this computer, but it can no longer sync. Turning sync off stops the retries."
+msgid "This device was revoked or its token is no longer accepted. Its records stay on this computer. Reconnect with a fresh enrolment token to sync again."
+msgstr "This device was revoked or its token is no longer accepted. Its records stay on this computer. Reconnect with a fresh enrolment token to sync again."
 
 #. placeholder {0}: formatBytes(documentSize)
 #: src/features/settings/backup-panel.tsx
@@ -3492,6 +3499,10 @@ msgstr "This tab is read-only so two tabs cannot overwrite each other’s work. 
 #: src/features/appointments/components/booking-dialog.tsx
 msgid "This veterinarian"
 msgstr "This veterinarian"
+
+#: src/features/visits/encounter.tsx
+msgid "This visit is locked and read-only. Corrections are recorded as append-only amendments."
+msgstr "This visit is locked and read-only. Corrections are recorded as append-only amendments."
 
 #: src/features/visits/components/visit-agenda.tsx
 msgid "This week"
@@ -3571,7 +3582,6 @@ msgid "Try a different product name, SKU or batch number."
 msgstr "Try a different product name, SKU or batch number."
 
 #: src/app/error-boundary.tsx
-#: src/app/layouts/sync-conflict-banner.tsx
 msgid "Try again"
 msgstr "Try again"
 
@@ -3585,14 +3595,13 @@ msgstr "Try another patient, MRN, complaint or period."
 msgid "Tue"
 msgstr "Tue"
 
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Turn off sync"
 msgstr "Turn off sync"
 
 #: src/features/settings/sync-panel.tsx
-msgid "Turning sync off keeps every record on this computer. Each computer saves locally first; the server only ever holds whole copies, so two computers never merge stock quantities on their own."
-msgstr "Turning sync off keeps every record on this computer. Each computer saves locally first; the server only ever holds whole copies, so two computers never merge stock quantities on their own."
+msgid "Turning sync off keeps every record on this computer. Clinical changes sync per record after they are saved; pharmacy and billing stay local-only."
+msgstr "Turning sync off keeps every record on this computer. Clinical changes sync per record after they are saved; pharmacy and billing stay local-only."
 
 #: src/features/visits/review-dialog.tsx
 msgid "TX — Treatment"
@@ -3649,7 +3658,6 @@ msgstr "Unpaid"
 msgid "untitled"
 msgstr "untitled"
 
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
 #: src/features/settings/sync-panel.tsx
 msgid "Up to date"
 msgstr "Up to date"
@@ -3663,10 +3671,13 @@ msgstr "Upcoming"
 msgid "Updated {0}"
 msgstr "Updated {0}"
 
-#: src/app/layouts/sync-conflict-banner.tsx
-#: src/features/pharmacy/components/pharmacy-sync-panel.tsx
-msgid "Use the other device's version"
-msgstr "Use the other device's version"
+#: src/shared/ui/patterns/files-panel.tsx
+msgid "Upload failed"
+msgstr "Upload failed"
+
+#: src/shared/ui/patterns/files-panel.tsx
+msgid "Upload pending"
+msgstr "Upload pending"
 
 #: src/features/pharmacy/components/compliance-panel.tsx
 msgid "Valid from"
@@ -3733,7 +3744,6 @@ msgid "Visit sections"
 msgstr "Visit sections"
 
 #: src/app/layouts/index.tsx
-#: src/app/layouts/sync-conflict-banner.tsx
 #: src/features/visits/index.tsx
 msgid "Visits"
 msgstr "Visits"
@@ -3863,399 +3873,3 @@ msgstr "Your records live on this computer. Export keeps them portable."
 #: src/features/pharmacy/components/pharmacy-overview.tsx
 msgid "ข.ย.3 license profile"
 msgstr "ข.ย.3 license profile"
-
-#: apps/android (form labels)
-msgid "Timezone"
-msgstr "Timezone"
-
-#: apps/android (form labels)
-msgid "Pharmacy name (optional)"
-msgstr "Pharmacy name (optional)"
-
-#: apps/android (form labels)
-msgid "Birth date (YYYY-MM-DD, optional)"
-msgstr "Birth date (YYYY-MM-DD, optional)"
-
-#: apps/android (form labels)
-msgid "Weight kg"
-msgstr "Weight kg"
-
-#: apps/android (form labels)
-msgid "Search by name or MRN"
-msgstr "Search by name or MRN"
-
-#: apps/android (form labels)
-msgid "Patient MRN or name"
-msgstr "Patient MRN or name"
-
-#: apps/android (form labels)
-msgid "Patient profile"
-msgstr "Patient profile"
-
-#: apps/android (form labels)
-msgid "View"
-msgstr "View"
-
-#: apps/android (form labels)
-msgid "Delete"
-msgstr "Delete"
-
-#: apps/android (form labels)
-msgid "Attach file"
-msgstr "Attach file"
-
-#: apps/android (form labels)
-msgid "Open encounter"
-msgstr "Open encounter"
-
-#: apps/android (form labels)
-msgid "Temp °C"
-msgstr "Temp °C"
-
-#: apps/android (form labels)
-msgid "Resp. rate"
-msgstr "Resp. rate"
-
-#: apps/android (form labels)
-msgid "PE — examination notes"
-msgstr "PE — examination notes"
-
-#: apps/android (form labels)
-msgid "Assessment notes"
-msgstr "Assessment notes"
-
-#: apps/android (form labels)
-msgid "Diagnosis text"
-msgstr "Diagnosis text"
-
-#: apps/android (form labels)
-msgid "Confirmed"
-msgstr "Confirmed"
-
-#: apps/android (form labels)
-msgid "Treatment performed (TX)"
-msgstr "Treatment performed (TX)"
-
-#: apps/android (form labels)
-msgid "Review summary"
-msgstr "Review summary"
-
-#: apps/android (form labels)
-msgid "Visit summary"
-msgstr "Visit summary"
-
-#: apps/android (form labels)
-msgid "Share summary"
-msgstr "Share summary"
-
-#: apps/android (form labels)
-msgid "Share"
-msgstr "Share"
-
-#: apps/android (form labels)
-msgid "Encounter"
-msgstr "Encounter"
-
-#: apps/android (form labels)
-msgid "Prev"
-msgstr "Prev"
-
-#: apps/android (form labels)
-msgid "Next"
-msgstr "Next"
-
-#: apps/android (form labels)
-msgid "Calendar"
-msgstr "Calendar"
-
-#: apps/android (form labels)
-msgid "Date/time (YYYY-MM-DD HH:MM, UTC)"
-msgstr "Date/time (YYYY-MM-DD HH:MM, UTC)"
-
-#: apps/android (form labels)
-msgid "Duration (minutes)"
-msgstr "Duration (minutes)"
-
-#: apps/android (form labels)
-msgid "Veterinarian name"
-msgstr "Veterinarian name"
-
-#: apps/android (form labels)
-msgid "Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits)."
-msgstr "Lifecycle: booked → checked_in → in_consult → completed (cancelled/no_show exits)."
-
-#: apps/android (form labels)
-msgid "Purchase price (THB)"
-msgstr "Purchase price (THB)"
-
-#: apps/android (form labels)
-msgid "Selling price (THB)"
-msgstr "Selling price (THB)"
-
-#: apps/android (form labels)
-msgid "Invoice number"
-msgstr "Invoice number"
-
-#: apps/android (form labels)
-msgid "Batch / lot number"
-msgstr "Batch / lot number"
-
-#: apps/android (form labels)
-msgid "Expiry (YYYY-MM)"
-msgstr "Expiry (YYYY-MM)"
-
-#: apps/android (form labels)
-msgid "Unit cost (THB)"
-msgstr "Unit cost (THB)"
-
-#: apps/android (form labels)
-msgid "POS — cart"
-msgstr "POS — cart"
-
-#: apps/android (form labels)
-msgid "Add to cart"
-msgstr "Add to cart"
-
-#: apps/android (form labels)
-msgid "Discount (THB, optional)"
-msgstr "Discount (THB, optional)"
-
-#: apps/android (form labels)
-msgid "Charge sale"
-msgstr "Charge sale"
-
-#: apps/android (form labels)
-msgid "No sales yet."
-msgstr "No sales yet."
-
-#: apps/android (form labels)
-msgid "Receipt"
-msgstr "Receipt"
-
-#: apps/android (form labels)
-msgid "Nothing flagged."
-msgstr "Nothing flagged."
-
-#: apps/android (form labels)
-msgid "Expiring within 90 days"
-msgstr "Expiring within 90 days"
-
-#: apps/android (form labels)
-msgid "Backup"
-msgstr "Backup"
-
-#: apps/android (form labels)
-msgid "Backup file path"
-msgstr "Backup file path"
-
-#: apps/android (form labels)
-msgid "Refresh snapshots"
-msgstr "Refresh snapshots"
-
-#: apps/android (form labels)
-msgid "Server URL"
-msgstr "Server URL"
-
-#: apps/android (form labels)
-msgid "Token (administrator or device)"
-msgstr "Token (administrator or device)"
-
-#: apps/android (form labels)
-msgid "Clinic ID"
-msgstr "Clinic ID"
-
-#: apps/android (form labels)
-msgid "Device ID"
-msgstr "Device ID"
-
-#: apps/android (form labels)
-msgid "Save sync settings"
-msgstr "Save sync settings"
-
-
-#: apps/android (form labels)
-msgid "Walk in"
-msgstr "Walk in"
-
-#: apps/android (form labels)
-msgid "Save encounter"
-msgstr "Save encounter"
-
-#: apps/android (form labels)
-msgid "Sell / dispense"
-msgstr "Sell / dispense"
-
-#: apps/android (form labels)
-msgid "Add treatment"
-msgstr "Add treatment"
-
-#: apps/android (form labels)
-msgid "Add prescription"
-msgstr "Add prescription"
-
-#: apps/android (form labels)
-msgid "Save settings"
-msgstr "Save settings"
-
-#: apps/android (form labels)
-msgid "Create backup"
-msgstr "Create backup"
-
-#: apps/android (form labels)
-msgid "Restore backup"
-msgstr "Restore backup"
-
-#: apps/android (form labels)
-msgid "Export clinic records as JSON"
-msgstr "Export clinic records as JSON"
-
-#: apps/android (form labels)
-msgid "Import CSV"
-msgstr "Import CSV"
-
-#: apps/android (form labels)
-msgid "Push now"
-msgstr "Push now"
-
-#: apps/android (form labels)
-msgid "Pull & apply server copy"
-msgstr "Pull & apply server copy"
-
-#: apps/android (form labels)
-msgid "Name your clinic to create the local store. Everything stays on this device."
-msgstr "Name your clinic to create the local store. Everything stays on this device."
-
-#: apps/android (form labels)
-msgid "patients"
-msgstr "patients"
-
-#: apps/android (form labels)
-msgid "visits"
-msgstr "visits"
-
-#: apps/android (form labels)
-msgid "attachments"
-msgstr "attachments"
-
-#: apps/android (form labels)
-msgid "Stock value at cost"
-msgstr "Stock value at cost"
-
-#: apps/android (form labels)
-msgid "Average sale"
-msgstr "Average sale"
-
-
-#: apps/android (form labels)
-msgid "Quantity delta (e.g. -2 or 5)"
-msgstr "Quantity delta (e.g. -2 or 5)"
-
-#: apps/android (form labels)
-msgid "products have no regulatory classification"
-msgstr "products have no regulatory classification"
-
-#: apps/android (form labels)
-msgid "expired batches still hold stock"
-msgstr "expired batches still hold stock"
-
-#: apps/android (form labels)
-msgid "rows ready to import."
-msgstr "rows ready to import."
-
-#: apps/android (form labels)
-msgid "CSV, spreadsheet (.xlsx), or a VetCare export (.json)."
-msgstr "CSV, spreadsheet (.xlsx), or a VetCare export (.json)."
-
-
-
-
-
-
-
-
-msgid "Backup (one ZIP: document + photos)"
-msgstr "Backup (one ZIP: document + photos)"
-
-msgid "CSV file path"
-msgstr "CSV file path"
-
-msgid "Charge (record sale)"
-msgstr "Charge (record sale)"
-
-msgid "Compliance — expiring & low stock"
-msgstr "Compliance — expiring & low stock"
-
-msgid "Create clinic"
-msgstr "Create clinic"
-
-msgid "Delete selected attachment"
-msgstr "Delete selected attachment"
-
-msgid "Follow-up date (YYYY-MM-DD, optional)"
-msgstr "Follow-up date (YYYY-MM-DD, optional)"
-
-msgid "CC — chief complaint"
-msgstr "CC — chief complaint"
-
-msgid "Hx — history"
-msgstr "Hx — history"
-
-msgid "Import VetCare file (merge)"
-msgstr "Import VetCare file (merge)"
-
-msgid "Medication (RX)"
-msgstr "Medication (RX)"
-
-msgid "Merge another clinic document (.json exported from VetCare) into this one. Existing records are kept; new records are added; duplicate MRNs are renumbered."
-msgstr "Merge another clinic document (.json exported from VetCare) into this one. Existing records are kept; new records are added; duplicate MRNs are renumbered."
-
-msgid "Merge file"
-msgstr "Merge file"
-
-msgid "Photo/document file path to attach"
-msgstr "Photo/document file path to attach"
-
-msgid "Receive stock (batch + ledger movement)"
-msgstr "Receive stock (batch + ledger movement)"
-
-msgid "Register a patient"
-msgstr "Register a patient"
-
-msgid "Restore selected snapshot"
-msgstr "Restore selected snapshot"
-
-msgid "Review / print summary"
-msgstr "Review / print summary"
-
-msgid "Save supplier"
-msgstr "Save supplier"
-
-msgid "Sell / dispense (FEFO)"
-msgstr "Sell / dispense (FEFO)"
-
-msgid "Share one clinic document between devices. Stored on this device only."
-msgstr "Share one clinic document between devices. Stored on this device only."
-
-msgid "Start visit for patient"
-msgstr "Start visit for patient"
-
-msgid "Synchronization (server/)"
-msgstr "Synchronization (server/)"
-
-msgid "Unit (bottle, tablet, …)"
-msgstr "Unit (bottle, tablet, …)"
-
-msgid "VetCare document file (.json) path"
-msgstr "VetCare document file (.json) path"
-
-msgid "View photo"
-msgstr "View photo"
-
-msgid "View receipt"
-msgstr "View receipt"
-
-msgid "Walk-in (checked in now)"
-msgstr "Walk-in (checked in now)"
-
-msgid "Timezone (e.g. Asia/Bangkok)"
-msgstr "Timezone (e.g. Asia/Bangkok)"

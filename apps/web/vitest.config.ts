@@ -14,6 +14,14 @@ const alias = [
     find: "@clinic-core",
     replacement: path.resolve(import.meta.dirname, "../shared/clinic-core/src"),
   },
+  {
+    find: "@vetcare/api-client",
+    replacement: path.resolve(import.meta.dirname, "../../packages/api-client/src/index.ts"),
+  },
+  {
+    find: "@vetcare/sync-engine",
+    replacement: path.resolve(import.meta.dirname, "../../packages/sync-engine/src/index.ts"),
+  },
 ];
 
 export default defineConfig({

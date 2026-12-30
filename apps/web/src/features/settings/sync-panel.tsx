@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { useClinic, useSyncDevices } from '@/app/store/store'
+import { useClinic, useSyncDevices, useSyncEnrolment } from '@/app/store/store'
 import { formatDate, formatTime } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -8,104 +8,164 @@ import { DataTable } from '@/shared/ui/patterns/data-table'
 import { Field, Panel, Pill } from '@/shared/ui/patterns/fields'
 
 /**
- * Settings → Synchronization. One clinic document shared by every computer:
- * each device saves locally first and then offers its change to the server.
- * The status shown here is what the server acknowledged, never the local save.
+ * Settings → Synchronization. Clinical records (owners, patients, visits and
+ * attachments) sync per entity through a device-scoped token. Pharmacy and
+ * billing stay local-only (ADR-0051).
  */
 
-interface ConnectionFieldsProps {
+interface EnrolFieldsProps {
+  idPrefix: string
   url: string
   deviceName: string
-  token: string
-  clinicId: string
-  invalidUrl: boolean
+  enrolmentToken: string
   onUrl: (value: string) => void
   onDeviceName: (value: string) => void
-  onToken: (value: string) => void
-  onClinicId: (value: string) => void
+  onEnrolmentToken: (value: string) => void
 }
 
-const ConnectionFields = ({ url, deviceName, token, clinicId, invalidUrl, onUrl, onDeviceName, onToken, onClinicId }: ConnectionFieldsProps) => {
+const EnrolFields = ({ idPrefix, url, deviceName, enrolmentToken, onUrl, onDeviceName, onEnrolmentToken }: EnrolFieldsProps) => {
   const { t } = useLingui()
   return (
     <div className="form-grid">
-      <Field label={t`Sync server address`} htmlFor="sync-url">
+      <Field label={t`Sync server address`} htmlFor={`${idPrefix}-url`}>
         <Input
-          id="sync-url"
-          name="sync-url"
+          id={`${idPrefix}-url`}
+          name={`${idPrefix}-url`}
           type="url"
           inputMode="url"
           autoComplete="off"
           spellCheck={false}
           placeholder="https://sync.example.com"
           value={url}
-          aria-invalid={invalidUrl || undefined}
-          aria-describedby={invalidUrl ? 'sync-url-error' : undefined}
           onChange={(event) => onUrl(event.target.value)}
         />
       </Field>
-      <Field label={t`Device name`} htmlFor="sync-device-name">
-        <Input id="sync-device-name" name="sync-device-name" autoComplete="off" placeholder={t`e.g. Front desk`} value={deviceName} onChange={(event) => onDeviceName(event.target.value)} />
-      </Field>
-      <Field label={t`Access token (optional)`} htmlFor="sync-token">
-        <Input id="sync-token" name="sync-token" type="password" autoComplete="off" value={token} onChange={(event) => onToken(event.target.value)} />
-      </Field>
-      <Field label={t`Clinic ID (optional)`} htmlFor="sync-clinic-id">
+      <Field label={t`Device name`} htmlFor={`${idPrefix}-device-name`}>
         <Input
-          id="sync-clinic-id"
-          name="sync-clinic-id"
+          id={`${idPrefix}-device-name`}
+          name={`${idPrefix}-device-name`}
           autoComplete="off"
-          spellCheck={false}
-          placeholder={t`Only when the server hosts several clinics`}
-          value={clinicId}
-          onChange={(event) => onClinicId(event.target.value)}
+          placeholder={t`e.g. Front desk`}
+          value={deviceName}
+          onChange={(event) => onDeviceName(event.target.value)}
+        />
+      </Field>
+      <Field label={t`Enrolment token`} htmlFor={`${idPrefix}-enrolment-token`}>
+        <Input
+          id={`${idPrefix}-enrolment-token`}
+          name={`${idPrefix}-enrolment-token`}
+          type="password"
+          autoComplete="off"
+          value={enrolmentToken}
+          onChange={(event) => onEnrolmentToken(event.target.value)}
         />
       </Field>
     </div>
   )
 }
 
-const invalidUrlRejected = (code?: string) => code === 'sync.invalid_url'
-
-/** The connection form shown while sync is off. */
-const ConnectForm = () => {
-  const { session, dispatch } = useClinic()
+/** First-time connection: exchange the clinic enrolment token for this device's own token. */
+const EnrolForm = () => {
+  const { busy, enrol } = useSyncEnrolment()
   const [url, setUrl] = useState('')
   const [deviceName, setDeviceName] = useState('')
-  const [token, setToken] = useState('')
-  const [clinicId, setClinicId] = useState('')
-  const invalidUrl = invalidUrlRejected(session.lastRejection?.code)
+  const [enrolmentToken, setEnrolmentToken] = useState('')
+  const [error, setError] = useState<string | null>(null)
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault()
-        dispatch({ type: 'syncConfigure', url, deviceName, token, clinicId })
+        setError(null)
+        void enrol({ url, deviceName, enrolmentToken }).then((result) => {
+          if (!result.ok) setError(result.message ?? 'Enrolment failed.')
+        })
       }}
     >
-      <ConnectionFields url={url} deviceName={deviceName} token={token} clinicId={clinicId} invalidUrl={invalidUrl} onUrl={setUrl} onDeviceName={setDeviceName} onToken={setToken} onClinicId={setClinicId} />
-      {invalidUrl && (
-        <p id="sync-url-error" className="form-hint is-bad" role="alert">
-          {session.lastRejection?.message}
+      <EnrolFields
+        idPrefix="sync"
+        url={url}
+        deviceName={deviceName}
+        enrolmentToken={enrolmentToken}
+        onUrl={setUrl}
+        onDeviceName={setDeviceName}
+        onEnrolmentToken={setEnrolmentToken}
+      />
+      {error && (
+        <p className="form-hint is-bad" role="alert">
+          {error}
         </p>
       )}
       <p className="form-hint">
-        <Trans>Connecting uploads this device's records. If the server already holds another device's copy, you will be asked which one to keep — nothing is merged silently.</Trans>
+        <Trans>
+          Enrolment gives this browser its own revocable device token. Records saved on this device are queued and sent as individual changes once enrolled.
+        </Trans>
       </p>
       <div className="data-actions">
-        <Button type="submit" data-testid="sync-connect">
-          <Trans>Connect</Trans>
+        <Button type="submit" disabled={busy} data-testid="sync-connect">
+          <Trans>Connect this device</Trans>
         </Button>
       </div>
     </form>
   )
 }
 
-/** Every computer allowed to write this clinic document. */
+/** Re-enrol after a device was revoked or its token stopped working. */
+const ReconnectForm = () => {
+  const { session } = useClinic()
+  const { t } = useLingui()
+  const { busy, enrol } = useSyncEnrolment()
+  const [enrolmentToken, setEnrolmentToken] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const config = session.syncConfig
+  if (!config) return null
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        setError(null)
+        void enrol({ url: config.url, deviceName: config.deviceName, enrolmentToken }).then((result) => {
+          if (result.ok) setEnrolmentToken('')
+          else setError(result.message ?? 'Enrolment failed.')
+        })
+      }}
+    >
+      <h3 className="form-section-title">
+        <Trans>Reconnect this device</Trans>
+      </h3>
+      <p className="form-hint">
+        <Trans>Ask the clinic administrator for the clinic's current enrolment token, then connect this device again.</Trans>
+      </p>
+      <Field label={t`Enrolment token`} htmlFor="sync-reconnect-token">
+        <Input
+          id="sync-reconnect-token"
+          name="sync-reconnect-token"
+          type="password"
+          autoComplete="off"
+          value={enrolmentToken}
+          onChange={(event) => setEnrolmentToken(event.target.value)}
+        />
+      </Field>
+      {error && (
+        <p className="form-hint is-bad" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="data-actions">
+        <Button type="submit" disabled={busy} data-testid="sync-reconnect">
+          <Trans>Reconnect this device</Trans>
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+/** Every computer allowed to write this clinic's records. */
 const DevicesSection = () => {
   const { session } = useClinic()
   const { t } = useLingui()
-  const { devices, notice, revoke, register, registrationError } = useSyncDevices()
+  const { devices, notice, revoke } = useSyncDevices()
   const [confirming, setConfirming] = useState<string | null>(null)
 
   return (
@@ -113,31 +173,16 @@ const DevicesSection = () => {
       <h3 className="form-section-title">
         <Trans>Devices</Trans>
       </h3>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="form-hint">
-          <Trans>Device</Trans> <code>{session.syncDeviceId}</code>
-        </span>
-        <Button size="sm" variant="outline" type="button" onClick={() => void register()} data-testid="sync-register-device">
-          <Trans>Register this device</Trans>
-        </Button>
-      </div>
-      {notice === 'registered' && (
-        <p className="form-hint" role="status">
-          <Trans>This device now has its own token.</Trans>
-        </p>
-      )}
-      {notice === 'register-failed' && (
-        <p className="form-hint is-bad" role="alert">
-          {registrationError ?? <Trans>The server could not be reached. Changes are kept on this device and retried.</Trans>}
-        </p>
-      )}
+      <span className="form-hint">
+        <Trans>This device</Trans> <code>{session.syncDeviceId}</code>
+      </span>
       {devices === null ? (
         <p className="form-hint">
           <Trans>The device list could not be loaded. Check the connection and sync again.</Trans>
         </p>
       ) : devices.length === 0 ? (
         <p className="empty-state">
-          <Trans>No device has synced yet.</Trans>
+          <Trans>No device has enrolled yet.</Trans>
         </p>
       ) : (
         <DataTable className="devices-table" columns={[t`Device`, t`Last seen`, t`Status`, t`Access`]}>
@@ -214,35 +259,25 @@ const DevicesSection = () => {
   )
 }
 
-/** Status, connection and device management once a server is configured. */
+/** Status and device management once this browser is enrolled. */
 const ConnectedPanel = () => {
   const { session, dispatch } = useClinic()
   const { t } = useLingui()
   const config = session.syncConfig
-  const [url, setUrl] = useState(config?.url ?? '')
   const [deviceName, setDeviceName] = useState(config?.deviceName ?? '')
-  const [token, setToken] = useState(config?.token ?? '')
-  const [clinicId, setClinicId] = useState(config?.clinicId ?? '')
-  // Registering this device replaces the administrator token in the store.
-  // Adjust the form field during render (the React pattern for state derived
-  // from props) so saving the form cannot write the old token back.
-  const [savedToken, setSavedToken] = useState(config?.token)
-  if (config && config.token !== savedToken) {
-    setSavedToken(config.token)
-    setToken(config.token ?? '')
-  }
+  const [savingName, setSavingName] = useState(false)
   if (!config) return null
-  const invalidUrl = invalidUrlRejected(session.lastRejection?.code)
   const busy = session.syncStatus === 'syncing'
+  const rejected = session.syncRejected?.length ?? 0
 
   const pill =
     session.syncStatus === 'conflict' ? (
       <Pill tone="bad" dot>
-        <Trans>Sync conflict</Trans>
+        <Trans>Needs review</Trans>
       </Pill>
     ) : session.syncStatus === 'revoked' ? (
       <Pill tone="bad" dot>
-        <Trans>Device revoked</Trans>
+        <Trans>Reconnect required</Trans>
       </Pill>
     ) : session.syncStatus === 'failed' || session.syncStatus === 'offline' ? (
       <Pill tone="bad" dot>
@@ -266,9 +301,9 @@ const ConnectedPanel = () => {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {pill}
-        {session.serverVersion !== undefined && (
+        {session.serverVersion !== undefined && session.serverVersion > 0 && (
           <span className="form-hint">
-            <Trans>Server version {session.serverVersion}</Trans>
+            <Trans>Change cursor {session.serverVersion}</Trans>
           </span>
         )}
         {session.syncedAt && (
@@ -283,24 +318,34 @@ const ConnectedPanel = () => {
         )}
       </div>
 
-      {session.syncStatus === 'conflict' && (
+      {rejected > 0 && (
         <p className="form-hint">
-          <Trans>Another device changed the data. Choose which copy to keep in the banner at the top of the page.</Trans>
+          <Trans>{rejected} refused changes need review before they are cleared. See the banner at the top of the page.</Trans>
         </p>
       )}
       {session.syncStatus === 'revoked' && (
         <p className="form-hint">
-          <Trans>This device was revoked by an administrator. Its records stay on this computer, but it can no longer sync. Turning sync off stops the retries.</Trans>
+          <Trans>This device was revoked or its token is no longer accepted. Its records stay on this computer. Reconnect with a fresh enrolment token to sync again.</Trans>
         </p>
       )}
       {(session.syncStatus === 'failed' || session.syncStatus === 'offline') && (
         <p className="form-hint">
-          {session.syncError ?? (session.syncStatus === 'offline' ? t`This device is offline. Changes are kept here and sent when the connection returns.` : t`The server could not be reached. Changes are kept on this device and retried.`)}
+          {session.syncError ??
+            (session.syncStatus === 'offline'
+              ? t`This device is offline. Changes are kept here and sent when the connection returns.`
+              : t`The server could not be reached. Changes are kept on this device and retried.`)}
         </p>
       )}
 
+      {session.syncStatus === 'revoked' && <ReconnectForm />}
+
       <div className="data-actions">
-        <Button type="button" onClick={() => dispatch({ type: 'syncRequest' })} disabled={busy || session.syncStatus === 'revoked'} data-testid="sync-now">
+        <Button
+          type="button"
+          onClick={() => dispatch({ type: 'syncRequest' })}
+          disabled={busy || session.syncStatus === 'revoked'}
+          data-testid="sync-now"
+        >
           <Trans>Sync now</Trans>
         </Button>
         <Button variant="outline" type="button" onClick={() => dispatch({ type: 'syncDisable' })} data-testid="sync-disable">
@@ -311,28 +356,46 @@ const ConnectedPanel = () => {
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          dispatch({ type: 'syncConfigure', url, deviceName, token, clinicId })
+          dispatch({ type: 'syncConfigure', url: config.url, deviceName, token: config.token, clinicId: config.clinicId, deviceId: config.deviceId })
+          setSavingName(false)
         }}
       >
         <h3 className="form-section-title">
-          <Trans>Connection</Trans>
+          <Trans>This device</Trans>
         </h3>
-        <ConnectionFields url={url} deviceName={deviceName} token={token} clinicId={clinicId} invalidUrl={invalidUrl} onUrl={setUrl} onDeviceName={setDeviceName} onToken={setToken} onClinicId={setClinicId} />
-        {invalidUrl && (
-          <p id="sync-url-error" className="form-hint is-bad" role="alert">
-            {session.lastRejection?.message}
-          </p>
-        )}
-        <div className="data-actions">
-          <Button type="submit" variant="outline">
-            <Trans>Save connection</Trans>
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label={t`Device name`} htmlFor="sync-device-name">
+            <Input
+              id="sync-device-name"
+              name="sync-device-name"
+              autoComplete="off"
+              value={deviceName}
+              onChange={(event) => {
+                setDeviceName(event.target.value)
+                setSavingName(true)
+              }}
+            />
+          </Field>
+          <Button type="submit" variant="outline" disabled={!savingName} data-testid="sync-save-device-name">
+            <Trans>Save name</Trans>
           </Button>
         </div>
+        <p className="form-hint">
+          <Trans>Connected to</Trans> <code>{config.url}</code>
+          {config.clinicId && (
+            <>
+              {' · '}
+              <Trans>Clinic</Trans> <code>{config.clinicId}</code>
+            </>
+          )}
+        </p>
       </form>
 
       <DevicesSection />
       <p className="form-hint">
-        <Trans>Turning sync off keeps every record on this computer. Each computer saves locally first; the server only ever holds whole copies, so two computers never merge stock quantities on their own.</Trans>
+        <Trans>
+          Turning sync off keeps every record on this computer. Clinical changes sync per record after they are saved; pharmacy and billing stay local-only.
+        </Trans>
       </p>
     </div>
   )
@@ -340,13 +403,13 @@ const ConnectedPanel = () => {
 
 const SyncPanelBody = () => {
   const { session } = useClinic()
-  return session.syncConfig ? <ConnectedPanel /> : <ConnectForm />
+  return session.syncConfig ? <ConnectedPanel /> : <EnrolForm />
 }
 
 export const SyncPanel = () => {
   const { t } = useLingui()
   return (
-    <Panel title={t`Synchronization`} description={t`Share one clinic document between the computers in the clinic.`}>
+    <Panel title={t`Synchronization`} description={t`Share clinical records between the computers in the clinic.`}>
       <SyncPanelBody />
     </Panel>
   )

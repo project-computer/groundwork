@@ -9,13 +9,10 @@ const STORAGE_KEY = 'vetcare:state:v1'
 const CONFIG_KEY = 'vetcare:sync:config:v1'
 const META_KEY = 'vetcare:sync:meta:v1'
 
-/** A clinic whose sync connection still uses the administrator token. */
 const seed = () => {
   const state = createEmptyClinicState()
   state.clinic = { ...state.clinic, id: 'c-1', name: 'Sync Clinic', setupComplete: true }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-  localStorage.setItem(CONFIG_KEY, JSON.stringify({ url: 'https://sync.test', token: 'admin-token', deviceName: 'Front desk', clinicId: 'c-1' }))
-  localStorage.setItem(META_KEY, JSON.stringify({ deviceId: 'dev-1', serverVersion: 0, dirty: false }))
 }
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -27,20 +24,28 @@ const syncServer = () => {
     const url = String(input)
     const method = init?.method ?? 'GET'
     calls.push(`${method} ${url}`)
-    if (method === 'POST' && url.endsWith('/v1/sync/devices')) {
-      return json(200, { deviceId: 'dev-1', name: 'Front desk', token: 'vt_device' })
+    if (method === 'POST' && url.endsWith('/v1/devices/enrol')) {
+      return json(200, { device_id: 'dev-1', clinic_id: 'c-1', device_token: 'vt_device' })
     }
-    if (method === 'GET' && url.includes('/v1/sync/devices?clinicId=')) {
-      return json(200, {
-        devices: [{ deviceId: 'dev-1', name: 'Front desk', registeredAt: '2026-12-08T00:00:00Z', lastSeenAt: '2026-12-08T00:00:00Z', revoked: false }],
-      })
+    if (method === 'GET' && url.endsWith('/v1/devices')) {
+      return json(200, [
+        { id: 'dev-1', name: 'Front desk', enrolled_at: '2026-12-08T00:00:00Z', last_seen_at: '2026-12-08T00:00:00Z', revoked_at: null },
+      ])
     }
-    if (method === 'POST' && url.endsWith('/v1/sync/push')) return json(200, { version: 1, duplicate: false })
-    if (method === 'GET' && url.includes('/v1/sync/pull')) return json(200, { clinicId: 'c-1', version: 1, document: null, updatedAt: null })
-    return json(404, { error: 'not_found' })
+    if (method === 'POST' && url.endsWith('/v1/sync/push')) return json(200, { results: [], server_time: '2026-12-08T00:00:00Z' })
+    if (method === 'GET' && url.includes('/v1/sync/pull')) {
+      return json(200, { server_time: '2026-12-08T00:00:00Z', cursor: 0, owners: [], patients: [], visits: [], treatments: [], prescriptions: [], attachments: [], amendments: [] })
+    }
+    return json(404, { code: 'NOT_FOUND', message: 'not found' })
   })
   vi.stubGlobal('fetch', fetchMock)
   return calls
+}
+
+const setValue = (input: HTMLInputElement, value: string) => {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+  setter?.call(input, value)
+  input.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
 const openSettings = async () => {
@@ -55,20 +60,26 @@ const openSettings = async () => {
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  localStorage.removeItem(CONFIG_KEY)
+  localStorage.removeItem(META_KEY)
   vi.unstubAllGlobals()
 })
 
-it('registers this device and replaces the administrator token with its own', async () => {
+it('enrols this device with the clinic enrolment token and stores its own device token', async () => {
   const calls = syncServer()
   await openSettings()
 
-  await page.getByTestId('sync-register-device').click()
+  const urlInput = document.querySelector('#sync-url') as HTMLInputElement
+  const nameInput = document.querySelector('#sync-device-name') as HTMLInputElement
+  const tokenInput = document.querySelector('#sync-enrolment-token') as HTMLInputElement
+  expect(urlInput).not.toBeNull()
+  setValue(urlInput, 'https://sync.test')
+  setValue(nameInput, 'Front desk')
+  setValue(tokenInput, 'enrolment-secret')
+  await page.getByTestId('sync-connect').click()
 
-  // The connection now holds the device token the server returned…
   await expect.poll(() => JSON.parse(localStorage.getItem(CONFIG_KEY) ?? '{}').token).toBe('vt_device')
-  // …the form shows it, so saving cannot write the old token back…
-  await expect.poll(() => (document.querySelector('#sync-token') as HTMLInputElement | null)?.value).toBe('vt_device')
-  // …and the clinic is told what happened.
-  await expect.poll(() => document.body.textContent).toContain('This device now has its own token.')
-  expect(calls).toContain('POST https://sync.test/v1/sync/devices')
+  expect(JSON.parse(localStorage.getItem(CONFIG_KEY) ?? '{}')).toMatchObject({ url: 'https://sync.test', clinicId: 'c-1', deviceId: 'dev-1' })
+  expect(calls).toContain('POST https://sync.test/v1/devices/enrol')
+  await expect.poll(() => document.body.textContent).toContain('Front desk')
 })

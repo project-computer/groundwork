@@ -103,9 +103,9 @@ mobile.
   `cargo test --workspace` (the hotel HTTP test needs `TEST_DATABASE_URL`),
   and `cargo audit` for dependency advisories (run before a release).
 - **Security scanning:** Semgrep runs in CI from the pinned
-  `semgrep/semgrep:1.189.0` container (`p/default`, `p/security-audit`,
-  `p/secrets`, `p/typescript`, `p/rust`, `p/react`, `p/github-actions`,
-  `--error`). Run it locally with the same `docker run` command from
+  `semgrep/semgrep:1.189.0` container (`semgrep.yml` plus `p/default`,
+  `p/security-audit`, `p/secrets`, `p/typescript`, `p/rust`, `p/react`,
+  `p/github-actions`, `--error`). Run it locally with the same `docker run` command from
   `.github/workflows/ci.yml` against a clean export/copy of the repo:
   semgrep 1.189's target enumeration descends into ignored `node_modules/`
   and `target/` and stalls on them.

@@ -1,4 +1,7 @@
 export type EntityType =
+  | 'owner'
+  | 'patient'
+  | 'visit'
   | 'visit_section'
   | 'visit_treatment'
   | 'visit_prescription'
@@ -44,14 +47,14 @@ export type EntityRecord = {
 
 export type PullBatch = {
   server_time: string
-  cursor: string
+  cursor: number
   entities: EntityRecord[]
 }
 
 /** What the outbox needs from the API client. */
 export type SyncTransport = {
   push: (mutations: Mutation[]) => Promise<PushResponse>
-  pull: (since: string | null) => Promise<PullBatch>
+  pull: (since: number | null) => Promise<PullBatch>
 }
 
 /**

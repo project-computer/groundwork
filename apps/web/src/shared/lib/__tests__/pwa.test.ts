@@ -10,7 +10,9 @@ describe('isNetworkOnlyPath', () => {
   it('never caches API, sync or health responses', () => {
     expect(isNetworkOnlyPath('/api/notes')).toBe(true)
     expect(isNetworkOnlyPath('/v1/sync/push')).toBe(true)
-    expect(isNetworkOnlyPath('/health')).toBe(true)
+    expect(isNetworkOnlyPath('/healthz')).toBe(true)
+    expect(isNetworkOnlyPath('/readyz')).toBe(true)
+    expect(isNetworkOnlyPath('/health')).toBe(false)
   })
 
   it('lets the app shell be cached', () => {
@@ -36,7 +38,8 @@ describe('buildServiceWorkerSource', () => {
     const source = buildServiceWorkerSource('abc123', ['/'])
     expect(source).toContain('"/api/"')
     expect(source).toContain('"/v1/"')
-    expect(source).toContain('"/health"')
+    expect(source).toContain('"/healthz"')
+    expect(source).toContain('"/readyz"')
     expect(source).toContain("caches.match('/index.html')")
   })
 

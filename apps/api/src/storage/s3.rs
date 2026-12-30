@@ -3,6 +3,7 @@ use std::time::Duration;
 use aws_sdk_s3::{
     Client,
     config::{Credentials, Region},
+    error::SdkError,
     presigning::PresigningConfig,
 };
 
@@ -64,5 +65,39 @@ impl S3Storage {
             .await
             .map_err(|error| AppError::Storage(error.to_string()))?;
         Ok(request.uri().to_string())
+    }
+
+    /// Presigned GET URL so device token holders can view uploaded bytes
+    /// without exposing the bucket.
+    pub async fn presign_get(&self, key: &str) -> Result<String, AppError> {
+        let presigning = PresigningConfig::expires_in(self.presign_ttl)
+            .map_err(|error| AppError::Storage(error.to_string()))?;
+        let request = self
+            .client
+            .get_object()
+            .bucket(&self.bucket)
+            .key(key)
+            .presigned(presigning)
+            .await
+            .map_err(|error| AppError::Storage(error.to_string()))?;
+        Ok(request.uri().to_string())
+    }
+
+    /// Returns the stored object's size, or `None` when no object exists for
+    /// the key. Used by `media/confirm` to verify an upload before the
+    /// attachment becomes visible.
+    pub async fn head(&self, key: &str) -> Result<Option<i64>, AppError> {
+        match self
+            .client
+            .head_object()
+            .bucket(&self.bucket)
+            .key(key)
+            .send()
+            .await
+        {
+            Ok(output) => Ok(Some(output.content_length().unwrap_or(0))),
+            Err(SdkError::ServiceError(context)) if context.err().is_not_found() => Ok(None),
+            Err(error) => Err(AppError::Storage(error.to_string())),
+        }
     }
 }

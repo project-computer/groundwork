@@ -35,8 +35,12 @@ pub struct Visit {
     pub pe_vitals: serde_json::Value,
     pub pe_notes: String,
     pub assessment: String,
+    /// Structured assessment diagnoses (web `Visit.assessment.diagnoses`).
+    #[ts(type = "Array<{ id: string; description: string; status: string }>")]
+    pub diagnoses: serde_json::Value,
     pub plan: String,
     pub follow_up_date: Option<NaiveDate>,
+    pub opened_at: DateTime<Utc>,
     pub finalized_at: Option<DateTime<Utc>>,
     pub finalized_by: Option<Uuid>,
     #[ts(type = "number")]
@@ -75,13 +79,14 @@ pub struct VisitPrescription {
     pub updated_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, sqlx::Type, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type, TS)]
 #[serde(rename_all = "lowercase")]
 #[sqlx(type_name = "text", rename_all = "lowercase")]
 #[ts(export, export_to = "../../../packages/api-client/src/generated/")]
 pub enum MediaType {
     Photo,
     Audio,
+    Document,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, sqlx::Type, TS)]
@@ -98,13 +103,19 @@ pub enum UploadStatus {
 #[ts(export, export_to = "../../../packages/api-client/src/generated/")]
 pub struct VisitAttachment {
     pub id: Uuid,
-    pub visit_id: Uuid,
+    /// Null for a patient-level document not linked to one Visit.
+    pub visit_id: Option<Uuid>,
     pub patient_id: Uuid,
     pub media_type: MediaType,
+    pub mime_type: String,
     pub storage_key: String,
     pub caption: String,
     pub category: String,
     pub upload_status: UploadStatus,
+    /// Verified object size recorded by `media/confirm` after HEAD.
+    #[ts(type = "number | null")]
+    pub byte_size: Option<i64>,
+    pub content_hash: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }

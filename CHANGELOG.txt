@@ -4,6 +4,28 @@ VetCare changelog
 Plain-text log of delivered changes. Newest entry first. One block per version;
 never rewrite an older block.
 
+0.5.0 - 2026-12-30
+------------------
+- Merged feature/cloud-prod: multi-clinic tenancy and per-device bearer auth,
+  entity-staged web sync, Visit lifecycle on web, clinical-core go-live scope,
+  cloud Compose stacks (staging + production), Cloudflare Tunnel/R2 runbooks,
+  encrypted backup/restore images, and an operator CLI (`vetcare-admin`).
+- ADRs from the branch were appended as 0049 (tenancy/device auth), 0050
+  (cloud topology) and 0051 (web sync/Visit lifecycle) because main already
+  uses 0047 (hotel back office) and 0048 (shared api-common/security baseline).
+- API: migrations 0002_tenancy and 0003_clinical_core_sync; auth middleware,
+  rate limiting, request IDs, body-size cap, `/healthz` + `/readyz` (legacy
+  `/health` kept); shared `crates/api-common` error envelope extended with
+  `UNAUTHORIZED`, `FORBIDDEN`, `RATE_LIMITED`, `NOT_READY`, plus
+  Permissions-Policy and HSTS headers for both APIs.
+- Toolchain/config: Rust pinned to 1.101.0 (Dockerfile `rust:1.101.0-bookworm`);
+  production still requires explicit CORS/DATABASE_URL/S3 credentials while
+  local default bind stays loopback; CI gained Postgres for Vetcare tests,
+  `cargo audit`, the repo `semgrep.yml` rules, and API/backup image builds.
+- Verification: JS typecheck/lint/knip/tests/builds, Rust fmt/clippy/tests
+  (Vetcare 68 unit + 8 Postgres integration, api-common 10, hotel 39 + 1),
+  `pnpm audit`, and Semgrep (CLI-args false positive annotated) pass.
+
 0.4.4 - 2026-12-30
 ------------------
 - Dependency refresh to latest after overnight releases: turbo 2.11.18;

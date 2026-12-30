@@ -1,11 +1,10 @@
 import { formatMrn } from '../lib/format'
 import { clinicNowIso } from '../lib/schedule'
 import { parseClinicState } from '../validation/parse'
-import type { Appointment, AppointmentStatus, Attachment, AuditEvent, ClinicState, Owner, Patient, Visit } from '../domain/types'
+import type { Appointment, AppointmentStatus, Attachment, AuditEvent, ClinicState, Owner, Patient, Visit, VisitAmendment } from '../domain/types'
 import { CLINIC_STATE_COLLECTIONS, newVisit } from '../domain/types'
 import { normalizeDate, normalizeSex, normalizeSpecies, type ImportReport, type ImportRow } from '../domain/import'
-import type { SyncConfig } from '../sync/transport'
-import type { SyncOutcome, SyncResolution, SyncStatus } from '../sync/engine'
+import type { SyncConfig, SyncOutcome, SyncRejectedMutation, SyncStatus } from '../sync/types'
 
 /**
  * The clinic reducer, split from the provider (multiplatform plan T1.1,
@@ -29,13 +28,6 @@ interface Rejection {
 /** Honest persistence states surfaced in the shell (design-plan §7). */
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'failed'
 
-/** Another device's copy that conflicted with this device's unsynced edits. */
-interface SyncConflict {
-  version: number
-  /** Null when the conflicting copy itself could not be fetched. */
-  document: ClinicState | null
-}
-
 /** Ephemeral UI/session state; never persisted as part of the document. */
 export interface Session {
   view: View
@@ -58,12 +50,11 @@ export interface Session {
   syncDeviceId?: string
   syncStatus: SyncStatus
   syncedAt?: string
-  /** The server version this device last matched. */
+  /** The server change-log sequence cursor this device last pulled through. */
   serverVersion?: number
   syncError?: string
-  syncConflict?: SyncConflict
-  /** The user's pending answer to a conflict; consumed by the next sync cycle. */
-  syncResolution?: SyncResolution
+  /** Mutations the server refused; shown in the Needs review banner. */
+  syncRejected?: SyncRejectedMutation[]
   /** A local change has not been acknowledged by the sync server yet. */
   syncDirty: boolean
 }
@@ -104,15 +95,19 @@ export type Action =
   | { type: 'walkIn'; patientId: string; reason: string }
   | { type: 'startEncounter'; appointmentId: string }
   | { type: 'visitStart'; visit: Visit }
-  | { type: 'visitPatch'; visitId: string; patch: Partial<Omit<Visit, 'id' | 'patientId' | 'openedAt' | 'version'>> }
+  | { type: 'visitPatch'; visitId: string; patch: Partial<Omit<Visit, 'id' | 'patientId' | 'openedAt' | 'version' | 'status' | 'finalizedAt' | 'amendments'>> }
+  | { type: 'visitFinalized'; visitId: string; finalizedAt: string }
+  | { type: 'visitAmend'; amendment: VisitAmendment }
   | { type: 'visitDiscard'; visitId: string }
   | { type: 'attachmentAdd'; attachment: Attachment }
   | { type: 'attachmentRemove'; id: string }
-  | { type: 'syncConfigure'; url: string; deviceName: string; token?: string; clinicId?: string }
+  | { type: 'attachmentUploadState'; id: string; uploadStatus: 'pending' | 'uploaded' | 'failed'; bytes?: number }
+  | { type: 'syncConfigure'; url: string; deviceName: string; token?: string; clinicId?: string; deviceId?: string }
   | { type: 'syncDisable' }
   | { type: 'syncRequest' }
-  | { type: 'syncResolve'; choice: SyncResolution['choice'] }
-  | { type: 'syncSettled'; outcome: SyncOutcome<ClinicState>; sent: ClinicState }
+  | { type: 'syncSettled'; outcome: SyncOutcome }
+  | { type: 'syncApplied'; data: ClinicState; cursor: number; rejected: SyncRejectedMutation[] }
+  | { type: 'syncDiscardRejected' }
   | { type: 'importRows'; rows: ImportRow[]; source?: string; sourceHash?: string }
   | { type: 'importDocument'; document: unknown; source?: string; sourceHash?: string }
   | { type: 'auditRecord'; action: string; entityType: string; entityId: string; summary: string }
@@ -132,12 +127,18 @@ const reject = (store: Store, code: string, message: string): Store => ({
  * of a single SQLite transaction. A successful commit clears any pending
  * rejection.
  */
-const commit = (store: Store, data: ClinicState, entry: { action: string; entityType: string; entityId: string; summary: string }): Store => {
+const commit = (
+  store: Store,
+  data: ClinicState,
+  entry: { action: string; entityType: string; entityId: string; summary: string },
+  dirty = true,
+): Store => {
   const event: AuditEvent = { id: uid(), occurredAt: now(), ...entry }
   return {
     ...store,
-    // Every committed change is an edit the server has not acknowledged yet.
-    session: { ...store.session, lastRejection: undefined, syncDirty: true },
+    // Every committed clinical change is staged in the outbox as well; the
+    // explicit lifecycle calls (finalize/amend) already landed on the server.
+    session: { ...store.session, lastRejection: undefined, syncDirty: dirty || store.session.syncDirty },
     data: { ...data, audit: [event, ...data.audit] },
   }
 }
@@ -178,15 +179,19 @@ export const reducer = (store: Store, action: Action): Store => {
     return { ...store, session: { ...session, ...action.patch } }
   }
   if (action.type === 'hydrate') {
+    const syncConfig = action.syncConfig === undefined ? session.syncConfig : action.syncConfig ?? undefined
     return {
       data: action.data,
       session: {
         ...session,
         saveStatus: 'idle',
         // Boot restores the connection and any change that never reached the server before the app closed.
-        syncConfig: action.syncConfig === undefined ? session.syncConfig : action.syncConfig ?? undefined,
+        syncConfig,
         syncDeviceId: action.deviceId ?? session.syncDeviceId,
         syncDirty: action.unsynced ?? session.syncDirty,
+        syncStatus: syncConfig ? 'pending' : session.syncStatus,
+        syncRejected: undefined,
+        syncError: undefined,
       },
     }
   }
@@ -367,6 +372,7 @@ export const reducer = (store: Store, action: Action): Store => {
       mrn: action.patient.mrn ?? nextMrn(data.patients),
       allergies: action.patient.allergies ?? [],
       medicalAlerts: action.patient.medicalAlerts ?? [],
+      diagnoses: action.patient.diagnoses ?? [],
       version: 1,
     }
     return commit(store, { ...data, patients: [...data.patients, patient] }, {
@@ -501,14 +507,50 @@ export const reducer = (store: Store, action: Action): Store => {
   if (action.type === 'visitPatch') {
     const visit = data.visits.find((v) => v.id === action.visitId)
     if (!visit) return reject(store, 'visit.not_found', 'That visit no longer exists.')
-    // Encounters stay editable — corrections happen in place. Draft section
-    // edits are not audited (every keystroke would flood the trail);
-    // visit.start is the recorded event.
+    if (visit.status === 'finalized') {
+      return reject(store, 'visit.finalized_readonly', 'This visit is finalized and locked. Add an amendment to correct the record.')
+    }
+    // A Draft encounter saves continuously; edits are not audited (every
+    // keystroke would flood the trail) — visit.start is the recorded event.
     return { ...store, session: { ...store.session, lastRejection: undefined, syncDirty: true }, data: mapVisit(data, action.visitId, (v) => ({ ...v, ...action.patch })) }
+  }
+  if (action.type === 'visitFinalized') {
+    const visit = data.visits.find((v) => v.id === action.visitId)
+    if (!visit) return reject(store, 'visit.not_found', 'That visit no longer exists.')
+    if (visit.status === 'finalized') return store
+    return commit(
+      store,
+      mapVisit(data, action.visitId, (v) => ({ ...v, status: 'finalized', finalizedAt: action.finalizedAt })),
+      { action: 'visit.finalize', entityType: 'visit', entityId: action.visitId, summary: 'Finalized the visit.' },
+      false,
+    )
+  }
+  if (action.type === 'visitAmend') {
+    const amendment = action.amendment
+    const visit = data.visits.find((v) => v.id === amendment.visitId)
+    if (!visit) return reject(store, 'visit.not_found', 'That visit no longer exists.')
+    if (visit.status !== 'finalized') {
+      return reject(store, 'visit.not_finalized', 'Finalize the visit before adding an amendment.')
+    }
+    if (!amendment.reason.trim() || !amendment.content.trim()) {
+      return reject(store, 'amendment.required', 'An amendment needs both a reason and the correction.')
+    }
+    const existing = visit.amendments ?? []
+    if (existing.some((row) => row.id === amendment.id)) return store
+    const next: VisitAmendment = { ...amendment, reason: amendment.reason.trim(), content: amendment.content.trim() }
+    return commit(
+      store,
+      mapVisit(data, visit.id, (v) => ({ ...v, amendments: [...(v.amendments ?? []), next] })),
+      { action: 'visit.amend', entityType: 'visit', entityId: visit.id, summary: `Amendment recorded: ${next.reason}.` },
+      false,
+    )
   }
   if (action.type === 'visitDiscard') {
     const visit = data.visits.find((v) => v.id === action.visitId)
     if (!visit) return reject(store, 'visit.not_found', 'That visit no longer exists.')
+    if (visit.status === 'finalized') {
+      return reject(store, 'visit.finalized_locked', 'A finalized visit is locked and cannot be discarded.')
+    }
     return commit(
       store,
       {
@@ -548,6 +590,22 @@ export const reducer = (store: Store, action: Action): Store => {
       summary: `Removed attachment "${attachment.caption || 'untitled'}".`,
     })
   }
+  if (action.type === 'attachmentUploadState') {
+    const attachment = data.attachments.find((a) => a.id === action.id)
+    if (!attachment) return store
+    if (attachment.uploadStatus === action.uploadStatus && (action.bytes === undefined || attachment.bytes === action.bytes)) return store
+    return {
+      ...store,
+      data: {
+        ...data,
+        attachments: data.attachments.map((a) =>
+          a.id === action.id
+            ? { ...a, uploadStatus: action.uploadStatus, ...(action.bytes !== undefined ? { bytes: action.bytes } : {}) }
+            : a,
+        ),
+      },
+    }
+  }
   if (action.type === 'syncConfigure') {
     const url = action.url.trim()
     if (!/^https?:\/\/\S+$/i.test(url)) {
@@ -567,12 +625,13 @@ export const reducer = (store: Store, action: Action): Store => {
       ...store,
       session: {
         ...session,
-        syncConfig: { url, token: action.token?.trim() || undefined, deviceName: action.deviceName.trim() || 'This device', clinicId },
+        syncConfig: { url, token: action.token?.trim() || undefined, deviceName: action.deviceName.trim() || 'This device', clinicId, ...(action.deviceId ? { deviceId: action.deviceId } : {}) },
+        syncDeviceId: action.deviceId ?? session.syncDeviceId,
         syncStatus: 'pending',
         syncDirty: connectionChanged ? true : session.syncDirty,
         serverVersion: connectionChanged ? undefined : session.serverVersion,
         syncedAt: connectionChanged ? undefined : session.syncedAt,
-        syncConflict: undefined,
+        syncRejected: connectionChanged ? undefined : session.syncRejected,
         syncError: undefined,
         lastRejection: undefined,
       },
@@ -580,65 +639,58 @@ export const reducer = (store: Store, action: Action): Store => {
   }
   if (action.type === 'syncDisable') {
     // Turning sync off removes only the connection; every record stays on this device.
-    return { ...store, session: { ...session, syncConfig: undefined, syncStatus: 'disabled', syncConflict: undefined, syncError: undefined } }
+    return { ...store, session: { ...session, syncConfig: undefined, syncStatus: 'disabled', syncRejected: undefined, syncError: undefined } }
   }
   if (action.type === 'syncRequest') {
     // A revoked device is refused by the server until an administrator acts;
     // retrying on every trigger would only repeat the refusal.
     if (!session.syncConfig || session.syncStatus === 'revoked') return store
+    if (session.syncStatus === 'pending' || session.syncStatus === 'syncing') return store
     return { ...store, session: { ...session, syncStatus: 'pending' } }
-  }
-  if (action.type === 'syncResolve') {
-    if (!session.syncConflict) return reject(store, 'sync.no_conflict', 'There is no sync conflict to resolve.')
-    return {
-      ...store,
-      session: {
-        ...session,
-        syncConflict: undefined,
-        syncStatus: 'pending',
-        syncResolution: { choice: action.choice, version: session.syncConflict.version },
-        // Keeping the local copy is a deliberate overwrite, so it must have something to push.
-        syncDirty: action.choice === 'local',
-      },
-    }
   }
   if (action.type === 'syncSettled') {
     const { outcome } = action
-    // An edit made while the cycle was running is never acknowledged by it.
-    const stale = data !== action.sent
-    const settled: Session = { ...session, syncResolution: undefined, syncError: undefined, syncConflict: undefined }
-    if (outcome.type === 'pulled') {
-      // The server's copy is adopted only over a document that stayed still;
-      // otherwise the pending edit is pushed against the old version and the
-      // server answers with a conflict the user can see.
-      if (stale) return { ...store, session: { ...settled, syncStatus: 'pending' } }
-      return {
-        data: outcome.document,
-        session: { ...settled, saveStatus: 'idle', syncStatus: 'synced', serverVersion: outcome.version, syncedAt: now(), syncDirty: false },
-      }
-    }
-    if (outcome.type === 'pushed') {
+    if (outcome.type === 'synced') {
       return {
         ...store,
         session: {
-          ...settled,
-          syncStatus: stale ? 'pending' : 'synced',
-          serverVersion: outcome.version,
+          ...session,
+          syncStatus: outcome.rejected.length > 0 ? 'conflict' : 'synced',
+          serverVersion: outcome.cursor,
           syncedAt: now(),
-          // Whatever was edited after the push started is still unacknowledged.
-          syncDirty: stale,
+          syncDirty: outcome.rejected.length > 0,
+          syncRejected: outcome.rejected.length > 0 ? outcome.rejected : undefined,
+          syncError: undefined,
         },
       }
     }
-    if (outcome.type === 'up-to-date') {
-      return { ...store, session: { ...settled, syncStatus: 'synced', serverVersion: outcome.version, syncedAt: now() } }
+    if (outcome.type === 'revoked') return { ...store, session: { ...session, syncStatus: 'revoked', syncError: undefined } }
+    if (outcome.type === 'network') {
+      return { ...store, session: { ...session, syncStatus: outcome.online ? 'failed' : 'offline', syncError: undefined } }
     }
-    if (outcome.type === 'conflict') {
-      return { ...store, session: { ...session, syncStatus: 'conflict', syncConflict: { version: outcome.version, document: outcome.document } } }
+    return { ...store, session: { ...session, syncStatus: 'failed', syncError: outcome.message } }
+  }
+  if (action.type === 'syncApplied') {
+    const rejected = action.rejected
+    return {
+      data: action.data,
+      session: {
+        ...session,
+        saveStatus: 'idle',
+        syncStatus: rejected.length > 0 ? 'conflict' : 'synced',
+        serverVersion: action.cursor,
+        syncedAt: now(),
+        syncDirty: rejected.length > 0,
+        syncRejected: rejected.length > 0 ? rejected : undefined,
+        syncError: undefined,
+      },
     }
-    if (outcome.type === 'revoked') return { ...store, session: { ...settled, syncStatus: 'revoked' } }
-    if (outcome.type === 'network') return { ...store, session: { ...settled, syncStatus: outcome.online ? 'failed' : 'offline' } }
-    return { ...store, session: { ...settled, syncStatus: 'failed', syncError: outcome.message } }
+  }
+  if (action.type === 'syncDiscardRejected') {
+    return {
+      ...store,
+      session: { ...session, syncRejected: undefined, syncStatus: 'pending', syncDirty: false, syncError: undefined },
+    }
   }
   if (action.type === 'auditRecord') {
     return commit(store, data, action)
